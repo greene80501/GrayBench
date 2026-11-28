@@ -174,3 +174,7 @@ Tasks 1, 15, 31, 33, 40 and 96.
 The [circuit generation conditions](circuit-generation-conditions.md)
 verify seeded Clifford, binary linear, synthesized Clifford and measured
 circuit results for Tasks 45, 46, 93 and 127.
+
+The [uniform and batch sampling conditions](uniform-batch-sampling.md)
+verify state preparation and decode actual local sampler results for
+Tasks 34, 47, 48 and 132.

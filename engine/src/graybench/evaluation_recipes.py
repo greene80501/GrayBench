@@ -49,6 +49,7 @@ from graybench.task149_revision import MostCommonBitstringJudge
 from graybench.task150_revision import TRACK as TASK150_TRACK
 from graybench.task150_revision import ConditionalLoopJudge
 from graybench.trusted_sampling_revisions import SAMPLING_RECIPES, TrustedSamplingJudge
+from graybench.uniform_batch_revisions import UNIFORM_BATCH_RECIPES, UniformBatchJudge
 from graybench.upstream import UpstreamJudge
 
 EvaluationRecipe = Literal[
@@ -111,6 +112,10 @@ EvaluationRecipe = Literal[
     "qhe46-seeded-linear-map-graph-v1",
     "qhe93-seeded-clifford-action-graph-v1",
     "qhe127-measured-seeded-circuit-graph-v1",
+    "qhe34-trusted-algiers-bell-batch-graph-v1",
+    "qhe47-trusted-coin-flips-graph-v1",
+    "qhe48-trusted-random-bytes-graph-v1",
+    "qhe132-trusted-manila-batches-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -168,6 +173,7 @@ def recipe_output_limit(recipe):
             *BRANCH_RECIPES,
             *SAMPLING_RECIPES,
             *SEEDED_COUNT_RECIPES,
+            *UNIFORM_BATCH_RECIPES,
             *ARTIFACT_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
@@ -212,6 +218,7 @@ class RevisionJudge:
             *CONTROLLED_BASIS_RECIPES,
             *SEEDED_COUNT_RECIPES,
             *GENERATION_RECIPES,
+            *UNIFORM_BATCH_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -329,6 +336,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = SeededCountJudge(recipe, **kwargs)
     elif recipe in GENERATION_RECIPES:
         inner = CircuitGenerationJudge(recipe, **kwargs)
+    elif recipe in UNIFORM_BATCH_RECIPES:
+        inner = UniformBatchJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

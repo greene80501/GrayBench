@@ -9,7 +9,18 @@ COUNT_LAYOUTS = {
     "qhe-two-circuit-1024-counts-v1": (2, 1024, ("01", "10"), 1),
     "qhe-three-qubit-1024-counts-v1": (3, 1024, ("101",), 5),
 }
-BOUND_POLICIES = (BV_SHOTS, READOUT_SHOTS, *COUNT_LAYOUTS)
+SAMPLER_LAYOUTS = {
+    "qhe34-ordered-algiers-shots-v1": (2, (1024,), ("00", "01", "10", "11"), 1),
+    "qhe47-ordered-coin-shots-v1": (1, (1, 20, 2000), ("0",), 1),
+    "qhe48-ordered-byte-shots-v1": (8, (1, 10, 257), ("10000001",), 1),
+    "qhe132-ordered-manila-shots-v1": (
+        3,
+        (1024,),
+        ("001", "100", "110", "101", "000", "011"),
+        3,
+    ),
+}
+BOUND_POLICIES = (BV_SHOTS, READOUT_SHOTS, *COUNT_LAYOUTS, *SAMPLER_LAYOUTS)
 POLICIES = (BELL_SHOTS, *BOUND_POLICIES)
 POLICY_FIELD = "trusted_observation_policy"
 OBSERVATION_FIELD = "trusted_observation"
@@ -76,6 +87,35 @@ def _valid_count_runs(samples, calls, layout):
     )
 
 
+def _valid_sampler_runs(samples, calls, layout):
+    width, shots, control, pubs_per_job = layout
+    calibration = [
+        [[label] * shots[0] for label in control[start : start + pubs_per_job]]
+        for start in range(0, len(control), pubs_per_job)
+    ]
+    if calls != 1 + 2 * len(shots) or len(samples) != 1 + len(shots) or samples[0] != calibration:
+        return False
+    return all(
+        type(run) is list
+        and len(run) == len(calibration)
+        and all(
+            type(job) is list
+            and len(job) == pubs_per_job
+            and all(
+                type(pub) is list
+                and len(pub) == count
+                and all(
+                    type(shot) is str and len(shot) == width and set(shot) <= {"0", "1"}
+                    for shot in pub
+                )
+                for pub in job
+            )
+            for job in run
+        )
+        for run, count in zip(samples[1:], shots, strict=True)
+    )
+
+
 def validate_observation(policy, outcome, evidence):
     if policy is not None and policy not in POLICIES:
         raise ValueError("Unknown trusted observation policy")
@@ -128,8 +168,10 @@ def validate_observation(policy, outcome, evidence):
             )
             and samples[0]["bits_by_index"] != samples[1]["bits_by_index"]
         )
-    else:
+    elif policy in COUNT_LAYOUTS:
         valid = _valid_count_runs(samples, calls, COUNT_LAYOUTS[policy])
+    else:
+        valid = _valid_sampler_runs(samples, calls, SAMPLER_LAYOUTS[policy])
     if not valid:
         raise ValueError("Invalid samples in trusted shot observation")
 
