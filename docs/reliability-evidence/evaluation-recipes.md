@@ -147,3 +147,7 @@ verify splits, counts and filters for Tasks 74, 79, 80, 95 and 99.
 The [quantum output conditions](quantum-output-conditions.md) verify
 complete state, operator, and dihedral values for Tasks 5, 39, 42, 83, 92,
 105, 106 and 107.
+
+The [oracle and Fourier-transform conditions](oracle-fourier-conditions.md)
+verify Boolean oracle behavior and complete Fourier actions for Tasks 23,
+24, 36, 65 and 78.

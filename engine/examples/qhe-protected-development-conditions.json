@@ -69,6 +69,11 @@
   "normal/qiskitHumanEval/105": {"recipe": "qhe105-dihedral-action-values-v1"},
   "normal/qiskitHumanEval/106": {"recipe": "qhe106-composed-dihedral-action-values-v1"},
   "normal/qiskitHumanEval/107": {"recipe": "qhe107-scalar-composition-values-v1"},
+  "normal/qiskitHumanEval/23": {"recipe": "qhe23-constant-oracle-graph-v1"},
+  "normal/qiskitHumanEval/24": {"recipe": "qhe24-oracle-classification-graph-v1"},
+  "normal/qiskitHumanEval/36": {"recipe": "qhe36-bv-oracle-action-graph-v1"},
+  "normal/qiskitHumanEval/65": {"recipe": "qhe65-forward-qft-basis-graph-v1"},
+  "normal/qiskitHumanEval/78": {"recipe": "qhe78-swapless-inverse-qft-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -138,5 +143,10 @@
   "hard/qiskitHumanEval/92": {"recipe": "qhe92-bell-stabilizer-values-v1"},
   "hard/qiskitHumanEval/105": {"recipe": "qhe105-dihedral-action-values-v1"},
   "hard/qiskitHumanEval/106": {"recipe": "qhe106-composed-dihedral-action-values-v1"},
-  "hard/qiskitHumanEval/107": {"recipe": "qhe107-scalar-composition-values-v1"}
+  "hard/qiskitHumanEval/107": {"recipe": "qhe107-scalar-composition-values-v1"},
+  "hard/qiskitHumanEval/23": {"recipe": "qhe23-constant-oracle-graph-v1"},
+  "hard/qiskitHumanEval/24": {"recipe": "qhe24-oracle-classification-graph-v1"},
+  "hard/qiskitHumanEval/36": {"recipe": "qhe36-bv-oracle-action-graph-v1"},
+  "hard/qiskitHumanEval/65": {"recipe": "qhe65-forward-qft-basis-graph-v1"},
+  "hard/qiskitHumanEval/78": {"recipe": "qhe78-swapless-inverse-qft-graph-v1"}
 }
