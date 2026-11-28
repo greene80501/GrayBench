@@ -109,7 +109,7 @@ def provider_response(name, completion):
 
 
 @contextmanager
-def endpoint(name, suite, scenario):
+def endpoint(name, suite, scenario, *, completion_for=None):
     records = []
     generation_path = {
         "ollama": "/api/chat",
@@ -144,11 +144,17 @@ def endpoint(name, suite, scenario):
             status = 200
             if is_generation:
                 number = sum(r["path"] == generation_path for r in records)
-                payload = provider_response(name, answer(suite, number == 1))
-                if scenario == "server-error":
+                completion = (
+                    answer(suite, number == 1)
+                    if completion_for is None
+                    else completion_for(json.loads(body))
+                )
+                if scenario == "server-error" or completion is None:
                     status, payload = 503, {"error": "fixture server error"}
                 elif scenario == "redirect":
                     status, payload = 302, {"error": "fixture redirect"}
+                else:
+                    payload = provider_response(name, completion)
             else:
                 metadata = {
                     "/api/version": {"version": "fixture-1"},

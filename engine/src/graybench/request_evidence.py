@@ -11,6 +11,23 @@ LEGACY_CAPTURE_VERSION = "canonical-body-v1"
 CAPTURE_VERSION = "client-built-httpx-v2"
 
 
+def client_built_headers_match(base_url, method, public, content_length, evidence) -> bool:
+    """Check the redacted client-built headers for one captured GET or POST."""
+    captured = evidence.get("request_httpx_headers")
+    wanted = {**public, "host": httpx.URL(base_url).netloc.decode("ascii")}
+    if method == "POST":
+        wanted["content-length"] = str(content_length)
+    if type(captured) is dict and captured.get("connection") == "keep-alive":
+        wanted["connection"] = "keep-alive"
+    return (
+        captured == wanted
+        and evidence.get("request_public_headers") == public
+        and evidence.get("request_public_headers_sha256") == identity(public)
+        and evidence.get("request_httpx_headers_sha256") == identity(wanted)
+        and evidence.get("request_accept_encoding") == "identity"
+    )
+
+
 def request_evidence_binding(request: PreparedRequest, model: ModelSpec, evidence: dict) -> str:
     """Return bound/unbound; reject a malformed or contradictory versioned claim.
 
@@ -47,18 +64,8 @@ def request_evidence_binding(request: PreparedRequest, model: ModelSpec, evidenc
     httpx_headers = evidence.get("request_httpx_headers")
     if type(httpx_headers) is not dict:
         raise ValueError("Missing client-built HTTPX request headers")
-    expected_httpx_headers = {
-        **request.public_headers,
-        "host": httpx.URL(model.base_url).netloc.decode("ascii"),
-        "content-length": str(len(content)),
-    }
-    if httpx_headers.get("connection") == "keep-alive":
-        expected_httpx_headers["connection"] = "keep-alive"
-    if (
-        httpx_headers != expected_httpx_headers
-        or evidence.get("request_public_headers_sha256") != identity(request.public_headers)
-        or evidence.get("request_httpx_headers_sha256") != identity(httpx_headers)
-        or evidence.get("request_accept_encoding") != "identity"
+    if not client_built_headers_match(
+        model.base_url, "POST", request.public_headers, len(content), evidence
     ):
         raise ValueError("Client-built HTTPX request evidence differs from frozen request")
     return "bound"

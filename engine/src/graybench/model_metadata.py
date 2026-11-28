@@ -2,11 +2,9 @@
 
 import hashlib
 
-import httpx
-
 from graybench.contracts import ModelSpec, Observation, Protocol, valid_metadata_revision
 from graybench.identity import canonical, identity
-from graybench.request_evidence import CAPTURE_VERSION
+from graybench.request_evidence import CAPTURE_VERSION, client_built_headers_match
 from graybench.request_headers import freeze_public_headers
 from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
@@ -62,20 +60,9 @@ def declared_identity(spec: ModelSpec, observations: list[Observation]) -> dict:
 
 def _verify_headers(spec, rule, content_length, evidence):
     public = freeze_public_headers(rule.public_headers)
-    captured = evidence.get("request_httpx_headers")
-    wanted = {**public, "host": httpx.URL(spec.base_url).netloc.decode("ascii")}
-    if rule.method == "POST":
-        wanted["content-length"] = str(content_length)
-    if type(captured) is dict and captured.get("connection") == "keep-alive":
-        wanted["connection"] = "keep-alive"
-    if (
-        captured != wanted
-        or evidence.get("request_public_headers") != public
-        or evidence.get("request_public_headers_sha256") != identity(public)
-        or evidence.get("request_httpx_headers_sha256") != identity(wanted)
-        or evidence.get("request_accept_encoding") != "identity"
-        or evidence.get("auth_header_names") != list(rule.credential_header_names)
-    ):
+    if not client_built_headers_match(
+        spec.base_url, rule.method, public, content_length, evidence
+    ) or evidence.get("auth_header_names") != list(rule.credential_header_names):
         raise ValueError("External metadata client-built header evidence disagrees")
 
 

@@ -1,22 +1,21 @@
 """Predeclared output-cap diagnostics from frozen setups and retained HTTP responses."""
 
-import hashlib
 from collections import Counter
 from typing import Annotated, Literal
 
 from pydantic import Field
 
-from graybench.campaign_setup import host_contract
 from graybench.comparison import frozen_public_tasks
-from graybench.contracts import Contract, Generation, Observation, PreparedRequest
+from graybench.condition_evidence import (
+    bound_host_digest,
+    replay_model_observations,
+    replay_returned_answer,
+)
+from graybench.contracts import Contract
 from graybench.identity import canonical, identity
 from graybench.ledger import StateError
-from graybench.model_discovery import discovery_identity
 from graybench.provenance import source_manifest
-from graybench.providers import adapter, prepared_discovery
-from graybench.request_evidence import CAPTURE_VERSION, request_evidence_binding
-from graybench.response_evidence import verify_response_capture
-from graybench.transport import parse_provider_json
+from graybench.providers import adapter
 
 CAP_PATHS = {
     "openai-chat": {
@@ -238,89 +237,6 @@ def classify_finish(provider, generation, raw):
     }
 
 
-def _retained_answer(ledger, row, protocol, provider):
-    generation = Generation.model_validate_json(canonical(ledger.blob(row["generation"])))
-    request = PreparedRequest.model_validate_json(canonical(ledger.blob(row["request"])))
-    evidence = ledger.blob(row["evidence"])
-    raw = evidence.get("response_body")
-    if request_evidence_binding(request, protocol.model, evidence) != "bound" or raw is None:
-        return generation, None
-    if type(raw) is not str or "error" in evidence or row["http_status"] not in range(200, 300):
-        raise StateError("Returned budget response contradicts its HTTP capture")
-    try:
-        verify_response_capture(evidence, complete=True, label="Budget response")
-        decoded = parse_provider_json(raw)
-        reloaded = provider.parse(decoded)
-    except (ValueError, TypeError, AttributeError, IndexError, KeyError) as exc:
-        raise StateError("Could not replay the returned provider response") from exc
-    if canonical(generation.model_dump(mode="json")) != canonical(reloaded.model_dump(mode="json")):
-        raise StateError("Returned budget response differs from its stored generation")
-    return generation, decoded
-
-
-def _verified_metadata(ledger, run_id, protocol, provider):
-    rows = ledger.db.execute(
-        "SELECT id,content,recorded_at FROM model_observations WHERE run_id=? ORDER BY id",
-        (run_id,),
-    ).fetchall()
-    model = protocol.model
-    operations, headers, credential_names = prepared_discovery(model, provider)
-    for row in rows:
-        record = ledger.blob(row["content"])
-        observations = [
-            Observation.model_validate_json(canonical(value)) for value in record["observations"]
-        ]
-        if record["model_spec_digest"] != model.digest or len(observations) != len(operations):
-            raise StateError("Budget discovery does not match its scheduled metadata reads")
-        for observed, (method, path, body) in zip(observations, operations, strict=True):
-            evidence = observed.evidence
-            content = b"" if body is None else canonical(body)
-            expected = {
-                "request_capture_version": CAPTURE_VERSION,
-                "adapter_code_digest": identity(protocol.adapter_code_manifest),
-                "base_url": model.base_url,
-                "path": path,
-                "method": method,
-                "request_body": body,
-                "request_content_bytes": len(content),
-                "request_content_sha256": hashlib.sha256(content).hexdigest(),
-                "request_public_headers": headers,
-                "auth_header_names": list(credential_names),
-                "credential_scope_id": model.credential_scope_id,
-            }
-            if observed.name != path or any(
-                key not in evidence or canonical(evidence[key]) != canonical(value)
-                for key, value in expected.items()
-            ):
-                raise StateError("Budget discovery request differs from its frozen metadata read")
-            if observed.status == "observed":
-                if evidence.get("http_status") != 200 or "error" in evidence:
-                    raise StateError("Observed budget discovery contradicts its HTTP capture")
-                try:
-                    raw = verify_response_capture(evidence, complete=True, label="Budget discovery")
-                    if canonical(parse_provider_json(raw)) != canonical(observed.value):
-                        raise ValueError("Parsed observation differs from its retained bytes")
-                except (ValueError, TypeError, RecursionError) as exc:
-                    raise StateError("Could not replay captured budget discovery") from exc
-        if canonical(discovery_identity(model, observations)) != canonical(record["identity"]):
-            raise StateError("Saved budget discovery identity differs from captured observations")
-    return [dict(row) for row in rows]
-
-
-def _verified_host(context, protocol):
-    if context.get("host_contract") is None or context.get("environment") is None:
-        return None
-    try:
-        host = host_contract(context["environment"])
-        if host["source"]["digest"] != protocol.generation_code_digest or canonical(
-            host
-        ) != canonical(context["host_contract"]):
-            raise ValueError("Host context differs from its recorded environment")
-    except (KeyError, TypeError, ValueError) as exc:
-        raise StateError("Budget run host context is inconsistent") from exc
-    return identity(host)
-
-
 def _stage_report(condition, setup, ledger, run_id, *, threshold):
     protocol = setup.protocol
     ledger.db.execute("BEGIN")
@@ -352,8 +268,8 @@ def _stage_report(condition, setup, ledger, run_id, *, threshold):
         if len(rows) != len(expected) or actual != expected:
             raise StateError("Budget evidence must account for every frozen slot exactly once")
         provider = adapter(protocol.model.adapter)
-        discovery_rows = _verified_metadata(ledger, run_id, protocol, provider)
-        host_digest = _verified_host(context, protocol)
+        discovery_rows = replay_model_observations(ledger, run_id, protocol, provider)
+        host_digest = bound_host_digest(context, protocol)
         evidence_digest = identity(
             {
                 "protocol": protocol.digest,
@@ -366,7 +282,7 @@ def _stage_report(condition, setup, ledger, run_id, *, threshold):
         slots, fingerprints = [], set()
         for row in rows:
             generation, raw = (
-                _retained_answer(ledger, row, protocol, provider)
+                replay_returned_answer(ledger, row, protocol, provider)
                 if row["generation"] is not None
                 else (None, None)
             )

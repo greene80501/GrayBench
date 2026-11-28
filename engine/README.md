@@ -338,6 +338,9 @@ limitations.
 The [output budget ladder](../docs/reliability-evidence/output-budget-ladder.md)
 freezes cap-only request changes and replays provider finish reasons across
 development runs.
+The [prompt factor study](../docs/reliability-evidence/prompt-factor-study.md)
+checks runtime-version disclosure and code-only instructions independently
+against the same task, model and judge settings.
 Published 101-task Qiskit HumanEval results and why they cannot yet be compared
 to this 151-task condition are recorded in the
 [external baseline review](../docs/reliability-evidence/external-baseline-comparability.md).

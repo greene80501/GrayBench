@@ -1,0 +1,85 @@
+# Runtime and answer-format prompt study
+
+An earlier development trial added the evaluator versions and a code-only
+instruction together. The two-factor study derives four full campaign setups
+from one frozen base. It varies each instruction separately and together.
+[Reliability plan](../RELIABILITY_PLAN.md#9-freeze-prompts-and-extraction-rules) ·
+[Prompt sensitivity research](https://arxiv.org/abs/2310.11324)
+
+| Condition | System instruction after the common opening |
+| --- | --- |
+| Control | None |
+| Runtime | The code will run with Python 3.12.14 and Qiskit 2.4.2. |
+| Format | Return only Python code in the form the task requests. Omit Markdown and prose. |
+| Both | Runtime text followed by format text |
+
+All four start with “Follow the task in the user message.” This keeps the
+system-instruction field present in every condition. The standard task-only
+base supplies the exact same user message for each one. The planner verifies
+every HTTP request against the adapter's task-only request and accepts only
+the declared system field difference. The model, generation parameters,
+repeats, task, extractor, judge and resource settings all come from the base.
+The image must have one of the two historically measured fingerprints with
+the disclosed Python and Qiskit versions. [Runtime measurements](../../engine/runtime/README.md)
+
+Use this with a protocol 3.3 setup created by `native-plan`, `protected-plan`,
+or `campaign-plan --protocol-version 3.3`. A new directory receives
+`plan.json` and the four named setup files. To check a proposed held-out
+cohort, pass `--target-setup TARGET.json` at planning and analysis. The planner
+rejects shared task families, including across normal and hard.
+
+```sh
+graybench prompt-study-plan BASE.json CACHE STUDY
+graybench prompt-study STUDY/plan.json BASE.json RUNS.json CACHE REPORT.json
+graybench prompt-study-verify STUDY/plan.json BASE.json RUNS.json CACHE REPORT.json
+```
+
+Use the four setup files with the corresponding campaign creation and step
+commands. `RUNS.json` maps each named condition to its `ledger` path and
+`run_id`. Planning, reporting, and verification make no provider requests.
+The ledger retains generated text. The analysis artifact carries only
+digests, outcomes, extraction status and operational evidence.
+
+## Interpretation
+
+The report accounts for every task and replicate. It replays the captured
+responses, model observations, host context and frozen extraction. Format
+rejection means the extractor rejected or could not process that answer.
+A string the extractor accepts can still fail when the worker compiles or
+executes it. Definitive differences are withheld if any condition has missing
+answers, missing judgments, unobserved model metadata or model drift.
+Contradictory evidence fails verification. Multiple reported system
+fingerprints block the contrasts even when the same mixture appears in all
+four conditions.
+
+For each suite the report gives exact fractions for first-answer success and
+extraction rejection. The runtime contrast averages the two within-format
+differences between conditions with and without the runtime text. The format
+contrast averages the two within-runtime differences. The interaction is the
+difference between those paired differences. These are descriptive comparisons. The
+report keeps observed dispatch timestamps and does not infer randomization,
+independently attest plan timing, select a winning prompt or certify a score.
+
+## Local verification
+
+The normal and hard fixture studies drove the actual adapter, HTTP client,
+protected campaign scheduler, SQLite ledger and semantic checker. A local
+server returned a well-formed wrong answer, a correct answer, an answer with
+two competing code blocks and a second correct answer. The parser rejected
+the ambiguous answer. Separate incomplete runs returned HTTP 503 in the
+last condition and withheld both contrasts. The verifier reproduced all
+four reports from their ledgers and rejected changed reports.
+
+The tests use authored answers and restrict candidate execution to those
+fixtures. They make zero real model calls and run without Docker. They verify
+the study wiring and withholding rules. This exercise measures no model's
+sensitivity to either instruction.
+
+The local `outputs/prompt-factor-study-final-loopback-20261128.json` receipt
+binds the exact source, four plans and four reports. The saved report SHA-256
+values are listed below.
+
+| Suite | Complete fixture | HTTP 503 fixture |
+| --- | --- | --- |
+| Normal | `592e097844b4f30d737f64ee81f380629ac3ebf89f70fe83437534556a8dff47` | `c015b516d36e1002d0e93ac0ae140645d86f2f40231d30c0be1d811444632e47` |
+| Hard | `9d4aa3a862b6957952b6e67c37c193d233e7545c651bad9c8863857238dde223` | `a337e58bbcabdeed99c164ea9441cebc3e7f9ed2fa4ad4b401504f2a73106fca` |

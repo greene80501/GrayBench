@@ -49,6 +49,15 @@ from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaign, NativeCampaignSetup, build_native_setup
 from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
 from graybench.oracle_review import inspect_oracle_review
+from graybench.prompt_study import (
+    CONDITIONS as PROMPT_STUDY_CONDITIONS,
+)
+from graybench.prompt_study import (
+    PromptStudyPlan,
+    PromptStudyRun,
+    make_prompt_study,
+    report_prompt_study,
+)
 from graybench.protected_campaign import (
     ProtectedCampaign,
     ProtectedCampaignSetup,
@@ -103,7 +112,7 @@ def _comparison_tasks(setup, cache: Path):
     return setup.tasks(cache)
 
 
-def _budget_stage(payload: bytes, cache: Path):
+def _load_analysis_setup(payload: bytes, cache: Path):
     setup = _comparison_setup(canonical(load_binary_json(payload)))
     return setup, _comparison_tasks(setup, cache)
 
@@ -238,6 +247,20 @@ def main():
     ):
         command = commands.add_parser(name, help=detail)
         for argument in ("plan", "runs", "cache", "report"):
+            command.add_argument(argument, type=Path)
+        command.add_argument("--target-setup", type=Path)
+    prompt_plan = commands.add_parser(
+        "prompt-study-plan", help="Freeze separate runtime and code-format prompt factors"
+    )
+    for argument in ("base_setup", "cache", "output_directory"):
+        prompt_plan.add_argument(argument, type=Path)
+    prompt_plan.add_argument("--target-setup", type=Path)
+    for name, detail in (
+        ("prompt-study", "Report frozen prompt conditions from verified ledgers"),
+        ("prompt-study-verify", "Recompute and verify a saved prompt study"),
+    ):
+        command = commands.add_parser(name, help=detail)
+        for argument in ("plan", "base_setup", "runs", "cache", "report"):
             command.add_argument(argument, type=Path)
         command.add_argument("--target-setup", type=Path)
     binary_plan = commands.add_parser(
@@ -642,9 +665,11 @@ def main():
                 "publication_eligible": False,
             }
     elif args.command == "budget-ladder-plan":
-        setups = [_budget_stage(path.read_bytes(), args.cache) for path in args.setup]
+        setups = [_load_analysis_setup(path.read_bytes(), args.cache) for path in args.setup]
         target = (
-            _budget_stage(args.target_setup.read_bytes(), args.cache) if args.target_setup else None
+            _load_analysis_setup(args.target_setup.read_bytes(), args.cache)
+            if args.target_setup
+            else None
         )
         plan = make_budget_ladder(setups, max_limit_finishes=args.max_limit_finishes, target=target)
         with args.output.open("xb") as stream:
@@ -656,7 +681,9 @@ def main():
         if type(entries) is not list or len(entries) != len(plan.conditions):
             parser.error("Supply one budget run entry per frozen cap, in cap order")
         target = (
-            _budget_stage(args.target_setup.read_bytes(), args.cache) if args.target_setup else None
+            _load_analysis_setup(args.target_setup.read_bytes(), args.cache)
+            if args.target_setup
+            else None
         )
         with ExitStack() as stack:
             cases = []
@@ -666,7 +693,7 @@ def main():
                 if not path.is_file():
                     parser.error("Budget ledgers must already exist")
                 book = stack.enter_context(closing(Ledger(path, readonly=True)))
-                setup, tasks = _budget_stage(
+                setup, tasks = _load_analysis_setup(
                     canonical(book.context(reference.run_id)["setup"]), args.cache
                 )
                 cases.append((setup, tasks, book, reference.run_id))
@@ -685,6 +712,58 @@ def main():
             "verified": args.command == "budget-ladder-verify",
             "publication_eligible": False,
         }
+    elif args.command in {"prompt-study-plan", "prompt-study", "prompt-study-verify"}:
+        base, tasks = _load_analysis_setup(args.base_setup.read_bytes(), args.cache)
+        target = (
+            _load_analysis_setup(args.target_setup.read_bytes(), args.cache)
+            if args.target_setup
+            else None
+        )
+        if args.command == "prompt-study-plan":
+            plan, setups = make_prompt_study(base, tasks, target=target)
+            args.output_directory.mkdir()
+            for name, setup in setups.items():
+                with (args.output_directory / f"{name}.json").open("xb") as stream:
+                    stream.write(canonical(setup.model_dump(mode="json")))
+            with (args.output_directory / "plan.json").open("xb") as stream:
+                stream.write(canonical(plan.model_dump(mode="json")))
+            result = {
+                "plan": str(args.output_directory / "plan.json"),
+                "plan_digest": plan.digest,
+                "conditions": list(PROMPT_STUDY_CONDITIONS),
+                "publication_eligible": False,
+            }
+        else:
+            plan = PromptStudyPlan.model_validate_json(
+                canonical(load_binary_json(args.plan.read_bytes()))
+            )
+            entries = load_binary_json(args.runs.read_bytes())
+            if type(entries) is not dict or set(entries) != set(PROMPT_STUDY_CONDITIONS):
+                parser.error("Supply one named ledger and run ID for all four prompt conditions")
+            with ExitStack() as stack:
+                runs = {}
+                for name in PROMPT_STUDY_CONDITIONS:
+                    record = PromptStudyRun.model_validate(entries[name])
+                    path = Path(record.ledger)
+                    if not path.is_file():
+                        parser.error("Prompt study ledgers must already exist")
+                    ledger = stack.enter_context(closing(Ledger(path, readonly=True)))
+                    runs[name] = ledger, record.run_id
+                report = report_prompt_study(plan, base, tasks, runs, target=target)
+            payload = canonical(report)
+            if args.command == "prompt-study-verify":
+                if canonical(load_binary_json(args.report.read_bytes())) != payload:
+                    raise StateError("Saved prompt study differs from its ledger replay")
+            else:
+                with args.report.open("xb") as stream:
+                    stream.write(payload)
+            result = {
+                "plan_digest": plan.digest,
+                "status": report["status"],
+                "report_sha256": hashlib.sha256(payload).hexdigest(),
+                "verified": args.command == "prompt-study-verify",
+                "publication_eligible": False,
+            }
     elif args.command == "baseline-audit":
         baseline_bytes = args.baseline.read_bytes()
         setup_bytes = args.setup.read_bytes()
