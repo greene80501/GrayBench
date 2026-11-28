@@ -9,6 +9,7 @@ the default. These selections are development evaluations, not certified scores.
 | `upstream` | Existing supported upstream boundaries | Original pinned prompt |
 | `qhe0-size-domain-v1` | Task 0 | Original pinned prompt |
 | `qhe2-bell-statevector-v1` | Task 2 | Explicit Qiskit Statevector, two-qubit and amplitude-tolerance contract |
+| `qhe14-bell-sampling-request-graph-v1` | Task 14 | Explicit Bell circuit and sampling request; trusted judge runs level-1 transpilation and 100 Aer shots |
 | `task82-file-semantic-v1` | Task 82 | Original pinned prompt |
 | `task82-file-semantic-v2` | Task 82 | Original pinned prompt; reject files without the required QPY magic |
 | `qhe141-pauli-group-anticommutator-v1` | Task 141 | Explicit Pauli contract appended before request freezing |

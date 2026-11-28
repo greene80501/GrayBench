@@ -11,6 +11,7 @@ from graybench.matrix_semantics import CircuitMatrixJudge
 from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
 from graybench.task11_revision import StatevectorActionJudge
 from graybench.task12_revision import BellOperatorJudge
+from graybench.task14_revision import BellSamplingRequestJudge
 from graybench.task41_revision import PauliSubsystemJudge
 from graybench.task50_revision import RemoveInstructionJudge
 from graybench.task66_revision import WMeasurementJudge
@@ -43,6 +44,7 @@ EvaluationRecipe = Literal[
     "qhe125-gate-action-graph-v1",
     "qhe11-statevector-action-graph-v1",
     "qhe12-explicit-bell-operator-values-v1",
+    "qhe14-bell-sampling-request-graph-v1",
     "qhe41-explicit-pauli-subsystems-values-v1",
     "qhe66-symmetric-w-measurement-graph-v1",
 ]
@@ -64,6 +66,7 @@ def recipe_output_limit(recipe):
             "qhe125-gate-action-graph-v1",
             "qhe11-statevector-action-graph-v1",
             "qhe66-symmetric-w-measurement-graph-v1",
+            "qhe14-bell-sampling-request-graph-v1",
         }
         else 1024 * 1024
     )
@@ -94,6 +97,7 @@ class RevisionJudge:
             "qhe125-gate-action-graph-v1",
             "qhe11-statevector-action-graph-v1",
             "qhe12-explicit-bell-operator-values-v1",
+            "qhe14-bell-sampling-request-graph-v1",
             "qhe41-explicit-pauli-subsystems-values-v1",
             "qhe66-symmetric-w-measurement-graph-v1",
         ):
@@ -152,6 +156,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = StatevectorActionJudge(**kwargs)
     elif recipe == "qhe12-explicit-bell-operator-values-v1":
         inner = BellOperatorJudge(**kwargs)
+    elif recipe == "qhe14-bell-sampling-request-graph-v1":
+        inner = BellSamplingRequestJudge(**kwargs)
     elif recipe == "qhe41-explicit-pauli-subsystems-values-v1":
         inner = PauliSubsystemJudge(**kwargs)
     elif recipe == "qhe66-symmetric-w-measurement-graph-v1":

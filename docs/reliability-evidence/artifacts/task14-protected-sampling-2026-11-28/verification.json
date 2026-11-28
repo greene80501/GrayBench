@@ -1,0 +1,66 @@
+{
+  "authored_trials": {
+    "error": 0,
+    "exact_direct_and_graph_positive_pairs": 10,
+    "failed_as_expected": 36,
+    "passed": 20,
+    "planned": 56,
+    "unsupported": 0
+  },
+  "bundle_verifier": {
+    "mutated_sample_rejected": true,
+    "verified": true
+  },
+  "code_review": {
+    "blocking_findings_after_fixes": 0,
+    "exact_graph_worker_host_replays": true,
+    "focused_passed": 23
+  },
+  "engine_source_digest": "15b474f0a75345eac1b7b6193dca16401ecf6866e82eff24bd21d0be4e9ecf73",
+  "independent_task_admission": false,
+  "kind": "task14-bell-sampling-host-verification-v1",
+  "lint": {
+    "formatted_files_checked": 261,
+    "passed": true
+  },
+  "model_generations": 0,
+  "offline_cli_check": {
+    "ledger_events": 2,
+    "ledger_verified": true,
+    "planned": 2,
+    "score_status": "unscored"
+  },
+  "pre_review_full_run": "superseded after reviewed engine changes",
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "test_results": {
+    "focused": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 3.402,
+      "local_junit": {
+        "bytes": 3522,
+        "name": "task14-review-green-20261128.xml",
+        "sha256": "1582ca87b8714f69545fa6a11395610de815617c1096e2a344b43e716b0d01d2"
+      },
+      "passed": 23,
+      "skipped": 0,
+      "tests": 23
+    },
+    "full": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 661.713,
+      "local_junit": {
+        "bytes": 410727,
+        "name": "task14-final-full-20261128.xml",
+        "sha256": "03e12702a4e6f3563128d2c08baabec3771de62bd943a090c0321eb604b90f90"
+      },
+      "passed": 1897,
+      "skipped": 297,
+      "tests": 2194,
+      "warning_category": "Qiskit Diagonal deprecation",
+      "warnings": 48
+    }
+  }
+}

@@ -38,6 +38,13 @@ The [host reference experiment](../docs/reliability-evidence/artifacts/bell-nati
 separately records original reference executions and returned samples on the
 pinned Windows runtime.
 
+The [Task 14 protected sampling request](../docs/reliability-evidence/artifacts/task14-protected-sampling-2026-11-28/README.md)
+uses `qhe14-bell-sampling-request-graph-v1`. It checks the submitted Bell
+preparation and has the judge perform the requested level-1 transpilation and
+100-shot Aer run. The revised public interface and host controls are a separate
+development condition. Isolated qualification and independent admission remain
+pending.
+
 New campaign plans also freeze a [judgment evidence policy](../docs/reliability-evidence/campaign-judgment-binding.md).
 The runner, ledger writer and report verifier bind each verdict to its stored
 answer and frozen task/judge cohort, and check declared trusted terminal captures.
