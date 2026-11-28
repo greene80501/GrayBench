@@ -159,3 +159,6 @@ conversion for Tasks 52, 64, 67 and 91.
 The [trusted sampling conditions](trusted-sampling-conditions.md) verify the
 Bernstein–Vazirani algorithm and classical-bit ordering using judge-owned
 single-shot observations for Tasks 37 and 75.
+
+The [circuit artifact conditions](circuit-artifact-conditions.md) verify a
+real GHZ diagram and a bounded OpenQASM 2 conversion for Tasks 3 and 81.

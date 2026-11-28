@@ -80,6 +80,8 @@
   "normal/qiskitHumanEval/91": {"recipe": "qhe91-bell-measurement-instruction-graph-v1"},
   "normal/qiskitHumanEval/37": {"recipe": "qhe37-trusted-bv-sampling-graph-v1"},
   "normal/qiskitHumanEval/75": {"recipe": "qhe75-trusted-shot-bools-graph-v1"},
+  "normal/qiskitHumanEval/3": {"recipe": "qhe3-ghz-raster-graph-v1"},
+  "normal/qiskitHumanEval/81": {"recipe": "qhe81-qasm2-bell-conversion-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -160,5 +162,7 @@
   "hard/qiskitHumanEval/67": {"recipe": "qhe67-chsh-measurement-graph-v1"},
   "hard/qiskitHumanEval/91": {"recipe": "qhe91-bell-measurement-instruction-graph-v1"},
   "hard/qiskitHumanEval/37": {"recipe": "qhe37-trusted-bv-sampling-graph-v1"},
-  "hard/qiskitHumanEval/75": {"recipe": "qhe75-trusted-shot-bools-graph-v1"}
+  "hard/qiskitHumanEval/75": {"recipe": "qhe75-trusted-shot-bools-graph-v1"},
+  "hard/qiskitHumanEval/3": {"recipe": "qhe3-ghz-raster-graph-v1"},
+  "hard/qiskitHumanEval/81": {"recipe": "qhe81-qasm2-bell-conversion-graph-v1"}
 }
