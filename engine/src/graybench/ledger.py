@@ -212,7 +212,12 @@ class Ledger:
         context = self.blob(row[0]) if row else {}
         if "sentinel_plan" not in context:
             return None
-        from graybench.campaign_sentinel import SentinelBatch, batch_passed, plan_from_context
+        from graybench.campaign_sentinel import (
+            SENTINEL_EVERY_TASK,
+            SentinelBatch,
+            batch_passed,
+            plan_from_context,
+        )
 
         plan = plan_from_context(self.protocol(run_id), context)
         status = {
@@ -221,6 +226,9 @@ class Ledger:
             "after": "pending",
             "reports": {},
         }
+        if plan.method == SENTINEL_EVERY_TASK:
+            status["method"] = plan.method
+            status["controlled_tasks"] = len(plan.judges)
         for row in self.db.execute(
             "SELECT phase,mark,content FROM run_sentinel_events WHERE run_id=?",
             (run_id,),

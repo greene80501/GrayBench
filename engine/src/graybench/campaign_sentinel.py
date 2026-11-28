@@ -14,6 +14,9 @@ from graybench.provenance import source_manifest
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Phase = Literal["before", "after"]
+SENTINEL_SMOKE = "campaign-reference-sentinel-v1"
+SENTINEL_EVERY_TASK = "campaign-reference-sentinel-v2"
+SentinelMethod = Literal["campaign-reference-sentinel-v1", "campaign-reference-sentinel-v2"]
 Outcome = Literal[
     "pass", "fail", "candidate_error", "timeout", "unsupported", "infrastructure_error"
 ]
@@ -34,7 +37,7 @@ class SentinelCase(Contract):
 
 
 class SentinelPlan(Contract):
-    method: Literal["campaign-reference-sentinel-v1"] = "campaign-reference-sentinel-v1"
+    method: SentinelMethod = SENTINEL_SMOKE
     setup_digest: Digest
     protocol_digest: Digest
     source_digest: Digest
@@ -49,6 +52,19 @@ class SentinelPlan(Contract):
             raise ValueError("Sentinels need at least one expected pass")
         if any(case.task_key not in self.judges for case in self.cases):
             raise ValueError("Sentinel control must refer to a scheduled task")
+        if self.method == SENTINEL_EVERY_TASK:
+            if len({(case.task_key, case.completion_sha256) for case in self.cases}) != len(
+                self.cases
+            ):
+                raise ValueError("Controls for a task must have distinct completions")
+            coverage = {key: set() for key in self.judges}
+            for case in self.cases:
+                coverage[case.task_key].add(case.expected)
+            missing = sorted(
+                key for key, outcomes in coverage.items() if outcomes != {"pass", "fail"}
+            )
+            if missing:
+                raise ValueError(f"Expected a pass and a fail control for {', '.join(missing)}")
         return self
 
 
@@ -106,13 +122,14 @@ def plan_from_context(protocol, context):
     return plan
 
 
-def make_sentinel_plan(setup, binding, controls):
+def make_sentinel_plan(setup, binding, controls, *, method: SentinelMethod = SENTINEL_SMOKE):
     controls = tuple(controls)
     for control in controls:
         reject_model_credential(
             setup.protocol.model, control.model_dump(mode="json"), "sentinel control"
         )
     plan = SentinelPlan(
+        method=method,
         setup_digest=setup.digest,
         protocol_digest=setup.protocol.digest,
         source_digest=source_manifest()["digest"],

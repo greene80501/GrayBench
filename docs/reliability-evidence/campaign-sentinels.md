@@ -62,7 +62,41 @@ and receipts to the run, frozen roster and recorded host contract. It checks
 that the first pass preceded dispatch and that the second phase followed the
 full judgment roster. Bundles carry the same evidence and can replay offline.
 
+## Require a check for every task
+
+Use `--require-every-task` to freeze a version 2 sentinel plan. For every
+task key in the setup, supply at least one expected pass and one expected
+failure. The incorrect answer should exercise an actual requirement of the
+task. Completions for one task must have distinct text. A complete
+143-task offline suite needs at least 286 controls per phase, regardless of
+how many model answers are scheduled per task.
+
+```sh
+graybench sentinel-plan SETUP.json CACHE CONTROLS.json SENTINELS.json \
+  --require-every-task
+graybench campaign-create SETUP.json CACHE RUN.sqlite --sentinel-plan SENTINELS.json
+```
+
+Creation and ledger replay validate the recorded method. Both phases
+reconstruct the plan with that method and the same ordered controls.
+The run summary reports the method and controlled-task count. The default
+version 1 smoke-check method retains its existing plan format.
+
 ## Verification
+
+The version 2 planning fixtures froze 286 controls for each 143-task
+offline suite and rejected incomplete and duplicate controls. Both
+saved ledgers replayed with dispatch still awaiting the first phase.
+These two fixtures check whole-suite planning and ledger integrity.
+
+Separate normal and hard two-task fixtures ran four controls per phase
+through the production value and graph workers in local subprocesses.
+Both phases passed in each suite. Edits to the saved control inputs
+failed before a phase claim. Between phases each fixture sent two
+requests to a local test server. The four version 2 bundles replayed,
+and the four saved version 1 ledgers retained their guard states and
+receipt digests. The focused regression passed 63 tests. These checks
+used zero live model calls and no Docker containers.
 
 Four protected fixture campaigns covered normal and hard, with a passing
 and a failing final phase in each suite. The CLI held dispatch until the

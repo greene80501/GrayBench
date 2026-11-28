@@ -166,22 +166,27 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         value_key: routes[value_key].model_copy(update={"case_execution": FRESH_CASE_CONTAINERS}),
     }
     value_completion = answer(suite, True)
+    wrong_value = answer(suite, False)
     graph_body = "    return QuantumCircuit(num_qubits)\n"
-    graph_completion = (
-        graph_body
+    graph_header = (
+        ""
         if suite == "normal"
-        else "from qiskit import QuantumCircuit\ndef create_state_prep(num_qubits):\n" + graph_body
+        else "from qiskit import QuantumCircuit\ndef create_state_prep(num_qubits):\n"
+    )
+    graph_completion = graph_header + graph_body
+    correct_graph = graph_header + (
+        "    circuit = QuantumCircuit(num_qubits)\n    circuit.x(0)\n    return circuit\n"
     )
 
     runtime = "authored-local-fixture"
     execute_value = protected_value_runner.ValueRunner.execute
 
     def trusted_value_only(self, contract, completion, calls):
-        assert completion == value_completion
+        assert completion in (value_completion, wrong_value)
         return execute_value(self, contract, completion, calls)
 
     monkeypatch.setattr(protected_value_runner.ValueRunner, "execute", trusted_value_only)
-    allowlisted_graph_code = None
+    allowlisted_graph_code = set()
 
     def launch(command, **options):
         assert command[:2] == [runtime, "run"]
@@ -197,10 +202,9 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
             arguments = [str(directory / "protected_value_worker.py")]
         else:
             if entrypoint == "/input/worker.py":
-                assert allowlisted_graph_code is not None
                 assert (directory / "candidate.py").read_text(
                     encoding="utf-8"
-                ) == allowlisted_graph_code
+                ) in allowlisted_graph_code
                 module = "graybench.graph_worker"
             else:
                 assert entrypoint == "/judge/upstream_process.py"
@@ -272,6 +276,18 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
                     "completion": value_completion,
                 },
                 {
+                    "case_id": "product-state",
+                    "task_key": value_key,
+                    "expected": "fail",
+                    "completion": wrong_value,
+                },
+                {
+                    "case_id": "basis-one",
+                    "task_key": graph_key,
+                    "expected": "pass",
+                    "completion": correct_graph,
+                },
+                {
                     "case_id": "empty-circuit",
                     "task_key": graph_key,
                     "expected": "fail",
@@ -321,15 +337,23 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
             cli._comparison_setup(duplicate)
         assert not db_path.exists()
         value, graph = setup.tasks(cache)
-        allowlisted_graph_code = extract(
-            graph_completion, graph.public, setup.protocol.extraction
-        ).code
+        allowlisted_graph_code.update(
+            extract(completion, graph.public, setup.protocol.extraction).code
+            for completion in (graph_completion, correct_graph)
+        )
         prompts.update(
             {value.public.prompt: value_completion, graph.public.prompt: graph_completion}
         )
         assert (
-            invoke("sentinel-plan", setup_path, cache, controls_path, sentinel_path)["controls"]
-            == 2
+            invoke(
+                "sentinel-plan",
+                setup_path,
+                cache,
+                controls_path,
+                sentinel_path,
+                "--require-every-task",
+            )["controls"]
+            == 4
         )
         run = invoke(
             "campaign-create", setup_path, cache, db_path, "--sentinel-plan", sentinel_path
@@ -338,6 +362,13 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         check = ("sentinel-check", db_path, run, cache, controls_path, "--phase")
         assert invoke(*check, "before")["reason"] == runtime_stopped["reason"]
         available = True
+        original_controls = controls_path.read_bytes()
+        edited_controls = json.loads(original_controls)
+        edited_controls[-1]["completion"] += "\n# changed"
+        controls_path.write_bytes(canonical(edited_controls))
+        with pytest.raises(StateError, match="frozen plan"):
+            invoke(*check, "before")
+        controls_path.write_bytes(original_controls)
         assert invoke(*check, "before")["state"] == "passed"
         available = False
         assert invoke("campaign-step", db_path, run, cache)["reason"] == runtime_stopped["reason"]
@@ -354,6 +385,8 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         assert result["state"] == "complete"
         summary = result["summary"]
         assert summary["task_conditions"] == route_json
+        assert summary["sentinels"]["controlled_tasks"] == 2
+        assert summary["sentinels"]["before"] == summary["sentinels"]["after"] == "passed"
         assert summary["judged_samples"] == summary["returned_samples"] == 2
         assert summary["pass_at_1"] == 0.5
         assert summary["publication_eligible"] is False

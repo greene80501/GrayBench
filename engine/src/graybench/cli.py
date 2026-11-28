@@ -30,6 +30,8 @@ from graybench.budget_ladder import (
 from graybench.bundle_signature import BundleSignature
 from graybench.campaign_runner import run_campaign, unavailable_runtime
 from graybench.campaign_sentinel import (
+    SENTINEL_EVERY_TASK,
+    SENTINEL_SMOKE,
     SentinelControl,
     SentinelPlan,
     make_sentinel_plan,
@@ -504,6 +506,11 @@ def main():
     )
     for argument in ("setup", "cache", "controls", "output"):
         sentinel_plan.add_argument(argument, type=Path)
+    sentinel_plan.add_argument(
+        "--require-every-task",
+        action="store_true",
+        help="Require distinct expected pass and fail controls for every scheduled task",
+    )
     sentinel_check = commands.add_parser(
         "sentinel-check", help="Judge a frozen reference roster without a model request"
     )
@@ -1110,7 +1117,8 @@ def main():
     elif args.command == "sentinel-plan":
         setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
         binding, _ = prepare_sentinel(setup, tasks, args.cache)
-        plan = make_sentinel_plan(setup, binding, _sentinel_controls(args.controls))
+        method = SENTINEL_EVERY_TASK if args.require_every_task else SENTINEL_SMOKE
+        plan = make_sentinel_plan(setup, binding, _sentinel_controls(args.controls), method=method)
         with args.output.open("xb") as stream:
             stream.write(canonical(plan.model_dump(mode="json")))
         result = {"plan_digest": plan.digest, "controls": len(plan.cases)}
@@ -1120,14 +1128,15 @@ def main():
         with closing(Ledger(args.ledger)) as ledger:
             ledger.verify()
             protocol, context = ledger.protocol(args.run_id), ledger.context(args.run_id)
-            if plan_from_context(protocol, context) is None:
+            plan = plan_from_context(protocol, context)
+            if plan is None:
                 raise StateError("Run has no frozen sentinel plan")
             setup, tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
             validate_host(context)
             binding, evaluate = prepare_sentinel(setup, tasks, args.cache, docker=args.docker)
             controls = _sentinel_controls(args.controls)
-            replay = make_sentinel_plan(setup, binding, controls)
-            if replay.digest != plan_from_context(protocol, context).digest:
+            replay = make_sentinel_plan(setup, binding, controls, method=plan.method)
+            if replay.digest != plan.digest:
                 raise StateError("Sentinel setup or controls differ from their frozen plan")
             result = unavailable_runtime(setup, args.docker)
             if result is None:

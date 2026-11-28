@@ -193,7 +193,42 @@ def test_cli_binds_whole_offline_scope_and_rejects_cross_scope_comparison(
             seed=0,
             configuration_comparison="same tasks with different scope declarations",
         )
-    run = invoke("campaign-create", setup_path, cache, db_path)["run_id"]
+    controls_path = tmp_path / "controls.json"
+    sentinel_path = tmp_path / "sentinels.json"
+    controls = [
+        {
+            "case_id": f"{key}/{outcome}",
+            "task_key": key,
+            "expected": outcome,
+            "completion": f"# {suite} planning fixture {key} {outcome}",
+        }
+        for key in expected
+        for outcome in ("pass", "fail")
+    ]
+    sentinel_args = (setup_path, cache, controls_path, sentinel_path, "--require-every-task")
+    controls_path.write_bytes(canonical(controls[:-1]))
+    with pytest.raises(ValueError, match=expected[-1]):
+        invoke("sentinel-plan", *sentinel_args)
+    assert not sentinel_path.exists()
+    controls[-1]["completion"] = controls[-2]["completion"]
+    controls_path.write_bytes(canonical(controls))
+    with pytest.raises(ValueError, match="distinct completions"):
+        invoke("sentinel-plan", *sentinel_args)
+    assert not sentinel_path.exists()
+    controls[-1]["completion"] += " wrong"
+    controls_path.write_bytes(canonical(controls))
+    assert invoke("sentinel-plan", *sentinel_args)["controls"] == 286
+    sentinel = json.loads(sentinel_path.read_bytes())
+    assert sentinel["method"] == "campaign-reference-sentinel-v2"
+    assert set(sentinel["judges"]) == set(expected)
+    forged_path = tmp_path / "forged-sentinels.json"
+    forged_path.write_bytes(canonical({**sentinel, "cases": sentinel["cases"][:-1]}))
+    with pytest.raises(ValueError, match=expected[-1]):
+        invoke("campaign-create", setup_path, cache, db_path, "--sentinel-plan", forged_path)
+    assert not db_path.exists()
+    run = invoke("campaign-create", setup_path, cache, db_path, "--sentinel-plan", sentinel_path)[
+        "run_id"
+    ]
     with closing(Ledger(db_path, readonly=True)) as ledger:
         assert ledger.verify()["integrity"] == "verified"
         summary = ledger.summary(run)
@@ -203,6 +238,9 @@ def test_cli_binds_whole_offline_scope_and_rejects_cross_scope_comparison(
         assert summary["offline_task_count"] == 143
         assert summary["planned_samples"] == summary["denominator"] == 286
         assert summary["pass_at_1"] is None and summary["publication_eligible"] is False
+        assert "sentinel_before_pending" in summary["score_blockers"]
+        assert summary["sentinels"]["method"] == sentinel["method"]
+        assert summary["sentinels"]["controlled_tasks"] == 143
     assert report["tasks"][expected[0]]["public_task_digest"] == restored[0].public.digest
     directory = tmp_path / "bundle"
     exported = export_ledger_bundle(db_path, directory)

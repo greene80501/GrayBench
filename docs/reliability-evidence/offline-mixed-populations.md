@@ -33,6 +33,9 @@ missing keys, cross-suite keys and external-service substitutions.
 The protocol binds the offline scope before dispatch. The ledger summary
 distinguishes its 143 task keys from the sample denominator, which
 includes repetitions. Paired analyses require identical scope declarations.
+Use [per-task reference checks](campaign-sentinels.md#require-a-check-for-every-task)
+to require a passing and failing control for every scheduled task before
+dispatch and after judgment.
 
 The normal and hard regression fixtures construct and replay both full
 development plans with two slots per task. Their roster audit and
