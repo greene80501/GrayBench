@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from pathlib import Path
 from typing import get_args
 
@@ -20,6 +20,7 @@ from graybench.binary_comparison import (
     make_binary_study,
     verify_binary_study,
 )
+from graybench.campaign_runner import run_campaign
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
 from graybench.comparison import ComparisonPlan, compare_runs, make_plan
@@ -383,6 +384,14 @@ def main():
     step.add_argument("run_id")
     step.add_argument("cache", type=Path)
     step.add_argument("--docker", default="docker")
+    campaign_run = commands.add_parser(
+        "campaign-run", help="Run a frozen campaign until complete or stopped"
+    )
+    campaign_run.add_argument("ledger", type=Path)
+    campaign_run.add_argument("run_id")
+    campaign_run.add_argument("cache", type=Path)
+    campaign_run.add_argument("--docker", default="docker")
+    campaign_run.add_argument("--max-steps", type=int, help="Limit steps in this invocation")
     native_plan = commands.add_parser(
         "native-plan", help="Freeze one pinned native QHE suite; development only"
     )
@@ -800,6 +809,16 @@ def main():
             }
         finally:
             ledger.close()
+    elif args.command == "campaign-run":
+        if not args.ledger.is_file():
+            parser.error("Ledger does not exist")
+        try:
+            with closing(Ledger(args.ledger)) as ledger:
+                result = run_campaign(
+                    ledger, args.run_id, args.cache, docker=args.docker, max_steps=args.max_steps
+                )
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            parser.error(str(exc))
     elif args.command == "campaign-step":
         if not args.ledger.is_file():
             parser.error("Ledger does not exist")

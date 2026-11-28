@@ -333,6 +333,34 @@ to this 151-task condition are recorded in the
 `campaign-create` saves the validated setup without generating answers.
 `campaign-step` performs at most one scheduled generation or protected judgment;
 it may make a billable request. `campaign-observe` records provider metadata.
+
+`campaign-run` drives a run created by `campaign-create`, `native-create`, or
+`protected-create`. It restores the frozen track and setup from the ledger.
+Before each step, it checks that Docker targets a local socket or named pipe
+and that the exact pinned image is available, including any separate parser
+image. Generations can be billable.
+
+```sh
+uv run --locked --extra dataset graybench campaign-run LEDGER.sqlite RUN_ID CACHE --max-steps 2
+uv run --locked --extra dataset graybench campaign-run LEDGER.sqlite RUN_ID CACHE
+```
+
+Each step can dispatch one generation or record one judgment. Omit
+`--max-steps` to allow the frozen maximum attempts and one judgment per
+sample, plus a terminal check. The command returns JSON with its state,
+the last step, and the verified ledger summary. A deferred step returns its
+recorded retry time. A non-returned delivery, unresolved state, unsupported
+or infrastructure verdict, or a step limit ends the invocation. Ordinary
+wrong answers, candidate errors, and candidate timeouts count as scored
+outcomes. Resume with the same ledger and run ID. A pending retry window
+prevents further dispatch in this command until its recorded retry time.
+Active campaigns require their original engine source and host contract.
+An already complete campaign on the matching engine version returns its
+verified summary without a provider or Docker connection. Use one active
+runner per run ID. Ledger claims prevent duplicate sample attempts, while
+concurrent step commands can advance other samples before an invocation
+sees their stop condition.
+
 `abandonment-plan` and `abandon-run` provide an explicit terminal path for
 incomplete runs after workers have stopped. They preserve the frozen snapshot
 and all original evidence, block subsequent execution and keep scores withheld.
