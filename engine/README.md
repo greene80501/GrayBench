@@ -5,6 +5,11 @@ This engine is under development and is **not certified for model ranking**.
 The root-level V2 package and its pilot results remain historical evidence.
 Engine version 3 and graph protocol 4 are different version identifiers.
 
+The [Task 6 basis preparation condition](../docs/reliability-evidence/task6-basis-preparation.md)
+is selected with `qhe6-basis-preparation-graph-v1`. It declares widths 1–6 and
+checks circuit width and the full prepared state. The original one-width
+check remains in pinned QHE.
+
 The source-bound [Task 11 state-action condition](../docs/reliability-evidence/task11-statevector-action-development.md)
 is selected explicitly with `qhe11-statevector-action-graph-v1`. It checks varied
 unitary input circuits against independently derived states and permits equivalent

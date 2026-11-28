@@ -10,6 +10,8 @@ from graybench.gate_semantics import GateSemanticsJudge
 from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
 from graybench.matrix_semantics import DENSE_QFT_RECIPE, CircuitMatrixJudge
 from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
+from graybench.task6_revision import TRACK as TASK6_TRACK
+from graybench.task6_revision import BasisPreparationJudge
 from graybench.task11_revision import StatevectorActionJudge
 from graybench.task12_revision import BellOperatorJudge
 from graybench.task14_revision import BellSamplingRequestJudge
@@ -26,6 +28,7 @@ EvaluationRecipe = Literal[
     "upstream-graph-v4",
     "upstream-graph-delta-v1",
     "qhe0-size-domain-v1",
+    "qhe6-basis-preparation-graph-v1",
     "qhe2-bell-statevector-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
@@ -64,6 +67,7 @@ def recipe_output_limit(recipe):
         if recipe
         in {
             "qhe63-explicit-bases-v2",
+            TASK6_TRACK,
             "qhe108-choi-values-graph-v1",
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
@@ -95,6 +99,7 @@ class RevisionJudge:
             "qhe63-explicit-bases-v1",
             "qhe63-explicit-bases-v2",
             "qhe2-bell-statevector-v1",
+            TASK6_TRACK,
             "qhe149-most-common-bitstring-v1",
             "qhe50-remove-position-graph-v1",
             "qhe108-choi-values-graph-v1",
@@ -141,6 +146,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         return UpstreamJudge(**kwargs)
     if recipe == "qhe0-size-domain-v1":
         inner = CircuitSizeJudge(**kwargs)
+    elif recipe == TASK6_TRACK:
+        inner = BasisPreparationJudge(**kwargs)
     elif recipe == "qhe2-bell-statevector-v1":
         inner = BellStatevectorJudge(**kwargs)
     elif recipe == "qhe141-pauli-group-anticommutator-v1":
