@@ -23,6 +23,7 @@ the default. These selections are development evaluations, not certified scores.
 | `qhe145-inverse-qft-graph-v1` | Exact pinned Task 145 ancestry | [Full inverse Fourier action at widths 0–10](task145-inverse-qft.md), with explicit ordering, zero width and phase tolerance |
 | `qhe145-inverse-qft-wide-graph-v2` | Exact pinned Task 145 ancestry | Same public inverse Fourier contract with the [dense graph resource profile](task145-inverse-qft.md#dense-graph-resource-profile) |
 | `qhe147-controlled-y-graph-v1` | Exact pinned Task 147 | [Preserve the supplied circuit and append four-controlled Pauli Y](task147-controlled-y.md), with a declared width range and phase convention |
+| `qhe148-logical-routing-graph-v1` | Exact pinned Task 148 | [Preserve logical circuit action under directed SWAP routing](task148-logical-routing.md), with declared topology, gate and resource bounds |
 
 Select exact tasks; a revision rejects other families rather than filtering or
 falling back. From `engine/`, with a model specification and an inspected immutable

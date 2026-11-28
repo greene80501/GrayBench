@@ -61,7 +61,50 @@ MCY_TEST = (
     '    assert Operator(solution) == Operator(expected), "Operators are not equivalent"\n'
 )
 
+ROUTING_HEADER = (
+    "from qiskit import QuantumCircuit\n"
+    "from qiskit.transpiler.passes import BasicSwap\n"
+    "from qiskit.converters import circuit_to_dag, dag_to_circuit\n"
+    "from qiskit_ibm_runtime import IBMBackend\n"
+)
+ROUTING_REQUEST = (
+    "Add SWAPs to route `qc` for the `backend` object's coupling map, "
+    "but don't transform any gates."
+)
+ROUTING_TEST = (
+    "def check(candidate):\n"
+    "    from qiskit_ibm_runtime.fake_provider import FakeKyiv\n"
+    "    from qiskit.circuit.random import random_circuit\n"
+    "    from qiskit.transpiler.passes import CheckMap\n"
+    "    backend = FakeKyiv()\n"
+    "    for _ in range(3):\n"
+    "        qc = random_circuit(5,5)\n"
+    "        original_ops = qc.count_ops()\n"
+    '        original_ops.pop("swap", None)\n\n'
+    "        mapped_qc = candidate(qc, backend)\n\n"
+    "        check_map = CheckMap(coupling_map=backend.coupling_map)\n"
+    "        dag = circuit_to_dag(mapped_qc)\n"
+    "        check_map.run(dag)\n"
+    '        assert check_map.property_set["is_swap_mapped"], "Unexpected result value"\n\n'
+    "        mapped_ops = mapped_qc.count_ops()\n"
+    '        mapped_ops.pop("swap", None)\n\n'
+    "        # We convert to set for comparison to ignore dictionary ordering\n"
+    '        assert set(original_ops.items()) == set(mapped_ops.items()), "Sets do not match"\n'
+)
+
 SOURCE_RECORDS = {
+    (148, "normal"): {
+        "digest": "91c6e0051a2df0df3af2e6ab86dc3279ddcefbf6aa996235e710c2fc5263bbba",
+        "prompt": ROUTING_HEADER + "def swap_map(qc: QuantumCircuit, backend: IBMBackend) "
+        "-> QuantumCircuit:\n" + '    """ ' + ROUTING_REQUEST + '\n    """',
+        "test": ROUTING_TEST,
+    },
+    (148, "hard"): {
+        "digest": "4db2a07702a22cfbe5c399e2d30605688021589b314379c27a9dddee1772c41c",
+        "prompt": ROUTING_REQUEST + "\nYou must implement this using a function named "
+        "`swap_map` with the following arguments: qc, backend.",
+        "test": ROUTING_HEADER + ROUTING_TEST + "\ncheck(swap_map)",
+    },
     (147, "normal"): {
         "digest": "1b9325ba2ee2ff8031361e07b3f7e4de68fe776e1f25119c59e2db9edd2e4b79",
         "normal_header": MCY_HEADER,

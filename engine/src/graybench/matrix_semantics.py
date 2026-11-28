@@ -19,6 +19,9 @@ from graybench.provenance import source_manifest
 from graybench.task147_revision import CHECK as MCY_CHECK
 from graybench.task147_revision import REQUIREMENT as MCY_REQUIREMENT
 from graybench.task147_revision import TRACK as MCY_RECIPE
+from graybench.task148_revision import CHECK as ROUTING_CHECK
+from graybench.task148_revision import REQUIREMENT as ROUTING_REQUIREMENT
+from graybench.task148_revision import TRACK as ROUTING_RECIPE
 from graybench.upstream import UpstreamJudge
 
 GATE_CONTRACT = (
@@ -194,6 +197,7 @@ REVISIONS = {
     "qhe145-inverse-qft-graph-v1": (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
     DENSE_QFT_RECIPE: (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
     MCY_RECIPE: (147, "mcy", "qc", MCY_REQUIREMENT, MCY_CHECK),
+    ROUTING_RECIPE: (148, "swap_map", "qc, coupling_edges", ROUTING_REQUIREMENT, ROUTING_CHECK),
 }
 
 

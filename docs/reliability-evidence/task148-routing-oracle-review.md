@@ -33,9 +33,8 @@ six exact-test outcomes, mutation counts and fixed-input witnesses. This is
 authored native diagnostic evidence, not a protected-judge run or benchmark
 score.
 
-A separately versioned semantic oracle should trace the logical-to-physical
-mapping through inserted SWAPs, validate the preservation of original gate
-operations and their parameters on the mapped logical wires, and check the
-backend's directed coupling constraints. It should accept different valid
-routes. Keep the historical upstream tests unchanged; task 148 is not
-admitted for a verified score.
+The [separate routing development condition](task148-logical-routing.md)
+traces the placement through SWAPs, verifies the original gates and their
+parameters, and checks direction and operator action. The historical pinned
+tests remain available. Task 148 still requires isolated qualification and
+independent admission.
