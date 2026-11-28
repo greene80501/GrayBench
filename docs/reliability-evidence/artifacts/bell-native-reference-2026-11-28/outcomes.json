@@ -1,0 +1,870 @@
+{
+  "plan_sha256": "0e9917cae0278c1aa5841435bd5ae33a819c0aa807526bdcb5f7c977318345bb",
+  "processes": 48,
+  "results": [
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 1,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 2,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 3,
+      "result": {
+        "completed": true,
+        "phase": "test",
+        "status": "pass"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":479,\"11\":521}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":459,\"01\":44,\"10\":39,\"11\":458}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":519,\"11\":481}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":450,\"01\":40,\"10\":37,\"11\":473}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 1,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":518,\"11\":482}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":463,\"01\":45,\"10\":27,\"11\":465}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":487,\"11\":513}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":443,\"01\":41,\"10\":48,\"11\":468}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 2,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":498,\"11\":502}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":488,\"01\":39,\"10\":32,\"11\":441}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 1,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":506,\"11\":494}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 14,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "[\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"11\",\"11\",\"11\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"11\",\"00\",\"11\",\"00\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"11\",\"00\",\"00\",\"11\",\"11\",\"00\",\"00\",\"00\",\"11\",\"11\",\"00\"]"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 15,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":450,\"01\":45,\"10\":39,\"11\":466}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "execution": "exited",
+      "number": 31,
+      "repeat": 3,
+      "result": {
+        "calls": 1,
+        "returns": [
+          {
+            "json": "{\"00\":521,\"11\":503}"
+          }
+        ],
+        "worker_result": {
+          "completed": true,
+          "phase": "test",
+          "status": "pass"
+        }
+      },
+      "result_error": null,
+      "returncode": 0,
+      "suite": "hard"
+    }
+  ]
+}

@@ -34,6 +34,8 @@ The [Bell-shot diagnostic](docs/reliability-evidence/bell-shot-diagnostics.md)
 quantifies shot-count sensitivity and checks missing output obligations in Tasks
 1, 14, 15 and 31. It preserves original tasks and distinguishes conditional
 arithmetic and trusted-data findings from actual sampler execution.
+The [host reference experiment](docs/reliability-evidence/artifacts/bell-native-reference-2026-11-28/README.md)
+checks the runtime behavior of those same pinned references.
 
 Reproducible evaluation of Qiskit code generation on the official **Qiskit HumanEval normal and hard** suites. These are not Humanity's Last Exam or the generic Python HumanEval benchmark.
 

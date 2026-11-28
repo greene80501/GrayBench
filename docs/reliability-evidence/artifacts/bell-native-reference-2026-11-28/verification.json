@@ -1,0 +1,50 @@
+{
+  "docker_qualified": false,
+  "independent_read_only_code_review": {
+    "blocking_findings": 0,
+    "focused_passed": 15
+  },
+  "kind": "graybench_bell_reference_host_verification_v2",
+  "lint": {
+    "formatted_files_checked": 256,
+    "passed": true
+  },
+  "model_generations": 0,
+  "profiled_returns_verified": 24,
+  "publication_eligible": false,
+  "sampler_processes_verified": 48,
+  "test_results": {
+    "focused": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 4.762,
+      "local_junit": {
+        "bytes": 4946,
+        "name": "bell-native-all-focused-20261128.xml",
+        "sha256": "f7876747710029864b36f21168d1baee910ecdb8b671870c95244ed44523430d"
+      },
+      "nested_artifact_regression_collected": true,
+      "passed": 33,
+      "scope": "Final Bell reference and shot arithmetic diagnostics, including the new nested artifact regression.",
+      "skipped": 0,
+      "tests": 33
+    },
+    "full": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 686.979,
+      "local_junit": {
+        "bytes": 407326,
+        "name": "bell-native-full-20261128.xml",
+        "sha256": "a82b0ce37ee80436679dc7a4abaf492b0cdf6cb7f15dde79cff81c68cdce2f22"
+      },
+      "nested_artifact_regression_collected": false,
+      "passed": 1873,
+      "scope": "Engine suite collected before the recorder regression was added; engine runtime sources were unchanged.",
+      "skipped": 297,
+      "tests": 2170,
+      "warning_category": "Qiskit Diagonal deprecation",
+      "warnings": 48
+    }
+  }
+}

@@ -1,0 +1,565 @@
+{
+  "independent_human_admission": false,
+  "isolation": "none; fresh Windows host process using -I",
+  "method": "verify CLI reconstructed the v2 plan and checked every planned process result and artifact on the capture host",
+  "parent_diagnostic_sha256": "3e65c5f87c762938c9935589bc9d1b2415fd742a41643882e3547bb27f786209",
+  "prior_attempts": [
+    {
+      "date": "2026-10-07",
+      "directories_started": 14,
+      "planned": 48,
+      "raw_plan": {
+        "bytes": 169851,
+        "sha256": "e058865214c6fd653eb0a7bbf19af8709a3c949c8fc4e393e970eb73ab6259aa"
+      },
+      "records_completed": 13,
+      "schema": "bell-reference-host-v1",
+      "state": "interrupted"
+    },
+    {
+      "date": "2026-11-28",
+      "original_script": {
+        "bytes": 12924,
+        "sha256": "dffdf434939b807d762b74efbc36a18661f3f1882a3a8d8696d53325867468f4"
+      },
+      "planned": 48,
+      "raw_plan": {
+        "bytes": 169851,
+        "sha256": "e058865214c6fd653eb0a7bbf19af8709a3c949c8fc4e393e970eb73ab6259aa"
+      },
+      "raw_report": {
+        "bytes": 30491,
+        "sha256": "656ceac2f38338b2498d9683999ff42ad79658c9c7f9ff84847c39530781a56a"
+      },
+      "recorded_top_level_artifact_hashes_checked": true,
+      "records_completed": 48,
+      "schema": "bell-reference-host-v1",
+      "state": "manifest_rejected_nested_caches",
+      "unlisted_cache_trees": 36
+    }
+  ],
+  "publication_eligible": false,
+  "published_outcomes": {
+    "bytes": 21846,
+    "sha256": "ec7e1c0b972cfa746a86324becb6eac0325e375dca46f1af074ec3011293aed1"
+  },
+  "published_report": {
+    "bytes": 33798,
+    "sha256": "7acc156f405639c5a05f0f0806dafd5ebd0a948779b4043cd241e657030e3e2e"
+  },
+  "purpose": "trusted original reference calibration; not model scoring",
+  "raw_plan": {
+    "bytes": 169851,
+    "sha256": "0e9917cae0278c1aa5841435bd5ae33a819c0aa807526bdcb5f7c977318345bb"
+  },
+  "reference_payloads": [
+    {
+      "code_sha256": "c86d8c432a737d09b29b923b8b10be64b756312ebdbd39ab72e9671f3c24fcb0",
+      "extraction": "exact_prompt_suffix_v1",
+      "number": 1,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "normal",
+      "task_digest": "30376cfac1b0cb57a3693c1ddd9663fab834c93117cb48a8233ea15636b124b5",
+      "test_sha256": "5e96394edcb9404753189a48eb1be744e7fb92670d931aaf96f572e9ec1f711b"
+    },
+    {
+      "code_sha256": "11d0b1619b8422eff4f0e3f0af22b29f9fd16bb434750042ea7374ddfe72d8f5",
+      "extraction": "exact_prompt_suffix_v1",
+      "number": 14,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "normal",
+      "task_digest": "1814bdd0ae1fb2d7796c2c65b23191fb89ee0c0c21b4239bf196ee5164909ce2",
+      "test_sha256": "0ceae150ed68155e4d38f0f7088c2f348acc8b0e90e19ac3dafe27ae625f5812"
+    },
+    {
+      "code_sha256": "b9cdb0e1bbb13eebbb19266205e2002dc008eb3abba466ea3e6c18b6b0442380",
+      "extraction": "exact_prompt_suffix_v1",
+      "number": 15,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "normal",
+      "task_digest": "5ac412dfb946a4265054bf7b0f4a2ff28209095ea11ae6b9c12c3e7e67ed7416",
+      "test_sha256": "2babdc416bc637a61771495c85c478caf778ebc6c54525a930e80e76b424a008"
+    },
+    {
+      "code_sha256": "132a861e0596183fbbb11375fd315a7dbdf5f564d728d497dee4c68bf98f1b81",
+      "extraction": "exact_prompt_suffix_v1",
+      "number": 31,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "normal",
+      "task_digest": "755fac671d9d406500f2340fa5c6b8699b84ac0a74f3bb2c8555138e0244e628",
+      "test_sha256": "bfd721e309aaa11b9a9294041990d5a3e12e52ac4b5d114b4b3584fd47787f8a"
+    },
+    {
+      "code_sha256": "f6e2327838b9e841bca468df106e827355b4b597669dd552ddd62318e559a17b",
+      "extraction": "raw",
+      "number": 1,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "hard",
+      "task_digest": "019ee7770e01996d30cddc71224bbb42e93647484a9e9fc2cd9b59753862d10e",
+      "test_sha256": "038d2ae15c3a2090899e3d76ddf3d58ef52201936a92f8c10404804fa013aba3"
+    },
+    {
+      "code_sha256": "bd4dcb4990d699b03a1b889520b63aac58bae68e0f45e3418a782d979bc367ad",
+      "extraction": "raw",
+      "number": 14,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "hard",
+      "task_digest": "f64f0c6638fd2b1014c75017c9ace0f06808d0b001df265d95f3ae939a9767c5",
+      "test_sha256": "1bd2bf11a4903a0ccc9f94164b47e1fe43e57ea9ef12abe7cfe040eba180b119"
+    },
+    {
+      "code_sha256": "3fb2068a5603cbca4e732fbd7ed9ecdb42cf3b62290b21e1e0b29f6c9e9414e4",
+      "extraction": "raw",
+      "number": 15,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "hard",
+      "task_digest": "81ba57e53e74f35514ec99a177cdfae66b9adb1221931be9019587338fbfaa12",
+      "test_sha256": "b79c0cefb6bef1d70880850be76714bd43b2b3c9da0ed0385c6fb77c81930436"
+    },
+    {
+      "code_sha256": "ef56f76eeef4fb8b63a465e28e986c01d2b3913af85c784349d838c5bba2fc91",
+      "extraction": "raw",
+      "number": 31,
+      "public_prefix_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "suite": "hard",
+      "task_digest": "84cc81ea374311c63d5f905317ef5d224f648b840abcb2b6dcf00e791fb61c54",
+      "test_sha256": "35ab95002dedd0c6060b1b086b094affc6ea860f567ca2e142beaa438a152b08"
+    }
+  ],
+  "root_lock_sha256": "8d1493d90947b1266a23c251039e50a30fca1f303937c0045904ff395366f906",
+  "roster": [
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "native",
+      "number": 1,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 14,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 15,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "native",
+      "number": 31,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 1,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 1,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 2,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 2,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 3,
+      "suite": "normal"
+    },
+    {
+      "arm": "profiled",
+      "number": 1,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 14,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 15,
+      "repeat": 3,
+      "suite": "hard"
+    },
+    {
+      "arm": "profiled",
+      "number": 31,
+      "repeat": 3,
+      "suite": "hard"
+    }
+  ],
+  "runtime": {
+    "compiler": "MSC v.1944 64 bit (AMD64)",
+    "executable_sha256": "58010f8b5ab0609d0ab01c3115fff8cd256e79c35132cfa75e9b8c5d629f121c",
+    "implementation": "CPython",
+    "installed_file_manifests": {
+      "qiskit": {
+        "files": 723,
+        "sha256": "28a3f3febe2ac61f7b5a89752b4445b4b9bc9df7f33ff5cdf2521d88b330b8a4"
+      },
+      "qiskit-aer": {
+        "files": 85,
+        "sha256": "cc877fcbd3f4a8d2b6be82b4889e4a8452402672c1144d70e002c14faf6c1e45"
+      },
+      "qiskit-ibm-runtime": {
+        "files": 373,
+        "sha256": "b35d1b1a6c49404a00efcf103c94de132cd0a3eb861cce7cd183f9b59839368b"
+      }
+    },
+    "machine": "AMD64",
+    "packages": {
+      "Mako": "1.4.1",
+      "MarkupSafe": "3.0.3",
+      "PyJWT": "2.14.0",
+      "PyYAML": "6.0.3",
+      "Pygments": "2.21.0",
+      "SQLAlchemy": "2.0.52",
+      "aiohappyeyeballs": "2.7.1",
+      "aiohttp": "3.14.3",
+      "aiosignal": "1.4.0",
+      "alembic": "1.20.0",
+      "annotated-doc": "0.0.5",
+      "annotated-types": "0.8.0",
+      "anthropic": "1.5.0",
+      "antlr4-python3-runtime": "4.13.2",
+      "anyio": "4.15.1",
+      "ast_serialize": "0.11.1",
+      "attrs": "26.1.0",
+      "black": "26.5.1",
+      "certifi": "2026.7.22",
+      "cffi": "2.1.1",
+      "charset-normalizer": "3.5.1",
+      "click": "8.5.0",
+      "colorama": "0.4.6",
+      "contourpy": "1.4.0",
+      "coverage": "7.16.0",
+      "cryptography": "50.0.1",
+      "cycler": "0.12.1",
+      "datasets": "5.0.1",
+      "dill": "0.4.1",
+      "distro": "1.9.0",
+      "docstring_parser": "0.18.0",
+      "filelock": "3.32.6",
+      "fonttools": "4.65.0",
+      "frozenlist": "1.8.0",
+      "fsspec": "2026.6.0",
+      "google-auth": "2.58.0",
+      "google-genai": "2.23.0",
+      "graybench": "2.0.0",
+      "greenlet": "3.5.5",
+      "h11": "0.16.0",
+      "hf-xet": "1.6.0",
+      "httpcore": "1.0.9",
+      "httpcore2": "2.12.0",
+      "httpx": "0.28.1",
+      "httpx2": "2.12.0",
+      "huggingface_hub": "1.31.0",
+      "ibm-cloud-sdk-core": "3.26.1",
+      "ibm-platform-services": "0.77.1",
+      "idna": "3.19",
+      "iniconfig": "2.3.0",
+      "jiter": "0.17.0",
+      "kiwisolver": "1.5.1",
+      "librt": "0.15.0",
+      "markdown-it-py": "4.2.0",
+      "matplotlib": "3.10.1",
+      "mdurl": "0.1.2",
+      "multidict": "6.8.0",
+      "multiprocess": "0.70.19",
+      "mypy": "2.3.1",
+      "mypy_extensions": "1.1.0",
+      "networkx": "3.3",
+      "numpy": "2.2.4",
+      "openai": "3.13.0",
+      "openqasm3": "0.5.0",
+      "packaging": "26.3",
+      "pandas": "3.0.5",
+      "pathspec": "1.1.1",
+      "pillow": "12.3.0",
+      "platformdirs": "4.11.8",
+      "pluggy": "1.6.0",
+      "propcache": "0.5.2",
+      "psutil": "7.2.2",
+      "pyarrow": "25.0.1",
+      "pyasn1": "0.6.4",
+      "pyasn1_modules": "0.4.2",
+      "pycparser": "3.0",
+      "pydantic": "2.13.5",
+      "pydantic_core": "2.46.5",
+      "pydot": "4.0.1",
+      "pylatexenc": "2.10",
+      "pyparsing": "3.3.2",
+      "pyspnego": "0.12.2",
+      "pytest": "9.1.1",
+      "pytest-asyncio": "1.4.0",
+      "pytest-cov": "7.1.0",
+      "python-dateutil": "2.9.0.post0",
+      "python-dotenv": "1.2.3",
+      "pytokens": "0.4.1",
+      "qiskit": "2.4.2",
+      "qiskit-aer": "0.17.0",
+      "qiskit-ibm-runtime": "0.45.0",
+      "qiskit-qasm3-import": "0.5.0",
+      "requests": "2.34.2",
+      "requests_ntlm": "1.3.0",
+      "rich": "15.0.0",
+      "ruff": "0.16.7",
+      "rustworkx": "0.18.1",
+      "scipy": "1.18.1",
+      "seaborn": "0.13.2",
+      "shellingham": "1.5.4",
+      "six": "1.17.0",
+      "sniffio": "1.3.1",
+      "sspilib": "0.6.0",
+      "stevedore": "5.9.1",
+      "tenacity": "9.1.4",
+      "tqdm": "4.70.1",
+      "truststore": "0.10.4",
+      "typer": "0.27.2",
+      "typing-inspection": "0.4.4",
+      "typing_extensions": "4.16.0",
+      "tzdata": "2026.4",
+      "urllib3": "2.7.0",
+      "websockets": "16.1.1",
+      "xxhash": "4.0.1",
+      "yarl": "1.24.5"
+    },
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.14"
+  },
+  "runtime_qualified": false,
+  "schema": "bell-reference-host-v2",
+  "script_sha256": "3129a3eefdc6fca83ed0ca34d68a34f0cb2b8881a87b64597029ea8269f08175",
+  "source": "cb27140691d9c4e5fbd794cc9d02bc701790d7eacb46ec06d42353a8dcc3181d",
+  "timeout_seconds": 120,
+  "worker_sha256": "31a2d22ed0ace4c6a3ea83a18c6d8e922c8ab8f9928489228dfeb2e34d0d2a72"
+}

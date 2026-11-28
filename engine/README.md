@@ -34,6 +34,9 @@ The [Bell-shot diagnostic](../docs/reliability-evidence/bell-shot-diagnostics.md
 quantifies shot-count sensitivity and missing obligations in Tasks 1, 14, 15 and
 31. It runs source-bound checks on trusted data, preserves original tasks, and
 does not attest sampler execution or seeded runtime behavior.
+The [host reference experiment](../docs/reliability-evidence/artifacts/bell-native-reference-2026-11-28/README.md)
+separately records original reference executions and returned samples on the
+pinned Windows runtime.
 
 New campaign plans also freeze a [judgment evidence policy](../docs/reliability-evidence/campaign-judgment-binding.md).
 The runner, ledger writer and report verifier bind each verdict to its stored

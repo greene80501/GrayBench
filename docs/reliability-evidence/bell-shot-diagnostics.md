@@ -94,6 +94,10 @@ The [source review record](artifacts/bell-shot-diagnostics-2026-10-07/runtime-so
 pins both release tags to immutable commits and records all three raw source
 hashes separately from the statistical plan.
 
+The separate [host reference experiment](artifacts/bell-native-reference-2026-11-28/README.md)
+follows up on these source findings by running the original reference programs
+and checking their actual returned values on the pinned Windows runtime.
+
 ## Required follow-up before release
 
 Keep native reproduction unchanged and source-bound. For strengthened tasks,

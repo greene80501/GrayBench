@@ -18,6 +18,11 @@ it or label the other families sound. Original prompts/tests and score
 denominators remain frozen. A changed specification belongs to a separately
 named strengthened condition with its ancestry and changes disclosed.
 
+The [Bell reference follow-up](artifacts/bell-native-reference-2026-11-28/README.md)
+records observed host sampler behavior for Tasks 1, 14, 15 and 31, including
+Task 31's exact seeded counts. It leaves the process claims and public contract
+choices in those rows open for isolated qualification and review.
+
 ## Rules carried into every row
 
 - Resolve the input domain, output type/shape, mutation and alias policy, phase,
@@ -63,7 +68,7 @@ or the provenance of a candidate's returned number.
 | ID | Observable requirements to cover | Public choices / process requirements to resolve | Proposed falsification controls |
 |---|---|---|---|
 | 0 | Circuit with requested integer qubit count. | Valid range, zero width, resources; no extra operations specified. | Fixed three-qubit result across permitted widths. |
-| 1 | Counts for a phi-plus Bell experiment. | Shots, register keys, seeds, statistical policy; pass-manager level 1 and Aer Sampler use are process claims. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) quantifies ideal rejection sensitivity to unstated shots and reproduces acceptance of negative/fractional data. Actual sampler execution and process admission remain pending. |
+| 1 | Counts for a phi-plus Bell experiment. | Shots, register keys, seeds, statistical policy; pass-manager level 1 and Aer Sampler use are process claims. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) quantifies ideal rejection sensitivity to unstated shots and reproduces acceptance of negative/fractional data. The original reference passed on the pinned host; process admission remains pending. |
 | 2 | Phi-plus Statevector amplitudes and dimension. | Global-phase convention and actual Statevector versus explicit values. | Product state, wrong Bell phase, misleading custom equivalence method. |
 | 3 | Three-qubit GHZ circuit with measurements; drawing flag changes return packaging. | Measurement coverage, tuple order, figure content; default false belongs to normal prefix. | Missing entanglement/measurement; blank or mismatched drawing; ignore flag. |
 | 4 | Circuit implementing the stated four-by-four matrix. | Wire order, phase, circuit width; literal unitary-gate construction versus equivalent action. | Transpose/inverse, wrong wires, correct shape with identity action. |
@@ -76,7 +81,7 @@ or the provenance of a candidate's returned number.
 | 11 | Circuit's resulting statevector. | Supported unitary/measurement/reset circuits, starting state, phase, input mutation. | The [separate strengthened condition](task11-statevector-action-development.md) freezes a unitary domain and rejects a fixed example accepted upstream; original contract review remains pending. |
 | 12 | Matrix for a phi-plus Bell preparation circuit. | A state does not identify a unique preparation unitary; specify gate sequence/operator or score state preparation separately. | Alternative preparations are rejected in the [pinned diagnostic](artifacts/task12-operator-ambiguity-2026-10-07/README.md); resolve the contract first. |
 | 13 | U rotation with all three angles pi/2. | Literal UGate/type versus equivalent rotations; phase and width. | One angle changed, wrong axis; permuting equal angles is equivalent. |
-| 14 | Exactly 100 per-shot results of a phi-plus Bell experiment. | Key format, measurements, distribution calibration; level-1 transpilation and Aer Sampler process. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) reproduces acceptance of 2/99/101 shots and derives the ideal all-identical tail rejected by the private support check. No sampler/process execution is attested. |
+| 14 | Exactly 100 per-shot results of a phi-plus Bell experiment. | Key format, measurements, distribution calibration; level-1 transpilation and Aer Sampler process. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) reproduces acceptance of 2/99/101 shots and derives the ideal all-identical tail rejected by the private support check. The six instrumented host reference runs each returned 100 bitstrings. |
 | 15 | Bell experiment counts. | Bell-state identity, shots, keys, seeds and noise model/rate; transpiler/Sampler process. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) preserves noise cues but identifies missing calibration, psi-support KeyError and accepted invalid count data. Conditional no-error event arithmetic is separate from a full check failure rate. |
 | 16 | Input action preserved on FakeCairoV2 target. | Layout convention, allowed inputs, seed, basis/connectivity; level-1 process. | Correct target metadata but different computation, swapped mapping. |
 | 17 | Input action preserved in CX/ID/RZ/SX/X/U basis. | Opaque-gate expansion, input domain and mutation. | Keep forbidden gate hidden in a definition; change angles while meeting basis. |
@@ -93,7 +98,7 @@ or the provenance of a candidate's returned number.
 | 28 | Histogram of phi-plus and phi-minus results. | What observable distinguishes the phases, shots, plotted labels/data, figure contract. | Blank figure, missing series; equal computational-basis distributions alone are not wrong. |
 | 29 | FakeAthensV2 transpiled Bell layout plot. | Plot content/data versus incidental style; Bell variant and transpiler process. | Blank figure; plot inconsistent with declared layout. |
 | 30 | Bell state city plot. | Bell variant, plotted density matrix, axis ordering; figure export boundary. | Correct axes but wrong bars; blank plot. |
-| 31 | Bell counts under sampler seed 42. | Bell variant, shots, sampler implementation/defaults, registers; exact-count reproducibility must be qualified. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) binds the exact 1024-shot private snapshot and rejection of other totals/psi support. Versioned source shows distinct local/cloud default paths; effective seeded behavior remains unexecuted. |
+| 31 | Bell counts under sampler seed 42. | Bell variant, shots, sampler implementation/defaults, registers; exact-count reproducibility must be qualified. | The [Bell-shot diagnostic](bell-shot-diagnostics.md) binds the exact 1024-shot private snapshot and rejection of other totals/psi support. All six instrumented host reference returns matched that snapshot. Isolated and cross-runtime reproducibility remain pending. |
 | 32 | Bell expectation values for II, XX, YY, ZZ. | Return annotation conflicts with plural values; order/packaging, coefficients and estimator process. | Flip YY sign, omit a basis, use undisclosed coefficients. |
 | 33 | Counts for two seeded two-qubit depth-two random circuits. | Shots, ordering, generator/runtime identity, seed behavior; Aer Sampler process. | Duplicate first result, wrong seed/depth, invalid counts. |
 | 34 | Four named Bell entries with RuntimeJobs and batch id. | Offline fake-backend job/batch semantics and lifecycle; level-3/seed123 process. | Missing/misnamed state, reused unrelated job, fabricated batch identity. |
