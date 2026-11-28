@@ -23,7 +23,13 @@ from graybench.sandbox import (
     CandidateInterfaceError,
     SandboxInfrastructureError,
 )
-from graybench.upstream_evidence import CAPTURE, capture_judgment
+from graybench.trusted_observation import BELL_SHOTS, POLICY_FIELD
+from graybench.upstream_evidence import (
+    CAPTURE,
+    REJECTED_ARTIFACT,
+    capture_judgment,
+    validate_terminal_observation,
+)
 
 FILES = (
     "upstream_process.py",
@@ -36,6 +42,7 @@ FILES = (
     "operator_wire.py",
     "primitive_wire.py",
 )
+OBSERVATION_VALIDATOR = "trusted_observation.py"
 
 
 class UpstreamJudge:
@@ -52,6 +59,7 @@ class UpstreamJudge:
         graph_state_limit=None,
         graph_limits=None,
         graph_batch="none",
+        trusted_observation_policy=None,
         extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
     ):
         if type(protocol) is not int or protocol not in (3, 4):
@@ -60,6 +68,11 @@ class UpstreamJudge:
             raise ValueError("Unknown extraction policy")
         self.extraction = extraction
         self.protocol = protocol
+        if trusted_observation_policy is not None and (
+            protocol != 4 or trusted_observation_policy != BELL_SHOTS
+        ):
+            raise ValueError("Trusted Bell shot observations require graph protocol 4")
+        self.trusted_observation_policy = trusted_observation_policy
         from graybench.graph_limits import GraphLimits, transport_record
 
         if graph_batch not in ("none", "positional-batch-v1"):
@@ -113,6 +126,8 @@ class UpstreamJudge:
             payload["graph_transport"] = dict(self.graph_transport)
             if self.graph_batch != "none":
                 payload["graph_batch"] = self.graph_batch
+        if self.trusted_observation_policy is not None:
+            payload[POLICY_FIELD] = self.trusted_observation_policy
         source = Path(__file__).parent
         files = {name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in FILES}
         for name in (
@@ -135,6 +150,10 @@ class UpstreamJudge:
                 "upstream_graph_process.py",
             ):
                 files[name] = hashlib.sha256((source / name).read_bytes()).hexdigest()
+        if self.trusted_observation_policy is not None:
+            files[OBSERVATION_VALIDATOR] = hashlib.sha256(
+                (source / OBSERVATION_VALIDATOR).read_bytes()
+            ).hexdigest()
         manifest = {
             "files": files,
             "image": self.image,
@@ -147,6 +166,11 @@ class UpstreamJudge:
             "output_limit": self.limit,
             "extraction_policy": self.extraction,
             "trusted_judgment_capture": CAPTURE,
+            **(
+                {POLICY_FIELD: self.trusted_observation_policy}
+                if self.trusted_observation_policy is not None
+                else {}
+            ),
             "protocol": "upstream-graph-v4" if self.protocol == 4 else "upstream-proxy-v1",
             **(
                 {
@@ -285,6 +309,10 @@ class UpstreamJudge:
 
                 stage_graph(root)
                 shutil.copyfile(source / "upstream_graph_process.py", root / "upstream_process.py")
+                if self.trusted_observation_policy is not None:
+                    shutil.copyfile(
+                        source / OBSERVATION_VALIDATOR, root / "graybench" / OBSERVATION_VALIDATOR
+                    )
             args = [
                 self.docker,
                 "run",
@@ -361,9 +389,20 @@ class UpstreamJudge:
                         raise ValueError("Invalid trusted message envelope")
                     if message.get("kind") == "judgment":
                         terminal = capture_judgment(raw, limit=self.limit)
-                        return finish(
-                            terminal[0]["outcome"], terminal[0]["evidence"], terminal=terminal
-                        )
+                        message, artifact = terminal
+                        try:
+                            validate_terminal_observation(
+                                self.trusted_observation_policy, message, transcript
+                            )
+                        except ValueError as exc:
+                            return finish(
+                                "infrastructure_error",
+                                {
+                                    "detail": str(exc),
+                                    REJECTED_ARTIFACT: artifact,
+                                },
+                            )
+                        return finish(message["outcome"], message["evidence"], terminal=terminal)
                     sequence += 1
                     if message.get("kind") != "call" or message.get("sequence") != sequence:
                         raise ValueError("Invalid trusted call")

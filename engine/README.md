@@ -44,6 +44,9 @@ preparation and has the judge perform the requested level-1 transpilation and
 100-shot Aer run. The revised public interface and host controls are a separate
 development condition. Isolated qualification and independent admission remain
 pending.
+Select `qhe14-bell-sampling-request-graph-v2` to require the ordered shots in
+the saved trusted judgment. The [v2 replay evidence](../docs/reliability-evidence/artifacts/task14-ordered-shot-evidence-2026-11-28/README.md)
+checks the saved sequence and graph call against the frozen campaign.
 
 New campaign plans also freeze a [judgment evidence policy](../docs/reliability-evidence/campaign-judgment-binding.md).
 The runner, ledger writer and report verifier bind each verdict to its stored

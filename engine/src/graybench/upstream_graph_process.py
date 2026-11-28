@@ -181,7 +181,12 @@ def main():
         with contextlib.redirect_stdout(sys.stderr):
             exec(compile(task["prefix"], "public_prefix.py", "exec"), namespace)
             exec(compile(tree, "upstream_tests.py", "exec"), namespace)
-            namespace["check"](proxy)
+            result = namespace["check"](proxy)
+        policy = task.get("trusted_observation_policy")
+        if policy is not None:
+            from graybench.trusted_observation import observe_check_return
+
+            evidence = observe_check_return(policy, result, calls)
         outcome = "pass"
     except BridgeFailure as exc:
         outcome, evidence = exc.outcome, {"detail": exc.detail}

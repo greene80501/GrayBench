@@ -3,9 +3,11 @@
 import hashlib
 import json
 
-from graybench.identity import canonical
+from graybench.identity import canonical, identity
+from graybench.trusted_observation import OBSERVATION_FIELD, POLICY_FIELD, validate_observation
 
 CAPTURE = "bounded-trusted-stdout-v1"
+REJECTED_ARTIFACT = "rejected_trusted_judgment_artifact"
 OUTCOMES = frozenset(
     {"pass", "fail", "unsupported", "timeout", "candidate_error", "infrastructure_error"}
 )
@@ -58,6 +60,44 @@ def capture_judgment(raw: bytes, *, limit: int) -> tuple[dict, dict]:
     }
 
 
+def validate_terminal_observation(policy, message, transcript):
+    """Match a captured pass to the recorded, completed graph call."""
+    validate_observation(policy, message["outcome"], message["evidence"])
+    if policy is None or message["outcome"] != "pass":
+        return
+    if type(transcript) is not list or len(transcript) != 1 or type(transcript[0]) is not dict:
+        raise ValueError("A trusted observation requires one recorded graph call")
+    item = transcript[0]
+    call, response = item.get("call_data"), item.get("response_data")
+    if (
+        type(call) is not dict
+        or call.get("kind") != "call"
+        or type(call.get("sequence")) is not int
+        or call["sequence"] != 1
+        or type(call.get("graph")) is not dict
+        or call.get("batch", False) is not False
+        or type(response) is not dict
+        or type(response.get("sequence")) is not int
+        or response["sequence"] != 1
+        or response.get("outcome") != "returned"
+        or type(response.get("response")) is not dict
+        or identity(call) != item.get("call")
+        or identity(response) != item.get("response")
+    ):
+        raise ValueError("Recorded graph call or response differs for trusted observation")
+    wire = response["response"]
+    if (
+        set(wire) != {"protocol", "sequence", "graph", "exception"}
+        or type(wire["protocol"]) is not int
+        or wire["protocol"] != 4
+        or type(wire["sequence"]) is not int
+        or wire["sequence"] != 1
+        or type(wire["graph"]) is not dict
+        or wire["exception"] is not None
+    ):
+        raise ValueError("Invalid successful graph reply for trusted observation")
+
+
 def verify_judgment(outcome: str, evidence: dict) -> dict:
     """Check local byte/outcome consistency, not author authenticity."""
     if type(evidence) is not dict:
@@ -82,6 +122,7 @@ def verify_judgment(outcome: str, evidence: dict) -> dict:
             canonical(artifact) == canonical(expected)
             and canonical(evidence.get("trusted_judgment")) == canonical(message)
             and outcome == message["outcome"]
+            and (OBSERVATION_FIELD in evidence) == (OBSERVATION_FIELD in message["evidence"])
             and all(
                 key in evidence and canonical(evidence[key]) == canonical(value)
                 for key, value in message["evidence"].items()
@@ -91,6 +132,7 @@ def verify_judgment(outcome: str, evidence: dict) -> dict:
         raise ValueError("Invalid saved trusted judgment") from exc
     if not matches:
         raise ValueError("Saved outcome or evidence differs from trusted judgment")
+    validate_terminal_observation(manifest.get(POLICY_FIELD), message, evidence.get("transcript"))
     return message
 
 
@@ -99,8 +141,25 @@ def _declares_capture(manifest, depth=0):
         raise ValueError("Excessive nested trusted judgment manifest")
     return type(manifest) is dict and (
         "trusted_judgment_capture" in manifest
+        or POLICY_FIELD in manifest
         or _declares_capture(manifest.get("inner"), depth + 1)
     )
+
+
+def _verify_rejected_observation(manifest, artifact, transcript):
+    try:
+        message, expected = capture_judgment(
+            artifact["text"].encode("utf-8"), limit=manifest["output_limit"]
+        )
+        if canonical(artifact) != canonical(expected):
+            raise ValueError("Rejected artifact differs from its recorded bytes")
+    except (AttributeError, KeyError, TypeError, UnicodeError, ValueError) as exc:
+        raise ValueError("Rejected trusted judgment has invalid captured bytes") from exc
+    try:
+        validate_terminal_observation(manifest.get(POLICY_FIELD), message, transcript)
+    except ValueError:
+        return
+    raise ValueError("Rejected trusted judgment had a valid observation")
 
 
 def verify_review_judgment(outcome: str, evidence: dict, *, _depth=0) -> None:
@@ -109,7 +168,8 @@ def verify_review_judgment(outcome: str, evidence: dict, *, _depth=0) -> None:
         raise ValueError("Invalid nested trusted judgment evidence")
     manifest = evidence.get("manifest")
     capture_fields = any(
-        field in evidence for field in ("trusted_judgment", "trusted_judgment_artifact")
+        field in evidence
+        for field in ("trusted_judgment", "trusted_judgment_artifact", OBSERVATION_FIELD)
     )
     if type(manifest) is dict and "trusted_judgment_capture" in manifest:
         host_error = (
@@ -118,9 +178,22 @@ def verify_review_judgment(outcome: str, evidence: dict, *, _depth=0) -> None:
             and outcome not in {"pass", "fail"}
             and not capture_fields
         )
+        if REJECTED_ARTIFACT in evidence:
+            if not host_error or outcome != "infrastructure_error":
+                raise ValueError("Rejected trusted judgment requires an infrastructure outcome")
+            _verify_rejected_observation(
+                manifest, evidence[REJECTED_ARTIFACT], evidence.get("transcript")
+            )
         if not host_error:
             verify_judgment(outcome, evidence)
-    elif capture_fields or "termination_source" in evidence:
+        else:
+            validate_observation(manifest.get(POLICY_FIELD), outcome, {})
+    elif (
+        capture_fields
+        or REJECTED_ARTIFACT in evidence
+        or "termination_source" in evidence
+        or (type(manifest) is dict and POLICY_FIELD in manifest)
+    ):
         raise ValueError("Undeclared trusted judgment evidence")
     inner_manifest = manifest.get("inner") if type(manifest) is dict else None
     inner = evidence.get("inner")

@@ -45,6 +45,7 @@ EvaluationRecipe = Literal[
     "qhe11-statevector-action-graph-v1",
     "qhe12-explicit-bell-operator-values-v1",
     "qhe14-bell-sampling-request-graph-v1",
+    "qhe14-bell-sampling-request-graph-v2",
     "qhe41-explicit-pauli-subsystems-values-v1",
     "qhe66-symmetric-w-measurement-graph-v1",
 ]
@@ -67,6 +68,7 @@ def recipe_output_limit(recipe):
             "qhe11-statevector-action-graph-v1",
             "qhe66-symmetric-w-measurement-graph-v1",
             "qhe14-bell-sampling-request-graph-v1",
+            "qhe14-bell-sampling-request-graph-v2",
         }
         else 1024 * 1024
     )
@@ -98,6 +100,7 @@ class RevisionJudge:
             "qhe11-statevector-action-graph-v1",
             "qhe12-explicit-bell-operator-values-v1",
             "qhe14-bell-sampling-request-graph-v1",
+            "qhe14-bell-sampling-request-graph-v2",
             "qhe41-explicit-pauli-subsystems-values-v1",
             "qhe66-symmetric-w-measurement-graph-v1",
         ):
@@ -156,8 +159,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = StatevectorActionJudge(**kwargs)
     elif recipe == "qhe12-explicit-bell-operator-values-v1":
         inner = BellOperatorJudge(**kwargs)
-    elif recipe == "qhe14-bell-sampling-request-graph-v1":
-        inner = BellSamplingRequestJudge(**kwargs)
+    elif recipe in ("qhe14-bell-sampling-request-graph-v1", "qhe14-bell-sampling-request-graph-v2"):
+        inner = BellSamplingRequestJudge(track=recipe, **kwargs)
     elif recipe == "qhe41-explicit-pauli-subsystems-values-v1":
         inner = PauliSubsystemJudge(**kwargs)
     elif recipe == "qhe66-symmetric-w-measurement-graph-v1":

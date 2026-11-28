@@ -5,9 +5,11 @@ from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.task14_sources import SOURCE_RECORDS
+from graybench.trusted_observation import BELL_SHOTS
 from graybench.upstream import UpstreamJudge
 
 TRACK = "qhe14-bell-sampling-request-graph-v1"
+CAPTURED_TRACK = "qhe14-bell-sampling-request-graph-v2"
 REQUIREMENT = (
     "Return a plain Python dict with exactly three keys: 'circuit', 'optimization_level', "
     "and 'shots'. Set optimization_level to Python int 1 and shots to Python int 100. "
@@ -192,7 +194,10 @@ def revised_task(task):
 
 
 class BellSamplingRequestJudge:
-    def __init__(self, **kwargs):
+    def __init__(self, *, track=TRACK, **kwargs):
+        if track not in (TRACK, CAPTURED_TRACK) or "trusted_observation_policy" in kwargs:
+            raise ValueError("Task 14 observation policy is selected by the recipe")
+        self.track = track
         if (
             kwargs.pop("protocol", 4) != 4
             or kwargs.pop("graph_transport", "delta-v1") != "delta-v1"
@@ -214,6 +219,7 @@ class BellSamplingRequestJudge:
             output_limit=limit,
             graph_state_limit=limit,
             graph_limits=limits,
+            trusted_observation_policy=BELL_SHOTS if track == CAPTURED_TRACK else None,
             **kwargs,
         )
 
@@ -225,7 +231,7 @@ class BellSamplingRequestJudge:
             raise ValueError("Revise Task 14 before generation and judgment")
         payload, inner = self.inner.configuration(task)
         return payload, {
-            "track": TRACK,
+            "track": self.track,
             "source": source_manifest(),
             "source_task_digest": SOURCE_RECORDS[task.public.suite]["digest"],
             "task_digest": task.digest,
@@ -240,7 +246,11 @@ class BellSamplingRequestJudge:
             "limitations": [
                 "Separate public request contract delegates the original sampling procedure",
                 "Graph values alone do not attest candidate-native object provenance",
-                "Terminal verdict does not retain the trusted run's raw bitstrings",
+                *(
+                    ["Terminal verdict does not retain the trusted run's raw bitstrings"]
+                    if self.track == TRACK
+                    else ["Ordered shots are local evidence tied to the trusted terminal record"]
+                ),
                 "Isolated resources, encoder integrity and independent admission are pending",
             ],
         }
