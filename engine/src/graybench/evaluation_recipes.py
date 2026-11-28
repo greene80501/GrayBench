@@ -11,6 +11,7 @@ from graybench.circuit_artifact_revisions import ARTIFACT_RECIPES, CircuitArtifa
 from graybench.circuit_inspection_revisions import INSPECTION_RECIPES, CircuitInspectionJudge
 from graybench.circuit_sequence_revisions import SEQUENCE_RECIPES, CircuitSequenceJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
+from graybench.controlled_basis_revisions import CONTROLLED_BASIS_RECIPES, ControlledBasisJudge
 from graybench.file_judge import QpyFileJudge
 from graybench.fixed_gate_revisions import FIXED_GATE_RECIPES, FixedGateJudge
 from graybench.gate_semantics import GateSemanticsJudge
@@ -92,6 +93,12 @@ EvaluationRecipe = Literal[
     "qhe75-trusted-shot-bools-graph-v1",
     "qhe3-ghz-raster-graph-v1",
     "qhe81-qasm2-bell-conversion-graph-v1",
+    "qhe10-xx-level-one-basis-graph-v1",
+    "qhe17-exact-unrolled-basis-graph-v1",
+    "qhe84-controlled-unitary-action-graph-v1",
+    "qhe89-two-control-h-action-graph-v1",
+    "qhe90-disjoint-control-composite-graph-v1",
+    "qhe118-c3sx-placement-action-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -189,6 +196,7 @@ class RevisionJudge:
             *QUANTUM_OUTPUT_RECIPES,
             *ALGORITHM_RECIPES,
             *MEASURED_RECIPES,
+            *CONTROLLED_BASIS_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -300,6 +308,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = TrustedSamplingJudge(recipe, **kwargs)
     elif recipe in ARTIFACT_RECIPES:
         inner = CircuitArtifactJudge(recipe, **kwargs)
+    elif recipe in CONTROLLED_BASIS_RECIPES:
+        inner = ControlledBasisJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

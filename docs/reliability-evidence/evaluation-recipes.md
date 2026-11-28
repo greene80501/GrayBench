@@ -162,3 +162,7 @@ single-shot observations for Tasks 37 and 75.
 
 The [circuit artifact conditions](circuit-artifact-conditions.md) verify a
 real GHZ diagram and a bounded OpenQASM 2 conversion for Tasks 3 and 81.
+
+The [gate basis and controlled action conditions](controlled-basis-conditions.md)
+check complete operators, basis membership, and wire placement for Tasks
+10, 17, 84, 89, 90, and 118.
