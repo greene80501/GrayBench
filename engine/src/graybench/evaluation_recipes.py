@@ -7,6 +7,7 @@ from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
 from graybench.bitwise_gate_revisions import BITWISE_RECIPES, BitwiseGateJudge
 from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
+from graybench.circuit_inspection_revisions import INSPECTION_RECIPES, CircuitInspectionJudge
 from graybench.circuit_sequence_revisions import SEQUENCE_RECIPES, CircuitSequenceJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.file_judge import QpyFileJudge
@@ -56,6 +57,11 @@ EvaluationRecipe = Literal[
     "qhe71-controlled-root-x-sequence-graph-v1",
     "qhe87-delay-sequence-graph-v1",
     "qhe130-inverse-action-graph-v1",
+    "qhe74-split-barriers-graph-v1",
+    "qhe79-count-instructions-graph-v1",
+    "qhe80-count-gates-graph-v1",
+    "qhe95-remove-barriers-graph-v1",
+    "qhe99-remove-unbound-gates-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -146,6 +152,7 @@ class RevisionJudge:
             *FIXED_GATE_RECIPES,
             *ROTATION_RECIPES,
             *SEQUENCE_RECIPES,
+            *INSPECTION_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -243,6 +250,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = RotationJudge(recipe, **kwargs)
     elif recipe in SEQUENCE_RECIPES:
         inner = CircuitSequenceJudge(recipe, **kwargs)
+    elif recipe in INSPECTION_RECIPES:
+        inner = CircuitInspectionJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

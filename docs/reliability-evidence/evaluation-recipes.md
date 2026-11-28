@@ -140,3 +140,6 @@ for Tasks 7, 8, 13 and 38.
 The [circuit sequence and action conditions](circuit-sequence-conditions.md)
 check tensor and inverse action, controlled gate order and wire placement,
 and delay timing for Tasks 44, 69, 70, 71, 87 and 130.
+
+The [circuit inspection and editing conditions](circuit-inspection-conditions.md)
+verify splits, counts and filters for Tasks 74, 79, 80, 95 and 99.

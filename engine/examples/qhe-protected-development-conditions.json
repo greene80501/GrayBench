@@ -56,6 +56,11 @@
   "normal/qiskitHumanEval/71": {"recipe": "qhe71-controlled-root-x-sequence-graph-v1"},
   "normal/qiskitHumanEval/87": {"recipe": "qhe87-delay-sequence-graph-v1"},
   "normal/qiskitHumanEval/130": {"recipe": "qhe130-inverse-action-graph-v1"},
+  "normal/qiskitHumanEval/74": {"recipe": "qhe74-split-barriers-graph-v1"},
+  "normal/qiskitHumanEval/79": {"recipe": "qhe79-count-instructions-graph-v1"},
+  "normal/qiskitHumanEval/80": {"recipe": "qhe80-count-gates-graph-v1"},
+  "normal/qiskitHumanEval/95": {"recipe": "qhe95-remove-barriers-graph-v1"},
+  "normal/qiskitHumanEval/99": {"recipe": "qhe99-remove-unbound-gates-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -112,5 +117,10 @@
   "hard/qiskitHumanEval/70": {"recipe": "qhe70-fredkin-sequence-graph-v1"},
   "hard/qiskitHumanEval/71": {"recipe": "qhe71-controlled-root-x-sequence-graph-v1"},
   "hard/qiskitHumanEval/87": {"recipe": "qhe87-delay-sequence-graph-v1"},
-  "hard/qiskitHumanEval/130": {"recipe": "qhe130-inverse-action-graph-v1"}
+  "hard/qiskitHumanEval/130": {"recipe": "qhe130-inverse-action-graph-v1"},
+  "hard/qiskitHumanEval/74": {"recipe": "qhe74-split-barriers-graph-v1"},
+  "hard/qiskitHumanEval/79": {"recipe": "qhe79-count-instructions-graph-v1"},
+  "hard/qiskitHumanEval/80": {"recipe": "qhe80-count-gates-graph-v1"},
+  "hard/qiskitHumanEval/95": {"recipe": "qhe95-remove-barriers-graph-v1"},
+  "hard/qiskitHumanEval/99": {"recipe": "qhe99-remove-unbound-gates-graph-v1"}
 }
