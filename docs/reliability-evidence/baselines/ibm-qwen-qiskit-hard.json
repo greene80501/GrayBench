@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "id": "ibm-qwen-qiskit-hard",
+  "source_url": "https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models",
+  "source_location": "Available models table, QiskitHumanEval-Hard column",
+  "source_accessed": "2026-11-28",
+  "model_label": "Qwen2.5-Coder-14B-Qiskit",
+  "score_percent": 25.17,
+  "metric_label": "QiskitHumanEval-Hard percentage",
+  "conditions": {
+    "suite": "hard",
+    "prompt_template": "Evaluated with the model's own Hugging Face system prompt. Exact evaluated prompt bytes and delivery mechanism are undisclosed."
+  }
+}

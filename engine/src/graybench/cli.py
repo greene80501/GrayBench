@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import get_args
 
 from graybench.admission_bundle import verify_admission_bundle
+from graybench.baseline_audit import audit_baseline, load_baseline
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
     BinaryContrast,
@@ -25,7 +26,12 @@ from graybench.campaign_runner import run_campaign
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
 from graybench.comparison import ComparisonPlan, compare_runs, make_plan
-from graybench.contracts import ModelObservationTiming, ModelSpec, Protocol
+from graybench.contracts import (
+    ModelObservationTiming,
+    ModelSpec,
+    Protocol,
+    reject_model_credential,
+)
 from graybench.datasets import EXTERNAL_IDS, inventory, load_suite
 from graybench.evaluation_campaign import UpstreamCampaign
 from graybench.evaluation_recipes import RECIPES
@@ -46,7 +52,7 @@ from graybench.protected_campaign import (
 from graybench.protected_oracle_review import run_protected_review
 from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
 from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
-from graybench.provenance import environment
+from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter
 from graybench.reference_scan import (
     inspect_reference_scan,
@@ -199,6 +205,14 @@ def main():
     comparison.add_argument("right_run")
     comparison.add_argument("cache", type=Path)
     comparison.add_argument("output", type=Path)
+    baseline_audit = commands.add_parser(
+        "baseline-audit", help="Audit a published reference against a frozen campaign plan"
+    )
+    baseline_audit.add_argument("baseline", type=Path)
+    baseline_audit.add_argument("setup", type=Path)
+    baseline_audit.add_argument("cache", type=Path)
+    baseline_audit.add_argument("output", type=Path)
+    baseline_audit.add_argument("--reference-jsonl", type=Path)
     binary_plan = commands.add_parser(
         "binary-comparison-plan", help="Freeze one sample per independent task family"
     )
@@ -600,6 +614,42 @@ def main():
                 "holm": report["holm"],
                 "publication_eligible": False,
             }
+    elif args.command == "baseline-audit":
+        baseline_bytes = args.baseline.read_bytes()
+        setup_bytes = args.setup.read_bytes()
+        baseline = load_baseline(baseline_bytes)
+        setup = _comparison_setup(canonical(load_binary_json(setup_bytes)))
+        source_digest = source_manifest()["digest"]
+        if setup.protocol.generation_code_digest != source_digest:
+            raise StateError("Campaign generation source differs from the frozen setup")
+        tasks = _comparison_tasks(setup, args.cache)
+        if isinstance(setup, ProtectedCampaignSetup):
+            public = tuple(task.contract.public for task in tasks)
+        else:
+            public = tuple(task.public for task in tasks)
+        reference_bytes = args.reference_jsonl.read_bytes() if args.reference_jsonl else None
+        pinned = ()
+        if reference_bytes is not None and baseline.reference_corpus is not None:
+            pinned = tuple(
+                task
+                for suite in sorted({task.suite for task in public})
+                for task in load_suite(suite, args.cache)
+                if f"{suite}/{task.public.task_id}" in setup.protocol.task_keys
+            )
+        report = audit_baseline(baseline, setup.protocol, public, pinned, reference_bytes)
+        report["graybench_plan"]["setup_sha256"] = hashlib.sha256(setup_bytes).hexdigest()
+        report["published_baseline_sha256"] = hashlib.sha256(baseline_bytes).hexdigest()
+        report["analysis_source_digest"] = source_digest
+        reject_model_credential(setup.protocol.model, report, "published baseline audit")
+        payload = canonical(report)
+        with args.output.open("xb") as stream:
+            stream.write(payload)
+        result = {
+            "output": str(args.output),
+            "report_sha256": hashlib.sha256(payload).hexdigest(),
+            "classification": report["classification"],
+            "score_comparison_status": report["score_comparison_status"],
+        }
     elif args.command == "comparison-plan":
         left = _comparison_setup(args.left_setup.read_bytes())
         right = _comparison_setup(args.right_setup.read_bytes())

@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "id": "ibm-qwen-qiskit-normal",
+  "source_url": "https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models",
+  "source_location": "Available models table, QiskitHumanEval column",
+  "source_accessed": "2026-11-28",
+  "model_label": "Qwen2.5-Coder-14B-Qiskit",
+  "score_percent": 49.01,
+  "metric_label": "QiskitHumanEval percentage",
+  "conditions": {
+    "suite": "normal",
+    "prompt_template": "Evaluated with the model's own Hugging Face system prompt. Exact evaluated prompt bytes and delivery mechanism are undisclosed."
+  }
+}

@@ -510,6 +510,14 @@ remain development-only and do not certify equivalent provider settings. See
 [row bindings](../docs/reliability-evidence/event-row-bindings.md), and
 [comparisons](../docs/reliability-evidence/paired-comparisons.md) and the
 [dual-track comparison audit](../docs/reliability-evidence/dual-track-comparison.md).
+
+Use `baseline-audit BASELINE.json SETUP.json CACHE AUDIT.json` to check
+published conditions against a frozen plan. It records matching fields,
+differences and unknowns without requiring Docker or an API key. For a baseline
+with a pinned public dataset, pass its bytes with `--reference-jsonl FILE` to
+check the shared task IDs, planned prompts, entry points and pinned upstream
+tests. See the [published baseline audit](../docs/reliability-evidence/published-baseline-audit.md).
+
 Use `ledger-bundle LEDGER NEW_DIRECTORY` to export every run and saved
 judgment in one ledger, including unfinished runs. The directory holds a
 standalone database, readable JSON Lines reports, and a manifest. Use

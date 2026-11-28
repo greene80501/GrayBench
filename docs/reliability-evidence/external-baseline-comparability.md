@@ -1,5 +1,8 @@
 # Published Qiskit HumanEval baselines and comparability
 
+The [published baseline audit](published-baseline-audit.md) checks these sources
+against a frozen GrayBench plan and records undisclosed conditions explicitly.
+
 The [2024 Qiskit HumanEval paper](https://arxiv.org/pdf/2406.14712)
 reports pass@1 under greedy decoding on **101 tasks**. Its table III partitions
 that set into 54 basic, 45 intermediate and 2 difficult tasks. The paper's
@@ -40,8 +43,8 @@ GrayBench currently has no admitted, complete cohort score.
 
 ## IBM's later normal and hard reference table
 
-[IBM's Qiskit Code Assistant documentation](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant)
-(read 2026-09-27) reports both Qiskit HumanEval percentages for these named
+[IBM's Qiskit Code Assistant documentation](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models)
+(rechecked 2026-11-28) reports both Qiskit HumanEval percentages for these named
 models:
 
 | IBM-listed model | Normal | Hard |
