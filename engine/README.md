@@ -458,6 +458,15 @@ remain development-only and do not certify equivalent provider settings. See
 [row bindings](../docs/reliability-evidence/event-row-bindings.md), and
 [comparisons](../docs/reliability-evidence/paired-comparisons.md) and the
 [dual-track comparison audit](../docs/reliability-evidence/dual-track-comparison.md).
+Use `ledger-bundle LEDGER NEW_DIRECTORY` to export every run and saved
+judgment in one ledger, including unfinished runs. The directory holds a
+standalone database, readable JSON Lines reports, and a manifest. Use
+`ledger-bundle-verify DIRECTORY --expected-manifest-digest SHA256` to replay
+the reports with the recorded engine source. Save the digest separately if
+you want a later verification to check against that baseline. Sharing the
+directory shares the original requests, responses and evidence.
+See the [bundle format and verification evidence](../docs/reliability-evidence/artifacts/ledger-bundles-2026-11-28/README.md).
+
 `metrics-plan`, `metrics` and `metrics-verify` freeze and replay repeated-sample
 reports, keeping pass@1 distinct from pass@k opportunity metrics. They require
 enough planned samples for every k and withhold all scores for incomplete

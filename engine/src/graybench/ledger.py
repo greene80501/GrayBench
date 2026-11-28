@@ -944,8 +944,9 @@ class Ledger:
             self.db.execute("ROLLBACK")
             raise
 
-    def _summary(self, run_id: str) -> dict:
-        integrity = self.verify()
+    def _summary(self, run_id: str, *, verified_integrity: dict | None = None) -> dict:
+        # Bundle export can share verification results within its fixed read transaction.
+        integrity = self.verify() if verified_integrity is None else verified_integrity
         protocol = self.protocol(run_id)
         recorded_protocol_digest = self.protocol_manifest_digest(run_id)
         rows = self.db.execute(

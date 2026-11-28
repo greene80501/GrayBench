@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import sqlite3
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
+from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
 from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaign, NativeCampaignSetup, build_native_setup
 from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
@@ -275,6 +277,16 @@ def main():
     validate.add_argument("path", type=Path)
     verify = commands.add_parser("verify-ledger", help="Verify artifact hashes and event chain")
     verify.add_argument("path", type=Path)
+    bundle = commands.add_parser(
+        "ledger-bundle", help="Export a verified snapshot of all ledger runs"
+    )
+    bundle.add_argument("ledger", type=Path)
+    bundle.add_argument("output", type=Path)
+    bundle_verify = commands.add_parser(
+        "ledger-bundle-verify", help="Verify and replay a ledger bundle"
+    )
+    bundle_verify.add_argument("directory", type=Path)
+    bundle_verify.add_argument("--expected-manifest-digest")
     summary = commands.add_parser("summary", help="Report completeness before computing a score")
     summary.add_argument("path", type=Path)
     summary.add_argument("run_id")
@@ -1094,6 +1106,17 @@ def main():
             "serialization_stable": recorded_digest == protocol.digest,
             "release_validation": "not_performed",
         }
+    elif args.command in {"ledger-bundle", "ledger-bundle-verify"}:
+        try:
+            result = (
+                export_ledger_bundle(args.ledger, args.output)
+                if args.command == "ledger-bundle"
+                else verify_ledger_bundle(
+                    args.directory, expected_manifest_digest=args.expected_manifest_digest
+                )
+            )
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            parser.error(str(exc))
     elif args.command in {"verify-ledger", "summary"}:
         if not args.path.is_file():
             parser.error("Ledger does not exist")
