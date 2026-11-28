@@ -3,7 +3,13 @@
 BELL_SHOTS = "task14-ordered-bell-shots-v1"
 BV_SHOTS = "qhe37-bv-shots-v1"
 READOUT_SHOTS = "qhe75-readout-shots-v1"
-BOUND_POLICIES = (BV_SHOTS, READOUT_SHOTS)
+COUNT_LAYOUTS = {
+    "qhe-two-qubit-1000-counts-v1": (2, 1000, ("01",), 1),
+    "qhe-two-qubit-1024-counts-v1": (2, 1024, ("01",), 1),
+    "qhe-two-circuit-1024-counts-v1": (2, 1024, ("01", "10"), 1),
+    "qhe-three-qubit-1024-counts-v1": (3, 1024, ("101",), 5),
+}
+BOUND_POLICIES = (BV_SHOTS, READOUT_SHOTS, *COUNT_LAYOUTS)
 POLICIES = (BELL_SHOTS, *BOUND_POLICIES)
 POLICY_FIELD = "trusted_observation_policy"
 OBSERVATION_FIELD = "trusted_observation"
@@ -43,6 +49,29 @@ def _valid_exchange(record):
         and all(
             type(value) is str and len(value) == 64 and set(value) <= set("0123456789abcdef")
             for value in record.values()
+        )
+    )
+
+
+def _valid_count_runs(samples, calls, layout):
+    width, shots, control, preparations = layout
+    return (
+        calls == 1 + preparations * 2
+        and len(samples) == 1 + preparations
+        and samples[0] == [[value] * shots for value in control]
+        and all(
+            type(batch) is list
+            and len(batch) == len(control)
+            and all(
+                type(pub) is list
+                and len(pub) == shots
+                and all(
+                    type(shot) is str and len(shot) == width and set(shot) <= {"0", "1"}
+                    for shot in pub
+                )
+                for pub in batch
+            )
+            for batch in samples
         )
     )
 
@@ -90,7 +119,7 @@ def validate_observation(policy, outcome, evidence):
             and samples[0] in ("10", "11")
             and tuple(samples[1:]) == BV_SECRETS
         )
-    else:
+    elif policy == READOUT_SHOTS:
         valid = (
             calls == len(samples) == len(READOUT_LAYOUTS)
             and all(
@@ -99,6 +128,8 @@ def validate_observation(policy, outcome, evidence):
             )
             and samples[0]["bits_by_index"] != samples[1]["bits_by_index"]
         )
+    else:
+        valid = _valid_count_runs(samples, calls, COUNT_LAYOUTS[policy])
     if not valid:
         raise ValueError("Invalid samples in trusted shot observation")
 

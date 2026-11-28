@@ -88,6 +88,12 @@
   "normal/qiskitHumanEval/89": {"recipe": "qhe89-two-control-h-action-graph-v1"},
   "normal/qiskitHumanEval/90": {"recipe": "qhe90-disjoint-control-composite-graph-v1"},
   "normal/qiskitHumanEval/118": {"recipe": "qhe118-c3sx-placement-action-graph-v1"},
+  "normal/qiskitHumanEval/1": {"recipe": "qhe1-trusted-bell-counts-graph-v1"},
+  "normal/qiskitHumanEval/15": {"recipe": "qhe15-trusted-belem-counts-graph-v1"},
+  "normal/qiskitHumanEval/31": {"recipe": "qhe31-trusted-seeded-bell-counts-graph-v1"},
+  "normal/qiskitHumanEval/33": {"recipe": "qhe33-trusted-seeded-circuit-batch-graph-v1"},
+  "normal/qiskitHumanEval/40": {"recipe": "qhe40-trusted-vector-counts-graph-v1"},
+  "normal/qiskitHumanEval/96": {"recipe": "qhe96-trusted-kyoto-counts-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -176,5 +182,11 @@
   "hard/qiskitHumanEval/84": {"recipe": "qhe84-controlled-unitary-action-graph-v1"},
   "hard/qiskitHumanEval/89": {"recipe": "qhe89-two-control-h-action-graph-v1"},
   "hard/qiskitHumanEval/90": {"recipe": "qhe90-disjoint-control-composite-graph-v1"},
-  "hard/qiskitHumanEval/118": {"recipe": "qhe118-c3sx-placement-action-graph-v1"}
+  "hard/qiskitHumanEval/118": {"recipe": "qhe118-c3sx-placement-action-graph-v1"},
+  "hard/qiskitHumanEval/1": {"recipe": "qhe1-trusted-bell-counts-graph-v1"},
+  "hard/qiskitHumanEval/15": {"recipe": "qhe15-trusted-belem-counts-graph-v1"},
+  "hard/qiskitHumanEval/31": {"recipe": "qhe31-trusted-seeded-bell-counts-graph-v1"},
+  "hard/qiskitHumanEval/33": {"recipe": "qhe33-trusted-seeded-circuit-batch-graph-v1"},
+  "hard/qiskitHumanEval/40": {"recipe": "qhe40-trusted-vector-counts-graph-v1"},
+  "hard/qiskitHumanEval/96": {"recipe": "qhe96-trusted-kyoto-counts-graph-v1"}
 }

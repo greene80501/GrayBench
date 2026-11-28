@@ -166,3 +166,7 @@ real GHZ diagram and a bounded OpenQASM 2 conversion for Tasks 3 and 81.
 The [gate basis and controlled action conditions](controlled-basis-conditions.md)
 check complete operators, basis membership, and wire placement for Tasks
 10, 17, 84, 89, 90, and 118.
+
+The [seeded count conditions](seeded-count-conditions.md) bind local
+simulator settings and grade both preparation and count extraction for
+Tasks 1, 15, 31, 33, 40 and 96.

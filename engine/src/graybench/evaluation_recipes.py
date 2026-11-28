@@ -33,6 +33,7 @@ from graybench.quantum_output_revisions import (
     QuantumOutputJudge,
 )
 from graybench.rotation_revisions import ROTATION_RECIPES, RotationJudge
+from graybench.seeded_count_revisions import SEEDED_COUNT_RECIPES, SeededCountJudge
 from graybench.task6_revision import TRACK as TASK6_TRACK
 from graybench.task6_revision import BasisPreparationJudge
 from graybench.task11_revision import StatevectorActionJudge
@@ -99,6 +100,12 @@ EvaluationRecipe = Literal[
     "qhe89-two-control-h-action-graph-v1",
     "qhe90-disjoint-control-composite-graph-v1",
     "qhe118-c3sx-placement-action-graph-v1",
+    "qhe1-trusted-bell-counts-graph-v1",
+    "qhe15-trusted-belem-counts-graph-v1",
+    "qhe31-trusted-seeded-bell-counts-graph-v1",
+    "qhe33-trusted-seeded-circuit-batch-graph-v1",
+    "qhe40-trusted-vector-counts-graph-v1",
+    "qhe96-trusted-kyoto-counts-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -155,6 +162,7 @@ def recipe_output_limit(recipe):
         in {
             *BRANCH_RECIPES,
             *SAMPLING_RECIPES,
+            *SEEDED_COUNT_RECIPES,
             *ARTIFACT_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
@@ -197,6 +205,7 @@ class RevisionJudge:
             *ALGORITHM_RECIPES,
             *MEASURED_RECIPES,
             *CONTROLLED_BASIS_RECIPES,
+            *SEEDED_COUNT_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -310,6 +319,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = CircuitArtifactJudge(recipe, **kwargs)
     elif recipe in CONTROLLED_BASIS_RECIPES:
         inner = ControlledBasisJudge(recipe, **kwargs)
+    elif recipe in SEEDED_COUNT_RECIPES:
+        inner = SeededCountJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
