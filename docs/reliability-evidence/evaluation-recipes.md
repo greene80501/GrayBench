@@ -151,3 +151,7 @@ complete state, operator, and dihedral values for Tasks 5, 39, 42, 83, 92,
 The [oracle and Fourier-transform conditions](oracle-fourier-conditions.md)
 verify Boolean oracle behavior and complete Fourier actions for Tasks 23,
 24, 36, 65 and 78.
+
+The [measured protocol conditions](measured-protocol-conditions.md) check
+superdense coding, Simon's promise, CHSH measurement bases, and Bell circuit
+conversion for Tasks 52, 64, 67 and 91.

@@ -74,6 +74,10 @@
   "normal/qiskitHumanEval/36": {"recipe": "qhe36-bv-oracle-action-graph-v1"},
   "normal/qiskitHumanEval/65": {"recipe": "qhe65-forward-qft-basis-graph-v1"},
   "normal/qiskitHumanEval/78": {"recipe": "qhe78-swapless-inverse-qft-graph-v1"},
+  "normal/qiskitHumanEval/52": {"recipe": "qhe52-superdense-protocol-graph-v1"},
+  "normal/qiskitHumanEval/64": {"recipe": "qhe64-simon-period-distribution-graph-v1"},
+  "normal/qiskitHumanEval/67": {"recipe": "qhe67-chsh-measurement-graph-v1"},
+  "normal/qiskitHumanEval/91": {"recipe": "qhe91-bell-measurement-instruction-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -148,5 +152,9 @@
   "hard/qiskitHumanEval/24": {"recipe": "qhe24-oracle-classification-graph-v1"},
   "hard/qiskitHumanEval/36": {"recipe": "qhe36-bv-oracle-action-graph-v1"},
   "hard/qiskitHumanEval/65": {"recipe": "qhe65-forward-qft-basis-graph-v1"},
-  "hard/qiskitHumanEval/78": {"recipe": "qhe78-swapless-inverse-qft-graph-v1"}
+  "hard/qiskitHumanEval/78": {"recipe": "qhe78-swapless-inverse-qft-graph-v1"},
+  "hard/qiskitHumanEval/52": {"recipe": "qhe52-superdense-protocol-graph-v1"},
+  "hard/qiskitHumanEval/64": {"recipe": "qhe64-simon-period-distribution-graph-v1"},
+  "hard/qiskitHumanEval/67": {"recipe": "qhe67-chsh-measurement-graph-v1"},
+  "hard/qiskitHumanEval/91": {"recipe": "qhe91-bell-measurement-instruction-graph-v1"}
 }

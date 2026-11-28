@@ -22,6 +22,7 @@ from graybench.matrix_semantics import (
     ROUTING_RECIPE,
     CircuitMatrixJudge,
 )
+from graybench.measured_protocol_revisions import MEASURED_RECIPES, MeasuredProtocolJudge
 from graybench.oracle_fourier_revisions import ALGORITHM_RECIPES, OracleFourierJudge
 from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
 from graybench.quantum_output_revisions import (
@@ -81,6 +82,10 @@ EvaluationRecipe = Literal[
     "qhe36-bv-oracle-action-graph-v1",
     "qhe65-forward-qft-basis-graph-v1",
     "qhe78-swapless-inverse-qft-graph-v1",
+    "qhe52-superdense-protocol-graph-v1",
+    "qhe64-simon-period-distribution-graph-v1",
+    "qhe67-chsh-measurement-graph-v1",
+    "qhe91-bell-measurement-instruction-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -175,6 +180,7 @@ class RevisionJudge:
             *INSPECTION_RECIPES,
             *QUANTUM_OUTPUT_RECIPES,
             *ALGORITHM_RECIPES,
+            *MEASURED_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -278,6 +284,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = QuantumOutputJudge(recipe, **kwargs)
     elif recipe in ALGORITHM_RECIPES:
         inner = OracleFourierJudge(recipe, **kwargs)
+    elif recipe in MEASURED_RECIPES:
+        inner = MeasuredProtocolJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
