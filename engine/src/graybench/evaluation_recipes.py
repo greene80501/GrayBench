@@ -5,6 +5,7 @@ from typing import Literal, get_args
 from graybench.bb84_batch_revision import BB84BatchJudge
 from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
+from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.file_judge import QpyFileJudge
 from graybench.gate_semantics import GateSemanticsJudge
@@ -54,7 +55,9 @@ EvaluationRecipe = Literal[
     "qhe150-conditional-loop-graph-v1",
     "qhe50-remove-position-graph-v1",
     "qhe108-choi-values-graph-v1",
+    "qhe109-equator-coverage-graph-v1",
     "qhe110-clifford-list-graph-v2",
+    "qhe111-bloch-sphere-coverage-graph-v1",
     "qhe117-unitary-basis-graph-v1",
     "qhe117-unitary-basis-graph-v2",
     "qhe116-evolution-graph-v2",
@@ -112,6 +115,7 @@ class RevisionJudge:
 
     def revise(self, task):
         if self.recipe in (
+            *BLOCH_RECIPES,
             *BRANCH_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
@@ -202,6 +206,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = ConditionalLoopJudge(**kwargs)
     elif recipe in BRANCH_RECIPES:
         inner = BranchPreparationJudge(recipe, **kwargs)
+    elif recipe in BLOCH_RECIPES:
+        inner = BlochCoverageJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
     elif recipe == "qhe11-statevector-action-graph-v1":

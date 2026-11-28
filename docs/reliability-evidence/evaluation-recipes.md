@@ -121,3 +121,6 @@ requested number of circuits and the original Clifford action of every output.
 The [conditional preparation judges](conditional-preparation-judges.md)
 check the gates, measurements and full correction truth tables for Tasks
 121 and 128 in both suites.
+
+The [Bloch-sphere coverage judges](bloch-coverage-judges.md) check
+equator and whole-sphere reachability for Tasks 109 and 111 in both suites.

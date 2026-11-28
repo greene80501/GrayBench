@@ -100,3 +100,6 @@ The [parameterization follow-up](task109-parameterization-contract.md) now inclu
 a short-arc false accept and valid slow/fourfold rotations. It demonstrates why
 fixed-range or four-point variation checks would be an unfair repair of the
 original unspecified parameter domain.
+
+The [protected Bloch coverage condition](bloch-coverage-judges.md) now
+checks a public, bounded affine-rotation contract in both suites.

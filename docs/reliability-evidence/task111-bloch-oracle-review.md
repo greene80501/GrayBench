@@ -29,5 +29,8 @@ sampling measure, which the prompt never defines. A separately versioned
 contract should state whether it scores expressivity only or also a dataset
 generator, define a one-qubit output and valid sampling rule, and use varied
 state/coverage checks with independently correct alternatives. The pinned
-tests remain unchanged for historical native reproduction. Both variants
-remain release-ineligible pending review and an explicit protected contract.
+tests remain unchanged for historical native reproduction.
+The [protected Bloch coverage condition](bloch-coverage-judges.md) now
+defines a full-sphere reachability contract for both suites. Both variants
+remain release-ineligible pending independent task admission and real
+container verification.
