@@ -10,6 +10,7 @@ from textwrap import dedent
 from graybench.datasets import JudgeTask, load_suite
 from graybench.evolution_value import TASK116_ORACLE
 from graybench.oracle_review import Probe, inspect_oracle_review, run_review
+from graybench.probability_values import TASK140_ORACLE
 from graybench.protected_evolution_controls import evolution_probes
 from graybench.protected_semantic_judge import (
     TASK62_ORACLE,
@@ -17,7 +18,7 @@ from graybench.protected_semantic_judge import (
     TASK139_ORACLE,
     ProtectedSemanticJudge,
 )
-from graybench.protected_task_registry import revised_value_task
+from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
 from graybench.protected_value_runner import ValueRunner
 
 
@@ -123,6 +124,66 @@ def _task139_numpy_completion(mode: str = "ordinary") -> str:
 
 
 def protected_probes(source: JudgeTask, *, oracle: str | None = None) -> tuple[Probe, ...]:
+    if source.public.task_id == "qiskitHumanEval/140":
+        if oracle not in (None, TASK140_ORACLE):
+            raise ValueError("Unknown task-140 protected oracle for controls")
+        return tuple(
+            Probe(name, expected, rationale, f"def shannon_entropy_data(epsilon):\n    {body}\n")
+            for name, expected, rationale, body in (
+                ("uniform", "pass", "Maximum entropy", "return [[1 / 16] * 16] * 10"),
+                (
+                    "tuple-arrays",
+                    "pass",
+                    "Tuples represent the same numeric arrays as lists",
+                    "return ((1 / 16,) * 16,) * 10",
+                ),
+                (
+                    "nonuniform",
+                    "pass",
+                    "Nonuniform normalized vectors above every frozen threshold",
+                    "return [[1 / 32, 3 / 32] + [1 / 16] * 14] * 10",
+                ),
+                (
+                    "variable-support",
+                    "pass",
+                    "Zero entries and support chosen from the public threshold",
+                    "n = 2 ** (int(epsilon) + 1)\n    return [[1 / n] * n + [0] * (16 - n)] * 10",
+                ),
+                ("mass-1.6", "fail", "Pinned native false pass", "return [[0.1] * 16] * 10"),
+                (
+                    "entropy-equality",
+                    "fail",
+                    "Satisfies the other calls but equals the threshold of one bit",
+                    "p = [0.5, 0.5] + [0] * 14 if epsilon == 1 else [1 / 16] * 16"
+                    "\n    return [p] * 10",
+                ),
+                ("point-mass", "fail", "Zero entropy", "return [[1] + [0] * 15] * 10"),
+                (
+                    "negative-probability",
+                    "candidate_error",
+                    "Entries must be nonnegative",
+                    "return [[-1 / 16, 3 / 16] + [1 / 16] * 14] * 10",
+                ),
+                (
+                    "boolean-probability",
+                    "candidate_error",
+                    "Booleans are not numbers in the contract",
+                    "return [[True] + [0] * 15] * 10",
+                ),
+                (
+                    "nonfinite-probability",
+                    "candidate_error",
+                    "Probability entries must be finite",
+                    "return [[float('nan')] + [0] * 15] * 10",
+                ),
+                (
+                    "short-vector",
+                    "candidate_error",
+                    "Each vector must have sixteen entries",
+                    "return [[1 / 15] * 15] * 10",
+                ),
+            )
+        )
     if source.public.task_id == "qiskitHumanEval/116":
         if oracle not in (None, TASK116_ORACLE):
             raise ValueError("Unknown task-116 protected oracle for controls")
@@ -417,17 +478,7 @@ def run_protected_review(
     if (
         not task_ids
         or len(set(task_ids)) != len(task_ids)
-        or any(
-            task_id
-            not in {
-                "qiskitHumanEval/2",
-                "qiskitHumanEval/20",
-                "qiskitHumanEval/62",
-                "qiskitHumanEval/139",
-                "qiskitHumanEval/116",
-            }
-            for task_id in task_ids
-        )
+        or any(task_id not in VALUE_TASKS for task_id in task_ids)
     ):
         raise ValueError("Unknown or duplicate protected-control task")
     runner = ValueRunner(image=image, docker=docker, timeout=timeout)

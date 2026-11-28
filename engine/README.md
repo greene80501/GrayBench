@@ -116,6 +116,12 @@ does not attest native objects or synthesis routines. Its authored local
 controls and mathematical calibration are development evidence. Isolated
 qualification and independent admission remain pending.
 
+The [Task 140 probability-value condition](../docs/reliability-evidence/protected-task140-probability-values.md)
+validates probability mass and strictly greater Shannon entropy in bits.
+Select Task 140 in a protected plan or use `protected-oracle-review --task 140`
+to run its predeclared controls. The original normal and hard tests are
+available through native reproduction.
+
 Inventories written now use schema 3: they freeze the known-finding registry
 and its digest alongside the historical creator-source digest. Validation
 re-reads exact pinned task bytes and checks every card against that frozen

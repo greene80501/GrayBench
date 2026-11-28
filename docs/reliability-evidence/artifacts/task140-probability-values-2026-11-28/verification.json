@@ -1,0 +1,80 @@
+{
+  "cli_plan_and_create": [
+    {
+      "chain_head": "80fe0b2760963253c6e3d87263850316c6fe919af5493cf5ef5117289f293760",
+      "excluded": 150,
+      "planned_samples": 1,
+      "setup_digest": "df20657b8d37a998456c54dd89a7347ce663dc58bef3a5a5420de16430b061bf",
+      "suite": "normal"
+    },
+    {
+      "chain_head": "d1f7072e925c78c1185816ddb0c4b44188505935304db831c9b3e0e354fa9dde",
+      "excluded": 150,
+      "planned_samples": 1,
+      "setup_digest": "20a9c0fcb0e8e290fe44cf8df4ddf112884b5831678287ebd9f3e83f37d81f5d",
+      "suite": "hard"
+    }
+  ],
+  "control_log": {
+    "bytes": 190271,
+    "cases_per_suite": {
+      "candidate_error": 4,
+      "fail": 3,
+      "pass": 4
+    },
+    "chain_head": "1a1dd6cc1ced88776bb1ecf94d6ce5392478c674107d925632c61ed3de078bf2",
+    "declared_source_task_digests": {
+      "hard/qiskitHumanEval/140": "dce7b69543ef37e11a7b2b9ac5a5c1522840ec22d283e6356344df8456b66ee7",
+      "normal/qiskitHumanEval/140": "ceac6337eeff3fe794c61f21e2632b7159f9448eae5f20677b8d0c9c875693c2"
+    },
+    "matched_expectations": 22,
+    "scope": "authored local worker and trusted host judge",
+    "sha256": "031a42da8ae95b8bc46aa93516e76708728b724d5d7b5c94d4398ce658ba9468",
+    "task_keys": [
+      "hard/qiskitHumanEval/140",
+      "normal/qiskitHumanEval/140"
+    ]
+  },
+  "docker_qualified": false,
+  "engine_source_digest": "b1e9d7f0287d4107253bf26e246711bd0a291186eac6b3dda7d5df8d1d1ea414",
+  "independent_admission": false,
+  "kind": "task140_probability_value_verification_v1",
+  "mock_campaign_replay": {
+    "campaigns": [
+      {
+        "bound_judgments": 2,
+        "bundle_sha256": "02a962f777073559d974a1091ec61de0917dd8d03f7faa0d2c476aeebb090386",
+        "failures": 1,
+        "ledger_chain_head": "416a0545e4b30d702056ea6e6159146b7289152a523ff54290b82836d77488b9",
+        "passes": 1,
+        "suite": "normal"
+      },
+      {
+        "bound_judgments": 2,
+        "bundle_sha256": "b0302e4746ca3ea6a866857ce700535cec61195ae50287a37937eea1eaabeef4",
+        "failures": 1,
+        "ledger_chain_head": "853596b90e3e78b2025973f3fbeb9c9cb09baf4afa997b3eadffe5d1db257c68",
+        "passes": 1,
+        "suite": "hard"
+      }
+    ],
+    "docker_qualified": false,
+    "model_api_calls": 0,
+    "scope": "authored answers through mock Ollama transport and local value worker"
+  },
+  "network_model_calls": 0,
+  "numeric_calibration": {
+    "decimal_precision": 65,
+    "mass_failures": 120,
+    "max_entropy_difference_bits": "4.55926063186523071846226455731069549005822731891E-17",
+    "strict_equality_rejections": 40,
+    "vectors_checked": 840
+  },
+  "python": "3.12.14",
+  "regression": {
+    "junit_sha256": "188df244adeefcdb4e17d0ad98716cfdb7472d615a60fc0f8582e6ca244013b4",
+    "passed": 132,
+    "scope": "protected semantic, protected campaign, judgment binding and ledger bundle tests",
+    "skipped": 18
+  }
+}

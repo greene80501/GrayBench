@@ -22,6 +22,11 @@ from graybench.evolution_value import (
 )
 from graybench.identity import identity
 from graybench.judgment_evidence import completion_binding
+from graybench.probability_values import (
+    TASK140_ORACLE,
+    TASK140_THRESHOLDS,
+    check_probability_vectors,
+)
 from graybench.protected_value_contract import ProtectedValueContract, ValueCall
 from graybench.protected_value_runner import ValueRunner
 
@@ -107,6 +112,7 @@ class ProtectedSemanticTask(Contract):
         "task62-bb84-sender-amplitudes-all-inputs-v2",
         "task139-four-qubit-schmidt-terms-v1",
         "task116-pauli-evolution-matrix-values-v1",
+        "task140-probability-entropy-values-v1",
     ] = TASK20_ORACLE
     cases: tuple[SemanticCase, ...] = Field(min_length=1, max_length=1364)
     release_eligible: Literal[False] = False
@@ -121,6 +127,7 @@ class ProtectedSemanticTask(Contract):
             TASK62_ORACLE_V2: "qiskitHumanEval/62",
             TASK139_ORACLE: "qiskitHumanEval/139",
             TASK116_ORACLE: "qiskitHumanEval/116",
+            TASK140_ORACLE: "qiskitHumanEval/140",
         }[self.oracle]
         if self.contract.public.task_id != expected_task:
             raise ValueError("Semantic oracle and public task identity differ")
@@ -190,6 +197,14 @@ class ProtectedSemanticTask(Contract):
             observed = tuple((case.case_id, case.call.digest) for case in self.cases)
             if observed != expected:
                 raise ValueError("Protected task-116 requires its full frozen case set")
+        if self.oracle == TASK140_ORACLE:
+            expected = tuple(
+                (f"threshold-{threshold}", ValueCall(args=(threshold,)).digest)
+                for threshold in TASK140_THRESHOLDS
+            )
+            observed = tuple((case.case_id, case.call.digest) for case in self.cases)
+            if observed != expected:
+                raise ValueError("Protected task-140 requires its full frozen case set")
         return self
 
 
@@ -422,11 +437,16 @@ class ProtectedSemanticJudge:
             TASK62_ORACLE_V2: ("protected_task62.py", "task62_contract_code_sha256"),
             TASK139_ORACLE: ("protected_task139.py", "task139_contract_code_sha256"),
             TASK116_ORACLE: ("protected_task116.py", "task116_contract_code_sha256"),
+            TASK140_ORACLE: ("protected_task140.py", "task140_contract_code_sha256"),
         }[task.oracle]
         manifest[label] = hashlib.sha256(Path(__file__).with_name(module).read_bytes()).hexdigest()
         if task.oracle == TASK116_ORACLE:
             manifest["task116_oracle_code_sha256"] = hashlib.sha256(
                 Path(__file__).with_name("evolution_value.py").read_bytes()
+            ).hexdigest()
+        if task.oracle == TASK140_ORACLE:
+            manifest["task140_oracle_code_sha256"] = hashlib.sha256(
+                Path(__file__).with_name("probability_values.py").read_bytes()
             ).hexdigest()
         return manifest
 
@@ -471,6 +491,8 @@ class ProtectedSemanticJudge:
                 result = _task139_schmidt_value(*case.call.args, value)
             elif task.oracle == TASK116_ORACLE:
                 result = check_evolution_matrix(*case.call.args, value)
+            elif task.oracle == TASK140_ORACLE:
+                result = check_probability_vectors(*case.call.args, value)
             else:
                 result = _task20_ghz_value(case.call.args[0], value)
             case_results.append({"case_id": case.case_id, **result})
