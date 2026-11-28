@@ -276,7 +276,9 @@ worker.main()
             if name.upper() in {"SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP", "SYSTEMDRIVE"}
         }
         env["OMP_NUM_THREADS"] = "1"
-        return start([SAMPLER, "-I", "-B", "-c", script, str(mount)], env=env, cwd=mount, **kwargs)
+        # Replace the Docker CLI environment with the local worker's allowlist.
+        kwargs.update(env=env, cwd=mount)
+        return start([SAMPLER, "-I", "-B", "-c", script, str(mount)], **kwargs)
 
     class AuthoredCandidate:
         active_seconds = 0
