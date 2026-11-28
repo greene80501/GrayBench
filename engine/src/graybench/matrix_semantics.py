@@ -6,7 +6,12 @@ from graybench.gate_semantics import (
     EVOLUTION_CHECK,
     EVOLUTION_CONTRACT,
 )
-from graybench.graph_limits import GraphLimits
+from graybench.graph_limits import (
+    DENSE_GRAPH_OUTPUT_BYTES,
+    DENSE_GRAPH_PROFILE,
+    DENSE_GRAPH_STORAGE_BYTES,
+    GraphLimits,
+)
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.matrix_task_sources import SOURCE_RECORDS
@@ -113,6 +118,8 @@ GATE_CHECK = """def check(candidate):
         assert np.allclose(actual,phase*wanted,atol=1e-10,rtol=0), 'Incorrect gate action'
 """
 
+DENSE_QFT_RECIPE = "qhe145-inverse-qft-wide-graph-v2"
+
 QFT_CONTRACT = (
     "Given a Python integer n from 0 through 10, return a Qiskit QuantumCircuit "
     "with exactly n qubits and no classical bits or unbound parameters. "
@@ -182,6 +189,7 @@ REVISIONS = {
     ),
     "qhe125-gate-action-graph-v1": (125, "circ_to_gate", "circ", GATE_CONTRACT, GATE_CHECK),
     "qhe145-inverse-qft-graph-v1": (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
+    DENSE_QFT_RECIPE: (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
 }
 
 
@@ -236,8 +244,20 @@ class CircuitMatrixJudge:
             raise ValueError("Matrix condition requires delta graph transport")
         if kwargs.pop("graph_batch", "none") != "none":
             raise ValueError("Matrix condition requires individual calls")
-        kwargs.setdefault("output_limit", 16 * 1024 * 1024)
-        limits = GraphLimits(message_bytes=kwargs["output_limit"], depth=128)
+        if track == DENSE_QFT_RECIPE:
+            kwargs.setdefault("output_limit", DENSE_GRAPH_OUTPUT_BYTES)
+            if kwargs["output_limit"] != DENSE_GRAPH_OUTPUT_BYTES:
+                raise ValueError("Dense QFT requires its frozen output budget")
+            limits = GraphLimits(
+                message_bytes=DENSE_GRAPH_OUTPUT_BYTES,
+                array_bytes=DENSE_GRAPH_STORAGE_BYTES,
+                matrix_bytes=DENSE_GRAPH_STORAGE_BYTES,
+                depth=128,
+                resource_profile=DENSE_GRAPH_PROFILE,
+            )
+        else:
+            kwargs.setdefault("output_limit", 16 * 1024 * 1024)
+            limits = GraphLimits(message_bytes=kwargs["output_limit"], depth=128)
         if kwargs.pop("graph_limits", limits) != limits:
             raise ValueError("Matrix condition requires its frozen resource bounds")
         self.inner = UpstreamJudge(

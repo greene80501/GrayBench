@@ -31,12 +31,10 @@ def main():
         limits=GraphLimits.from_record(task["graph_limits"]),
         anchors=registry,
     )
-    transport = validate_transport(task["graph_transport"])
+    transport = validate_transport(task["graph_transport"], limits=arena.limits)
     batch_mode = task.get("graph_batch", "none")
     if batch_mode not in ("none", "positional-batch-v1"):
         raise WireError("Unknown graph batch mode")
-    if transport["state_bytes"] != arena.limits.message_bytes:
-        raise WireError("Graph state and transport limits differ")
     if transport["mode"] == "delta-v1":
         arena = DeltaGraphArena(arena, wire_limit=transport["wire_bytes"])
     remote_exceptions = []

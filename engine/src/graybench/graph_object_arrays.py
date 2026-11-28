@@ -11,6 +11,7 @@ from graybench.graph_numeric import (
     geometry,
     owner_order,
 )
+from graybench.scientific_wire import MAX_BYTES
 
 COMMON = {"shape", "strides", "writeable", "aligned", "itemsize"}
 
@@ -25,7 +26,7 @@ def slot_geometry(state):
     ):
         raise WireError("Object-reference arrays require the pinned 64-bit layout")
     proxy = dict(state, dtype="<u8", dtype_char="Q")
-    _, size = geometry(proxy)
+    _, size = geometry(proxy, byte_limit=MAX_BYTES)
     if any(stride % 8 for stride in state["strides"]):
         raise WireError("Object-array strides must address complete reference slots")
     return proxy, size
@@ -36,7 +37,7 @@ def slot_bounds(state, capacity, offset):
     if type(offset) is not int or offset % 8:
         raise WireError("Object-array offset must address a complete reference slot")
     # Alignment must be safe even if the caller deliberately cleared the flag.
-    bounds(dict(proxy, aligned=True), capacity, offset)
+    bounds(dict(proxy, aligned=True), capacity, offset, byte_limit=MAX_BYTES)
 
 
 def base_record(state, index):
@@ -83,7 +84,7 @@ class ObjectArrayCodec:
                 value.flags.c_contiguous or value.flags.f_contiguous
             ):
                 raise WireError("Unsupported object-array owner storage")
-            owner_order(proxy)
+            owner_order(proxy, byte_limit=MAX_BYTES)
             slot_bounds(state, size, 0)
             # Iterate only validated owning slots, never a view's possibly forged addresses.
             state["items"] = [ref(item) for item in value.ravel(order="K")]
@@ -109,7 +110,7 @@ class ObjectArrayCodec:
         )
         proxy, size = slot_geometry(state)
         if self.kind == "object_array_owner":
-            owner_order(proxy)
+            owner_order(proxy, byte_limit=MAX_BYTES)
             slot_bounds(state, size, 0)
             if type(state["items"]) is not list or len(state["items"]) != size // 8:
                 raise WireError("Object-array reference count differs from storage")
@@ -141,7 +142,9 @@ class ObjectArrayCodec:
         if self.kind == "object_array_view":
             return None
         proxy, _ = slot_geometry(state)
-        result = np.empty(tuple(state["shape"]), dtype=object, order=owner_order(proxy))
+        result = np.empty(
+            tuple(state["shape"]), dtype=object, order=owner_order(proxy, byte_limit=MAX_BYTES)
+        )
         result.strides = tuple(state["strides"])
         return result
 

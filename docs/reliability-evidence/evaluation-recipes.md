@@ -21,6 +21,7 @@ the default. These selections are development evaluations, not certified scores.
 | `qhe149-most-common-bitstring-v1` | Task 149 | Explicit unique-most-common BitArray string contract with varied counts and insertion orders |
 | `qhe50-remove-position-graph-v1` | Exact pinned task 50 | Position-sensitive circuit editing with both input mutation and copied results allowed; graph protocol 4 |
 | `qhe145-inverse-qft-graph-v1` | Exact pinned Task 145 ancestry | [Full inverse Fourier action at widths 0–10](task145-inverse-qft.md), with explicit ordering, zero width and phase tolerance |
+| `qhe145-inverse-qft-wide-graph-v2` | Exact pinned Task 145 ancestry | Same public inverse Fourier contract with the [dense graph resource profile](task145-inverse-qft.md#dense-graph-resource-profile) |
 
 Select exact tasks; a revision rejects other families rather than filtering or
 falling back. From `engine/`, with a model specification and an inspected immutable

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from graybench.circuit_wire import WireError, WireLimitError, fields
 from graybench.graph_limits import GraphLimits
+from graybench.graph_numeric import numeric_extent
 from graybench.graph_types import (
     REGISTRY,
     SCALAR_MISSING,
@@ -84,6 +85,10 @@ class GraphArena:
             raise WireError("Invalid graph roots")
 
     def snapshot(self, roots, *, sequence):
+        with numeric_extent(self.limits.numeric_extent_bytes):
+            return self._snapshot(roots, sequence=sequence)
+
+    def _snapshot(self, roots, *, sequence):
         self._sequence(sequence, self._outgoing)
         self._roots(roots)
         objects, identifiers = dict(self._objects), dict(self._ids)
@@ -150,6 +155,10 @@ class GraphArena:
         return json.loads(wire_bytes(wire))
 
     def prepare(self, snapshot, *, sequence):
+        with numeric_extent(self.limits.numeric_extent_bytes):
+            return self._prepare(snapshot, sequence=sequence)
+
+    def _prepare(self, snapshot, *, sequence):
         self._sequence(sequence, self._incoming)
         raw = wire_bytes(snapshot)
         if len(raw) > self.limits.message_bytes:
@@ -355,6 +364,10 @@ class GraphArena:
         return objects, updates
 
     def commit(self, prepared):
+        with numeric_extent(self.limits.numeric_extent_bytes):
+            return self._commit(prepared)
+
+    def _commit(self, prepared):
         if (
             self._closed
             or type(prepared) is not PreparedGraph

@@ -29,7 +29,7 @@ class DeltaGraphArena:
     def __init__(self, arena, *, wire_limit):
         if type(arena) is not GraphArena or arena.anchors is None:
             raise WireError("Delta transport requires an anchored graph arena")
-        GraphLimits(message_bytes=wire_limit)
+        GraphLimits(message_bytes=wire_limit, resource_profile=arena.limits.resource_profile)
         self._arena = arena
         self.limits, self.side, self.session = arena.limits, arena.side, arena.session
         self.wire_limit = wire_limit

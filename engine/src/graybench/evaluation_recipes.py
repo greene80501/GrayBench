@@ -7,7 +7,8 @@ from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
 from graybench.file_judge import QpyFileJudge
 from graybench.gate_semantics import GateSemanticsJudge
-from graybench.matrix_semantics import CircuitMatrixJudge
+from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
+from graybench.matrix_semantics import DENSE_QFT_RECIPE, CircuitMatrixJudge
 from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
 from graybench.task11_revision import StatevectorActionJudge
 from graybench.task12_revision import BellOperatorJudge
@@ -43,6 +44,7 @@ EvaluationRecipe = Literal[
     "qhe120-diagonal-graph-v2",
     "qhe125-gate-action-graph-v1",
     "qhe145-inverse-qft-graph-v1",
+    "qhe145-inverse-qft-wide-graph-v2",
     "qhe11-statevector-action-graph-v1",
     "qhe12-explicit-bell-operator-values-v1",
     "qhe14-bell-sampling-request-graph-v1",
@@ -55,6 +57,8 @@ RECIPES = get_args(EvaluationRecipe)
 
 def recipe_output_limit(recipe):
     """Freeze the same recipe default during planning and reconstruction."""
+    if recipe == DENSE_QFT_RECIPE:
+        return DENSE_GRAPH_OUTPUT_BYTES
     return (
         16 * 1024 * 1024
         if recipe
@@ -100,6 +104,7 @@ class RevisionJudge:
             "qhe120-diagonal-graph-v2",
             "qhe125-gate-action-graph-v1",
             "qhe145-inverse-qft-graph-v1",
+            DENSE_QFT_RECIPE,
             "qhe11-statevector-action-graph-v1",
             "qhe12-explicit-bell-operator-values-v1",
             "qhe14-bell-sampling-request-graph-v1",
@@ -149,6 +154,7 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         "qhe120-diagonal-graph-v2",
         "qhe125-gate-action-graph-v1",
         "qhe145-inverse-qft-graph-v1",
+        DENSE_QFT_RECIPE,
     ):
         inner = CircuitMatrixJudge(recipe, **kwargs)
     elif recipe == "qhe63-explicit-bases-v1":

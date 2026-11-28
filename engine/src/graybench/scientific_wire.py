@@ -22,8 +22,8 @@ DTYPES = {"|b1", "|i1", "|u1"} | {
 }
 
 
-def array_record(array, *, scalar=False):
-    if array.dtype.str not in DTYPES or array.nbytes > MAX_BYTES or array.ndim > 16:
+def array_record(array, *, scalar=False, byte_limit=MAX_BYTES):
+    if array.dtype.str not in DTYPES or array.nbytes > byte_limit or array.ndim > 16:
         raise WireError("Unsupported or oversized numeric array")
     return {
         "kind": "numpy_scalar_v1" if scalar else "ndarray_v1",
@@ -33,7 +33,7 @@ def array_record(array, *, scalar=False):
     }
 
 
-def decode_array(value):
+def decode_array(value, *, byte_limit=MAX_BYTES):
     import numpy as np
 
     fields(value, {"kind", "dtype", "shape", "bytes"})
@@ -44,13 +44,13 @@ def decode_array(value):
     shape = value["shape"]
     if type(shape) is not list or len(shape) > 16:
         raise WireError("Invalid array rank")
-    if any(type(d) is not int or not 0 <= d <= MAX_BYTES for d in shape):
+    if any(type(d) is not int or not 0 <= d <= byte_limit for d in shape):
         raise WireError("Invalid array dimension")
     if value["kind"] == "numpy_scalar_v1" and shape:
         raise WireError("Scalar cannot have nonzero rank")
     dtype = np.dtype(value["dtype"])
     expected = math.prod(shape) * dtype.itemsize
-    if expected > MAX_BYTES:
+    if expected > byte_limit:
         raise WireError("Array allocation exceeds limit")
     text = value["bytes"]
     if type(text) is not str or len(text) != 4 * ((expected + 2) // 3):

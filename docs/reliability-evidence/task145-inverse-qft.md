@@ -50,3 +50,35 @@ The graph runner treats unsupported encodings as unscored
 outcomes. Isolated resource calibration, broader return compatibility
 and independent task admission are still open. There are no model scores
 from this condition.
+
+## Dense graph resource profile
+
+The separate `qhe145-inverse-qft-wide-graph-v2` recipe uses the same
+public contract and mathematical checker. Freezing the two profiles
+on the same engine source produces identical prepared requests.
+Its `dense-circuit-v1`
+profile allows a 16 MiB extent for individual numeric arrays and
+inline unitary matrices. Both graph endpoints validate the declared
+profile. It permits 48 MiB each of aggregate array and matrix
+storage, and a 64 MiB limit for an encoded frame, expanded graph,
+and cumulative candidate output. Object-reference arrays keep their
+512 KiB extent. The reader buffers pipe reads and still counts the
+framed bytes against the cumulative limit.
+
+The dense authored control uses a single complex128 unitary gate at
+each positive width. It passes the complete 13-call sequence in both
+suites through retained graph round-trips. The candidate response
+envelopes used 59,737,053 bytes per suite. The largest frame was
+44,749,892 bytes. The isolated control runner reserves 30 cases for
+this profile, with the additional dense construction in each suite.
+
+In a separate Windows host run, the production graph worker and trusted
+checker communicated through local pipes. The hard control passed all
+13 calls in 40.8 seconds using the production candidate output reader.
+The worker sent 59,737,528 bytes including the startup messages. The
+largest frame was 44,749,912 bytes.
+
+Select the wider recipe when configuring a new campaign or invoking the
+control runner. It has a distinct judge identity. Docker execution,
+resource calibration across more constructions and hosts, and
+independent task admission remain pending.

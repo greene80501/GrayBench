@@ -73,7 +73,7 @@ class UpstreamJudge:
         ):
             raise ValueError("Trusted Bell shot observations require graph protocol 4")
         self.trusted_observation_policy = trusted_observation_policy
-        from graybench.graph_limits import GraphLimits, transport_record
+        from graybench.graph_limits import STANDARD_GRAPH_PROFILE, GraphLimits, transport_record
 
         if graph_batch not in ("none", "positional-batch-v1"):
             raise ValueError("Unknown graph batch mode")
@@ -84,16 +84,23 @@ class UpstreamJudge:
             or graph_batch != "none"
         ):
             raise ValueError("Graph transport settings require protocol4")
+        if graph_limits is not None and type(graph_limits) is not GraphLimits:
+            raise ValueError("Expected an explicit GraphLimits resource contract")
         self.graph_batch = graph_batch
         self.graph_transport = (
-            transport_record(graph_transport, output_limit, graph_state_limit)
+            transport_record(
+                graph_transport,
+                output_limit,
+                graph_state_limit,
+                resource_profile=(
+                    graph_limits.resource_profile if graph_limits else STANDARD_GRAPH_PROFILE
+                ),
+            )
             if protocol == 4
             else None
         )
         self.graph_limits = None
         if protocol == 4:
-            if graph_limits is not None and type(graph_limits) is not GraphLimits:
-                raise ValueError("Expected an explicit GraphLimits resource contract")
             self.graph_limits = graph_limits or GraphLimits(
                 message_bytes=self.graph_transport["state_bytes"]
             )

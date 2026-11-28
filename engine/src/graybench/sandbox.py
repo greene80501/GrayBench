@@ -15,6 +15,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from io import BufferedReader
 from pathlib import Path
 
 from graybench.artifacts import MAX_ARTIFACT_BYTES
@@ -89,7 +90,7 @@ class Candidate:
         ):
             raise ValueError("Graph protocol requires session and bootstrap manifest")
         self.protocol, self.graph_session = protocol, graph_session
-        from graybench.graph_limits import GraphLimits, transport_record
+        from graybench.graph_limits import STANDARD_GRAPH_PROFILE, GraphLimits, transport_record
 
         if graph_batch not in ("none", "positional-batch-v1"):
             raise ValueError("Unknown graph batch mode")
@@ -100,16 +101,23 @@ class Candidate:
             or graph_batch != "none"
         ):
             raise ValueError("Graph transport settings require protocol4")
+        if graph_limits is not None and type(graph_limits) is not GraphLimits:
+            raise ValueError("Expected an explicit GraphLimits resource contract")
         self.graph_batch = graph_batch
         transport = (
-            transport_record(graph_transport, output_limit, graph_state_limit)
+            transport_record(
+                graph_transport,
+                output_limit,
+                graph_state_limit,
+                resource_profile=(
+                    graph_limits.resource_profile if graph_limits else STANDARD_GRAPH_PROFILE
+                ),
+            )
             if protocol == 4
             else None
         )
         limits = None
         if protocol == 4:
-            if graph_limits is not None and type(graph_limits) is not GraphLimits:
-                raise ValueError("Expected an explicit GraphLimits resource contract")
             limits = graph_limits or GraphLimits(message_bytes=transport["state_bytes"])
             if limits.message_bytes != transport["state_bytes"]:
                 raise ValueError("Graph resource and transport state limits differ")
@@ -334,21 +342,23 @@ class Candidate:
 
     def _read_stdout(self):
         total = 0
-        while True:
-            line = self.process.stdout.readline(self.limit + 1)
-            if not line:
-                self._queue(CandidateError("Candidate exited before returning a value"))
-                return
-            if self.stopping.is_set() or self.wire_exceeded.is_set():
-                continue  # Drain without retention so Docker can close the attached process.
-            total += len(line)
-            if total > self.limit:
-                self.wire_exceeded.set()
-                self._queue(
-                    CandidateInterfaceError("Candidate wire output exceeds transport limit")
-                )
-                continue
-            self._queue(line)
+        # Buffer raw pipe reads while keeping both the frame and cumulative byte checks.
+        with BufferedReader(self.process.stdout, buffer_size=64 * 1024) as output:
+            while True:
+                line = output.readline(self.limit + 1)
+                if not line:
+                    self._queue(CandidateError("Candidate exited before returning a value"))
+                    return
+                if self.stopping.is_set() or self.wire_exceeded.is_set():
+                    continue  # Drain so Docker can close the attached process.
+                total += len(line)
+                if total > self.limit:
+                    self.wire_exceeded.set()
+                    self._queue(
+                        CandidateInterfaceError("Candidate wire output exceeds transport limit")
+                    )
+                    continue
+                self._queue(line)
 
     def _read_stderr(self):
         while True:

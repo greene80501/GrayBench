@@ -2,6 +2,7 @@
 
 from graybench.circuit_wire import WireError, fields, integer
 from graybench.graph_expressions import encode, replay, validate, vector_tokens
+from graybench.graph_numeric import numeric_extent_bytes
 from graybench.graph_scientific import node
 from graybench.graph_symbolic import name_value
 from graybench.scientific_wire import array_record, decode_array
@@ -66,7 +67,7 @@ def encode_python(item, operation, intrinsic, ref, *, depth=0, budget=None, reta
         else:
             result["condition"] = encode_condition(native_operation(item, intrinsic).condition)
     if type(operation) is UnitaryGate:
-        result["matrix"] = array_record(item.matrix)
+        result["matrix"] = array_record(item.matrix, byte_limit=numeric_extent_bytes())
     if type(operation) is Delay:
         # Read the intrinsic unit through a native conversion which discards the
         # Python operation cache. The retained wrapper may have been mutated.
@@ -188,8 +189,10 @@ def python_tokens(op):
 
 
 def validate_intrinsic_matrix(op):
-    matrix = decode_array(op["matrix"])
-    width = integer(op["num_qubits"], 7)
+    extent = numeric_extent_bytes()
+    max_width = ((extent // 16).bit_length() - 1) // 2
+    width = integer(op["num_qubits"], max_width)
+    matrix = decode_array(op["matrix"], byte_limit=extent)
     if (
         op["matrix"]["kind"] != "ndarray_v1"
         or matrix.dtype.kind != "c"
@@ -269,7 +272,7 @@ def restore_python(op, qubits, clbits, resolve):
     if "unit" in op:
         cached["_unit"] = op["unit"]
     if "matrix" in op:
-        cached["_params"] = [decode_array(op["matrix"])]
+        cached["_params"] = [decode_array(op["matrix"], byte_limit=numeric_extent_bytes())]
     if "branches" in op:
         from graybench.graph_control_flow import restore_branch, restore_condition
 

@@ -5,10 +5,11 @@ import ast
 import json
 import re
 import textwrap
+from functools import partial
 from pathlib import Path
 
 from graybench.datasets import load_suite
-from graybench.matrix_semantics import REVISIONS, CircuitMatrixJudge
+from graybench.matrix_semantics import DENSE_QFT_RECIPE, REVISIONS, CircuitMatrixJudge
 from graybench.oracle_review import Probe, inspect_oracle_review, run_review
 
 IMAGE = "sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd"
@@ -89,6 +90,13 @@ inverse = forward.inverse()
 inverse.global_phase = 0.37
 return inverse"""
 
+QFT_DENSE = """circuit = QuantumCircuit(n)
+if n:
+    size = 1 << n
+    matrix = np.fft.fft(np.eye(size), axis=0, norm="ortho")
+    circuit.append(UnitaryGate(matrix, check_input=False), range(n))
+return circuit"""
+
 
 def canonical_body(source):
     if source.public.suite == "normal":
@@ -105,7 +113,7 @@ def canonical_body(source):
     )
 
 
-def probes(source):
+def probes(source, *, include_dense=False):
     number = int(source.public.task_id.rsplit("/", 1)[1])
     imports = IMPORTS
     rows = [
@@ -409,6 +417,10 @@ def probes(source):
                 "    circuit.rx(Parameter('angle'), 0)\n    return circuit\n" + QFT_GATE,
             ),
         ]
+        if include_dense:
+            rows.append(
+                ("dense", "pass", "Full Fourier matrix in one numeric unitary gate", QFT_DENSE)
+            )
     else:
         raise ValueError("No matrix control roster for this source")
     output = []
@@ -451,7 +463,8 @@ def main():
     judge = MatrixControlsJudge(args.evaluation_recipe, image=args.image)
     declared = {f"{s.public.suite}/{s.public.task_id}": judge.configuration(s)[1] for s in sources}
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    run_review(sources, judge, args.output, probes_for=probes, declared_judges=declared)
+    selected = partial(probes, include_dense=args.evaluation_recipe == DENSE_QFT_RECIPE)
+    run_review(sources, judge, args.output, probes_for=selected, declared_judges=declared)
     print(json.dumps(inspect_oracle_review(args.output, args.cache), sort_keys=True))
 
 

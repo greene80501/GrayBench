@@ -7,10 +7,27 @@ buffers and storage resizing remain unsupported, without value-copy fallback.
 
 import base64
 import math
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from graybench.circuit_wire import WireError, WireLimitError, fields
 from graybench.scientific_wire import DTYPES, MAX_BYTES, array_record
+
+_NUMERIC_EXTENT_BYTES = ContextVar("graph_numeric_extent_bytes", default=MAX_BYTES)
+
+
+@contextmanager
+def numeric_extent(limit):
+    token = _NUMERIC_EXTENT_BYTES.set(limit)
+    try:
+        yield
+    finally:
+        _NUMERIC_EXTENT_BYTES.reset(token)
+
+
+def numeric_extent_bytes():
+    return _NUMERIC_EXTENT_BYTES.get()
 
 
 def numeric_dtype(state):
@@ -27,27 +44,28 @@ def numeric_dtype(state):
     return dtype
 
 
-def geometry(state):
+def geometry(state, *, byte_limit=None):
     dtype = numeric_dtype(state)
     shape, strides = state["shape"], state["strides"]
+    extent = numeric_extent_bytes() if byte_limit is None else byte_limit
     if (
         type(shape) is not list
         or len(shape) > 16
-        or any(type(n) is not int or not 0 <= n <= MAX_BYTES for n in shape)
+        or any(type(n) is not int or not 0 <= n <= extent for n in shape)
         or type(strides) is not list
         or len(strides) != len(shape)
-        or any(type(n) is not int or abs(n) > MAX_BYTES for n in strides)
+        or any(type(n) is not int or abs(n) > extent for n in strides)
         or type(state["writeable"]) is not bool
         or type(state["aligned"]) is not bool
     ):
         raise WireError("Invalid graph array geometry")
-    if math.prod(max(1, n) for n in shape) * dtype.itemsize > MAX_BYTES:
+    if math.prod(max(1, n) for n in shape) * dtype.itemsize > extent:
         raise WireLimitError("Graph array logical extent exceeds limit")
     return dtype, math.prod(shape) * dtype.itemsize
 
 
-def bounds(state, capacity, offset):
-    dtype, size = geometry(state)
+def bounds(state, capacity, offset, *, byte_limit=None):
+    dtype, size = geometry(state, byte_limit=byte_limit)
     if type(offset) is not int or not 0 <= offset <= capacity:
         raise WireError("Invalid graph array offset")
     low = high = offset
@@ -68,8 +86,8 @@ def bounds(state, capacity, offset):
             raise WireError("Graph array alignment flag contradicts its geometry")
 
 
-def owner_order(state):
-    dtype, size = geometry(state)
+def owner_order(state, *, byte_limit=None):
+    dtype, size = geometry(state, byte_limit=byte_limit)
     for order in ("C", "F"):
         axes = range(len(state["shape"]))
         expected = dtype.itemsize

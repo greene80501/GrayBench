@@ -18,6 +18,7 @@ from graybench.graph_delta import DeltaGraphArena
 from graybench.graph_limits import GraphLimits
 from graybench.graph_rpc import validate_root_shapes
 from graybench.graph_wire import GraphArena
+from graybench.matrix_semantics import DENSE_QFT_RECIPE
 from graybench.providers import BUILTINS, adapter
 
 TRACK = "qhe145-inverse-qft-graph-v1"
@@ -26,8 +27,9 @@ CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
 pytestmark = pytest.mark.skipif(not CACHE, reason="Pinned source cache required")
 
 
-def authored_control(source, name):
-    return next(probe for probe in controls_module().probes(source) if probe.name == name)
+def authored_control(source, name, *, include_dense=False):
+    controls = controls_module().probes(source, include_dense=include_dense)
+    return next(probe for probe in controls if probe.name == name)
 
 
 def test_setup_binds_the_revised_public_contract_for_every_adapter():
@@ -71,7 +73,10 @@ def test_setup_binds_the_revised_public_contract_for_every_adapter():
             assert json.dumps(source.canonical_solution)[1:-1] not in encoded
 
 
-def test_isolated_review_reserves_both_suites_and_expectations_before_launch(tmp_path, monkeypatch):
+@pytest.mark.parametrize("track, expected_passes", [(TRACK, 6), (DENSE_QFT_RECIPE, 8)])
+def test_isolated_review_reserves_both_suites_and_expectations_before_launch(
+    tmp_path, monkeypatch, track, expected_passes
+):
     module = controls_module()
     output = tmp_path / "qft-controls.jsonl"
 
@@ -83,7 +88,7 @@ def test_isolated_review_reserves_both_suites_and_expectations_before_launch(tmp
         selection = header["selection"]
         assert len(selection["declared_judges"]) == 2
         assert Counter(row["expectation"] for row in selection["cases"].values()) == {
-            "pass": 6,
+            "pass": expected_passes,
             "fail": 20,
             "candidate_error": 2,
         }
@@ -95,7 +100,7 @@ def test_isolated_review_reserves_both_suites_and_expectations_before_launch(tmp
         [
             "matrix-controls",
             "--evaluation-recipe",
-            TRACK,
+            track,
             "--cache",
             CACHE,
             "--image",
@@ -110,15 +115,21 @@ def test_isolated_review_reserves_both_suites_and_expectations_before_launch(tmp
 
 @pytest.mark.filterwarnings("ignore:The class .*QFT.* is deprecated:DeprecationWarning")
 @pytest.mark.parametrize("suite", ["normal", "hard"])
-@pytest.mark.parametrize("implementation", ["canonical", "qftgate", "elementary"])
-def test_valid_circuit_forms_pass_every_width_after_graph_transfer(suite, implementation):
+@pytest.mark.parametrize(
+    "track,implementation",
+    [(TRACK, name) for name in ("canonical", "qftgate", "elementary")]
+    + [(DENSE_QFT_RECIPE, "dense")],
+)
+def test_valid_circuit_forms_pass_every_width_after_graph_transfer(
+    suite, track, implementation, record_testsuite_property
+):
     pytest.importorskip("qiskit")
     source = load_suite(suite, Path(CACHE))[145]
-    judge = recipe_judge(TRACK, image=IMAGE)
+    judge = recipe_judge(track, image=IMAGE)
     task = judge.revise(source)
     payload, _ = judge.configuration(task)
     limits = GraphLimits.from_record(payload["graph_limits"])
-    control = authored_control(source, implementation)
+    control = authored_control(source, implementation, include_dense=track == DENSE_QFT_RECIPE)
     assert control.expectation == "pass"
     candidate = authored(task, control.completion)
     anchors = PublicAnchorRegistry.capture()
@@ -131,8 +142,11 @@ def test_valid_circuit_forms_pass_every_width_after_graph_transfer(suite, implem
         wire_limit=limits.message_bytes,
     )
     widths = []
+    candidate_bytes = 0
+    largest_frame = 0
 
     def proxy(n):
+        nonlocal candidate_bytes, largest_frame
         widths.append(n)
         sequence = len(widths)
         call = trusted.snapshot({"args": (n,), "kwargs": {}}, sequence=sequence)
@@ -141,6 +155,10 @@ def test_valid_circuit_forms_pass_every_width_after_graph_transfer(suite, implem
         response = worker.snapshot(
             {**incoming, "result": result, "exception_args": None}, sequence=sequence
         )
+        envelope = {"protocol": 4, "sequence": sequence, "graph": response, "exception": None}
+        frame_size = len(json.dumps(envelope, allow_nan=False).encode()) + 1
+        candidate_bytes += frame_size
+        largest_frame = max(largest_frame, frame_size)
         prepared = trusted.prepare(response, sequence=sequence)
         validate_root_shapes(prepared.snapshot, response=True, raised=None)
         return trusted.commit(prepared)["result"]
@@ -148,6 +166,10 @@ def test_valid_circuit_forms_pass_every_width_after_graph_transfer(suite, implem
     checker(task)(proxy)
     assert set(widths) == set(range(11))
     assert widths.count(0) > 1 and widths.count(3) > 1
+    assert candidate_bytes + 8192 < payload["graph_transport"]["wire_bytes"]
+    if track == DENSE_QFT_RECIPE:
+        record_testsuite_property(f"dense_{suite}_candidate_bytes", candidate_bytes)
+        record_testsuite_property(f"dense_{suite}_largest_frame_bytes", largest_frame)
 
 
 @pytest.mark.parametrize(

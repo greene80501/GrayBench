@@ -25,9 +25,11 @@ from graybench.evaluation_recipes import (
     recipe_output_limit,
     revised_tasks,
 )
+from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
 from graybench.identity import identity
 from graybench.judgment_evidence import POLICY
 from graybench.ledger import StateError
+from graybench.matrix_semantics import DENSE_QFT_RECIPE
 from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter
 
@@ -44,7 +46,7 @@ class CampaignSetup(Contract):
     judge_timeout: float = Field(default=120.0, gt=0, le=3600, allow_inf_nan=False)
     candidate_timeout: float = Field(default=120.0, gt=0, le=3600, allow_inf_nan=False)
     parser_timeout: float = Field(default=30.0, gt=0, le=3600, allow_inf_nan=False)
-    output_limit: int = Field(default=1048576, ge=1024, le=16777216)
+    output_limit: int = Field(default=1048576, ge=1024, le=DENSE_GRAPH_OUTPUT_BYTES)
     http_timeout: float = Field(default=600.0, gt=0, le=3600, allow_inf_nan=False)
     response_limit: int = Field(default=16777216, ge=1024, le=67108864)
 
@@ -55,6 +57,15 @@ class CampaignSetup(Contract):
             "task82-file-semantic-v2",
         ):
             raise ValueError("parser_image is only valid for task 82 file recipes")
+        return self
+
+    @model_validator(mode="after")
+    def output_budget_matches_recipe(self):
+        if self.evaluation_recipe == DENSE_QFT_RECIPE:
+            if self.output_limit != DENSE_GRAPH_OUTPUT_BYTES:
+                raise ValueError("Dense QFT requires its frozen output budget")
+        elif self.output_limit > 16 * 1024 * 1024:
+            raise ValueError("Output above 16 MiB requires the dense QFT recipe")
         return self
 
     def judge(self, docker="docker"):
