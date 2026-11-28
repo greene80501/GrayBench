@@ -102,6 +102,11 @@
   "normal/qiskitHumanEval/47": {"recipe": "qhe47-trusted-coin-flips-graph-v1"},
   "normal/qiskitHumanEval/48": {"recipe": "qhe48-trusted-random-bytes-graph-v1"},
   "normal/qiskitHumanEval/132": {"recipe": "qhe132-trusted-manila-batches-graph-v1"},
+  "normal/qiskitHumanEval/51": {"recipe": "qhe51-teleportation-channel-graph-v1"},
+  "normal/qiskitHumanEval/61": {"recipe": "qhe61-measurement-registers-graph-v1"},
+  "normal/qiskitHumanEval/72": {"recipe": "qhe72-conditional-gate-truth-table-graph-v1"},
+  "normal/qiskitHumanEval/73": {"recipe": "qhe73-x-basis-measurement-graph-v1"},
+  "normal/qiskitHumanEval/88": {"recipe": "qhe88-conditional-measurement-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -204,5 +209,10 @@
   "hard/qiskitHumanEval/34": {"recipe": "qhe34-trusted-algiers-bell-batch-graph-v1"},
   "hard/qiskitHumanEval/47": {"recipe": "qhe47-trusted-coin-flips-graph-v1"},
   "hard/qiskitHumanEval/48": {"recipe": "qhe48-trusted-random-bytes-graph-v1"},
-  "hard/qiskitHumanEval/132": {"recipe": "qhe132-trusted-manila-batches-graph-v1"}
+  "hard/qiskitHumanEval/132": {"recipe": "qhe132-trusted-manila-batches-graph-v1"},
+  "hard/qiskitHumanEval/51": {"recipe": "qhe51-teleportation-channel-graph-v1"},
+  "hard/qiskitHumanEval/61": {"recipe": "qhe61-measurement-registers-graph-v1"},
+  "hard/qiskitHumanEval/72": {"recipe": "qhe72-conditional-gate-truth-table-graph-v1"},
+  "hard/qiskitHumanEval/73": {"recipe": "qhe73-x-basis-measurement-graph-v1"},
+  "hard/qiskitHumanEval/88": {"recipe": "qhe88-conditional-measurement-graph-v1"}
 }

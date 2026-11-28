@@ -178,3 +178,7 @@ circuit results for Tasks 45, 46, 93 and 127.
 The [uniform and batch sampling conditions](uniform-batch-sampling.md)
 verify state preparation and decode actual local sampler results for
 Tasks 34, 47, 48 and 132.
+
+The [dynamic measurement conditions](dynamic-measurement-conditions.md)
+verify teleportation transfer, measurement operands and full conditional
+gate actions for Tasks 51, 61, 72, 73 and 88.
