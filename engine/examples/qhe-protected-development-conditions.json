@@ -107,6 +107,10 @@
   "normal/qiskitHumanEval/72": {"recipe": "qhe72-conditional-gate-truth-table-graph-v1"},
   "normal/qiskitHumanEval/73": {"recipe": "qhe73-x-basis-measurement-graph-v1"},
   "normal/qiskitHumanEval/88": {"recipe": "qhe88-conditional-measurement-graph-v1"},
+  "normal/qiskitHumanEval/26": {"recipe": "qhe26-bell-wire-dag-graph-v1"},
+  "normal/qiskitHumanEval/27": {"recipe": "qhe27-hadamard-append-dag-graph-v1"},
+  "normal/qiskitHumanEval/85": {"recipe": "qhe85-qasm2-export-graph-v1"},
+  "normal/qiskitHumanEval/94": {"recipe": "qhe94-qasm3-export-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -214,5 +218,9 @@
   "hard/qiskitHumanEval/61": {"recipe": "qhe61-measurement-registers-graph-v1"},
   "hard/qiskitHumanEval/72": {"recipe": "qhe72-conditional-gate-truth-table-graph-v1"},
   "hard/qiskitHumanEval/73": {"recipe": "qhe73-x-basis-measurement-graph-v1"},
-  "hard/qiskitHumanEval/88": {"recipe": "qhe88-conditional-measurement-graph-v1"}
+  "hard/qiskitHumanEval/88": {"recipe": "qhe88-conditional-measurement-graph-v1"},
+  "hard/qiskitHumanEval/26": {"recipe": "qhe26-bell-wire-dag-graph-v1"},
+  "hard/qiskitHumanEval/27": {"recipe": "qhe27-hadamard-append-dag-graph-v1"},
+  "hard/qiskitHumanEval/85": {"recipe": "qhe85-qasm2-export-graph-v1"},
+  "hard/qiskitHumanEval/94": {"recipe": "qhe94-qasm3-export-graph-v1"}
 }

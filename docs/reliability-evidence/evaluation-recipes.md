@@ -182,3 +182,6 @@ Tasks 34, 47, 48 and 132.
 The [dynamic measurement conditions](dynamic-measurement-conditions.md)
 verify teleportation transfer, measurement operands and full conditional
 gate actions for Tasks 51, 61, 72, 73 and 88.
+
+The [circuit representation conditions](circuit-representation-conditions.md)
+verify bounded DAG results and OpenQASM 2 and 3 exports for Tasks 26, 27, 85 and 94.

@@ -20,6 +20,7 @@ GRAPH_FILES = (
     "graph_symbolic.py",
     "graph_circuit.py",
     "graph_circuit_data.py",
+    "graph_dag_projection.py",
     "graph_owned.py",
     "graph_quantum_circuit.py",
     "graph_packed.py",
