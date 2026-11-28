@@ -1,17 +1,12 @@
-import json
 import os
 from pathlib import Path
 
 import pytest
+from graph_control_support import run_graph_control
 
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
 from graybench.evaluation_recipes import recipe_judge
-from graybench.graph_anchors import PublicAnchorRegistry
-from graybench.graph_delta import DeltaGraphArena
-from graybench.graph_limits import GraphLimits
-from graybench.graph_rpc import validate_root_shapes
-from graybench.graph_wire import GraphArena
 from graybench.identity import canonical
 from graybench.mixed_task_conditions import RecipeCondition
 from graybench.providers import adapter
@@ -145,41 +140,12 @@ def explicit_loop(qc, n, *, partial_break=False):
 def evaluate(pinned, candidate, *, graph):
     judge = recipe_judge(TRACK, image=IMAGE)
     task = judge.revise(pinned)
+    if graph:
+        return [args[1] for args, _ in run_graph_control(task, judge, candidate)]
     trusted = {}
     exec(compile(task.upstream_test, "<trusted-loop-check>", "exec"), trusted)
-    if not graph:
-        trusted["check"](candidate)
-        return []
-
-    payload, _ = judge.configuration(task)
-    limits = GraphLimits.from_record(payload["graph_limits"])
-    anchors = PublicAnchorRegistry.capture()
-    oracle, worker = (
-        DeltaGraphArena(
-            GraphArena(side=side, session="task150-control", limits=limits, anchors=anchors),
-            wire_limit=limits.message_bytes,
-        )
-        for side in ("judge", "candidate")
-    )
-    counts = []
-
-    def invoke(qc, n):
-        counts.append(n)
-        sequence = len(counts)
-        record = oracle.snapshot({"args": (qc, n), "kwargs": {}}, sequence=sequence)
-        request = worker.prepare(json.loads(canonical(record)), sequence=sequence)
-        validate_root_shapes(request.snapshot)
-        arguments = worker.commit(request)
-        result = candidate(*arguments["args"])
-        record = worker.snapshot(
-            {**arguments, "result": result, "exception_args": None}, sequence=sequence
-        )
-        response = oracle.prepare(json.loads(canonical(record)), sequence=sequence)
-        validate_root_shapes(response.snapshot, response=True, raised=None)
-        return oracle.commit(response)["result"]
-
-    trusted["check"](invoke)
-    return counts
+    trusted["check"](candidate)
+    return []
 
 
 @pytest.mark.parametrize(

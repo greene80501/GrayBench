@@ -92,7 +92,47 @@ ROUTING_TEST = (
     '        assert set(original_ops.items()) == set(mapped_ops.items()), "Sets do not match"\n'
 )
 
+CLIFFORD_IMPORTS = (
+    "from qiskit import QuantumCircuit\nfrom qiskit.quantum_info import random_clifford, Operator\n"
+)
+CLIFFORD_PROMPT = (
+    "Given a clifford circuit return a list of n random clifford circuits which are equivalent "
+    "to the given circuit up to a relative and absolute tolerance of 0.4."
+)
+CLIFFORD_TEST = (
+    "def check(candidate):\n"
+    "    from qiskit.quantum_info import Clifford\n"
+    "    qc_comp = random_clifford(5).to_circuit()\n"
+    "    op_comp = Operator(qc_comp)\n"
+    "    can_circ_list = candidate(qc_comp, 10)\n"
+    "    for item in can_circ_list:\n"
+    "        assert Operator(item).equiv(op_comp, rtol = 0.4, atol = 0.4), "
+    '"Quantum states or operators are not equivalent"\n'
+    "        try:\n"
+    "            Clifford(item)\n"
+    "        except Exception as err:\n"
+    '            raise AssertionError("The circuit is not a Clifford circuit.") from err\n'
+)
+
 SOURCE_RECORDS = {
+    (110, "normal"): {
+        "digest": "da6ad9bb17b1f7437d7b709e9905b6e8e7fa82c282b76bd25466e89f3cc337d1",
+        "normal_header": "from qiskit import QuantumCircuit\n"
+        "def equivalent_clifford_circuit(circuit: QuantumCircuit, n: int) -> list:\n",
+        "prompt": CLIFFORD_IMPORTS
+        + "def equivalent_clifford_circuit(circuit: QuantumCircuit,n: int)->list:\n"
+        + '    """ '
+        + CLIFFORD_PROMPT
+        + '\n    """',
+        "test": CLIFFORD_TEST,
+    },
+    (110, "hard"): {
+        "digest": "7ff2acaded27c33c081fa11fd44fa7ec3b9413b77cc17e1c6eba28f2ee05dbe1",
+        "prompt": CLIFFORD_PROMPT
+        + "\nYou must implement this using a function named `equivalent_clifford_circuit` "
+        "with the following arguments: circuit, n.",
+        "test": CLIFFORD_IMPORTS + CLIFFORD_TEST + "\ncheck(equivalent_clifford_circuit)",
+    },
     (148, "normal"): {
         "digest": "91c6e0051a2df0df3af2e6ab86dc3279ddcefbf6aa996235e710c2fc5263bbba",
         "prompt": ROUTING_HEADER + "def swap_map(qc: QuantumCircuit, backend: IBMBackend) "

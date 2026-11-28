@@ -114,3 +114,6 @@ release-ineligible.
 The [Task 150 conditional-loop revision](task150-conditional-loop.md) checks
 the preserved prefix, iteration values, measured-bit predicate and break scope
 in both suites.
+
+The [Task 110 Clifford-list condition](task110-campaign-judge.md) checks the
+requested number of circuits and the original Clifford action of every output.

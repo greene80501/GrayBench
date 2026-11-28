@@ -9,3 +9,6 @@ The trusted test runs in the protocol-4 graph judge process; candidate code runs
 The private test, public prompt, extraction policy, graph transport, Docker image, pinned source ancestry, controls, and source files must be content-bound in an append-only development log. The verifier must reproduce exact case identities, judge manifests, candidate hashes, worker outcomes, and the log chain. Controls establish only local consistency; graph transport may reject a valid Qiskit object it cannot encode, and no task-admission or publication claim is made until independent review and transport adequacy are demonstrated. The native and protected results remain separate tracks.
 
 The [development revision](task110_protected_graph.py) and its [18 authored controls](artifacts/task110-protected-controls-2026-10-06/README.md) implement and locally verify this deterministic contract. They leave the historical pinned native task and its score semantics unchanged.
+
+The [campaign judge](task110-campaign-judge.md) registers a versioned successor
+with a strict operator comparison and additional circuit representations.

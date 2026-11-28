@@ -16,6 +16,9 @@ from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.matrix_task_sources import SOURCE_RECORDS
 from graybench.provenance import source_manifest
+from graybench.task110_revision import CHECK as CLIFFORD_LIST_CHECK
+from graybench.task110_revision import REQUIREMENT as CLIFFORD_LIST_REQUIREMENT
+from graybench.task110_revision import TRACK as CLIFFORD_LIST_RECIPE
 from graybench.task147_revision import CHECK as MCY_CHECK
 from graybench.task147_revision import REQUIREMENT as MCY_REQUIREMENT
 from graybench.task147_revision import TRACK as MCY_RECIPE
@@ -125,6 +128,7 @@ GATE_CHECK = """def check(candidate):
 """
 
 DENSE_QFT_RECIPE = "qhe145-inverse-qft-wide-graph-v2"
+DENSE_GRAPH_RECIPES = frozenset({DENSE_QFT_RECIPE, CLIFFORD_LIST_RECIPE})
 
 QFT_CONTRACT = (
     "Given a Python integer n from 0 through 10, return a Qiskit QuantumCircuit "
@@ -176,6 +180,13 @@ QFT_CHECK = """def check(candidate):
 """
 
 REVISIONS = {
+    CLIFFORD_LIST_RECIPE: (
+        110,
+        "equivalent_clifford_circuit",
+        "circuit, n",
+        CLIFFORD_LIST_REQUIREMENT,
+        CLIFFORD_LIST_CHECK,
+    ),
     "qhe116-evolution-graph-v2": (
         116,
         "synthesize_evolution_gate",
@@ -252,10 +263,10 @@ class CircuitMatrixJudge:
             raise ValueError("Matrix condition requires delta graph transport")
         if kwargs.pop("graph_batch", "none") != "none":
             raise ValueError("Matrix condition requires individual calls")
-        if track == DENSE_QFT_RECIPE:
+        if track in DENSE_GRAPH_RECIPES:
             kwargs.setdefault("output_limit", DENSE_GRAPH_OUTPUT_BYTES)
             if kwargs["output_limit"] != DENSE_GRAPH_OUTPUT_BYTES:
-                raise ValueError("Dense QFT requires its frozen output budget")
+                raise ValueError("Dense graph recipe requires its frozen output budget")
             limits = GraphLimits(
                 message_bytes=DENSE_GRAPH_OUTPUT_BYTES,
                 array_bytes=DENSE_GRAPH_STORAGE_BYTES,

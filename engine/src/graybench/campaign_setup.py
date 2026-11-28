@@ -29,7 +29,7 @@ from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
 from graybench.identity import identity
 from graybench.judgment_evidence import POLICY
 from graybench.ledger import StateError
-from graybench.matrix_semantics import DENSE_QFT_RECIPE
+from graybench.matrix_semantics import DENSE_GRAPH_RECIPES
 from graybench.mixed_task_conditions import (
     FILE_RECIPES,
     MIXED_RECIPE,
@@ -92,11 +92,13 @@ class CampaignSetup(Contract):
 
     @model_validator(mode="after")
     def output_budget_matches_recipe(self):
-        if self.evaluation_recipe == DENSE_QFT_RECIPE:
+        if self.evaluation_recipe in DENSE_GRAPH_RECIPES:
             if self.output_limit != DENSE_GRAPH_OUTPUT_BYTES:
-                raise ValueError("Dense QFT requires its frozen output budget")
+                raise ValueError("Dense graph recipe requires its frozen output budget")
         elif self.task_conditions is None and self.output_limit > 16 * 1024 * 1024:
-            raise ValueError("Output above 16 MiB requires the dense QFT recipe")
+            raise ValueError(
+                "Output over 16 MiB requires the dense QFT recipe or the dense Clifford recipe"
+            )
         return self
 
     def judge(self, docker="docker"):

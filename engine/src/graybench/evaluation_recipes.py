@@ -9,6 +9,8 @@ from graybench.file_judge import QpyFileJudge
 from graybench.gate_semantics import GateSemanticsJudge
 from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
 from graybench.matrix_semantics import (
+    CLIFFORD_LIST_RECIPE,
+    DENSE_GRAPH_RECIPES,
     DENSE_QFT_RECIPE,
     MCY_RECIPE,
     ROUTING_RECIPE,
@@ -49,6 +51,7 @@ EvaluationRecipe = Literal[
     "qhe150-conditional-loop-graph-v1",
     "qhe50-remove-position-graph-v1",
     "qhe108-choi-values-graph-v1",
+    "qhe110-clifford-list-graph-v2",
     "qhe117-unitary-basis-graph-v1",
     "qhe117-unitary-basis-graph-v2",
     "qhe116-evolution-graph-v2",
@@ -70,7 +73,7 @@ RECIPES = get_args(EvaluationRecipe)
 
 def recipe_output_limit(recipe):
     """Freeze the same recipe default during planning and reconstruction."""
-    if recipe == DENSE_QFT_RECIPE:
+    if recipe in DENSE_GRAPH_RECIPES:
         return DENSE_GRAPH_OUTPUT_BYTES
     return (
         16 * 1024 * 1024
@@ -115,6 +118,7 @@ class RevisionJudge:
             TASK6_TRACK,
             "qhe149-most-common-bitstring-v1",
             TASK150_TRACK,
+            CLIFFORD_LIST_RECIPE,
             "qhe50-remove-position-graph-v1",
             "qhe108-choi-values-graph-v1",
             "qhe117-unitary-basis-graph-v1",
@@ -176,6 +180,7 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         "qhe116-evolution-graph-v2",
         "qhe120-diagonal-graph-v2",
         "qhe125-gate-action-graph-v1",
+        CLIFFORD_LIST_RECIPE,
         "qhe145-inverse-qft-graph-v1",
         DENSE_QFT_RECIPE,
         MCY_RECIPE,
