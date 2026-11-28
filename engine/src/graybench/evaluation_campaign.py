@@ -56,6 +56,37 @@ def validate_cohort(protocol: Protocol, tasks: tuple[JudgeTask, ...], judge: Ups
     return binding
 
 
+def prepare_judge(setup, tasks, cache, *, docker="docker"):
+    """Bind a frozen campaign judge without constructing a model transport."""
+    from graybench.native_campaign import NativeCampaignSetup
+    from graybench.protected_campaign import ProtectedCampaignSetup
+    from graybench.protected_campaign import cohort_identities as protected_binding
+
+    if isinstance(setup, ProtectedCampaignSetup):
+        pinned = setup.validate_for_run(cache, setup.protocol, docker=docker)
+        judge = setup.judge(docker)
+        binding = protected_binding(tasks, pinned, judge)
+        indexed = {
+            f"{task.contract.public.suite}/{task.contract.public.task_id}": task for task in tasks
+        }
+
+        def evaluate(key, completion):
+            return judge.evaluate(indexed[key], pinned[key], completion)
+    else:
+        judge = (
+            setup.judge(cache, tasks, docker)
+            if isinstance(setup, NativeCampaignSetup)
+            else setup.judge(docker)
+        )
+        binding = cohort_identities(tasks, judge)
+        indexed = {f"{task.public.suite}/{task.public.task_id}": task for task in tasks}
+
+        def evaluate(key, completion):
+            return judge.evaluate(indexed[key], completion)
+
+    return binding, evaluate
+
+
 class JudgmentRunner:
     def __init__(
         self, ledger: Ledger, run_id: str, tasks: tuple[JudgeTask, ...], judge: UpstreamJudge

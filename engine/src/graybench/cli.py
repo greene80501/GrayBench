@@ -94,6 +94,12 @@ from graybench.sample_metrics import (
     sample_metrics_report,
     verify_sample_metrics,
 )
+from graybench.saved_answer_judging import (
+    SavedAnswerPlan,
+    run_saved_answers,
+    saved_answer_snapshot,
+    verify_saved_answers,
+)
 from graybench.task_admission import (
     AdmissionInventory,
     admission_blockers,
@@ -520,6 +526,23 @@ def main():
     sentinel_check.add_argument("controls", type=Path)
     sentinel_check.add_argument("--phase", choices=("before", "after"), required=True)
     sentinel_check.add_argument("--docker", default="docker")
+    saved_plan = commands.add_parser(
+        "saved-answer-plan", help="Freeze rejudgment of an entire archived run without a model call"
+    )
+    saved_plan.add_argument("ledger", type=Path)
+    saved_plan.add_argument("run_id")
+    for argument in ("setup", "cache", "output"):
+        saved_plan.add_argument(argument, type=Path)
+    saved_run = commands.add_parser(
+        "saved-answer-run", help="Judge recorded answers in the frozen local runtime"
+    )
+    saved_verify = commands.add_parser(
+        "saved-answer-verify", help="Verify saved-answer judgments offline"
+    )
+    for command in (saved_run, saved_verify):
+        for argument in ("ledger", "plan", "setup", "cache", "evidence"):
+            command.add_argument(argument, type=Path)
+    saved_run.add_argument("--docker", default="docker")
     step = commands.add_parser(
         "campaign-step", help="Perform at most one generation or protected judgment"
     )
@@ -1141,6 +1164,30 @@ def main():
             result = unavailable_runtime(setup, args.docker)
             if result is None:
                 result = run_sentinel(ledger, args.run_id, args.phase, controls, evaluate)
+    elif args.command == "saved-answer-plan":
+        setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+        with saved_answer_snapshot(args.ledger, args.run_id, setup, tasks) as (plan, _):
+            returned = sum(slot.generation_digest is not None for slot in plan.slots)
+        with args.output.open("xb") as stream:
+            stream.write(canonical(plan.model_dump(mode="json")))
+        result = {
+            "plan_digest": plan.digest,
+            "planned_samples": len(plan.slots),
+            "returned_samples": returned,
+        }
+    elif args.command in {"saved-answer-run", "saved-answer-verify"}:
+        setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+        plan = SavedAnswerPlan.model_validate_json(
+            canonical(load_binary_json(args.plan.read_bytes()))
+        )
+        if args.command == "saved-answer-run":
+            result = run_saved_answers(
+                plan, args.ledger, setup, tasks, args.cache, args.evidence, docker=args.docker
+            )
+        else:
+            result = verify_saved_answers(
+                plan, args.ledger, setup, tasks, args.cache, args.evidence
+            )
     elif args.command == "campaign-create":
         setup = CampaignSetup.model_validate_json(
             canonical(load_binary_json(args.setup.read_bytes()))

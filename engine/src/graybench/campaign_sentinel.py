@@ -191,36 +191,14 @@ def batch_passed(plan, batch):
 
 
 def prepare_sentinel(setup, tasks, cache, *, docker="docker"):
-    """Construct the identical task judge without creating a model transport."""
-    from graybench.evaluation_campaign import cohort_identities
-    from graybench.native_campaign import NativeCampaignSetup
-    from graybench.protected_campaign import ProtectedCampaignSetup
-    from graybench.protected_campaign import cohort_identities as protected_binding
+    from graybench.evaluation_campaign import prepare_judge
 
-    if isinstance(setup, ProtectedCampaignSetup):
-        pinned = setup.validate_for_run(cache, setup.protocol, docker=docker)
-        judge = setup.judge(docker)
-        binding = protected_binding(tasks, pinned, judge)
-        indexed = {
-            f"{task.contract.public.suite}/{task.contract.public.task_id}": task for task in tasks
-        }
+    binding, evaluate = prepare_judge(setup, tasks, cache, docker=docker)
 
-        def evaluate(control):
-            key = control.task_key
-            return judge.evaluate(indexed[key], pinned[key], control.completion)
-    else:
-        judge = (
-            setup.judge(cache, tasks, docker)
-            if isinstance(setup, NativeCampaignSetup)
-            else setup.judge(docker)
-        )
-        binding = cohort_identities(tasks, judge)
-        indexed = {f"{task.public.suite}/{task.public.task_id}": task for task in tasks}
+    def evaluate_control(control):
+        return evaluate(control.task_key, control.completion)
 
-        def evaluate(control):
-            return judge.evaluate(indexed[control.task_key], control.completion)
-
-    return binding, evaluate
+    return binding, evaluate_control
 
 
 def run_sentinel(ledger, run, phase, controls, evaluate):

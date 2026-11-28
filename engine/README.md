@@ -60,6 +60,11 @@ An inconsistent returned verdict remains an unscored infrastructure error with
 its rejected evidence preserved. Historical bare judgments stay visibly unbound;
 this consistency check does not certify an oracle or authenticate a ledger owner.
 
+[Saved-answer judging](../docs/reliability-evidence/saved-answer-judging.md)
+applies a frozen destination judge to an archived run without making model
+requests. It preserves original verdicts and records separate evidence and
+verdict transitions.
+
 ## Start here
 
 Run from this directory:

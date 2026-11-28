@@ -14,6 +14,8 @@ from graybench.native_cohort import Suite, freeze_native_cohort, task_key
 from graybench.native_judge import NativeJudge
 from graybench.provenance import source_manifest
 
+REFERENCE_EVENT_BYTES = 32 * 1024 * 1024
+
 
 def _unique_json_object(pairs):
     result = {}
@@ -110,12 +112,23 @@ def run_native_reference_scan(
     }
 
 
-def run_evidence_cases(items, evaluate, output: Path, *, purpose, selection=None):
+def run_evidence_cases(
+    items,
+    evaluate,
+    output: Path,
+    *,
+    purpose,
+    selection=None,
+    expected_source_digest=None,
+    max_event_bytes=REFERENCE_EVENT_BYTES,
+):
     items = tuple(items)
     keys = [item[0] for item in items]
     if not keys or len(set(keys)) != len(keys):
         raise ValueError("Evidence scan requires unique, nonempty case keys")
     source = source_manifest()
+    if expected_source_digest is not None and source["digest"] != expected_source_digest:
+        raise ValueError("Evidence source differs from the frozen plan")
     previous, sequence = "0" * 64, 0
     # Reserve before executing anything. Existing evidence is never overwritten or appended
     # to by a fresh scan; interrupted invocations require explicit adjudication.
@@ -126,7 +139,10 @@ def run_evidence_cases(items, evaluate, output: Path, *, purpose, selection=None
             sequence += 1
             payload = {"sequence": sequence, "previous": previous, "event": event}
             digest = identity(payload)
-            stream.write(canonical({**payload, "digest": digest}).decode() + "\n")
+            encoded = canonical({**payload, "digest": digest}) + b"\n"
+            if len(encoded) > max_event_bytes:
+                raise ValueError("Evidence event exceeds its frozen byte limit")
+            stream.write(encoded.decode())
             stream.flush()
             os.fsync(stream.fileno())
             previous = digest
@@ -159,16 +175,16 @@ def run_evidence_cases(items, evaluate, output: Path, *, purpose, selection=None
                 }
             )
         append({"kind": "complete", "at": now()})
-    return inspect_reference_scan(output)
+    return inspect_reference_scan(output, max_event_bytes=max_event_bytes)
 
 
-def inspect_reference_scan(path: Path):
+def inspect_reference_scan(path: Path, *, check_event=None, max_event_bytes=REFERENCE_EVENT_BYTES):
     path = readable_path(path)
     previous, count, header, pending, results, complete = "0" * 64, 0, None, None, {}, False
     file_digest = hashlib.sha256()
     with path.open("rb") as stream:
-        while line := stream.readline(32 * 1024 * 1024 + 1):
-            if len(line) > 32 * 1024 * 1024:
+        while line := stream.readline(max_event_bytes + 1):
+            if len(line) > max_event_bytes:
                 raise ValueError("Reference event exceeds inspection byte limit")
             file_digest.update(line)
             if not line.endswith(b"\n"):
@@ -213,6 +229,8 @@ def inspect_reference_scan(path: Path):
                 complete = True
             else:
                 raise ValueError("Invalid reference event sequence")
+            if check_event is not None:
+                check_event(event)
     if header is None:
         raise ValueError("Missing reference header")
     return {
