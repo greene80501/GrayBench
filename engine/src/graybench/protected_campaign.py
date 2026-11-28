@@ -35,7 +35,7 @@ from graybench.protected_value_contract import (
 )
 from graybench.protected_value_runner import ValueRunner
 from graybench.provenance import source_manifest
-from graybench.providers import adapter
+from graybench.providers import adapter, prepared_discovery
 
 
 def task_key(task: ProtectedSemanticTask) -> str:
@@ -257,6 +257,11 @@ def build_protected_setup(
 ) -> ProtectedCampaignSetup:
     require_credential_scope_for_new_run(model, system_prompt=system_prompt)
     pinned = validate_protected_cohort(cohort, tasks, cache=cache)
+    provider = adapter(model.adapter)
+    if model.metadata_identity is not None:
+        prepared_discovery(model, provider)
+    verify_probe_bundle(model, capability_probes, provider)
+    adapter_manifest = adapter_code_manifest(provider)
     setup_stub = ProtectedCampaignSetup(
         protocol=Protocol(
             schema_version="3.3",
@@ -275,6 +280,7 @@ def build_protected_setup(
             model_observation_timing=model_observation_timing or ModelObservationTiming(),
             model=model,
             generation_code_digest="0" * 64,
+            adapter_code_manifest=adapter_manifest,
             runtime_digest="0" * 64,
             judge_digest="0" * 64,
             analysis_digest="0" * 64,
@@ -287,9 +293,6 @@ def build_protected_setup(
     )
     binding = cohort_identities(tasks, pinned, setup_stub.judge())
     source = source_manifest()["digest"]
-    provider = adapter(model.adapter)
-    verify_probe_bundle(model, capability_probes, provider)
-    adapter_manifest = adapter_code_manifest(provider)
     adapter_digest = identity(adapter_manifest)
     requests = {}
     for task in tasks:
@@ -307,7 +310,6 @@ def build_protected_setup(
             "system_prompt": system_prompt,
             "extraction": extraction.pop(),
             "generation_code_digest": source,
-            "adapter_code_manifest": adapter_manifest,
             "runtime_digest": binding["runtime_digest"],
             "judge_digest": binding["judge_digest"],
             "analysis_digest": source,

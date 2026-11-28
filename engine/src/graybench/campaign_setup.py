@@ -31,7 +31,7 @@ from graybench.judgment_evidence import POLICY
 from graybench.ledger import StateError
 from graybench.matrix_semantics import DENSE_QFT_RECIPE
 from graybench.provenance import environment, source_manifest
-from graybench.providers import adapter
+from graybench.providers import adapter, prepared_discovery
 
 
 class CampaignSetup(Contract):
@@ -173,6 +173,8 @@ def build_setup(
     binding = cohort_identities(tasks, judge)
     source = source_manifest()["digest"]
     provider = adapter(model.adapter)
+    if model.metadata_identity is not None:
+        prepared_discovery(model, provider)
     verify_probe_bundle(model, capability_probes, provider)
     adapter_manifest = adapter_code_manifest(provider)
     adapter_digest = identity(adapter_manifest)

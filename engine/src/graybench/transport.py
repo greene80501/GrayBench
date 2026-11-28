@@ -14,8 +14,13 @@ import httpx
 
 from graybench.adapter_provenance import adapter_code_digest
 from graybench.contracts import Generation, ModelSpec, Observation, PreparedRequest
-from graybench.identity import canonical, identity, reject_credential_value
-from graybench.providers import Adapter
+from graybench.identity import (
+    canonical,
+    contains_credential_value,
+    identity,
+    reject_credential_value,
+)
+from graybench.providers import Adapter, prepared_discovery
 from graybench.request_evidence import CAPTURE_VERSION
 from graybench.request_headers import (
     freeze_credential_header_names,
@@ -45,6 +50,25 @@ def _unique_provider_json_pairs(pairs):
 def parse_provider_json(body: str):
     """Refuse ambiguous object members at every nesting level."""
     return json.loads(body, object_pairs_hook=_unique_provider_json_pairs)
+
+
+def _omit_metadata_credential(evidence):
+    evidence.update(
+        response_body=None,
+        error_type="CredentialEcho",
+        error="Metadata response contained the credential",
+    )
+
+
+def _escaped_json_contains_credential(raw, secret):
+    if "\\" not in raw:
+        return False
+    try:
+        # Preserve duplicate keys while checking decoded text for the credential.
+        decoded = json.loads(raw, object_pairs_hook=list)
+        return contains_credential_value(decoded, secret)
+    except (ValueError, TypeError, RecursionError):
+        return False
 
 
 def _bounded_zlib(raw: bytes, limit: int, wbits: int) -> bytes:
@@ -366,12 +390,9 @@ class Transport:
             and adapter_code_digest(adapter) != expected_adapter_code_digest
         ):
             raise ValueError("Adapter code differs from frozen campaign")
-        public_headers = freeze_public_headers(adapter.public_headers(self.spec))
-        credential_header_names = freeze_credential_header_names(
-            adapter.credential_header_names if self.spec.credential_env else frozenset()
-        )
+        operations, public_headers, credential_header_names = prepared_discovery(self.spec, adapter)
         result = []
-        for method, path, body in adapter.discovery_requests(self.spec):
+        for method, path, body in operations:
             status, evidence = self._exchange(
                 method,
                 path,
@@ -383,17 +404,42 @@ class Transport:
             )
             evidence["http_status"] = status
             evidence["observed_at"] = datetime.now(UTC).isoformat()
+            raw = evidence["response_body"]
+            if (
+                self.spec.metadata_identity is not None
+                and self.secret
+                and type(raw) is str
+                and (
+                    hashlib.sha256(raw.encode()).hexdigest() != evidence["decoded_body_sha256"]
+                    or _escaped_json_contains_credential(raw, self.secret)
+                )
+            ):
+                _omit_metadata_credential(evidence)
             try:
                 if status != 200 or "error" in evidence:
                     raise ValueError(f"Discovery unavailable (HTTP {status})")
                 value = parse_provider_json(evidence["response_body"])
                 canonical(value)  # Reject non-finite values before they enter durable evidence.
+                if self.spec.metadata_identity is not None and contains_credential_value(
+                    value, self.secret
+                ):
+                    # JSON escapes can mask a credential from the raw text check.
+                    _omit_metadata_credential(evidence)
+                    raise ValueError(evidence["error"])
                 result.append(
                     Observation(name=path, status="observed", value=value, evidence=evidence)
                 )
             except (ValueError, TypeError, RecursionError) as exc:
+                detail = str(exc)
+                if (
+                    self.spec.metadata_identity is not None
+                    and self.secret
+                    and self.secret in detail
+                ):
+                    _omit_metadata_credential(evidence)
+                    detail = evidence["error"]
                 result.append(
-                    Observation(name=path, status="error", detail=str(exc), evidence=evidence)
+                    Observation(name=path, status="error", detail=detail, evidence=evidence)
                 )
         if not result:
             result.append(

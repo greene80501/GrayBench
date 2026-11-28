@@ -3,7 +3,7 @@
 import os
 import re
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
@@ -12,6 +12,7 @@ from graybench.adapter_provenance import validate_adapter_code_manifest
 from graybench.identity import identity, reject_credential_value, reject_credentials
 from graybench.request_headers import (
     freeze_credential_header_names,
+    freeze_public_headers,
     validate_frozen_public_headers,
 )
 
@@ -129,6 +130,66 @@ class CapabilityProfile(Contract):
 _CREDENTIAL_SCOPE_PATTERN = r"^[A-Za-z][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._:/-]*$"
 
 
+MetadataPath = Annotated[tuple[Annotated[str, Field(min_length=1)], ...], Field(min_length=1)]
+
+
+def valid_metadata_revision(value) -> bool:
+    return bool(value.strip()) if type(value) is str else type(value) is int and value >= 0
+
+
+class ModelMetadataIdentity(Contract):
+    """One frozen per-model observation for an installed external provider."""
+
+    schema_version: Literal["1"] = "1"
+    method: Literal["GET", "POST"] = "GET"
+    path: str
+    body: dict[str, JsonValue] | None = None
+    public_headers: dict[str, str] = Field(default_factory=dict)
+    credential_header_names: tuple[str, ...] = ()
+    model_path: MetadataPath
+    revision_path: MetadataPath
+    expected_revision: str | int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    stable_paths: tuple[MetadataPath, ...] = ()
+
+    @model_validator(mode="after")
+    def validate_definition(self):
+        if (
+            not self.path.startswith("/")
+            or self.path.startswith("//")
+            or any(character in self.path for character in "?#\\")
+            or any(character.isspace() for character in self.path)
+        ):
+            raise ValueError("Model metadata requires a query-free relative API path")
+        if self.method == "GET" and self.body is not None:
+            raise ValueError("GET model metadata cannot have a body")
+        freeze_public_headers(self.public_headers)
+        if freeze_credential_header_names(frozenset(self.credential_header_names)) != (
+            self.credential_header_names
+        ):
+            raise ValueError("Model metadata credential header names must be canonical")
+        if self.expected_revision is not None and not valid_metadata_revision(
+            self.expected_revision
+        ):
+            raise ValueError(
+                "Frozen metadata revision must be nonblank text or a nonnegative integer"
+            )
+        reject_credentials(self.body)
+        fields = (self.model_path, self.revision_path, *self.stable_paths)
+        if len(fields) != len(set(fields)):
+            raise ValueError("Model metadata field paths must be distinct")
+        return self
+
+    def require_request(self, operations, public_headers, credential_names) -> None:
+        if (
+            identity(operations) != identity(((self.method, self.path, self.body),))
+            or public_headers != freeze_public_headers(self.public_headers)
+            or credential_names != self.credential_header_names
+        ):
+            raise ValueError("Plugin discovery differs from the frozen metadata request")
+
+
 class ModelSpec(Contract):
     adapter: str = Field(min_length=1)
     model: str = Field(min_length=1)
@@ -150,6 +211,9 @@ class ModelSpec(Contract):
     model_identity_evidence: str | None = None
     discovery_policy: Literal["required", "unverified_development"] = "required"
     discovery_exception_reason: str | None = Field(default=None, max_length=512)
+    metadata_identity: ModelMetadataIdentity | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @field_validator("base_url")
     @classmethod
@@ -202,6 +266,21 @@ class ModelSpec(Contract):
                 )
         elif self.discovery_exception_reason is not None:
             raise ValueError("discovery_exception_reason requires unverified development policy")
+        if self.metadata_identity is not None:
+            from httpx import URL
+
+            from graybench.providers import BUILTINS
+
+            if self.adapter in BUILTINS or self.discovery_policy != "required":
+                raise ValueError(
+                    "Declared model metadata cannot replace built-in or bypass discovery"
+                )
+            path = self.metadata_identity.path
+            expected = urlsplit(self.base_url).path + path
+            if not expected.isascii() or URL(self.base_url + path).raw_path != expected.encode():
+                raise ValueError("Use a canonical metadata URL path without HTTP normalization")
+            if bool(self.credential_env) != bool(self.metadata_identity.credential_header_names):
+                raise ValueError("Metadata credential header presence differs from the model spec")
         if self.credential_scope_id and self.credential_env:
             credential = os.environ.get(self.credential_env, "")
             if credential and credential in self.credential_scope_id:
@@ -345,6 +424,17 @@ class Protocol(Contract):
             raise ValueError("Protocol 3.3 requires model_observation_timing")
         if self.schema_version != "3.3" and self.model_observation_timing is not None:
             raise ValueError("model_observation_timing requires protocol 3.3")
+        if self.model.metadata_identity is not None:
+            if self.schema_version not in {"3.2", "3.3"}:
+                raise ValueError("External metadata requires attempt-bound model observations")
+            manifest = self.adapter_code_manifest or {}
+            registered = {"registered_package_tree", "registered_module_file"}
+            if (
+                manifest.get("coverage") not in registered
+                or manifest.get("adapter") != self.model.adapter
+                or manifest["entry_point"]["name"] != self.model.adapter
+            ):
+                raise ValueError("External metadata requires a frozen registered adapter manifest")
         if not self.task_keys or len(set(self.task_keys)) != len(self.task_keys):
             raise ValueError("Schedule must contain nonempty, unique task keys")
         if set(self.request_digests) != set(self.task_keys):

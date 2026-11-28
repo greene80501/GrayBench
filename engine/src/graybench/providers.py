@@ -5,6 +5,7 @@ Adapter support is extensible; it is not a claim that every endpoint/model has b
 
 import os
 from abc import ABC, abstractmethod
+from copy import deepcopy
 from importlib.metadata import entry_points
 from typing import Any
 from urllib.parse import quote
@@ -85,6 +86,25 @@ class Adapter(ABC):
 
     def discovery_requests(self, spec: ModelSpec) -> tuple[tuple[str, str, dict | None], ...]:
         return ()
+
+
+def prepared_discovery(
+    spec: ModelSpec, provider: Adapter
+) -> tuple[tuple[tuple[str, str, dict | None], ...], dict[str, str], tuple[str, ...]]:
+    rule = spec.metadata_identity
+    if rule is not None:
+        spec = spec.model_copy(deep=True)
+    public = freeze_public_headers(provider.public_headers(spec))
+    credentials = freeze_credential_header_names(
+        provider.credential_header_names if spec.credential_env else frozenset()
+    )
+    operations = provider.discovery_requests(spec)
+    if rule is not None:
+        operations = deepcopy(operations)
+        rule.require_request(operations, public, credentials)
+        if rule != spec.metadata_identity:
+            raise ValueError("Plugin changed the frozen metadata request definition")
+    return operations, public, credentials
 
 
 def model_metadata_path(spec: ModelSpec) -> str:

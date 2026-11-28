@@ -58,6 +58,11 @@ class GenerationRunner:
                 return {"state": "stopped", "reason": "model_post_observation_check_missing"}
             if observation_status != "complete":
                 return {"state": "stopped", "reason": "model_post_observation_missing"}
+        if (
+            protocol.model.metadata_identity is not None
+            and self.ledger.discovery_status(self.run_id)["status"] == "unresolved"
+        ):
+            return {"state": "stopped", "reason": "model_discovery_unresolved"}
         for sample, state in states:
             if state["state"] != "ready":
                 continue

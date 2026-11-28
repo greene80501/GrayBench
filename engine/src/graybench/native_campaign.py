@@ -24,7 +24,7 @@ from graybench.ledger import StateError
 from graybench.native_cohort import NativeCohort, task_key, validate_native_cohort
 from graybench.native_judge import NativeJudge
 from graybench.provenance import source_manifest
-from graybench.providers import adapter
+from graybench.providers import adapter, prepared_discovery
 
 
 class NativeCampaignSetup(Contract):
@@ -161,6 +161,8 @@ def build_native_setup(
         ),
     )
     provider = adapter(model.adapter)
+    if model.metadata_identity is not None:
+        prepared_discovery(model, provider)
     verify_probe_bundle(model, capability_probes, provider)
     adapter_manifest = adapter_code_manifest(provider)
     adapter_digest = identity(adapter_manifest)

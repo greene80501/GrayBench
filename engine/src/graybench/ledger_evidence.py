@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from graybench.contracts import Generation, PreparedRequest, Protocol
 from graybench.identity import identity
 from graybench.judgment_evidence import campaign_judgment_binding
+from graybench.model_metadata import verify_metadata_record
 from graybench.request_evidence import request_evidence_binding
 
 TABLES = (
@@ -223,6 +224,14 @@ def verify_records(db, events):
         elif kind == "model_observed":
             if event["run_id"] not in runs:
                 raise ValueError("Model observation precedes run creation")
+            protocol = protocols[event["run_id"]]
+            if protocol.model.metadata_identity is not None:
+                content = db.execute(
+                    "SELECT content FROM blobs WHERE digest=?", (event["observation"],)
+                ).fetchone()
+                if content is None:
+                    raise ValueError("Missing external metadata observation")
+                verify_metadata_record(protocol, json.loads(content[0]))
             if "attempt_id" in event:
                 attempt_id = event["attempt_id"]
                 if attempt_id not in finished:

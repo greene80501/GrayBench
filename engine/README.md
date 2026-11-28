@@ -276,9 +276,12 @@ endpoint verification for any requested settings, and remains
 publication-ineligible; see the
 [compatibility route](../docs/reliability-evidence/openai-compatible-development.md).
 OpenAI-compatible endpoints have explicit base URLs and model IDs; additional
-native adapters use the `graybench.adapters` entry-point group. This is an
-extension mechanism, not verified support for every model. Exact endpoint/model
-settings need evidence. An accepted request setting is not proof the provider
+native adapters use the `graybench.adapters` entry-point group. An external
+adapter can freeze its per-model metadata request and provider-reported
+revision using `metadata_identity`. See the
+[external adapter metadata contract](../docs/reliability-evidence/external-adapter-model-metadata.md).
+Exact endpoint and model settings need evidence. An accepted request setting
+is not proof the provider
 honored it. No default helpful prompt, answer repair or hidden retry is added.
 For a new API-backed campaign, the model specification must also declare a
 public `credential_scope_id` such as `openai/project/graybench-evaluation`.

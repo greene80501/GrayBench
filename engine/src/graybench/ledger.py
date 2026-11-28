@@ -27,6 +27,7 @@ from graybench.contracts import (
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import campaign_judgment_binding
 from graybench.ledger_evidence import event_records, verify_records
+from graybench.model_metadata import verify_metadata_record
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
 from graybench.request_evidence import request_evidence_binding
@@ -241,6 +242,8 @@ class Ledger:
         self.db.execute("INSERT INTO events VALUES (?,?,?,?)", (seq, previous, digest, payload))
 
     def create_run(self, protocol: Protocol, context: dict | None = None) -> str:
+        if protocol.model.metadata_identity is not None:
+            protocol = Protocol.model_validate_json(protocol.model_dump_json())
         if protocol.model.capability_profile is not None:
             ModelSpec.model_validate_json(protocol.model.model_dump_json())
         probe_status = _probe_artifact_status(
@@ -297,6 +300,10 @@ class Ledger:
         if observation.get("model_spec_digest") != protocol.model.digest:
             raise StateError("Discovery observation belongs to a different model specification")
         reject_model_credential(protocol.model, observation, "model observation")
+        try:
+            verify_metadata_record(protocol, observation)
+        except ValueError as exc:
+            raise StateError(str(exc)) from exc
         with self.transaction():
             self.require_run_open(run_id)
             if attempt_id is not None:

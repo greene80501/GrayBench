@@ -3,6 +3,7 @@
 import re
 
 from graybench.identity import identity
+from graybench.model_metadata import declared_identity
 from graybench.providers import adapter, model_metadata_path
 
 
@@ -34,6 +35,8 @@ def observe_run(ledger, run_id, transport, *, attempt_id=None, post_token=None):
 
 
 def discovery_identity(spec, observations):
+    if spec.metadata_identity is not None:
+        return declared_identity(spec, observations)
     if len({o.name for o in observations}) != len(observations):
         return {"status": "unavailable", "reason": "duplicate discovery observations"}
     if spec.discovery_policy == "unverified_development":
