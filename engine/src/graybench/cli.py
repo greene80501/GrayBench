@@ -267,7 +267,9 @@ def main():
     protected_controls.add_argument("--suite", choices=("normal", "hard", "both"), required=True)
     protected_controls.add_argument("--image", required=True)
     protected_controls.add_argument(
-        "--task", choices=("2", "20", "62", "116", "139", "140"), action="append"
+        "--task",
+        choices=tuple(sorted((task.rsplit("/", 1)[-1] for task in VALUE_TASKS), key=int)),
+        action="append",
     )
     protected_controls.add_argument("--docker", default="docker")
     protected_controls.add_argument("--timeout", type=float, default=120.0)

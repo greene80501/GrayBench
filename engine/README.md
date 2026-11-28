@@ -122,6 +122,12 @@ Select Task 140 in a protected plan or use `protected-oracle-review --task 140`
 to run its predeclared controls. The original normal and hard tests are
 available through native reproduction.
 
+The [one-qubit state dataset conditions](../docs/reliability-evidence/protected-one-qubit-value-datasets.md)
+cover Tasks 136, 142 and 143 in both suites. They validate dimensions and
+state normalization before checking entropy, purity or fidelity. Select
+these tasks in protected plans or pass their IDs to
+`protected-oracle-review`.
+
 Inventories written now use schema 3: they freeze the known-finding registry
 and its digest alongside the historical creator-source digest. Validation
 re-reads exact pinned task bytes and checks every card against that frozen

@@ -123,6 +123,21 @@ def test_worker_returns_multiple_declared_values_and_no_verdict():
     assert "pass" not in result.stdout
 
 
+def test_worker_snapshots_each_return_before_a_later_call_mutates_shared_data():
+    payload = {
+        "protocol": "protected-value-v1",
+        "entry_point": "answer",
+        "code": "buffer = []\ndef answer(n):\n    buffer[:] = [n]\n    return buffer\n",
+        "calls": [
+            {"args": [3], "kwargs": {}},
+            {"args": [5], "kwargs": {}},
+        ],
+    }
+    result = worker(payload)
+    assert result.returncode == 0
+    assert json.loads(result.stdout)["values"] == [[3], [5]]
+
+
 def test_worker_early_exit_and_forged_pass_are_not_verdicts():
     spec = contract()
     exit_payload = value_payload(
@@ -143,7 +158,7 @@ def test_worker_early_exit_and_forged_pass_are_not_verdicts():
         parse_value_response(result.stdout.encode(), spec, expected_count=1)
 
 
-def test_candidate_encoder_substitution_is_only_a_submitted_value():
+def test_worker_serializes_with_its_original_encoder_reference():
     spec = contract()
     payload = value_payload(
         spec,
@@ -156,7 +171,7 @@ def test_candidate_encoder_substitution_is_only_a_submitted_value():
     )
     result = worker(payload)
     assert result.returncode == 0
-    assert parse_value_response(result.stdout.encode(), spec, expected_count=1) == (3,)
+    assert parse_value_response(result.stdout.encode(), spec, expected_count=1) == (0,)
     assert "pass" not in result.stdout
 
 

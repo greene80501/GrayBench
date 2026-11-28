@@ -31,12 +31,10 @@ def main():
         values = []
         for call in payload["calls"]:
             with contextlib.redirect_stdout(sys.stderr):
-                values.append(namespace[payload["entry_point"]](*call["args"], **call["kwargs"]))
-        response = json.dumps(
-            {"protocol": "protected-value-v1", "completed": True, "values": values},
-            allow_nan=False,
-            separators=(",", ":"),
-        )
+                value = namespace[payload["entry_point"]](*call["args"], **call["kwargs"])
+                values.append(safe_dumps(value, allow_nan=False, separators=(",", ":")))
+        response = '{"protocol":"protected-value-v1","completed":true,"values":['
+        response += ",".join(values) + "]}"
     except BaseException as exc:
         response = safe_dumps(
             {"protocol": "protected-value-v1", "completed": True, "error": type(exc).__name__},

@@ -1,0 +1,95 @@
+{
+  "cli_plan_and_create": [
+    {
+      "chain_head": "ee65e2f57a13fce8dc61a237abb838821b2eff90b955c335bc448e5f67176707",
+      "exclusions": 148,
+      "samples": 3,
+      "setup_digest": "70c1447cc843ff0d4949efeba1c27b4f8829d6e51d81b4ff330ed9df97b6f50d",
+      "suite": "normal"
+    },
+    {
+      "chain_head": "cdc991bece837e287daa009cccbbf5ec2fbd6255355a469f82031f307f9d9ee7",
+      "exclusions": 148,
+      "samples": 3,
+      "setup_digest": "c58c797147ff13e3bb9ba862a36b199064e20ebfdff7e0a09b0230e26f9eabed",
+      "suite": "hard"
+    }
+  ],
+  "control_log": {
+    "bytes": 283946,
+    "chain_head": "526888a36bbdc6c22bf2791d4d9e2513d382d00da2460450a5ff9c5bd88d76bc",
+    "matched_expectations": 42,
+    "outcomes": {
+      "candidate_error": 6,
+      "fail": 18,
+      "pass": 18
+    },
+    "sha256": "9feba1344a112c726ca56b62a66d5ec28e2a9c6a04958c221b8d211ce240dc48",
+    "sources": {
+      "hard/qiskitHumanEval/136": "1d3d04df6fe42bdab336d3e4d6640056ed4c21d7bb9e7d4e2ffb842189e368c0",
+      "hard/qiskitHumanEval/142": "017bf0641cbad2f924d226b33f634ed6474a44020ff037d816cb2c884db1d7b2",
+      "hard/qiskitHumanEval/143": "280b7f6198b39b1a65961f258ca2f2f08c8a27bbb332e1827a72ceba03d4a873",
+      "normal/qiskitHumanEval/136": "be21b640694fe380d397454386ceb4cf283614dc48154d0e68b006a0cb22f470",
+      "normal/qiskitHumanEval/142": "47aac9f1b72f36d2cad0d4f638d9f59d577b6f0f5066a229099d9e15e8a82ffa",
+      "normal/qiskitHumanEval/143": "510a01c027c49c979d47061f57011cf6e237250605d0edacfb09a7d3cb921197"
+    }
+  },
+  "docker_qualified": false,
+  "engine_source_digest": "9ffbdef42b23e0169ebec8e051450687f3f81414db485172c5197d7264d61d61",
+  "entropy_enclosure_check": {
+    "bounds_checked": 330,
+    "determinants": 66,
+    "precisions": [
+      65,
+      130,
+      260,
+      520,
+      780
+    ],
+    "reference_precision": 1400,
+    "scope": "known endpoints, seeded ordinary rationals, near-zero and near-purity subnormal witnesses"
+  },
+  "independent_admission": false,
+  "kind": "graybench_one_qubit_value_datasets_verification_v1",
+  "model_api_calls": 0,
+  "python": "3.12.14",
+  "qiskit_calibration": {
+    "generator": "random_density_matrix(2, seed=0..79); random_statevector(2, seeds=1000..1079 and 2000..2079)",
+    "independent_physical_states_per_metric": 80,
+    "maximum_absolute_errors": {
+      "entropy": 9.298117831235686e-16,
+      "fidelity": 7.771561172376096e-16,
+      "purity": 3.3306690738754696e-16
+    },
+    "qiskit": "2.4.2"
+  },
+  "regression": {
+    "junit_sha256": "a8e4a379bae244dcbe5fc2eaf4cb7159568524caa3d2a60e954eb4af5c07e1ad",
+    "scope": "protected tasks, shared worker and judge, campaigns, bindings and ledger bundles",
+    "skipped": 18,
+    "tests_passed": 145
+  },
+  "simulated_campaigns": {
+    "campaigns": [
+      {
+        "fails": 3,
+        "head": "e64e97546a81e2a4f676920826d0d89ffd2ce64fdc80a2821ed8730940fb73c8",
+        "manifest_sha256": "837e5b7ddd7570f2cafcefd4a0c54db3509d9d632f382a35af1fca88632ba20e",
+        "passes": 3,
+        "planned_and_bound_judgments": 6,
+        "suite": "normal"
+      },
+      {
+        "fails": 3,
+        "head": "1ac3387b6528e70870f2c616fbc370fbe563071543b755fe464047d96d60ea0f",
+        "manifest_sha256": "0d92938dae0f5eadea64bbac9adbea7452b453fa9047f552fb7420c82a957098",
+        "passes": 3,
+        "planned_and_bound_judgments": 6,
+        "suite": "hard"
+      }
+    ],
+    "docker_qualified": false,
+    "model_api_calls": 0,
+    "scope": "authored completions, HTTPX mock transport and host worker"
+  }
+}

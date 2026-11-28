@@ -22,6 +22,7 @@ from graybench.evolution_value import (
 )
 from graybench.identity import identity
 from graybench.judgment_evidence import completion_binding
+from graybench.one_qubit_values import QUBIT_TASK_KEYS, check_qubit_dataset, one_qubit_calls
 from graybench.probability_values import (
     TASK140_ORACLE,
     TASK140_THRESHOLDS,
@@ -113,6 +114,9 @@ class ProtectedSemanticTask(Contract):
         "task139-four-qubit-schmidt-terms-v1",
         "task116-pauli-evolution-matrix-values-v1",
         "task140-probability-entropy-values-v1",
+        "task136-one-qubit-entropy-values-v1",
+        "task142-one-qubit-purity-values-v1",
+        "task143-one-qubit-fidelity-values-v1",
     ] = TASK20_ORACLE
     cases: tuple[SemanticCase, ...] = Field(min_length=1, max_length=1364)
     release_eligible: Literal[False] = False
@@ -128,6 +132,7 @@ class ProtectedSemanticTask(Contract):
             TASK139_ORACLE: "qiskitHumanEval/139",
             TASK116_ORACLE: "qiskitHumanEval/116",
             TASK140_ORACLE: "qiskitHumanEval/140",
+            **QUBIT_TASK_KEYS,
         }[self.oracle]
         if self.contract.public.task_id != expected_task:
             raise ValueError("Semantic oracle and public task identity differ")
@@ -205,6 +210,11 @@ class ProtectedSemanticTask(Contract):
             observed = tuple((case.case_id, case.call.digest) for case in self.cases)
             if observed != expected:
                 raise ValueError("Protected task-140 requires its full frozen case set")
+        if self.oracle in QUBIT_TASK_KEYS:
+            expected = tuple((key, call.digest) for key, call in one_qubit_calls(self.oracle))
+            observed = tuple((case.case_id, case.call.digest) for case in self.cases)
+            if observed != expected:
+                raise ValueError("Protected one-qubit dataset requires its full frozen case set")
         return self
 
 
@@ -438,6 +448,9 @@ class ProtectedSemanticJudge:
             TASK139_ORACLE: ("protected_task139.py", "task139_contract_code_sha256"),
             TASK116_ORACLE: ("protected_task116.py", "task116_contract_code_sha256"),
             TASK140_ORACLE: ("protected_task140.py", "task140_contract_code_sha256"),
+            **dict.fromkeys(
+                QUBIT_TASK_KEYS, ("protected_qubit_datasets.py", "one_qubit_contract_code_sha256")
+            ),
         }[task.oracle]
         manifest[label] = hashlib.sha256(Path(__file__).with_name(module).read_bytes()).hexdigest()
         if task.oracle == TASK116_ORACLE:
@@ -447,6 +460,10 @@ class ProtectedSemanticJudge:
         if task.oracle == TASK140_ORACLE:
             manifest["task140_oracle_code_sha256"] = hashlib.sha256(
                 Path(__file__).with_name("probability_values.py").read_bytes()
+            ).hexdigest()
+        if task.oracle in QUBIT_TASK_KEYS:
+            manifest["one_qubit_oracle_code_sha256"] = hashlib.sha256(
+                Path(__file__).with_name("one_qubit_values.py").read_bytes()
             ).hexdigest()
         return manifest
 
@@ -493,10 +510,19 @@ class ProtectedSemanticJudge:
                 result = check_evolution_matrix(*case.call.args, value)
             elif task.oracle == TASK140_ORACLE:
                 result = check_probability_vectors(*case.call.args, value)
+            elif task.oracle in QUBIT_TASK_KEYS:
+                epsilon = case.call.args[0] if case.call.args else None
+                result = check_qubit_dataset(task.oracle, value, epsilon=epsilon)
             else:
                 result = _task20_ghz_value(case.call.args[0], value)
             case_results.append({"case_id": case.case_id, **result})
         evidence["case_results"] = case_results
+        if task.oracle in QUBIT_TASK_KEYS and any(row.get("unresolved") for row in case_results):
+            return SemanticJudgment(
+                "infrastructure_error",
+                digest,
+                {**evidence, "reason": "entropy_boundary_unresolved"},
+            )
         return SemanticJudgment(
             "pass" if all(result["passed"] for result in case_results) else "fail",
             digest,

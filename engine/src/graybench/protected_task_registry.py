@@ -4,7 +4,9 @@ from collections.abc import Callable
 
 from graybench.datasets import JudgeTask
 from graybench.evolution_value import TASK116_ORACLE
+from graybench.one_qubit_values import QUBIT_TASK_KEYS
 from graybench.probability_values import TASK140_ORACLE
+from graybench.protected_qubit_datasets import qubit_dataset_task
 from graybench.protected_semantic_judge import (
     TASK2_ORACLE,
     TASK20_ORACLE,
@@ -28,6 +30,7 @@ VALUE_TASKS: dict[str, Callable[[JudgeTask], ProtectedSemanticTask]] = {
     "qiskitHumanEval/139": task139_value_task,
     "qiskitHumanEval/116": task116_value_task,
     "qiskitHumanEval/140": task140_value_task,
+    **dict.fromkeys(QUBIT_TASK_KEYS.values(), qubit_dataset_task),
 }
 
 
@@ -42,6 +45,7 @@ def revised_value_task(source: JudgeTask, *, oracle: str | None = None) -> Prote
             ("qiskitHumanEval/139", TASK139_ORACLE): task139_value_task,
             ("qiskitHumanEval/116", TASK116_ORACLE): task116_value_task,
             ("qiskitHumanEval/140", TASK140_ORACLE): task140_value_task,
+            **{(task, key): qubit_dataset_task for key, task in QUBIT_TASK_KEYS.items()},
         }
         try:
             return historical[(source.public.task_id, oracle)](source)

@@ -9,9 +9,11 @@ from textwrap import dedent
 
 from graybench.datasets import JudgeTask, load_suite
 from graybench.evolution_value import TASK116_ORACLE
+from graybench.one_qubit_values import QUBIT_TASK_KEYS
 from graybench.oracle_review import Probe, inspect_oracle_review, run_review
 from graybench.probability_values import TASK140_ORACLE
 from graybench.protected_evolution_controls import evolution_probes
+from graybench.protected_qubit_controls import qubit_probes
 from graybench.protected_semantic_judge import (
     TASK62_ORACLE,
     TASK62_ORACLE_V2,
@@ -124,6 +126,8 @@ def _task139_numpy_completion(mode: str = "ordinary") -> str:
 
 
 def protected_probes(source: JudgeTask, *, oracle: str | None = None) -> tuple[Probe, ...]:
+    if source.public.task_id in QUBIT_TASK_KEYS.values():
+        return qubit_probes(source, oracle=oracle)
     if source.public.task_id == "qiskitHumanEval/140":
         if oracle not in (None, TASK140_ORACLE):
             raise ValueError("Unknown task-140 protected oracle for controls")
