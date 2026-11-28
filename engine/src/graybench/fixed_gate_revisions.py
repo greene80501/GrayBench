@@ -84,26 +84,7 @@ COMMON_REQUIREMENTS = (
     "cumulative process output limits are 1 MiB."
 )
 
-CHECK = """def check(candidate):
-    from importlib.metadata import version
-
-    import numpy as np
-    from qiskit import QuantumCircuit
-    from qiskit.circuit import Barrier, Gate, Instruction
-    from qiskit.circuit.library import CXGate, GlobalPhaseGate, HGate, RYGate, UnitaryGate
-    from qiskit.exceptions import QiskitError
-    from qiskit.quantum_info import Operator
-
-    from graybench.graph_control_flow import native_operation
-
-    if version('qiskit') != '2.4.2':
-        raise RuntimeError('Expected Qiskit 2.4.2 for fixed gate checking')
-    task = FIXED_GATE_TASK
-    tolerance = 1e-10
-    circuit = candidate()
-    remaining = 256
-
-    def primitives(source, wires, depth=0):
+COMPOSITE_PRIMITIVES = """    def primitives(source, wires, depth=0):
         nonlocal remaining
         assert type(source) is QuantumCircuit, 'Expected a QuantumCircuit'
         data = source._data
@@ -126,7 +107,31 @@ CHECK = """def check(candidate):
                 yield from primitives(definition, positions, depth + 1)
             else:
                 yield operation, positions
+"""
 
+CHECK = (
+    """def check(candidate):
+    from importlib.metadata import version
+
+    import numpy as np
+    from qiskit import QuantumCircuit
+    from qiskit.circuit import Barrier, Gate, Instruction
+    from qiskit.circuit.library import CXGate, GlobalPhaseGate, HGate, RYGate, UnitaryGate
+    from qiskit.exceptions import QiskitError
+    from qiskit.quantum_info import Operator
+
+    from graybench.graph_control_flow import native_operation
+
+    if version('qiskit') != '2.4.2':
+        raise RuntimeError('Expected Qiskit 2.4.2 for fixed gate checking')
+    task = FIXED_GATE_TASK
+    tolerance = 1e-10
+    circuit = candidate()
+    remaining = 256
+
+"""
+    + COMPOSITE_PRIMITIVES
+    + """
     actual = Operator(np.eye(4, dtype=complex))
     gates, cx = 0, 0
     for operation, wires in primitives(circuit, (0, 1)):
@@ -179,6 +184,7 @@ CHECK = """def check(candidate):
         'Incorrect complete two-qubit action'
     )
 """
+)
 
 
 def revised_task(task, recipe):

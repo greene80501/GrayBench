@@ -129,3 +129,6 @@ original typed angle records to grade rational parameterizations.
 
 The [fixed-gate conditions](fixed-gate-conditions.md) check the complete
 two-qubit action and the declared gate rules for Tasks 4 and 57–60.
+
+The [reversible bitwise conditions](bitwise-truth-table-conditions.md)
+verify every local basis input for XOR, AND, OR and NOT in Tasks 53–56.

@@ -5,6 +5,7 @@ from typing import Literal, get_args
 from graybench.bb84_batch_revision import BB84BatchJudge
 from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
+from graybench.bitwise_gate_revisions import BITWISE_RECIPES, BitwiseGateJudge
 from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.file_judge import QpyFileJudge
@@ -56,6 +57,10 @@ EvaluationRecipe = Literal[
     "qhe149-most-common-bitstring-v1",
     "qhe150-conditional-loop-graph-v1",
     "qhe50-remove-position-graph-v1",
+    "qhe53-reversible-xor-graph-v1",
+    "qhe54-reversible-and-graph-v1",
+    "qhe55-reversible-or-graph-v1",
+    "qhe56-reversible-not-graph-v1",
     "qhe57-swap-cx-graph-v1",
     "qhe58-ch-cx-ry-graph-v1",
     "qhe59-cz-cx-h-graph-v1",
@@ -123,6 +128,7 @@ class RevisionJudge:
 
     def revise(self, task):
         if self.recipe in (
+            *BITWISE_RECIPES,
             *BLOCH_RECIPES,
             *BRANCH_RECIPES,
             *FIXED_GATE_RECIPES,
@@ -219,6 +225,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BlochCoverageJudge(recipe, **kwargs)
     elif recipe in FIXED_GATE_RECIPES:
         inner = FixedGateJudge(recipe, **kwargs)
+    elif recipe in BITWISE_RECIPES:
+        inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
     elif recipe == "qhe11-statevector-action-graph-v1":
