@@ -136,3 +136,7 @@ verify every local basis input for XOR, AND, OR and NOT in Tasks 53–56.
 The [rotation conditions](rotation-conditions.md) check symbolic and bound
 RX, complete U rotation action, and controlled rotation order and operands
 for Tasks 7, 8, 13 and 38.
+
+The [circuit sequence and action conditions](circuit-sequence-conditions.md)
+check tensor and inverse action, controlled gate order and wire placement,
+and delay timing for Tasks 44, 69, 70, 71, 87 and 130.

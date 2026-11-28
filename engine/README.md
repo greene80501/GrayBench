@@ -217,6 +217,18 @@ Each run uses its selected condition. See
 [gate revisions](../docs/reliability-evidence/gate-semantics-revisions.md), and
 [the registry](src/graybench/evaluation_recipes.py) for exact names and family checks.
 
+To freeze the checked-in development selection, supply a model specification,
+the pinned dataset cache, and the two local judge image digests. This plans
+57 normal and 57 hard tasks with zero model requests.
+[Development condition map](examples/qhe-protected-development-conditions.json).
+
+```sh
+uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE SETUP.json \
+  --name qhe-protected-development --image sha256:IMAGE_ID --parser-image sha256:PARSER_IMAGE_ID \
+  --task-conditions examples/qhe-protected-development-conditions.json \
+  --extraction unique_entrypoint_fence_v4
+```
+
 The [task-50 circuit editing condition](../docs/reliability-evidence/task50-position-removal-development.md)
 freezes the revised public requirement before generation, permits both copied
 and modified input circuits, and tests every position across 25 authored inputs.
