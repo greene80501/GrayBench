@@ -93,6 +93,7 @@ class GraphArena:
         self._roots(roots)
         objects, identifiers = dict(self._objects), dict(self._ids)
         records, next_id, edges = {}, self._next_id, 0
+        projections = {}
         pending = deque()
 
         def ref(value):
@@ -109,6 +110,16 @@ class GraphArena:
             if handle in records:
                 return {"ref": handle}
             codec = codec_for(value)
+            if handle is None and hasattr(codec, "snapshot_native"):
+                origin = id(value)
+                if origin not in projections:
+                    # Retain the native reference for this snapshot, so aliases share
+                    # the same view even though subsequent exports get fresh value IDs.
+                    projections[origin] = (value, codec.snapshot_native(value))
+                value = projections[origin][1]
+                handle = identifiers.get(id(value))
+                if handle in records:
+                    return {"ref": handle}
             if codec.kind == "public_singleton" and self.anchors is None:
                 raise WireError("Singleton transfer requires explicit public anchors")
             if handle is None:

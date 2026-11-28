@@ -2,6 +2,7 @@
 
 from typing import Literal, get_args
 
+from graybench.backend_profile_revisions import BACKEND_RECIPES, BackendProfileJudge
 from graybench.bb84_batch_revision import BB84BatchJudge
 from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
@@ -137,6 +138,12 @@ EvaluationRecipe = Literal[
     "qhe112-ordered-pauli-evolution-graph-v1",
     "qhe119-ripple-carry-action-graph-v1",
     "qhe126-phase-fidelity-graph-v1",
+    "qhe103-fake-operation-catalog-graph-v1",
+    "qhe114-directed-coupling-map-graph-v1",
+    "qhe115-target-placements-graph-v1",
+    "qhe124-cairo-noise-channels-graph-v1",
+    "qhe131-fake-backend-info-graph-v1",
+    "qhe135-readout-probabilities-graph-v1",
     "qhe27-hadamard-append-dag-graph-v1",
     "qhe85-qasm2-export-graph-v1",
     "qhe94-qasm3-export-graph-v1",
@@ -201,6 +208,7 @@ def recipe_output_limit(recipe):
             *DYNAMIC_MEASUREMENT_RECIPES,
             *REPRESENTATION_RECIPES,
             *SYNTHESIS_RECIPES,
+            *BACKEND_RECIPES,
             *ARTIFACT_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
@@ -249,6 +257,7 @@ class RevisionJudge:
             *DYNAMIC_MEASUREMENT_RECIPES,
             *REPRESENTATION_RECIPES,
             *SYNTHESIS_RECIPES,
+            *BACKEND_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -374,6 +383,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = CircuitRepresentationJudge(recipe, **kwargs)
     elif recipe in SYNTHESIS_RECIPES:
         inner = CircuitSynthesisJudge(recipe, **kwargs)
+    elif recipe in BACKEND_RECIPES:
+        inner = BackendProfileJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

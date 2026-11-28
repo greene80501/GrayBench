@@ -117,6 +117,12 @@
   "normal/qiskitHumanEval/112": {"recipe": "qhe112-ordered-pauli-evolution-graph-v1"},
   "normal/qiskitHumanEval/119": {"recipe": "qhe119-ripple-carry-action-graph-v1"},
   "normal/qiskitHumanEval/126": {"recipe": "qhe126-phase-fidelity-graph-v1"},
+  "normal/qiskitHumanEval/103": {"recipe": "qhe103-fake-operation-catalog-graph-v1"},
+  "normal/qiskitHumanEval/114": {"recipe": "qhe114-directed-coupling-map-graph-v1"},
+  "normal/qiskitHumanEval/115": {"recipe": "qhe115-target-placements-graph-v1"},
+  "normal/qiskitHumanEval/124": {"recipe": "qhe124-cairo-noise-channels-graph-v1"},
+  "normal/qiskitHumanEval/131": {"recipe": "qhe131-fake-backend-info-graph-v1"},
+  "normal/qiskitHumanEval/135": {"recipe": "qhe135-readout-probabilities-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -234,5 +240,11 @@
   "hard/qiskitHumanEval/86": {"recipe": "qhe86-linear-block-action-graph-v1"},
   "hard/qiskitHumanEval/112": {"recipe": "qhe112-ordered-pauli-evolution-graph-v1"},
   "hard/qiskitHumanEval/119": {"recipe": "qhe119-ripple-carry-action-graph-v1"},
-  "hard/qiskitHumanEval/126": {"recipe": "qhe126-phase-fidelity-graph-v1"}
+  "hard/qiskitHumanEval/126": {"recipe": "qhe126-phase-fidelity-graph-v1"},
+  "hard/qiskitHumanEval/103": {"recipe": "qhe103-fake-operation-catalog-graph-v1"},
+  "hard/qiskitHumanEval/114": {"recipe": "qhe114-directed-coupling-map-graph-v1"},
+  "hard/qiskitHumanEval/115": {"recipe": "qhe115-target-placements-graph-v1"},
+  "hard/qiskitHumanEval/124": {"recipe": "qhe124-cairo-noise-channels-graph-v1"},
+  "hard/qiskitHumanEval/131": {"recipe": "qhe131-fake-backend-info-graph-v1"},
+  "hard/qiskitHumanEval/135": {"recipe": "qhe135-readout-probabilities-graph-v1"}
 }

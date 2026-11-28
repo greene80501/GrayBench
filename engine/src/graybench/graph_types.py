@@ -4,6 +4,7 @@ import math
 from dataclasses import dataclass
 
 from graybench.circuit_wire import WireError
+from graybench.graph_backend_projection import BACKEND_CODECS
 from graybench.graph_circuit import CIRCUIT_CODECS
 from graybench.graph_circuit_data import CIRCUIT_DATA_CODECS
 from graybench.graph_classical import ClassicalExpressionCodec
@@ -166,6 +167,7 @@ REGISTRY.update(QUANTUM_CIRCUIT_CODECS)
 REGISTRY["parameter_expression"] = ExpressionCodec()
 REGISTRY["classical_expression"] = ClassicalExpressionCodec()
 REGISTRY["dag_projection"] = DagProjectionCodec()
+REGISTRY.update(BACKEND_CODECS)
 REGISTRY["range"] = RangeCodec()
 REGISTRY["python_instruction"] = InstructionCodec()
 REGISTRY["public_singleton"] = SingletonCodec()
