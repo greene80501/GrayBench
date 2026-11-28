@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
+from graybench.checkout_provenance import checkout_from_context
 from graybench.contracts import (
     Generation,
     ModelSpec,
@@ -251,6 +252,7 @@ class Ledger:
         require_credential_scope_for_new_run(protocol.model, system_prompt=protocol.system_prompt)
         reject_model_credential(protocol.model, protocol.model_dump(mode="json"), "protocol")
         reject_model_credential(protocol.model, context, "run context")
+        checkout_from_context(context, protocol.generation_code_digest)
         if protocol.track in {"qhe-pinned-native-v1", "graybench-protected-semantic-v1"} and (
             protocol.retry.max_attempts != 1
             or protocol.retry.statuses
@@ -1056,7 +1058,9 @@ class Ledger:
         context_row = self.db.execute(
             "SELECT content FROM run_contexts WHERE run_id=?", (run_id,)
         ).fetchone()
-        declared_setup = self.blob(context_row[0]).get("setup") if context_row else None
+        context = self.blob(context_row[0]) if context_row else {}
+        declared_setup = context.get("setup")
+        checkout = checkout_from_context(context, protocol.generation_code_digest)
         recipe = declared_setup.get("evaluation_recipe") if type(declared_setup) is dict else None
         capability = protocol.model.capability_profile
         probe_status = _probe_artifact_status(protocol, declared_setup)
@@ -1066,6 +1070,7 @@ class Ledger:
             "interpreted_protocol_digest": protocol.digest,
             "evaluation_recipe": recipe,
             "track": protocol.track,
+            **({"generation_checkout": checkout} if checkout is not None else {}),
             "extraction_policy": protocol.extraction,
             **(
                 {

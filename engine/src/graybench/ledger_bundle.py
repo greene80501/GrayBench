@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from graybench.bundle_signature import BundleSignature
+from graybench.checkout_provenance import capture_checkout, validate_checkout
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
 from graybench.provenance import source_manifest
@@ -157,6 +158,11 @@ def _read_snapshot(directory, database, *, replay, database_fingerprint=None):
 def _result(manifest, raw, anchor):
     return {
         "format": manifest["format"],
+        **(
+            {"analysis_checkout": manifest["analysis_checkout"]}
+            if "analysis_checkout" in manifest
+            else {}
+        ),
         "scope": manifest["scope"],
         "manifest_sha256": hashlib.sha256(raw).hexdigest(),
         "chain_head": manifest["ledger_integrity"]["chain_head"],
@@ -172,6 +178,10 @@ def export_ledger_bundle(source: Path, directory: Path) -> dict:
     database = directory / DATABASE
     _copy_snapshot(source, database)
     manifest = _read_snapshot(directory, database, replay=False)
+    engine = source_manifest()
+    if engine["digest"] != manifest["analysis_source_digest"]:
+        raise StateError("Engine source changed after ledger bundle analysis")
+    manifest["analysis_checkout"] = capture_checkout(engine, package=Path(__file__).parent)
     if manifest["files"] != {name: _fingerprint(directory / name) for name in ARTIFACTS}:
         raise ValueError("Ledger bundle files changed during export")
     raw = canonical(manifest)
@@ -212,6 +222,11 @@ def verify_ledger_bundle(
     authentication = signature.verify(raw) if signature is not None else None
     if manifest.get("analysis_source_digest") != source_manifest()["digest"]:
         raise ValueError("Ledger bundle replay requires its recorded engine analysis source")
+    checkout = (
+        validate_checkout(manifest["analysis_checkout"], manifest["analysis_source_digest"])
+        if "analysis_checkout" in manifest
+        else None
+    )
     files = manifest.get("files")
     if type(files) is not dict or set(files) != set(ARTIFACTS):
         raise ValueError("Invalid ledger bundle manifest files")
@@ -225,6 +240,8 @@ def verify_ledger_bundle(
         expected = _read_snapshot(
             directory, database, replay=True, database_fingerprint=fingerprint
         )
+    if checkout is not None:
+        expected["analysis_checkout"] = checkout
     if canonical(expected) != raw:
         raise ValueError("Ledger bundle manifest differs from the verified replay")
     if canonical(files) != canonical({name: _fingerprint(directory / name) for name in ARTIFACTS}):

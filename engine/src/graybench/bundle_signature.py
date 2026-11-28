@@ -2,12 +2,13 @@
 
 import hashlib
 import os
-import shutil
 import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from graybench.fs_paths import executable_on_absolute_path
 
 SIGNATURE_NAMESPACE = "graybench-ledger-bundle-v1@github.com"
 MAX_SIGNATURE_BYTES = 64 * 1024
@@ -28,13 +29,10 @@ def _read_regular_file(path: Path, *, limit: int, label: str) -> bytes:
 
 
 def ssh_keygen_path() -> str:
-    leaf = "ssh-keygen.exe" if os.name == "nt" else "ssh-keygen"
-    for entry in os.get_exec_path():
-        folder = Path(entry)
-        # Pass the full candidate to avoid implicit working-directory lookup on Windows.
-        if folder.is_absolute() and (executable := shutil.which(str(folder / leaf))):
-            return executable
-    raise ValueError("Signature verification requires OpenSSH ssh-keygen on the absolute PATH")
+    executable = executable_on_absolute_path("ssh-keygen")
+    if executable is None:
+        raise ValueError("Signature verification requires OpenSSH ssh-keygen on the absolute PATH")
+    return executable
 
 
 @dataclass(frozen=True)

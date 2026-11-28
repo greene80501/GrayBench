@@ -9,6 +9,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from graybench.checkout_provenance import capture_checkout
 from graybench.identity import identity
 
 
@@ -22,6 +23,7 @@ def source_manifest() -> dict:
 
 
 def environment() -> dict:
+    source = source_manifest()
     result = {
         "observed_at": datetime.now(UTC).isoformat(),
         "python": {
@@ -43,7 +45,8 @@ def environment() -> dict:
                 if d.metadata["Name"]
             )
         ),
-        "source": source_manifest(),
+        "source": source,
+        "engine_checkout": capture_checkout(source, package=Path(__file__).parent),
         "gpu": {"status": "unavailable"},
         "executable_architecture_bits": 64 if sys.maxsize > 2**32 else 32,
     }

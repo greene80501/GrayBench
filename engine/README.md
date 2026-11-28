@@ -519,6 +519,23 @@ you want a later verification to check against that baseline. Sharing the
 directory shares the original requests, responses and evidence.
 See the [bundle format and verification evidence](../docs/reliability-evidence/artifacts/ledger-bundles-2026-11-28/README.md).
 
+New summaries include `generation_checkout` when the run recorded its
+engine environment. New bundle manifests also include `analysis_checkout`
+for the engine used to derive the exported reports. Both observations
+record the engine source digest, available Git commit, and SHA-256 hashes
+of the available engine `pyproject.toml` and `uv.lock`. The match flags
+compare the Python file roster and Git blob IDs computed from the raw
+source and dependency files against the commit tree. A null flag means
+no tracked engine commit was observed. Use a commit with a matching
+source flag to locate the recorded engine revision.
+
+Bundle replay checks its recorded source digest against the current
+engine and carries the original checkout observation. The verifier can
+run without Git. A trusted signature or independently known manifest
+digest authenticates the archived bytes. Installed package versions
+remain recorded separately from the dependency file hashes.
+[Git tree inspection](https://git-scm.com/docs/git-ls-tree)
+
 A release signer can replay a bundle and sign an exact copy of the
 exported `manifest.json` with OpenSSH on a separate signing host. Store
 the copy and signature outside the four-file bundle directory.
