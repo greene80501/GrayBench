@@ -1,0 +1,153 @@
+"""Dispatch each frozen QHE task through its explicit development condition."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Annotated, Literal
+
+from pydantic import Field, TypeAdapter
+
+from graybench.contracts import Contract
+from graybench.datasets import JudgeTask
+from graybench.evaluation_recipes import EvaluationRecipe, recipe_judge, recipe_output_limit
+from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
+from graybench.identity import identity
+from graybench.ledger import StateError
+from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
+from graybench.protected_task_registry import revised_value_task
+from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
+from graybench.protected_value_runner import ValueRunner
+
+MIXED_RECIPE = "mixed-explicit-v1"
+FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
+
+
+class RecipeCondition(Contract):
+    recipe: EvaluationRecipe
+
+
+class ValueCondition(Contract):
+    recipe: Literal["protected-value-v1"]
+    oracle: str = Field(min_length=1)
+    case_execution: CaseExecution = SHARED_CASE_WORKER
+
+
+TaskCondition = Annotated[RecipeCondition | ValueCondition, Field(discriminator="recipe")]
+TASK_CONDITIONS = TypeAdapter(dict[str, TaskCondition])
+
+
+def condition_record(conditions: dict[str, TaskCondition]) -> dict:
+    return {key: condition.model_dump(mode="json") for key, condition in conditions.items()}
+
+
+def condition_output_limit(condition: TaskCondition) -> int:
+    return (
+        1024 * 1024
+        if isinstance(condition, ValueCondition)
+        else recipe_output_limit(condition.recipe)
+    )
+
+
+def task_key(task: JudgeTask | RoutedTask) -> str:
+    return f"{task.public.suite}/{task.public.task_id}"
+
+
+@dataclass(frozen=True)
+class RoutedTask:
+    source: JudgeTask
+    revised: JudgeTask | ProtectedSemanticTask
+    condition: TaskCondition
+
+    @property
+    def public(self):
+        if isinstance(self.revised, ProtectedSemanticTask):
+            return self.revised.contract.public
+        return self.revised.public
+
+    @property
+    def digest(self):
+        return identity(
+            {
+                "source": self.source.digest,
+                "revised": self.revised.digest,
+                "condition": self.condition.digest,
+            }
+        )
+
+
+class MixedTaskJudge:
+    track = "strengthened"
+
+    def __init__(
+        self,
+        conditions: dict[str, TaskCondition],
+        *,
+        image,
+        extraction,
+        docker="docker",
+        timeout=120.0,
+        candidate_timeout=120.0,
+        parser_timeout=30.0,
+        parser_image=None,
+    ):
+        self.image, self.extraction = image, extraction
+        self._conditions = dict(conditions)
+        self._judges = {}
+        for condition in self._conditions.values():
+            if condition.digest in self._judges:
+                continue
+            if isinstance(condition, ValueCondition):
+                judge = ProtectedSemanticJudge(
+                    ValueRunner(
+                        image=image,
+                        docker=docker,
+                        timeout=candidate_timeout,
+                        output_limit=condition_output_limit(condition),
+                        case_execution=condition.case_execution,
+                    )
+                )
+            else:
+                judge = recipe_judge(
+                    condition.recipe,
+                    image=image,
+                    docker=docker,
+                    timeout=timeout,
+                    candidate_timeout=candidate_timeout,
+                    parser_timeout=parser_timeout,
+                    parser_image=parser_image if condition.recipe in FILE_RECIPES else None,
+                    output_limit=condition_output_limit(condition),
+                    extraction=extraction,
+                )
+            self._judges[condition.digest] = judge
+
+    def revise(self, source: JudgeTask) -> RoutedTask:
+        condition = self._conditions.get(task_key(source))
+        if condition is None:
+            raise StateError("No explicit condition for the selected task")
+        if isinstance(condition, ValueCondition):
+            revised = revised_value_task(source, oracle=condition.oracle)
+            if revised.contract.extraction != self.extraction:
+                raise StateError("Protected value extraction differs from the frozen campaign")
+        else:
+            (revised,) = revise_recipe_tasks((source,), self._judges[condition.digest])
+        return RoutedTask(source, revised, condition)
+
+    def _judge_for(self, task):
+        if (
+            not isinstance(task, RoutedTask)
+            or self._conditions.get(task_key(task)) != task.condition
+        ):
+            raise StateError("Task differs from its frozen condition")
+        return self._judges[task.condition.digest]
+
+    def configuration(self, task):
+        judge = self._judge_for(task)
+        if isinstance(task.condition, ValueCondition):
+            return None, judge.manifest(task.revised)
+        return judge.configuration(task.revised)
+
+    def evaluate(self, task, completion):
+        judge = self._judge_for(task)
+        if isinstance(task.condition, ValueCondition):
+            return judge.evaluate(task.revised, task.source, completion)
+        return judge.evaluate(task.revised, completion)

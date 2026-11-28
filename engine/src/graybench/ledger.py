@@ -291,14 +291,19 @@ class Ledger:
         self.db.execute("INSERT INTO events VALUES (?,?,?,?)", (seq, previous, digest, payload))
 
     def create_run(self, protocol: Protocol, context: dict | None = None) -> str:
-        if protocol.model.metadata_identity is not None:
+        if (
+            protocol.model.metadata_identity is not None
+            or protocol.task_conditions_digest is not None
+        ):
             protocol = Protocol.model_validate_json(protocol.model_dump_json())
         if protocol.model.capability_profile is not None:
             ModelSpec.model_validate_json(protocol.model.model_dump_json())
-        probe_status = _probe_artifact_status(
-            protocol,
-            context.get("setup") if type(context) is dict else None,
-        )
+        setup = context.get("setup") if type(context) is dict else None
+        try:
+            protocol.verified_task_conditions(setup)
+        except ValueError as exc:
+            raise StateError(str(exc)) from exc
+        probe_status = _probe_artifact_status(protocol, setup)
         if probe_status not in {"no_probe_claims", "verified_local_records"}:
             raise StateError("Capability probe artifacts are missing or invalid")
         require_credential_scope_for_new_run(protocol.model, system_prompt=protocol.system_prompt)
@@ -1134,6 +1139,7 @@ class Ledger:
         declared_setup = context.get("setup")
         checkout = checkout_from_context(context, protocol.generation_code_digest)
         recipe = declared_setup.get("evaluation_recipe") if type(declared_setup) is dict else None
+        task_conditions = protocol.verified_task_conditions(declared_setup)
         capability = protocol.model.capability_profile
         probe_status = _probe_artifact_status(protocol, declared_setup)
         return {
@@ -1141,6 +1147,7 @@ class Ledger:
             "protocol_digest": recorded_protocol_digest,
             "interpreted_protocol_digest": protocol.digest,
             "evaluation_recipe": recipe,
+            **({"task_conditions": task_conditions} if task_conditions is not None else {}),
             "track": protocol.track,
             **({"generation_checkout": checkout} if checkout is not None else {}),
             "extraction_policy": protocol.extraction,

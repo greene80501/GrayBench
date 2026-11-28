@@ -145,6 +145,7 @@ def verify_records(db, events):
         tables = (*tables, "run_sentinel_events")
     observed = {table: Counter() for table in tables}
     abandoned = set()
+    task_conditions_frozen = set()
     sentinel_plans, sentinel_progress = {}, {}
     started_runs, judged_by_run = set(), Counter()
     runs, attempts, returned, claimed, aborted, post_observed, post_checked = (
@@ -194,6 +195,11 @@ def verify_records(db, events):
         if event_run in abandoned:
             raise ValueError("Event appends execution evidence after run abandonment")
         if kind == "run_created":
+            if (
+                protocols[event_run].task_conditions_digest is not None
+                and event_run not in task_conditions_frozen
+            ):
+                raise ValueError("Mixed run lacks the frozen task condition map")
             runs.add(event["run_id"])
         elif kind == "run_context_recorded":
             context = json.loads(
@@ -201,6 +207,11 @@ def verify_records(db, events):
                     "SELECT content FROM blobs WHERE digest=?", (event["context"],)
                 ).fetchone()[0]
             )
+            setup = context.get("setup") if type(context) is dict else None
+            if protocols[event_run].verified_task_conditions(setup) is not None:
+                if event_run in runs:
+                    raise ValueError("Task conditions must be frozen at run creation")
+                task_conditions_frozen.add(event_run)
             if "sentinel_plan" in context:
                 from graybench.campaign_sentinel import plan_from_context, sentinel_host
 

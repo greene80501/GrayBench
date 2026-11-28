@@ -30,6 +30,15 @@ from graybench.identity import identity
 from graybench.judgment_evidence import POLICY
 from graybench.ledger import StateError
 from graybench.matrix_semantics import DENSE_QFT_RECIPE
+from graybench.mixed_task_conditions import (
+    FILE_RECIPES,
+    MIXED_RECIPE,
+    MixedTaskJudge,
+    TaskCondition,
+    condition_output_limit,
+    condition_record,
+    task_key,
+)
 from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter, prepared_discovery
 
@@ -40,7 +49,10 @@ class CampaignSetup(Contract):
         default=(), exclude_if=lambda value: not value
     )
     purpose: Literal["development"] = "development"
-    evaluation_recipe: EvaluationRecipe = "upstream"
+    evaluation_recipe: EvaluationRecipe | Literal["mixed-explicit-v1"] = "upstream"
+    task_conditions: dict[str, TaskCondition] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     image: str = Field(pattern="^sha256:[0-9a-f]{64}$")
     parser_image: str | None = Field(default=None, pattern="^sha256:[0-9a-f]{64}$")
     judge_timeout: float = Field(default=120.0, gt=0, le=3600, allow_inf_nan=False)
@@ -51,11 +63,29 @@ class CampaignSetup(Contract):
     response_limit: int = Field(default=16777216, ge=1024, le=67108864)
 
     @model_validator(mode="after")
+    def valid_task_conditions(self):
+        if (self.evaluation_recipe == MIXED_RECIPE) != (self.task_conditions is not None):
+            raise ValueError("Mixed recipe requires explicit task conditions")
+        if self.task_conditions is None:
+            self.protocol.verified_task_conditions(None)
+            return self
+        if not self.task_conditions or self.task_conditions.keys() != set(self.protocol.task_keys):
+            raise ValueError("Task conditions must cover exactly the selected tasks")
+        self.protocol.verified_task_conditions(
+            {"task_conditions": condition_record(self.task_conditions)}
+        )
+        if self.output_limit != max(map(condition_output_limit, self.task_conditions.values())):
+            raise ValueError("Mixed output limit must match the largest selected condition")
+        return self
+
+    @model_validator(mode="after")
     def parser_image_requires_file_recipe(self):
-        if self.parser_image is not None and self.evaluation_recipe not in (
-            "task82-file-semantic-v1",
-            "task82-file-semantic-v2",
-        ):
+        recipes = (
+            {condition.recipe for condition in self.task_conditions.values()}
+            if self.task_conditions is not None
+            else {self.evaluation_recipe}
+        )
+        if self.parser_image is not None and not recipes & FILE_RECIPES:
             raise ValueError("parser_image is only valid for task 82 file recipes")
         return self
 
@@ -64,22 +94,23 @@ class CampaignSetup(Contract):
         if self.evaluation_recipe == DENSE_QFT_RECIPE:
             if self.output_limit != DENSE_GRAPH_OUTPUT_BYTES:
                 raise ValueError("Dense QFT requires its frozen output budget")
-        elif self.output_limit > 16 * 1024 * 1024:
+        elif self.task_conditions is None and self.output_limit > 16 * 1024 * 1024:
             raise ValueError("Output above 16 MiB requires the dense QFT recipe")
         return self
 
     def judge(self, docker="docker"):
-        return recipe_judge(
-            self.evaluation_recipe,
+        options = dict(
             image=self.image,
             docker=docker,
             timeout=self.judge_timeout,
             candidate_timeout=self.candidate_timeout,
-            output_limit=self.output_limit,
             parser_timeout=self.parser_timeout,
             parser_image=self.parser_image,
             extraction=self.protocol.extraction,
         )
+        if self.task_conditions is not None:
+            return MixedTaskJudge(self.task_conditions, **options)
+        return recipe_judge(self.evaluation_recipe, output_limit=self.output_limit, **options)
 
     def tasks(self, cache: Path):
         verify_probe_bundle(
@@ -153,22 +184,33 @@ def build_setup(
     *,
     repeats: int = 1,
     system_prompt: str | None = None,
-    evaluation_recipe: EvaluationRecipe = "upstream",
+    evaluation_recipe: EvaluationRecipe | None = None,
+    task_conditions: dict[str, TaskCondition] | None = None,
     parser_image: str | None = None,
     extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
-    protocol_version: Literal["3.1", "3.2", "3.3"] = "3.1",
+    protocol_version: Literal["3.1", "3.2", "3.3"] | None = None,
     model_observation_timing: ModelObservationTiming | None = None,
     capability_probes: tuple[CapabilityProbe, ...] = (),
 ) -> CampaignSetup:
     """Freeze exactly the supplied tasks and public requests without provider access."""
     require_credential_scope_for_new_run(model, system_prompt=system_prompt)
-    judge = recipe_judge(
-        evaluation_recipe,
-        image=image,
-        parser_image=parser_image,
-        extraction=extraction,
-        output_limit=recipe_output_limit(evaluation_recipe),
-    )
+    options = dict(image=image, parser_image=parser_image, extraction=extraction)
+    if task_conditions is None:
+        protocol_version = "3.1" if protocol_version is None else protocol_version
+        recipe = "upstream" if evaluation_recipe is None else evaluation_recipe
+        output_limit = recipe_output_limit(recipe)
+        judge = recipe_judge(recipe, output_limit=output_limit, **options)
+    else:
+        if evaluation_recipe is not None:
+            raise StateError("Select a global recipe or explicit task conditions")
+        if protocol_version not in (None, "3.3"):
+            raise StateError("Mixed task conditions require protocol 3.3")
+        if not task_conditions or task_conditions.keys() != {task_key(task) for task in tasks}:
+            raise StateError("Task conditions must cover exactly the selected tasks")
+        protocol_version = "3.3"
+        recipe = MIXED_RECIPE
+        output_limit = max(map(condition_output_limit, task_conditions.values()))
+        judge = MixedTaskJudge(task_conditions, **options)
     tasks = revised_tasks(tasks, judge)
     binding = cohort_identities(tasks, judge)
     source = source_manifest()["digest"]
@@ -201,6 +243,9 @@ def build_setup(
         task_keys=tuple(requests),
         request_digests=requests,
         dataset_digest=binding["dataset_digest"],
+        task_conditions_digest=(
+            identity(condition_record(task_conditions)) if task_conditions is not None else None
+        ),
         judge_digest=binding["judge_digest"],
         runtime_digest=binding["runtime_digest"],
         generation_code_digest=source,
@@ -214,8 +259,9 @@ def build_setup(
         capability_probes=capability_probes,
         image=image,
         parser_image=parser_image,
-        evaluation_recipe=evaluation_recipe,
-        output_limit=recipe_output_limit(evaluation_recipe),
+        evaluation_recipe=recipe,
+        task_conditions=task_conditions,
+        output_limit=output_limit,
     )
     reject_model_credential(model, setup.model_dump(mode="json"), "campaign setup")
     validate_cohort(protocol, tasks, setup.judge())

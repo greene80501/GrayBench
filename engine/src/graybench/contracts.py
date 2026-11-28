@@ -391,6 +391,9 @@ class Protocol(Contract):
         default=None, exclude_if=lambda value: value is None
     )
     dataset_digest: str = Field(pattern="^[0-9a-f]{64}$")
+    task_conditions_digest: str | None = Field(
+        default=None, pattern="^[0-9a-f]{64}$", exclude_if=lambda value: value is None
+    )
     task_keys: tuple[str, ...]
     request_digests: dict[str, str]
     repeats: int = Field(default=1, ge=1, le=1000)
@@ -444,6 +447,15 @@ class Protocol(Contract):
             for value in self.request_digests.values()
         ):
             raise ValueError("Invalid frozen request digest")
+        if self.task_conditions_digest is not None and (
+            self.schema_version != "3.3"
+            or self.track != "strengthened"
+            or self.judgment_evidence_policy is None
+            or self.retry != RetryPolicy(max_attempts=1, statuses=(), delays_seconds=())
+        ):
+            raise ValueError(
+                "Mixed conditions require protocol 3.3 with bound judgments and single dispatch"
+            )
         native_fields = (
             self.native_cohort_digest,
             self.native_suite,
@@ -481,6 +493,18 @@ class Protocol(Contract):
         elif any(value is not None for value in protected_fields):
             raise ValueError("Protected cohort fields require the protected track")
         return self
+
+    def verified_task_conditions(self, setup: dict | None) -> dict | None:
+        conditions = setup.get("task_conditions") if type(setup) is dict else None
+        if conditions is None and self.task_conditions_digest is None:
+            return None
+        if (
+            type(conditions) is not dict
+            or conditions.keys() != set(self.task_keys)
+            or identity(conditions) != self.task_conditions_digest
+        ):
+            raise ValueError("Task condition map differs from the frozen protocol")
+        return conditions
 
 
 class PreparedRequest(Contract):

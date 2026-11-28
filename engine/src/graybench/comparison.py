@@ -10,6 +10,7 @@ from graybench.contracts import Contract, Protocol
 from graybench.datasets import JudgeTask
 from graybench.identity import identity
 from graybench.ledger import StateError
+from graybench.mixed_task_conditions import RoutedTask
 from graybench.protected_semantic_judge import ProtectedSemanticTask
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
@@ -42,6 +43,7 @@ def validate_plan(plan):
         "protected_population",
         "protected_excluded",
         "dataset_digest",
+        "task_conditions_digest",
         "judge_digest",
         "runtime_digest",
         "generation_code_digest",
@@ -67,9 +69,11 @@ def validate_plan(plan):
 
 def frozen_public_tasks(protocol, tasks):
     protected = protocol.track == "graybench-protected-semantic-v1"
-    if any(
-        not isinstance(task, ProtectedSemanticTask if protected else JudgeTask) for task in tasks
-    ):
+    types = {
+        "graybench-protected-semantic-v1": ProtectedSemanticTask,
+        "strengthened": (JudgeTask, RoutedTask),
+    }
+    if any(not isinstance(task, types.get(protocol.track, JudgeTask)) for task in tasks):
         raise StateError("Comparison task type differs from frozen track")
     keyed = {
         f"{public.suite}/{public.task_id}": (task, public)

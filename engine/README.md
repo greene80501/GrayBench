@@ -323,6 +323,8 @@ see the [adapter provenance audit](../docs/reliability-evidence/adapter-code-pro
 
 `campaign-plan` freezes selected tasks, requests, an explicit evaluation recipe
 and `--extraction`. The default `raw_or_single_python_fence_v1` is retained.
+Use [`--task-conditions`](../docs/reliability-evidence/mixed-task-conditions.md)
+to freeze a judge and public revision for each task in a strengthened run.
 The separate `unique_entrypoint_fence_v2` development condition can select
 the sole Python block defining the public entry point from a multi-block
 answer; duplicate alternatives and malformed fences reject. The selected

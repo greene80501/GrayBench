@@ -1,0 +1,394 @@
+import json
+import os
+import subprocess
+import sys
+from contextlib import closing
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from loopback_campaign_support import answer, endpoint
+
+from graybench import campaign_runner, cli, protected_value_runner, sandbox, upstream
+from graybench.campaign_setup import CampaignSetup, build_setup
+from graybench.comparison import make_plan
+from graybench.contracts import ModelSpec
+from graybench.datasets import load_suite
+from graybench.extraction import extract
+from graybench.identity import canonical, identity
+from graybench.ledger import Ledger, StateError
+from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
+from graybench.mixed_task_conditions import MIXED_RECIPE, RecipeCondition, ValueCondition
+from graybench.protected_semantic_judge import TASK2_ORACLE
+from graybench.protected_value_contract import FRESH_CASE_CONTAINERS
+from graybench.providers import adapter
+from graybench.task6_revision import TRACK as TASK6_RECIPE
+from graybench.upstream_evidence import verify_judgment
+
+IMAGE = "sha256:" + "a" * 64
+
+
+@pytest.fixture(scope="module", params=["normal", "hard"])
+def fixture(request):
+    location = os.environ.get("GRAYBENCH_TEST_CACHE")
+    if not location:
+        pytest.skip("Exact pinned task cache required")
+    cache, suite = Path(location), request.param
+    data = load_suite(suite, cache)
+    tasks = data[2], data[6]
+    value_key, graph_key = (f"{suite}/{task.public.task_id}" for task in tasks)
+    routes = {
+        value_key: ValueCondition(recipe="protected-value-v1", oracle=TASK2_ORACLE),
+        graph_key: RecipeCondition(recipe=TASK6_RECIPE),
+    }
+    return cache, tasks, routes
+
+
+def test_mixed_setup_freezes_and_reconstructs_two_distinct_conditions(model, fixture):
+    cache, source, routes = fixture
+    setup = build_setup("mixed test", model, source, IMAGE, task_conditions=routes)
+    assert setup.protocol.schema_version == "3.3"
+    assert setup.protocol.track == "strengthened"
+    assert setup.evaluation_recipe == MIXED_RECIPE
+    assert setup.task_conditions == routes
+    restored = CampaignSetup.model_validate_json(canonical(setup.model_dump(mode="json")))
+    value, graph = restored.tasks(cache)
+    attested_task_digests = {
+        f"{item.public.suite}/{item.public.task_id}": item.digest for item in (value, graph)
+    }
+    assert setup.protocol.dataset_digest == identity(attested_task_digests)
+    assert (value.source, graph.source) == source
+    assert value.public.family_id == source[0].public.family_id
+    assert graph.public.family_id == source[1].public.family_id
+    judge = restored.judge()
+    _, value_manifest = judge.configuration(value)
+    _, graph_manifest = judge.configuration(graph)
+    assert value_manifest["oracle"] == TASK2_ORACLE
+    assert value_manifest["track"] == "graybench-protected-semantic-v1"
+    assert value_manifest["runner"]["output_limit"] == 1024 * 1024
+    assert graph_manifest["track"] == TASK6_RECIPE
+    assert graph_manifest["inner"]["output_limit"] == 16 * 1024 * 1024
+    for item in (value, graph):
+        request = adapter(model.adapter).prepare(model, item.public, None)
+        key = f"{item.public.suite}/{item.public.task_id}"
+        assert setup.protocol.request_digests[key] == request.digest
+        assert request.body["messages"] == [{"role": "user", "content": item.public.prompt}]
+        assert canonical(item.source.canonical_solution)[1:-1] not in canonical(request.body)
+    planned = make_plan(
+        setup.protocol,
+        setup.protocol,
+        (value, graph),
+        seed=0,
+        configuration_comparison="identical explicit task conditions",
+    )
+    assert set(planned.families) == set(routes)
+
+
+def test_changed_or_implicit_route_fails_before_judgment(model, fixture, ledger):
+    cache, source, routes = fixture
+    value_key, graph_key = tuple(routes)
+    with pytest.raises(StateError, match="exactly the selected tasks"):
+        build_setup("missing", model, source, IMAGE, task_conditions={value_key: routes[value_key]})
+    with pytest.raises(StateError, match="require protocol 3.3"):
+        build_setup(
+            "old policy", model, source, IMAGE, task_conditions=routes, protocol_version="3.2"
+        )
+    with pytest.raises(StateError, match="global recipe or explicit task conditions"):
+        build_setup(
+            "ambiguous", model, source, IMAGE, task_conditions=routes, evaluation_recipe="upstream"
+        )
+    with pytest.raises(ValueError, match="oracle"):
+        build_setup(
+            "wrong oracle",
+            model,
+            source,
+            IMAGE,
+            task_conditions={
+                **routes,
+                value_key: ValueCondition(recipe="protected-value-v1", oracle="different-oracle"),
+            },
+        )
+    setup = build_setup("mixed test", model, source, IMAGE, task_conditions=routes)
+    swapped = setup.model_copy(
+        update={
+            "task_conditions": {
+                **routes,
+                graph_key: RecipeCondition(recipe="upstream-graph-delta-v1"),
+            }
+        }
+    )
+    with pytest.raises(StateError, match="Frozen cohort mismatch"):
+        swapped.tasks(cache)
+    with pytest.raises(StateError, match="condition map differs"):
+        ledger.create_run(setup.protocol, {"setup": swapped.model_dump(mode="json")})
+    with pytest.raises(StateError, match="condition map differs"):
+        ledger.create_run(setup.protocol)
+    incompatible = setup.protocol.model_copy(
+        update={"schema_version": "3.2", "model_observation_timing": None}
+    )
+    with pytest.raises(ValueError, match="Mixed conditions require protocol 3.3"):
+        ledger.create_run(incompatible, {"setup": setup.model_dump(mode="json")})
+    assert ledger.db.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 0
+    legacy = build_setup("unmodified single recipe", model, (source[1],), IMAGE)
+    assert "task_conditions" not in legacy.model_dump(mode="json")
+    assert legacy.protocol.schema_version == "3.1"
+
+
+def test_fresh_case_policy_is_frozen_in_the_mixed_child_manifest(model, fixture):
+    cache, source, routes = fixture
+    value_key, graph_key = tuple(routes)
+    shared = build_setup("shared", model, source, IMAGE, task_conditions=routes)
+    routes = {
+        **routes,
+        value_key: ValueCondition(
+            recipe="protected-value-v1", oracle=TASK2_ORACLE, case_execution=FRESH_CASE_CONTAINERS
+        ),
+    }
+    fresh = build_setup("fresh", model, source, IMAGE, task_conditions=routes)
+    assert shared.protocol.request_digests == fresh.protocol.request_digests
+    assert shared.protocol.dataset_digest != fresh.protocol.dataset_digest
+    assert shared.protocol.judge_digest != fresh.protocol.judge_digest
+    value, graph = fresh.tasks(cache)
+    judge = fresh.judge()
+    assert judge.configuration(value)[1]["runner"]["case_execution"] == FRESH_CASE_CONTAINERS
+    assert judge.configuration(graph)[1]["track"] == routes[graph_key].recipe
+
+
+def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
+    fixture, tmp_path, monkeypatch, capsys
+):
+    pytest.importorskip("qiskit")
+    cache, source, routes = fixture
+    suite = source[0].public.suite
+    value_key, graph_key = tuple(routes)
+    routes = {
+        **routes,
+        value_key: routes[value_key].model_copy(update={"case_execution": FRESH_CASE_CONTAINERS}),
+    }
+    value_completion = answer(suite, True)
+    graph_body = "    return QuantumCircuit(num_qubits)\n"
+    graph_completion = (
+        graph_body
+        if suite == "normal"
+        else "from qiskit import QuantumCircuit\ndef create_state_prep(num_qubits):\n" + graph_body
+    )
+
+    runtime = "authored-local-fixture"
+    execute_value = protected_value_runner.ValueRunner.execute
+
+    def trusted_value_only(self, contract, completion, calls):
+        assert completion == value_completion
+        return execute_value(self, contract, completion, calls)
+
+    monkeypatch.setattr(protected_value_runner.ValueRunner, "execute", trusted_value_only)
+    allowlisted_graph_code = None
+
+    def launch(command, **options):
+        assert command[:2] == [runtime, "run"]
+        entrypoint = command[-1]
+        target = entrypoint.rsplit("/", 1)[0]
+        (mount,) = [
+            item
+            for item in command
+            if item.startswith("type=bind,source=") and item.endswith(f"target={target},readonly")
+        ]
+        directory = Path(mount.split("source=", 1)[1].split(",target=", 1)[0])
+        if entrypoint == "/worker/protected_value_worker.py":
+            arguments = [str(directory / "protected_value_worker.py")]
+        else:
+            if entrypoint == "/input/worker.py":
+                assert allowlisted_graph_code is not None
+                assert (directory / "candidate.py").read_text(
+                    encoding="utf-8"
+                ) == allowlisted_graph_code
+                module = "graybench.graph_worker"
+            else:
+                assert entrypoint == "/judge/upstream_process.py"
+                module = "graybench.upstream_graph_process"
+            arguments = [
+                "-c",
+                "import importlib, sys\n"
+                "from pathlib import Path\n"
+                "worker = importlib.import_module(sys.argv[1])\n"
+                "worker.Path = lambda path: Path(sys.argv[2]) / Path(path).name\n"
+                "worker.main()\n",
+                module,
+                str(directory),
+            ]
+        return subprocess.Popen([sys.executable, "-u", *arguments], **options)
+
+    def cleanup(command, **_options):
+        assert command[:3] == [runtime, "rm", "--force"]
+        return SimpleNamespace(returncode=0)
+
+    def workspace_control(docker):
+        assert docker == runtime
+        return SimpleNamespace(
+            create_workspace=lambda _name: None,
+            remove_workspace=lambda _name: None,
+            pause=lambda _name: None,
+            unpause=lambda _name: None,
+            close=lambda: None,
+        )
+
+    # Substitute process launch and Docker API calls only. Candidate programs are allowlisted.
+    local_processes = SimpleNamespace(
+        Popen=launch,
+        run=cleanup,
+        PIPE=subprocess.PIPE,
+        DEVNULL=subprocess.DEVNULL,
+        TimeoutExpired=subprocess.TimeoutExpired,
+    )
+    for module in (protected_value_runner, sandbox, upstream):
+        monkeypatch.setattr(module, "subprocess", local_processes)
+    monkeypatch.setattr(sandbox, "ContainerControl", workspace_control)
+    runtime_stopped = {"state": "stopped", "reason": "fixture_image_unavailable"}
+    available = False
+    monkeypatch.setattr(
+        cli, "unavailable_runtime", lambda *_args: None if available else runtime_stopped
+    )
+    monkeypatch.setattr(campaign_runner, "unavailable_runtime", lambda *_args: None)
+
+    def invoke(command, *args):
+        if command in {"campaign-step", "campaign-run", "sentinel-check"}:
+            args = (*args, "--docker", runtime)
+        monkeypatch.setattr(sys, "argv", ["graybench", command, *map(str, args)])
+        cli.main()
+        return json.loads(capsys.readouterr().out)
+
+    model_path, routes_path, setup_path, db_path = (
+        tmp_path / name for name in ("model.json", "conditions.json", "setup.json", "mixed.sqlite")
+    )
+    controls_path, sentinel_path = (tmp_path / name for name in ("controls.json", "sentinels.json"))
+    route_json = {key: route.model_dump(mode="json") for key, route in routes.items()}
+    routes_path.write_bytes(canonical(route_json))
+    controls_path.write_bytes(
+        canonical(
+            [
+                {
+                    "case_id": "bell-amplitudes",
+                    "task_key": value_key,
+                    "expected": "pass",
+                    "completion": value_completion,
+                },
+                {
+                    "case_id": "empty-circuit",
+                    "task_key": graph_key,
+                    "expected": "fail",
+                    "completion": graph_completion,
+                },
+            ]
+        )
+    )
+    prompts = {}
+
+    def completion_for(request):
+        return prompts.get(request["messages"][0]["content"])
+
+    with endpoint("ollama", suite, "returned", completion_for=completion_for) as (url, path, wire):
+        model = ModelSpec(adapter="ollama", model="fixture", base_url=url)
+        model_path.write_bytes(canonical(model.model_dump(mode="json")))
+        plan_args = (
+            model_path,
+            cache,
+            setup_path,
+            "--image",
+            IMAGE,
+            "--name",
+            "mixed wire fixture",
+            "--task-conditions",
+            routes_path,
+        )
+        with pytest.raises(SystemExit, match="2"):
+            invoke("campaign-plan", *plan_args, "--evaluation-recipe", "upstream")
+        assert not setup_path.exists()
+        assert invoke("campaign-plan", *plan_args)["planned_samples"] == 2
+        setup = CampaignSetup.model_validate_json(setup_path.read_bytes())
+        assert setup.protocol.task_conditions_digest == identity(route_json)
+        encoded_routes = canonical(route_json)
+        repeat_key = canonical({graph_key: {"recipe": "upstream-graph-v4"}})[1:]
+        setup_bytes = canonical(setup.model_dump(mode="json"))
+        duplicate = setup_bytes.replace(
+            b'"task_conditions":' + encoded_routes,
+            b'"task_conditions":' + encoded_routes[:-1] + b"," + repeat_key,
+        )
+        assert duplicate != setup_bytes
+        duplicate_setup = tmp_path / "duplicate-setup.json"
+        duplicate_setup.write_bytes(duplicate)
+        with pytest.raises(StateError, match="Duplicate JSON keys"):
+            invoke("campaign-create", duplicate_setup, cache, db_path)
+        with pytest.raises(StateError, match="Duplicate JSON keys"):
+            cli._comparison_setup(duplicate)
+        assert not db_path.exists()
+        value, graph = setup.tasks(cache)
+        allowlisted_graph_code = extract(
+            graph_completion, graph.public, setup.protocol.extraction
+        ).code
+        prompts.update(
+            {value.public.prompt: value_completion, graph.public.prompt: graph_completion}
+        )
+        assert (
+            invoke("sentinel-plan", setup_path, cache, controls_path, sentinel_path)["controls"]
+            == 2
+        )
+        run = invoke(
+            "campaign-create", setup_path, cache, db_path, "--sentinel-plan", sentinel_path
+        )["run_id"]
+        assert invoke("campaign-step", db_path, run, cache)["reason"] == "sentinel_before_pending"
+        check = ("sentinel-check", db_path, run, cache, controls_path, "--phase")
+        assert invoke(*check, "before")["reason"] == runtime_stopped["reason"]
+        available = True
+        assert invoke(*check, "before")["state"] == "passed"
+        available = False
+        assert invoke("campaign-step", db_path, run, cache)["reason"] == runtime_stopped["reason"]
+        assert not wire
+        available = True
+        assert invoke("campaign-step", db_path, run, cache)["state"] == "dispatched"
+        result = invoke("campaign-run", db_path, run, cache)
+        assert result["reason"] == "sentinel_after_pending", result["reason"]
+        assert result["summary"]["pass_at_1"] is None
+        count = len(wire)
+        assert invoke(*check, "after")["state"] == "passed"
+        assert len(wire) == count
+        result = invoke("campaign-run", db_path, run, cache)
+        assert result["state"] == "complete"
+        summary = result["summary"]
+        assert summary["task_conditions"] == route_json
+        assert summary["judged_samples"] == summary["returned_samples"] == 2
+        assert summary["pass_at_1"] == 0.5
+        assert summary["publication_eligible"] is False
+        requests = [record["body"] for record in wire if record["path"] == path]
+        assert len(requests) == 2
+        assert {json.loads(body)["messages"][0]["content"] for body in requests} == prompts.keys()
+        for task in source:
+            for body in requests:
+                assert canonical(task.canonical_solution)[1:-1] not in body
+                assert canonical(task.upstream_test)[1:-1] not in body
+
+    with closing(Ledger(db_path, readonly=True)) as ledger:
+        assert ledger.verify()["integrity"] == "verified"
+        assert ledger.summary(run) == summary
+        rows = ledger.db.execute(
+            "SELECT s.task_key,j.outcome,j.evidence FROM judgments j "
+            "JOIN samples s ON s.id=j.sample_id WHERE s.run_id=?",
+            (run,),
+        )
+        records = {
+            key: (outcome, ledger.blob(evidence)["judgment"]) for key, outcome, evidence in rows
+        }
+        value_outcome, value_evidence = records[value_key]
+        assert value_outcome == "pass"
+        assert value_evidence["manifest"] == setup.judge().configuration(value)[1]
+        assert value_evidence["manifest"]["oracle"] == TASK2_ORACLE
+        receipts = value_evidence["candidate_execution"]["case_receipts"]
+        assert len(receipts) == len(value_evidence["case_results"]) > 0
+        assert all(json.loads(item["capture"]["stdout_text"])["completed"] for item in receipts)
+        graph_outcome, graph_evidence = records[graph_key]
+        assert graph_outcome == "fail"
+        assert graph_evidence["manifest"] == setup.judge().configuration(graph)[1]
+        graph_capture = verify_judgment("fail", graph_evidence["inner"])
+        assert graph_capture["evidence"]["calls"] == 1
+        assert "Incorrect prepared basis state" in graph_capture["evidence"]["detail"]
+    bundle = tmp_path / "bundle"
+    exported = export_ledger_bundle(db_path, bundle)
+    assert verify_ledger_bundle(bundle)["manifest_sha256"] == exported["manifest_sha256"]

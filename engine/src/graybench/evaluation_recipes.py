@@ -209,6 +209,5 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
 
 
 def revised_tasks(tasks, judge):
-    return (
-        tuple(judge.revise(task) for task in tasks) if isinstance(judge, RevisionJudge) else tasks
-    )
+    revise = getattr(judge, "revise", None)
+    return tuple(revise(task) for task in tasks) if revise is not None else tasks

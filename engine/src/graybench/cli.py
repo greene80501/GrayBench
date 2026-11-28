@@ -53,6 +53,7 @@ from graybench.extraction import EXTRACTION_POLICIES
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
+from graybench.mixed_task_conditions import TASK_CONDITIONS
 from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaign, NativeCampaignSetup, build_native_setup
 from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
@@ -101,12 +102,13 @@ from graybench.upstream import UpstreamJudge
 
 
 def _comparison_setup(payload: bytes):
-    track = json.loads(payload).get("protocol", {}).get("track")
+    record = load_binary_json(payload)
+    track = record.get("protocol", {}).get("track")
     setup_type = {
         "qhe-pinned-native-v1": NativeCampaignSetup,
         "graybench-protected-semantic-v1": ProtectedCampaignSetup,
     }.get(track, CampaignSetup)
-    return setup_type.model_validate_json(payload)
+    return setup_type.model_validate_json(canonical(record))
 
 
 def _comparison_tasks(setup, cache: Path):
@@ -121,7 +123,7 @@ def _comparison_tasks(setup, cache: Path):
 
 
 def _load_analysis_setup(payload: bytes, cache: Path):
-    setup = _comparison_setup(canonical(load_binary_json(payload)))
+    setup = _comparison_setup(payload)
     return setup, _comparison_tasks(setup, cache)
 
 
@@ -448,14 +450,14 @@ def main():
     plan.add_argument("--image", required=True)
     plan.add_argument("--parser-image", help="Immutable task82 QPY parser image digest")
     plan.add_argument("--name", required=True)
-    plan.add_argument("--evaluation-recipe", choices=RECIPES, default="upstream")
+    plan.add_argument("--evaluation-recipe", choices=RECIPES)
     plan.add_argument(
         "--extraction",
         choices=EXTRACTION_POLICIES,
         default="raw_or_single_python_fence_v1",
     )
     plan.add_argument("--repeats", type=int, default=1)
-    plan.add_argument("--protocol-version", choices=("3.1", "3.2", "3.3"), default="3.1")
+    plan.add_argument("--protocol-version", choices=("3.1", "3.2", "3.3"))
     plan.add_argument("--max-pre-observation-age", type=float)
     plan.add_argument("--max-post-observation-delay", type=float)
     plan.add_argument("--system-prompt", type=Path)
@@ -465,6 +467,7 @@ def main():
         "--task", action="append", help="Exact suite/task key; repeat for multiple tasks"
     )
     selection.add_argument("--suite", choices=("normal", "hard", "both"))
+    selection.add_argument("--task-conditions", type=Path, help="JSON map of exact task conditions")
     create = commands.add_parser(
         "campaign-create", help="Validate and save a development campaign; no generations"
     )
@@ -811,7 +814,7 @@ def main():
         baseline_bytes = args.baseline.read_bytes()
         setup_bytes = args.setup.read_bytes()
         baseline = load_baseline(baseline_bytes)
-        setup = _comparison_setup(canonical(load_binary_json(setup_bytes)))
+        setup = _comparison_setup(setup_bytes)
         source_digest = source_manifest()["digest"]
         if setup.protocol.generation_code_digest != source_digest:
             raise StateError("Campaign generation source differs from the frozen setup")
@@ -979,7 +982,16 @@ def main():
             "qualification_error": qualification_error,
         }
     elif args.command == "campaign-plan":
-        if args.protocol_version != "3.3" and (
+        task_conditions = None
+        version = args.protocol_version
+        if args.task_conditions is not None:
+            if args.evaluation_recipe is not None or version not in (None, "3.3"):
+                parser.error("Explicit task conditions require protocol 3.3 and no global recipe")
+            task_conditions = TASK_CONDITIONS.validate_json(
+                canonical(load_binary_json(args.task_conditions.read_bytes()))
+            )
+            version = "3.3"
+        if version != "3.3" and (
             args.max_pre_observation_age is not None or args.max_post_observation_delay is not None
         ):
             parser.error("Model-observation timing bounds require protocol 3.3")
@@ -987,7 +999,12 @@ def main():
         all_tasks = tuple(
             task for suite in ("normal", "hard") for task in load_suite(suite, args.cache)
         )
-        if args.task:
+        if task_conditions is not None:
+            available = {task_key(task): task for task in all_tasks}
+            if not task_conditions or task_conditions.keys() - available.keys():
+                parser.error("Task condition map must select known pinned tasks")
+            tasks = tuple(task for key, task in available.items() if key in task_conditions)
+        elif args.task:
             if len(set(args.task)) != len(args.task):
                 parser.error("Duplicate task selection")
             keyed = {f"{t.public.suite}/{t.public.task_id}": t for t in all_tasks}
@@ -1005,8 +1022,9 @@ def main():
             args.image,
             repeats=args.repeats,
             evaluation_recipe=args.evaluation_recipe,
+            task_conditions=task_conditions,
             extraction=args.extraction,
-            protocol_version=args.protocol_version,
+            protocol_version=version,
             model_observation_timing=(
                 ModelObservationTiming(
                     max_pre_age_seconds=args.max_pre_observation_age
@@ -1016,7 +1034,7 @@ def main():
                     if args.max_post_observation_delay is not None
                     else 120.0,
                 )
-                if args.protocol_version == "3.3"
+                if version == "3.3"
                 else None
             ),
             parser_image=args.parser_image,
@@ -1069,7 +1087,9 @@ def main():
             if result is None:
                 result = run_sentinel(ledger, args.run_id, args.phase, controls, evaluate)
     elif args.command == "campaign-create":
-        setup = CampaignSetup.model_validate_json(args.setup.read_bytes())
+        setup = CampaignSetup.model_validate_json(
+            canonical(load_binary_json(args.setup.read_bytes()))
+        )
         setup.tasks(args.cache)
         context = _creation_context(setup, args.sentinel_plan)
         ledger = Ledger(args.ledger)
@@ -1103,18 +1123,24 @@ def main():
                 parser.error("Stored setup does not match the run protocol")
             validate_host(context)
             tasks = setup.tasks(args.cache)
-            transport = Transport(
-                setup.protocol.model,
-                timeout_seconds=setup.http_timeout,
-                max_response_bytes=setup.response_limit,
-            )
-            try:
-                result = UpstreamCampaign(
-                    ledger, args.run_id, tasks, setup.judge(args.docker), transport
-                ).step()
-                result["summary"] = ledger.summary(args.run_id)
-            finally:
-                transport.close()
+            result = None
+            if setup.task_conditions is not None:
+                if blocker := ledger.sentinel_work_blocker(args.run_id):
+                    result = {"state": "stopped", "reason": blocker}
+                else:
+                    result = unavailable_runtime(setup, args.docker)
+            if result is None:
+                with closing(
+                    Transport(
+                        setup.protocol.model,
+                        timeout_seconds=setup.http_timeout,
+                        max_response_bytes=setup.response_limit,
+                    )
+                ) as transport:
+                    result = UpstreamCampaign(
+                        ledger, args.run_id, tasks, setup.judge(args.docker), transport
+                    ).step()
+            result["summary"] = ledger.summary(args.run_id)
         finally:
             ledger.close()
     elif args.command == "native-plan":
