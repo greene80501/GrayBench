@@ -21,7 +21,9 @@ from graybench.protected_semantic_judge import (
     ProtectedSemanticJudge,
 )
 from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
+from graybench.protected_two_qubit_controls import two_qubit_probes
 from graybench.protected_value_runner import ValueRunner
+from graybench.two_qubit_values import TWO_QUBIT_TASK_KEYS
 
 
 def _task62_analytic_completion(
@@ -128,6 +130,8 @@ def _task139_numpy_completion(mode: str = "ordinary") -> str:
 def protected_probes(source: JudgeTask, *, oracle: str | None = None) -> tuple[Probe, ...]:
     if source.public.task_id in QUBIT_TASK_KEYS.values():
         return qubit_probes(source, oracle=oracle)
+    if source.public.task_id in TWO_QUBIT_TASK_KEYS.values():
+        return two_qubit_probes(source, oracle=oracle)
     if source.public.task_id == "qiskitHumanEval/140":
         if oracle not in (None, TASK140_ORACLE):
             raise ValueError("Unknown task-140 protected oracle for controls")

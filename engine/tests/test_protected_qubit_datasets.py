@@ -67,6 +67,13 @@ def test_unresolved_entropy_boundary_is_an_unscored_infrastructure_outcome(monke
     assert judgment.outcome == "infrastructure_error"
     assert judgment.evidence["reason"] == "entropy_boundary_unresolved"
     assert judgment.evidence["case_results"][0]["unresolved"] is True
+    compound = check_qubit_dataset(
+        ENTROPY_ORACLE,
+        [diagonal(0.9996, 0.0004)] * 9 + [diagonal(1, 1)],
+        epsilon=0.01,
+    )
+    assert compound["checks"][0]["unresolved"]
+    assert not compound["passed"] and not compound.get("unresolved")
 
 
 def test_purity_strict_boundary_without_rounded_half_false_rejection():

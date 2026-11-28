@@ -123,3 +123,12 @@ def validate_value(value: JsonValue, shape: ValueShape, *, depth: int = 0, budge
         or (shape.maximum is not None and value > shape.maximum)
     ):
         raise ValueError("Value is outside declared numeric range")
+
+
+def value_check_outcome(checks: list[dict]) -> Literal["pass", "fail", "infrastructure_error"]:
+    """An unresolved check can only block a verdict left open by the other checks."""
+    if any(not check["passed"] and not check.get("unresolved") for check in checks):
+        return "fail"
+    if any(check.get("unresolved") for check in checks):
+        return "infrastructure_error"
+    return "pass"

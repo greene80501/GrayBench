@@ -28,8 +28,18 @@ from graybench.probability_values import (
     TASK140_THRESHOLDS,
     check_probability_vectors,
 )
-from graybench.protected_value_contract import ProtectedValueContract, ValueCall
+from graybench.protected_value_contract import (
+    ProtectedValueContract,
+    ValueCall,
+    value_check_outcome,
+)
 from graybench.protected_value_runner import ValueRunner
+from graybench.two_qubit_values import (
+    TWO_QUBIT_TASK_KEYS,
+    check_density_dataset,
+    numerical_policy,
+    two_qubit_calls,
+)
 
 TASK20_ORACLE = "task20-seven-qubit-ghz-amplitudes-v1"
 TASK20_ORACLE_V2 = "task20-seven-qubit-ghz-amplitudes-all-layouts-v2"
@@ -117,6 +127,9 @@ class ProtectedSemanticTask(Contract):
         "task136-one-qubit-entropy-values-v1",
         "task142-one-qubit-purity-values-v1",
         "task143-one-qubit-fidelity-values-v1",
+        "task137-two-qubit-formation-values-v1",
+        "task138-two-qubit-mutual-information-values-v1",
+        "task144-two-qubit-concurrence-values-v1",
     ] = TASK20_ORACLE
     cases: tuple[SemanticCase, ...] = Field(min_length=1, max_length=1364)
     release_eligible: Literal[False] = False
@@ -133,6 +146,7 @@ class ProtectedSemanticTask(Contract):
             TASK116_ORACLE: "qiskitHumanEval/116",
             TASK140_ORACLE: "qiskitHumanEval/140",
             **QUBIT_TASK_KEYS,
+            **TWO_QUBIT_TASK_KEYS,
         }[self.oracle]
         if self.contract.public.task_id != expected_task:
             raise ValueError("Semantic oracle and public task identity differ")
@@ -215,6 +229,11 @@ class ProtectedSemanticTask(Contract):
             observed = tuple((case.case_id, case.call.digest) for case in self.cases)
             if observed != expected:
                 raise ValueError("Protected one-qubit dataset requires its full frozen case set")
+        if self.oracle in TWO_QUBIT_TASK_KEYS:
+            expected = tuple((key, call.digest) for key, call in two_qubit_calls(self.oracle))
+            observed = tuple((case.case_id, case.call.digest) for case in self.cases)
+            if observed != expected:
+                raise ValueError("Protected two-qubit dataset requires its full frozen case set")
         return self
 
 
@@ -436,6 +455,9 @@ class ProtectedSemanticJudge:
             "case_ids": [case.case_id for case in task.cases],
             "oracle": task.oracle,
             "oracle_code_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "value_contract_code_sha256": hashlib.sha256(
+                Path(__file__).with_name("protected_value_contract.py").read_bytes()
+            ).hexdigest(),
             "runner": self.runner.manifest(task.contract),
             "release_eligible": False,
         }
@@ -451,6 +473,10 @@ class ProtectedSemanticJudge:
             **dict.fromkeys(
                 QUBIT_TASK_KEYS, ("protected_qubit_datasets.py", "one_qubit_contract_code_sha256")
             ),
+            **dict.fromkeys(
+                TWO_QUBIT_TASK_KEYS,
+                ("protected_two_qubit_datasets.py", "two_qubit_contract_code_sha256"),
+            ),
         }[task.oracle]
         manifest[label] = hashlib.sha256(Path(__file__).with_name(module).read_bytes()).hexdigest()
         if task.oracle == TASK116_ORACLE:
@@ -465,6 +491,11 @@ class ProtectedSemanticJudge:
             manifest["one_qubit_oracle_code_sha256"] = hashlib.sha256(
                 Path(__file__).with_name("one_qubit_values.py").read_bytes()
             ).hexdigest()
+        if task.oracle in TWO_QUBIT_TASK_KEYS:
+            manifest["two_qubit_oracle_code_sha256"] = hashlib.sha256(
+                Path(__file__).with_name("two_qubit_values.py").read_bytes()
+            ).hexdigest()
+            manifest["two_qubit_numerics"] = numerical_policy(task.oracle)
         return manifest
 
     def evaluate(
@@ -513,18 +544,18 @@ class ProtectedSemanticJudge:
             elif task.oracle in QUBIT_TASK_KEYS:
                 epsilon = case.call.args[0] if case.call.args else None
                 result = check_qubit_dataset(task.oracle, value, epsilon=epsilon)
+            elif task.oracle in TWO_QUBIT_TASK_KEYS:
+                epsilon = case.call.args[0] if case.call.args else None
+                result = check_density_dataset(task.oracle, value, epsilon=epsilon)
             else:
                 result = _task20_ghz_value(case.call.args[0], value)
             case_results.append({"case_id": case.case_id, **result})
         evidence["case_results"] = case_results
-        if task.oracle in QUBIT_TASK_KEYS and any(row.get("unresolved") for row in case_results):
-            return SemanticJudgment(
-                "infrastructure_error",
-                digest,
-                {**evidence, "reason": "entropy_boundary_unresolved"},
+        outcome = value_check_outcome(case_results)
+        if outcome == "infrastructure_error":
+            evidence["reason"] = (
+                "entropy_boundary_unresolved"
+                if task.oracle in QUBIT_TASK_KEYS
+                else "two_qubit_metric_unresolved"
             )
-        return SemanticJudgment(
-            "pass" if all(result["passed"] for result in case_results) else "fail",
-            digest,
-            evidence,
-        )
+        return SemanticJudgment(outcome, digest, evidence)

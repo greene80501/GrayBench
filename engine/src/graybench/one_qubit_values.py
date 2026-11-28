@@ -3,7 +3,12 @@
 from decimal import ROUND_CEILING, ROUND_FLOOR, Context, Decimal, localcontext
 from fractions import Fraction
 
-from graybench.protected_value_contract import ValueCall, ValueShape, validate_value
+from graybench.protected_value_contract import (
+    ValueCall,
+    ValueShape,
+    validate_value,
+    value_check_outcome,
+)
 
 ENTROPY_ORACLE = "task136-one-qubit-entropy-values-v1"
 PURITY_ORACLE = "task142-one-qubit-purity-values-v1"
@@ -178,7 +183,8 @@ def check_qubit_dataset(oracle, values, *, epsilon=None):
                     "passed": margin > 0,
                 }
             )
-    evidence = {"passed": all(row["passed"] for row in checks), "values": values, "checks": checks}
-    if any(row.get("unresolved") for row in checks):
+    outcome = value_check_outcome(checks)
+    evidence = {"passed": outcome == "pass", "values": values, "checks": checks}
+    if outcome == "infrastructure_error":
         evidence["unresolved"] = True
     return evidence

@@ -32,6 +32,10 @@ judgments also save both numerical bounds. A rounded display value at the
 purity threshold can have a positive exact margin.
 [Python Decimal arithmetic](https://docs.python.org/3.12/library/decimal.html)
 
+The later [shared verdict rule](protected-two-qubit-density-datasets.md) lets
+a definite failure decide the answer when another check is unresolved. The
+one-qubit control log below is bound to the earlier engine source.
+
 The [host control log](artifacts/one-qubit-value-datasets-2026-11-28/controls.jsonl)
 contains 42 authored cases across the six source variants. It includes
 positive alternatives, incorrect dimensions, invalid state values, the

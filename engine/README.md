@@ -128,6 +128,11 @@ state normalization before checking entropy, purity or fidelity. Select
 these tasks in protected plans or pass their IDs to
 `protected-oracle-review`.
 
+The [two-qubit density dataset conditions](../docs/reliability-evidence/protected-two-qubit-density-datasets.md)
+cover Tasks 137, 138 and 144. Install the locked `qiskit` extra on the host
+for their pinned NumPy metrics. Their public contracts declare output
+length, state validity checks, threshold semantics and numerical resolution.
+
 Inventories written now use schema 3: they freeze the known-finding registry
 and its digest alongside the historical creator-source digest. Validation
 re-reads exact pinned task bytes and checks every card against that frozen
