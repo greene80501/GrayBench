@@ -143,3 +143,7 @@ and delay timing for Tasks 44, 69, 70, 71, 87 and 130.
 
 The [circuit inspection and editing conditions](circuit-inspection-conditions.md)
 verify splits, counts and filters for Tasks 74, 79, 80, 95 and 99.
+
+The [quantum output conditions](quantum-output-conditions.md) verify
+complete state, operator, and dihedral values for Tasks 5, 39, 42, 83, 92,
+105, 106 and 107.
