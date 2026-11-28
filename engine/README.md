@@ -212,8 +212,7 @@ it still admits no task and publishes no score.
 | Named semantic revision | Explicitly revised task contract/test, frozen before generation | Development-only; not an upstream score or complete task certification |
 | `qhe-pinned-native-v1` | Candidate and original pinned test run in one isolated Python/Qiskit process | Preserves native semantics, but same-process candidate code can inspect or tamper with tests; development-only |
 
-There is no automatic fallback between these conditions. Semantic revisions
-currently cover tasks 0, 2, 50, 63, 82, 108, 113, 116, 117, 120, 141 and 149. See
+Each run uses its selected condition. See
 [evaluation recipes](../docs/reliability-evidence/evaluation-recipes.md),
 [gate revisions](../docs/reliability-evidence/gate-semantics-revisions.md), and
 [the registry](src/graybench/evaluation_recipes.py) for exact names and family checks.

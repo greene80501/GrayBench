@@ -132,3 +132,7 @@ two-qubit action and the declared gate rules for Tasks 4 and 57–60.
 
 The [reversible bitwise conditions](bitwise-truth-table-conditions.md)
 verify every local basis input for XOR, AND, OR and NOT in Tasks 53–56.
+
+The [rotation conditions](rotation-conditions.md) check symbolic and bound
+RX, complete U rotation action, and controlled rotation order and operands
+for Tasks 7, 8, 13 and 38.

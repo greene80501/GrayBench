@@ -21,6 +21,7 @@ from graybench.matrix_semantics import (
     CircuitMatrixJudge,
 )
 from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
+from graybench.rotation_revisions import ROTATION_RECIPES, RotationJudge
 from graybench.task6_revision import TRACK as TASK6_TRACK
 from graybench.task6_revision import BasisPreparationJudge
 from graybench.task11_revision import StatevectorActionJudge
@@ -44,6 +45,10 @@ EvaluationRecipe = Literal[
     "qhe6-basis-preparation-graph-v1",
     "qhe2-bell-statevector-v1",
     "qhe4-matrix-unitary-graph-v1",
+    "qhe7-symbolic-rx-graph-v1",
+    "qhe8-bound-rx-graph-v1",
+    "qhe13-u-action-graph-v1",
+    "qhe38-controlled-rotation-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -132,6 +137,7 @@ class RevisionJudge:
             *BLOCH_RECIPES,
             *BRANCH_RECIPES,
             *FIXED_GATE_RECIPES,
+            *ROTATION_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -225,6 +231,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BlochCoverageJudge(recipe, **kwargs)
     elif recipe in FIXED_GATE_RECIPES:
         inner = FixedGateJudge(recipe, **kwargs)
+    elif recipe in ROTATION_RECIPES:
+        inner = RotationJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
