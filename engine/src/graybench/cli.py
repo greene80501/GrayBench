@@ -100,6 +100,12 @@ from graybench.saved_answer_judging import (
     saved_answer_snapshot,
     verify_saved_answers,
 )
+from graybench.signed_admission_reviews import (
+    load_review_target,
+    make_review_statement,
+    make_review_target,
+    verify_admission_reviews,
+)
 from graybench.task_admission import (
     AdmissionInventory,
     admission_blockers,
@@ -455,6 +461,36 @@ def main():
     )
     admission_bundle.add_argument("bundle", type=Path)
     admission_bundle.add_argument("cache", type=Path)
+    admission_target = commands.add_parser(
+        "admission-review-target", help="Freeze exact admission evidence for selected tasks"
+    )
+    for argument in ("bundle", "cache", "output"):
+        admission_target.add_argument(argument, type=Path)
+    admission_target.add_argument("--task", action="append", required=True)
+    admission_target.add_argument("--oracle-roster", type=Path)
+    admission_statement = commands.add_parser(
+        "admission-review-statement", help="Prepare an unsigned assessment for external signing"
+    )
+    admission_statement.add_argument("target", type=Path)
+    admission_statement.add_argument("principal")
+    admission_statement.add_argument("decision", choices=("approve", "reject"))
+    admission_statement.add_argument("notes", type=Path)
+    admission_statement.add_argument("output", type=Path)
+    admission_verify = commands.add_parser(
+        "admission-review-verify", help="Verify signed assessments against the exact task evidence"
+    )
+    for argument in ("target", "bundle", "cache", "allowed_signers"):
+        admission_verify.add_argument(argument, type=Path)
+    admission_verify.add_argument(
+        "--review",
+        nargs=3,
+        type=Path,
+        action="append",
+        required=True,
+        metavar=("STATEMENT", "NOTES", "SIGNATURE"),
+    )
+    admission_verify.add_argument("--oracle-roster", type=Path)
+    admission_verify.add_argument("--verify-at", help="Operator-selected UTC time YYYYMMDDHHMMSSZ")
     plan = commands.add_parser(
         "campaign-plan", help="Freeze selected tasks and requests offline; no generations"
     )
@@ -1530,6 +1566,28 @@ def main():
         }
     elif args.command == "admission-bundle-verify":
         result = verify_admission_bundle(args.bundle, args.cache)
+    elif args.command == "admission-review-target":
+        target, result = make_review_target(
+            args.bundle, args.cache, args.task, oracle_roster=args.oracle_roster
+        )
+        with args.output.open("xb") as stream:
+            stream.write(canonical(target.model_dump(mode="json")))
+    elif args.command == "admission-review-statement":
+        target = load_review_target(args.target)
+        statement = make_review_statement(target, args.principal, args.decision, args.notes)
+        with args.output.open("xb") as stream:
+            stream.write(canonical(statement.model_dump(mode="json")))
+        result = statement.model_dump(mode="json")
+    elif args.command == "admission-review-verify":
+        result = verify_admission_reviews(
+            load_review_target(args.target),
+            args.bundle,
+            args.cache,
+            args.allowed_signers,
+            args.review,
+            oracle_roster=args.oracle_roster,
+            verify_at=args.verify_at,
+        )
     elif args.command == "validate-protocol":
         payload = args.path.read_bytes()
         raw = json.loads(payload)

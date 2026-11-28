@@ -61,7 +61,9 @@ def _artifact(bundle: Path, descriptor: object, limit: int) -> tuple[Path, bytes
     return path, data
 
 
-def verify_admission_bundle(bundle: Path, cache: Path) -> dict:
+def load_verified_admission_bundle(
+    bundle: Path, cache: Path
+) -> tuple[AdmissionInventory, str, dict]:
     """Verify listed bytes and replay schema-5 controls against pinned QHE tasks."""
     bundle = readable_path(bundle)
     manifest_path = bundle / "manifest.json"
@@ -129,23 +131,34 @@ def verify_admission_bundle(bundle: Path, cache: Path) -> dict:
                 else different_source_bound
             )
             destination.append(task["task_key"])
-    return {
-        "verified": True,
-        "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
-        "audit_sha256": hashlib.sha256(audit_bytes).hexdigest(),
-        "control_count": recomputed["control_count"],
-        "covered_task_count": recomputed["covered_task_count"],
-        "uncovered_task_count": recomputed["uncovered_task_count"],
-        "declared_frozen_judge_control_count": recomputed["declared_frozen_judge_control_count"],
-        "inventory_source_bound_control_count": len(inventory_source_bound),
-        "different_source_bound_control_count": len(different_source_bound),
-        "inventory_source_bound_task_keys": sorted(set(inventory_source_bound)),
-        "different_source_bound_task_keys": sorted(set(different_source_bound)),
-        "inventory_source_matches_running_source": (
-            inventory.source_digest == source_manifest()["digest"]
-        ),
-        "false_pass_count": recomputed["false_pass_count"],
-        "false_rejection_count": recomputed["false_rejection_count"],
-        "independent_review": False,
-        "publication_eligible": False,
-    }
+    return (
+        inventory,
+        hashlib.sha256(inventory_bytes).hexdigest(),
+        {
+            "verified": True,
+            "manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(),
+            "audit_sha256": hashlib.sha256(audit_bytes).hexdigest(),
+            "control_count": recomputed["control_count"],
+            "covered_task_count": recomputed["covered_task_count"],
+            "uncovered_task_count": recomputed["uncovered_task_count"],
+            "declared_frozen_judge_control_count": recomputed[
+                "declared_frozen_judge_control_count"
+            ],
+            "inventory_source_bound_control_count": len(inventory_source_bound),
+            "different_source_bound_control_count": len(different_source_bound),
+            "inventory_source_bound_task_keys": sorted(set(inventory_source_bound)),
+            "different_source_bound_task_keys": sorted(set(different_source_bound)),
+            "inventory_source_matches_running_source": (
+                inventory.source_digest == source_manifest()["digest"]
+            ),
+            "false_pass_count": recomputed["false_pass_count"],
+            "false_rejection_count": recomputed["false_rejection_count"],
+            "independent_review": False,
+            "publication_eligible": False,
+        },
+    )
+
+
+def verify_admission_bundle(bundle: Path, cache: Path) -> dict:
+    _, _, report = load_verified_admission_bundle(bundle, cache)
+    return report

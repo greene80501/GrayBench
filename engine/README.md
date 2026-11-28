@@ -182,6 +182,11 @@ verification command. A bound historical control is preserved as evidence;
 it is not a current-source control merely because its judge digest matches.
 The summary separates authored wrong controls that passed, authored correct
 controls that failed, and other mismatches such as timeouts.
+
+[Signed task reviews](../docs/reliability-evidence/signed-admission-reviews.md)
+bind a reviewer's decision and notes to selected task cards, the saved
+admission audit and any verified private-call roster. Verification checks
+the provided OpenSSH policy and preserves the publication gate.
 Report schema 5 verifies any recorded judge manifest against its digest and
 requires a judge manifest predeclared in the log header, plus an exact
 card-bound protected judge digest, before a control can support a requirement.
