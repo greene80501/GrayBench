@@ -222,16 +222,22 @@ def test_ready_marker_is_classified_outside_the_retained_byte_budget(authored_wo
     assert result.evidence["output_bytes"] == 1
 
 
-def test_frozen_judgment_rejects_changed_case_receipt(authored_worker):
+@pytest.mark.parametrize(
+    "extraction", ("raw_or_single_python_fence_v1", "unique_entrypoint_fence_v4")
+)
+def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extraction):
     cache = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache:
         pytest.skip("Pinned source cache required")
     source = load_suite("normal", Path(cache))[140]
-    task = revised_value_task(source)
+    task = revised_value_task(source, extraction=extraction)
     completion = UNIFORM_COMPLETION
+    if extraction == "unique_entrypoint_fence_v4":
+        completion = f"```python\n{completion}```\n\n```bash\npython example.py\n```\n"
     judge = ProtectedSemanticJudge(ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS))
     judgment = judge.evaluate(task, source, completion)
     assert judgment.outcome == "pass"
+    assert judgment.evidence["manifest"]["case_input_contract"]["extraction"] == extraction
     validate_judgment_result(
         "pass", judgment.evidence, judgment.judge_digest, completion=completion
     )

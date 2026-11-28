@@ -2,8 +2,10 @@
 
 from collections.abc import Callable
 
+from graybench.contracts import ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.evolution_value import TASK116_ORACLE
+from graybench.extraction import EXTRACTION_POLICIES
 from graybench.one_qubit_values import QUBIT_TASK_KEYS
 from graybench.probability_values import TASK140_ORACLE
 from graybench.protected_qubit_datasets import qubit_dataset_task
@@ -37,8 +39,15 @@ VALUE_TASKS: dict[str, Callable[[JudgeTask], ProtectedSemanticTask]] = {
 }
 
 
-def revised_value_task(source: JudgeTask, *, oracle: str | None = None) -> ProtectedSemanticTask:
-    if oracle is not None:
+def revised_value_task(
+    source: JudgeTask, *, oracle: str | None = None, extraction: ExtractionPolicy | None = None
+) -> ProtectedSemanticTask:
+    if oracle is None:
+        try:
+            constructor = VALUE_TASKS[source.public.task_id]
+        except KeyError as error:
+            raise ValueError("No reviewed protected value revision for this task") from error
+    else:
         historical = {
             ("qiskitHumanEval/2", TASK2_ORACLE): task2_value_task,
             ("qiskitHumanEval/20", TASK20_ORACLE): task20_value_task,
@@ -52,11 +61,21 @@ def revised_value_task(source: JudgeTask, *, oracle: str | None = None) -> Prote
             **{(task, key): two_qubit_dataset_task for key, task in TWO_QUBIT_TASK_KEYS.items()},
         }
         try:
-            return historical[(source.public.task_id, oracle)](source)
+            constructor = historical[(source.public.task_id, oracle)]
         except KeyError as error:
             raise ValueError("No reviewed protected value revision for this oracle") from error
-    try:
-        constructor = VALUE_TASKS[source.public.task_id]
-    except KeyError as error:
-        raise ValueError("No reviewed protected value revision for this task") from error
-    return constructor(source)
+    task = constructor(source)
+    if extraction is None:
+        return task
+    if extraction not in EXTRACTION_POLICIES:
+        raise ValueError("Unknown extraction policy")
+    if (
+        extraction == "exact_prompt_suffix_v1"
+        and task.contract.public.prompt_format != "function_completion"
+    ):
+        raise ValueError("Exact prompt suffix requires a function-completion task")
+    if task.contract.extraction == extraction:
+        return task
+    return task.model_copy(
+        update={"contract": task.contract.model_copy(update={"extraction": extraction})}
+    )

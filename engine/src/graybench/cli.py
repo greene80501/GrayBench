@@ -389,6 +389,7 @@ def main():
     )
     protected_controls.add_argument("--docker", default="docker")
     protected_controls.add_argument("--timeout", type=float, default=120.0)
+    protected_controls.add_argument("--extraction", choices=EXTRACTION_POLICIES)
     protected_controls.add_argument(
         "--case-execution", choices=get_args(CaseExecution), default=SHARED_CASE_WORKER
     )
@@ -648,6 +649,7 @@ def main():
     protected_plan.add_argument("--image", required=True)
     protected_plan.add_argument("--repeats", type=int, default=1)
     protected_plan.add_argument("--judge-timeout", type=float, default=120.0)
+    protected_plan.add_argument("--extraction", choices=EXTRACTION_POLICIES)
     protected_plan.add_argument(
         "--case-execution", choices=get_args(CaseExecution), default=SHARED_CASE_WORKER
     )
@@ -1395,7 +1397,7 @@ def main():
             parser.error("Each --task must be a distinct available development value task")
         pinned = load_suite(args.suite, args.cache)
         tasks = tuple(
-            revised_value_task(source)
+            revised_value_task(source, extraction=args.extraction)
             for source in pinned
             if f"{args.suite}/{source.public.task_id}" in requested
         )
@@ -1527,6 +1529,8 @@ def main():
         execution_options = {}
         if args.case_execution != SHARED_CASE_WORKER:
             execution_options["case_execution"] = args.case_execution
+        if args.extraction is not None:
+            execution_options["extraction"] = args.extraction
         report = run_protected_review(
             args.cache,
             args.output,

@@ -102,7 +102,8 @@ def validate_protected_cohort(
             task.digest != cohort.task_digests[key]
             or task.contract.source_task_digest != source.digest
             or task.contract.public.digest == source.public.digest
-            or task != revised_value_task(source, oracle=task.oracle)
+            or task
+            != revised_value_task(source, oracle=task.oracle, extraction=task.contract.extraction)
         ):
             raise StateError("Protected task or its revised contract differs from pinned source")
     return pinned

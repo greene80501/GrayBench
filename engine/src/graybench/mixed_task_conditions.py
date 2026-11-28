@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
 
-from graybench.contracts import Contract
+from graybench.contracts import Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.evaluation_recipes import EvaluationRecipe, recipe_judge, recipe_output_limit
 from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
@@ -83,7 +83,7 @@ class MixedTaskJudge:
         conditions: dict[str, TaskCondition],
         *,
         image,
-        extraction,
+        extraction: ExtractionPolicy,
         docker="docker",
         timeout=120.0,
         candidate_timeout=120.0,
@@ -125,9 +125,9 @@ class MixedTaskJudge:
         if condition is None:
             raise StateError("No explicit condition for the selected task")
         if isinstance(condition, ValueCondition):
-            revised = revised_value_task(source, oracle=condition.oracle)
-            if revised.contract.extraction != self.extraction:
-                raise StateError("Protected value extraction differs from the frozen campaign")
+            revised = revised_value_task(
+                source, oracle=condition.oracle, extraction=self.extraction
+            )
         else:
             (revised,) = revise_recipe_tasks((source,), self._judges[condition.digest])
         return RoutedTask(source, revised, condition)
@@ -138,6 +138,11 @@ class MixedTaskJudge:
             or self._conditions.get(task_key(task)) != task.condition
         ):
             raise StateError("Task differs from its frozen condition")
+        if isinstance(task.condition, ValueCondition) and (
+            not isinstance(task.revised, ProtectedSemanticTask)
+            or task.revised.contract.extraction != self.extraction
+        ):
+            raise StateError("Protected value extraction differs from the frozen campaign")
         return self._judges[task.condition.digest]
 
     def configuration(self, task):

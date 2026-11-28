@@ -7,6 +7,7 @@ candidate produced native Qiskit objects or used a particular algorithm.
 from pathlib import Path
 from textwrap import dedent
 
+from graybench.contracts import ExtractionPolicy
 from graybench.datasets import JudgeTask, load_suite
 from graybench.evolution_value import TASK116_ORACLE
 from graybench.one_qubit_values import QUBIT_TASK_KEYS
@@ -480,6 +481,7 @@ def run_protected_review(
     docker: str = "docker",
     timeout: float = 120.0,
     case_execution: CaseExecution = SHARED_CASE_WORKER,
+    extraction: ExtractionPolicy | None = None,
 ) -> dict:
     """Freeze judges and probes first, then record each control in an append-only log."""
     suites = ("normal", "hard") if suite == "both" else (suite,)
@@ -502,7 +504,9 @@ def run_protected_review(
     if len(sources) != len(suites) * len(task_ids):
         raise ValueError("Pinned source cache lacks a requested protected-control task")
     revisions = {
-        f"{source.public.suite}/{source.public.task_id}": revised_value_task(source)
+        f"{source.public.suite}/{source.public.task_id}": revised_value_task(
+            source, extraction=extraction
+        )
         for source in sources
     }
     declared = {key: judge.manifest(revision) for key, revision in revisions.items()}
