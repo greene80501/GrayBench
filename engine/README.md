@@ -133,6 +133,13 @@ cover Tasks 137, 138 and 144. Install the locked `qiskit` extra on the host
 for their pinned NumPy metrics. Their public contracts declare output
 length, state validity checks, threshold semantics and numerical resolution.
 
+For protected value campaigns, use
+`--case-execution fresh_container_per_case_v1` when freezing a separate
+plan or running controls. It sends one call to each fresh worker and
+retains verified case receipts. The aggregate timeout is configurable
+when planning. See the [fresh case condition](../docs/reliability-evidence/fresh-protected-cases.md)
+for resource settings, receipt replay and qualification status.
+
 Inventories written now use schema 3: they freeze the known-finding registry
 and its digest alongside the historical creator-source digest. Validation
 re-reads exact pinned task bytes and checks every card against that frozen

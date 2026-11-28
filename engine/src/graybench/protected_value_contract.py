@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from typing import Literal
@@ -9,8 +10,16 @@ from typing import Literal
 from pydantic import Field, JsonValue, model_validator
 
 from graybench.contracts import Contract, ExtractionPolicy, PublicTask
+from graybench.extraction import extract
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
+CaseExecution = Literal["shared_worker_v1", "fresh_container_per_case_v1"]
+SHARED_CASE_WORKER = "shared_worker_v1"
+FRESH_CASE_CONTAINERS = "fresh_container_per_case_v1"
+
+
+class TrustedCaseError(ValueError):
+    """The frozen judge supplied an invalid call; it is not a candidate mistake."""
 
 
 class ValueShape(Contract):
@@ -132,3 +141,69 @@ def value_check_outcome(checks: list[dict]) -> Literal["pass", "fail", "infrastr
     if any(check.get("unresolved") for check in checks):
         return "infrastructure_error"
     return "pass"
+
+
+def _unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON object key")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value):
+    raise ValueError("Non-finite JSON constant: " + value)
+
+
+def decode_value_response(wire: bytes, *, expected_count: int) -> tuple[JsonValue, ...]:
+    """Use the same strict envelope for live responses and stored receipt replay."""
+    if len(wire) > 8 * 1024 * 1024:
+        raise ValueError("Candidate value response exceeds byte limit")
+    response = json.loads(
+        wire.decode("utf-8", errors="strict"),
+        object_pairs_hook=_unique_pairs,
+        parse_constant=_reject_constant,
+    )
+    if (
+        type(response) is not dict
+        or set(response) != {"protocol", "completed", "values"}
+        or response["protocol"] != "protected-value-v1"
+        or response["completed"] is not True
+        or type(response["values"]) is not list
+        or len(response["values"]) != expected_count
+    ):
+        raise ValueError("Candidate did not submit the declared number of values")
+    return tuple(response["values"])
+
+
+def value_payload(
+    contract: ProtectedValueContract, completion: str, calls: tuple[ValueCall, ...]
+) -> dict:
+    """Prepare only candidate code and call inputs using the frozen contract."""
+    try:
+        if not calls:
+            raise ValueError("Protected value evaluation requires at least one call")
+        wire_calls = []
+        for call in calls:
+            if len(call.args) != len(contract.positional) or set(call.kwargs) != set(
+                contract.keywords
+            ):
+                raise ValueError("Call does not match declared argument names and count")
+            for value, shape in zip(call.args, contract.positional, strict=True):
+                validate_value(value, shape)
+            for name, value in call.kwargs.items():
+                name.encode("utf-8")
+                validate_value(value, contract.keywords[name])
+            wire_calls.append(call.model_dump(mode="json"))
+    except Exception as exc:
+        raise TrustedCaseError("Invalid frozen protected call") from exc
+    extracted = extract(completion, contract.public, contract.extraction)
+    if extracted.error:
+        raise ValueError("Candidate answer does not match frozen extraction policy")
+    return {
+        "protocol": "protected-value-v1",
+        "entry_point": contract.public.entry_point,
+        "code": extracted.public_prefix + extracted.code,
+        "calls": wire_calls,
+    }

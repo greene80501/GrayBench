@@ -28,6 +28,11 @@ from graybench.judgment_evidence import POLICY, validate_judgment_result
 from graybench.ledger import Ledger, StateError
 from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
 from graybench.protected_task_registry import revised_value_task
+from graybench.protected_value_contract import (
+    FRESH_CASE_CONTAINERS,
+    SHARED_CASE_WORKER,
+    CaseExecution,
+)
 from graybench.protected_value_runner import ValueRunner
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
@@ -134,6 +139,9 @@ class ProtectedCampaignSetup(Contract):
     cohort: ProtectedCohort
     tasks: tuple[ProtectedSemanticTask, ...] = Field(min_length=1)
     purpose: Literal["development"] = "development"
+    case_execution: CaseExecution = Field(
+        default=SHARED_CASE_WORKER, exclude_if=lambda value: value == SHARED_CASE_WORKER
+    )
     judge_timeout: float = Field(default=120.0, gt=0, le=3600, allow_inf_nan=False)
     output_limit: int = Field(default=1048576, ge=1024, le=16777216)
     memory_bytes: int = Field(default=2 * 1024**3, ge=128 * 1024**2)
@@ -154,6 +162,7 @@ class ProtectedCampaignSetup(Contract):
                 cpus=self.cpus,
                 pids_limit=self.pids_limit,
                 tmpfs_bytes=self.tmpfs_bytes,
+                case_execution=self.case_execution,
             )
         )
 
@@ -243,6 +252,8 @@ def build_protected_setup(
     system_prompt: str | None = None,
     model_observation_timing: ModelObservationTiming | None = None,
     capability_probes: tuple[CapabilityProbe, ...] = (),
+    case_execution: CaseExecution = SHARED_CASE_WORKER,
+    judge_timeout: float = 120.0,
 ) -> ProtectedCampaignSetup:
     require_credential_scope_for_new_run(model, system_prompt=system_prompt)
     pinned = validate_protected_cohort(cohort, tasks, cache=cache)
@@ -271,6 +282,8 @@ def build_protected_setup(
         cohort=cohort,
         tasks=tasks,
         capability_probes=capability_probes,
+        case_execution=case_execution,
+        judge_timeout=judge_timeout,
     )
     binding = cohort_identities(tasks, pinned, setup_stub.judge())
     source = source_manifest()["digest"]
@@ -360,7 +373,15 @@ class ProtectedCampaign:
         result = self._judge_one()
         if result["state"] != "awaiting_generations":
             return result
+        if not self._image_ready():
+            return {"state": "stopped", "reason": "frozen_judge_image_unavailable"}
         return self.generations.step()
+
+    def _image_ready(self) -> bool:
+        return (
+            self.setup.case_execution != FRESH_CASE_CONTAINERS
+            or self.judge.runner.local_image_ready()
+        )
 
     def _judge_one(self) -> dict:
         protocol = self.setup.protocol
@@ -379,6 +400,8 @@ class ProtectedCampaign:
             if row["content"] is None or row["outcome"] is not None:
                 continue
             generation = Generation.model_validate_json(canonical(self.ledger.blob(row["content"])))
+            if not self._image_ready():
+                return {"state": "stopped", "reason": "frozen_judge_image_unavailable"}
             self.ledger.claim_judgment(row["id"], protocol.judge_digest)
             result = None
             try:

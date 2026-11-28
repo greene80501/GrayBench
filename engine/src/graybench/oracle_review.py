@@ -10,6 +10,7 @@ from graybench.datasets import load_suite
 from graybench.fs_paths import readable_path
 from graybench.identity import identity
 from graybench.judge import Judgment
+from graybench.judgment_evidence import validate_fresh_case_receipts
 from graybench.provenance import source_manifest
 from graybench.reference_scan import inspect_reference_scan, run_evidence_cases
 from graybench.upstream import UpstreamJudge
@@ -286,6 +287,7 @@ def inspect_oracle_review(path: Path, cache: Path) -> dict:
         if not isinstance(judgment, dict):
             raise ValueError("Oracle-review judgment evidence must be an object")
         verify_review_judgment(result["outcome"], judgment)
+        validate_fresh_case_receipts(result["outcome"], judgment, completion=metadata["completion"])
         manifest = judgment.get("manifest")
         manifest_verified = "manifest" in judgment
         judge_track = None

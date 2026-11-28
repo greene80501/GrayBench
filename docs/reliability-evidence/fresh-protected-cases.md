@@ -1,0 +1,61 @@
+# Fresh containers for protected value cases
+
+Select `fresh_container_per_case_v1` when freezing a protected value
+campaign or authored control run. The host validates the entire case set
+first. It sends the same extracted candidate code with exactly one
+call to each new container. Each call starts with fresh program state and
+its own temporary filesystem. Expected values and the rest of the case
+roster stay on the host. Image inputs are local and digest-pinned.
+[Docker container run reference](https://docs.docker.com/reference/cli/docker/container/run/)
+
+This is a separate frozen condition from `shared_worker_v1`. The judge
+digest records the execution policy, image, extraction contract, ordered
+call digests and limits. The same public task and model request can be
+used in both conditions. Comparison tooling requires matching judge
+identities, so the conditions get separate scores.
+
+The configured judgment timeout and captured-output limit apply across
+all cases for an answer. The elapsed budget includes startup and staging
+before each call. Timeout before the worker's ready marker is an
+infrastructure outcome. Timeout after readiness is a candidate timeout.
+The host allows up to ten seconds for cleanup after the last operation
+and records an infrastructure stop when capture cannot finish. A case
+that cannot start within the remaining budget stays unscored. The
+campaign checks the exact local image before provider dispatch and
+before claiming a pending judgment. An unavailable image leaves the
+ledger unchanged. [Docker image inspect reference](https://docs.docker.com/reference/cli/docker/image/inspect/)
+
+Each receipt binds the actual call in order, prepared payload digest
+and captured execution status. Successful receipts include the exact
+worker stdout, the value and its canonical digest. Trusted case
+results identify the same submitted values. Ledger and control-log
+verification rebuild the single-call payload from the saved completion and
+frozen contract and parse the retained response using the live value
+schema. A failure retains the verified prefix and the recorded stop
+reason. Replay uses the matching extraction implementation. These
+receipts record candidate-submitted values and host observations.
+
+From `engine/`, freeze a development plan or run the authored controls
+using the mode explicitly:
+
+```sh
+uv run --locked --extra dataset graybench protected-plan MODEL.json CACHE SETUP.json --name "Fresh case pilot" --label "Entropy values" --suite normal --task normal/qiskitHumanEval/140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v1 --judge-timeout 180
+uv run --locked --extra dataset graybench protected-oracle-review CACHE REVIEW.jsonl --suite both --task 140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v1 --timeout 180
+```
+
+The [authored control log](artifacts/fresh-protected-cases-2026-11-28/controls.jsonl)
+uses 92 separately launched local worker processes, each with a single
+call payload and a distinct requested container name. All 22 control
+outcomes matched across normal and hard. Two simulated provider campaigns
+created with the production planning commands saved and replayed four
+judgments and 24 case receipts. An unavailable-image fixture sent zero
+provider requests and made zero judgment claims.
+
+The actual Docker image check on the verification host also stopped the
+campaign before a provider request and left the ledger unchanged. The
+targeted regression passed 166 tests with 18 skips.
+
+The [verification record](artifacts/fresh-protected-cases-2026-11-28/verification.json)
+binds the source, capture and test scopes. The recorded processes executed
+trusted authored completions. Actual Docker separation, throughput on
+large case sets and independent task admission remain open.

@@ -1,0 +1,76 @@
+{
+  "actual_local_image_preflight": {
+    "image": "sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd",
+    "ledger_unchanged": true,
+    "previous_chain_head": "afeb8678c818adc5040e40f0c9dcb4ca2c6a160b763fcc59d0f5b2aaa240d211",
+    "provider_requests": 0,
+    "scope": "actual Docker image inspection on the local host with mock provider",
+    "state": {
+      "reason": "frozen_judge_image_unavailable",
+      "state": "stopped"
+    }
+  },
+  "control_log": {
+    "bytes": 501107,
+    "chain_head": "3abc71c730010173eadf5ea9c253d1c52b8cf8d34f08fe8ad9665528ed8c19f8",
+    "outcomes": {
+      "candidate_error": 8,
+      "fail": 6,
+      "pass": 8
+    },
+    "receipts": 92,
+    "sha256": "7c2bf5810e366fc3d0178cee19410a2753690d80c2b665e0f0675c09d49859ec",
+    "task_keys": [
+      "hard/qiskitHumanEval/140",
+      "normal/qiskitHumanEval/140"
+    ]
+  },
+  "docker_qualified": false,
+  "engine_source_digest": "53dedd7c630a0062f1368757d3083b58a091e63a2f72e10446a043dc1b7d27cf",
+  "host_control_capture": {
+    "cleanup_calls": 92,
+    "distinct_worker_names": 92,
+    "docker_qualified": false,
+    "host_worker_launches": 92,
+    "independent_verified_controls": 22,
+    "log_sha256": "7c2bf5810e366fc3d0178cee19410a2753690d80c2b665e0f0675c09d49859ec",
+    "model_requests": 0,
+    "scope": "authored host processes",
+    "single_call_payloads": 92
+  },
+  "independent_admission": false,
+  "kind": "graybench_fresh_protected_cases_verification_v1",
+  "model_api_calls": 0,
+  "python": "3.12.14",
+  "simulated_campaigns": {
+    "campaigns": [
+      {
+        "bound_judgments": 2,
+        "bundle_sha256": "907a3f95a869782bae34f890d7a162eb0d8b9e5e68026af5bc5022aa2ad76ee3",
+        "case_receipts": 12,
+        "chain_head": "fa4038a5b0663bbeb2a45feafd39ce06a33109d7ad6a3d72f7ab32b080ff7be3",
+        "setup_digest": "85a346f654f42e60d2d93b1359b1779d70d1e8efcba006da016ffd8623233d52",
+        "suite": "normal"
+      },
+      {
+        "bound_judgments": 2,
+        "bundle_sha256": "3e80a49414af9a455aadfb4d6c531690947724931f744ce42e1fdadc420b16ae",
+        "case_receipts": 12,
+        "chain_head": "28379e1024502358db5d7b376e75fda382f61fd6a47128f5b9a55b217b36dde3",
+        "setup_digest": "b6dadb84519d7e6c367c798e34efa67333cf7487a6cc0e3fc0f4256c234993fe",
+        "suite": "hard"
+      }
+    ],
+    "distinct_judge_digests": true,
+    "docker_qualified": false,
+    "matched_public_request_digests": true,
+    "model_api_calls": 0,
+    "scope": "production planning and ledger paths, mock provider and authored local worker processes"
+  },
+  "targeted_regression": {
+    "junit_sha256": "150333977054b4e8b4829c2aba634851fe5a1bce0d88c3d4a1aad5bf4118c3d4",
+    "scope": "protected transport, oracle, ledger, receipt and campaign tests",
+    "skipped": 18,
+    "tests_passed": 166
+  }
+}

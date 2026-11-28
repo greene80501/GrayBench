@@ -5,33 +5,38 @@ separate process and may only conclude pass/fail from declared value semantics.
 """
 
 import hashlib
-import json
 import math
 import re
 import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from typing import get_args
 
-from graybench.extraction import extract
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import completion_binding
 from graybench.protected_value_contract import (
+    FRESH_CASE_CONTAINERS,
+    SHARED_CASE_WORKER,
+    CaseExecution,
     ProtectedValueContract,
+    TrustedCaseError,
     ValueCall,
+    decode_value_response,
     validate_value,
+)
+from graybench.protected_value_contract import (
+    value_payload as value_payload,
 )
 
 WORKER = Path(__file__).with_name("protected_value_worker.py")
 MAX_PAYLOAD_BYTES = 8 * 1024 * 1024
 READY_MARKER = b"graybench-protected-value-worker-ready-v1\n"
-
-
-class TrustedCaseError(ValueError):
-    """The frozen judge supplied an invalid call; it is not a candidate mistake."""
+FRESH_CLEANUP_GRACE = 10.0
 
 
 @dataclass(frozen=True)
@@ -41,73 +46,13 @@ class ValueExecution:
     evidence: dict
 
 
-def value_payload(
-    contract: ProtectedValueContract, completion: str, calls: tuple[ValueCall, ...]
-) -> dict:
-    """Candidate receives public code and inputs, never expected outputs or tests."""
-    try:
-        if not calls:
-            raise ValueError("Protected value evaluation requires at least one call")
-        wire_calls = []
-        for call in calls:
-            if len(call.args) != len(contract.positional) or set(call.kwargs) != set(
-                contract.keywords
-            ):
-                raise ValueError("Call does not match declared argument names and count")
-            for value, shape in zip(call.args, contract.positional, strict=True):
-                validate_value(value, shape)
-            for name, value in call.kwargs.items():
-                name.encode("utf-8")
-                validate_value(value, contract.keywords[name])
-            wire_calls.append(call.model_dump(mode="json"))
-    except Exception as exc:
-        raise TrustedCaseError("Invalid frozen protected call") from exc
-    extracted = extract(completion, contract.public, contract.extraction)
-    if extracted.error:
-        raise ValueError("Candidate answer does not match frozen extraction policy")
-    return {
-        "protocol": "protected-value-v1",
-        "entry_point": contract.public.entry_point,
-        "code": extracted.public_prefix + extracted.code,
-        "calls": wire_calls,
-    }
-
-
-def _unique_pairs(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError("Duplicate JSON object key")
-        result[key] = value
-    return result
-
-
-def _reject_constant(value):
-    raise ValueError("Non-finite JSON constant: " + value)
-
-
 def parse_value_response(
     wire: bytes, contract: ProtectedValueContract, *, expected_count: int
 ) -> tuple[object, ...]:
-    if len(wire) > 8 * 1024 * 1024:
-        raise ValueError("Candidate value response exceeds byte limit")
-    response = json.loads(
-        wire.decode("utf-8", errors="strict"),
-        object_pairs_hook=_unique_pairs,
-        parse_constant=_reject_constant,
-    )
-    if (
-        type(response) is not dict
-        or set(response) != {"protocol", "completed", "values"}
-        or response["protocol"] != "protected-value-v1"
-        or response["completed"] is not True
-        or type(response["values"]) is not list
-        or len(response["values"]) != expected_count
-    ):
-        raise ValueError("Candidate did not submit the declared number of values")
-    for value in response["values"]:
+    values = decode_value_response(wire, expected_count=expected_count)
+    for value in values:
         validate_value(value, contract.result)
-    return tuple(response["values"])
+    return values
 
 
 def value_command(
@@ -120,6 +65,7 @@ def value_command(
     pids_limit: int,
     tmpfs_bytes: int,
     name: str,
+    local_image_only: bool = False,
 ) -> list[str]:
     return [
         docker,
@@ -128,6 +74,7 @@ def value_command(
         "--rm",
         "--name",
         name,
+        *(["--pull=never"] if local_image_only else []),
         "--network",
         "none",
         "--read-only",
@@ -174,6 +121,7 @@ class ValueRunner:
         cpus: float = 2.0,
         pids_limit: int = 64,
         tmpfs_bytes: int = 64 * 1024**2,
+        case_execution: CaseExecution = SHARED_CASE_WORKER,
     ):
         if (
             re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None
@@ -189,6 +137,7 @@ class ValueRunner:
             or pids_limit < 2
             or type(tmpfs_bytes) is not int
             or tmpfs_bytes < 1024**2
+            or case_execution not in get_args(CaseExecution)
         ):
             raise ValueError("Invalid protected value runtime identity")
         self.image, self.docker, self.timeout, self.output_limit = (
@@ -199,10 +148,12 @@ class ValueRunner:
         )
         self.memory_bytes, self.cpus, self.pids_limit = memory_bytes, cpus, pids_limit
         self.tmpfs_bytes = tmpfs_bytes
+        self.case_execution = case_execution
 
     def manifest(self, contract: ProtectedValueContract) -> dict:
         return {
             "track": contract.track,
+            "case_execution": self.case_execution,
             "contract_digest": contract.digest,
             "worker_sha256": hashlib.sha256(WORKER.read_bytes()).hexdigest(),
             "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -216,7 +167,25 @@ class ValueRunner:
             "tmpfs_bytes": self.tmpfs_bytes,
             "origin_claim": "candidate_submitted_value_only",
             "release_eligible": False,
+            **(
+                {"cleanup_grace_seconds": FRESH_CLEANUP_GRACE}
+                if self.case_execution == FRESH_CASE_CONTAINERS
+                else {}
+            ),
         }
+
+    def local_image_ready(self) -> bool:
+        try:
+            lookup = subprocess.run(
+                [self.docker, "image", "inspect", "--format", "{{.Id}}", self.image],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return lookup.returncode == 0 and lookup.stdout.strip() == self.image.encode("ascii")
 
     def execute(
         self, contract: ProtectedValueContract, completion: str, calls: tuple[ValueCall, ...]
@@ -227,28 +196,108 @@ class ValueRunner:
             "origin_claim": "candidate_submitted_value_only",
             **completion_binding(completion),
         }
+        fresh = self.case_execution == FRESH_CASE_CONTAINERS
+        if fresh:
+            evidence["manifest_digest"] = identity(manifest)
+            evidence["case_receipts"] = []
+
+        def rejected(outcome, reason):
+            if fresh:
+                evidence["execution_outcome"] = outcome
+            return ValueExecution(outcome, (), {**evidence, "reason": reason})
+
         try:
             payload = value_payload(contract, completion, calls)
-            wire = canonical(payload)
+            if fresh:
+                envelope_bytes = len(canonical({**payload, "calls": []}))
+                payload_bytes = envelope_bytes + max(
+                    len(canonical(call)) for call in payload["calls"]
+                )
+            else:
+                wire = canonical(payload)
+                payload_bytes = len(wire)
         except TrustedCaseError:
-            return ValueExecution(
-                "infrastructure_error", (), {**evidence, "reason": "invalid_frozen_case"}
-            )
+            return rejected("infrastructure_error", "invalid_frozen_case")
         except (TypeError, ValueError, UnicodeError, RecursionError) as exc:
-            return ValueExecution("candidate_error", (), {**evidence, "reason": type(exc).__name__})
-        if len(wire) > MAX_PAYLOAD_BYTES:
-            return ValueExecution("candidate_error", (), {**evidence, "reason": "payload_limit"})
+            return rejected("candidate_error", type(exc).__name__)
+        if payload_bytes > MAX_PAYLOAD_BYTES:
+            return rejected("candidate_error", "payload_limit")
+        if fresh:
+            return self._execute_fresh(contract, payload, evidence)
         evidence["payload_sha256"] = hashlib.sha256(wire).hexdigest()
         return self._execute(contract, wire, len(calls), evidence)
 
+    def _execute_fresh(self, contract, payload, evidence):
+        deadline = time.monotonic() + self.timeout
+        remaining = self.output_limit
+        values = []
+
+        def finish(outcome, reason=None):
+            if reason is not None:
+                evidence["reason"] = reason
+            evidence["execution_outcome"] = outcome
+            return ValueExecution(outcome, tuple(values) if outcome == "returned" else (), evidence)
+
+        for call in payload["calls"]:
+            if time.monotonic() >= deadline:
+                return finish("infrastructure_error", "aggregate_deadline_between_cases")
+            if remaining <= 0:
+                return finish("candidate_error", "aggregate_output_limit")
+            wire = canonical({**payload, "calls": [call]})
+            capture = {
+                "manifest": evidence["manifest"],
+                "payload_sha256": hashlib.sha256(wire).hexdigest(),
+            }
+            try:
+                executed = self._execute(
+                    contract, wire, 1, capture, deadline=deadline, output_limit=remaining
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                executed = ValueExecution(
+                    "infrastructure_error",
+                    (),
+                    {**capture, "reason": "case_host_error", "error_type": type(exc).__name__},
+                )
+            receipt = {
+                "call": call,
+                "call_digest": identity(call),
+                "outcome": executed.outcome,
+                "capture": {
+                    key: value
+                    for key, value in executed.evidence.items()
+                    if key not in {"manifest", "manifest_digest"}
+                },
+            }
+            if executed.outcome == "returned":
+                value = executed.values[0]
+                receipt.update(value=value, value_digest=identity(value))
+                values.append(value)
+            evidence["case_receipts"].append(receipt)
+            remaining -= executed.evidence.get("output_bytes", 0)
+            if executed.outcome != "returned":
+                return finish(executed.outcome, "case_execution_stopped")
+        return finish("returned")
+
     def _execute(
-        self, contract: ProtectedValueContract, wire: bytes, count: int, evidence: dict
+        self,
+        contract: ProtectedValueContract,
+        wire: bytes,
+        count: int,
+        evidence: dict,
+        *,
+        deadline: float | None = None,
+        output_limit: int | None = None,
     ) -> ValueExecution:
+        if output_limit is None:
+            output_limit = self.output_limit
+        fresh = self.case_execution == FRESH_CASE_CONTAINERS
         name = "graybench-protected-value-" + uuid.uuid4().hex
         output = [bytearray(), bytearray()]
         total = [0]
         lock = threading.Lock()
         exceeded = threading.Event()
+        worker_started = threading.Event()
+        capture_failed = threading.Event()
         process = None
         readers = []
         writer = None
@@ -266,20 +315,33 @@ class ValueRunner:
                 pids_limit=self.pids_limit,
                 tmpfs_bytes=self.tmpfs_bytes,
                 name=name,
+                local_image_only=fresh,
             )
 
-            def drain(stream, buffer):
+            def drain(stream, buffer, is_stderr):
+                marker_tail = b"\n"
+                marker_prefix = b"\n" + READY_MARKER.rstrip(b"\n")
+                read = getattr(stream, "read1", stream.read) if fresh else stream.read
                 try:
-                    while chunk := stream.read(8192):
+                    while chunk := read(8192):
+                        if fresh and is_stderr and not worker_started.is_set():
+                            sample = marker_tail + chunk
+                            if marker_prefix + b"\n" in sample or marker_prefix + b"\r\n" in sample:
+                                worker_started.set()
+                            marker_tail = sample[-(len(marker_prefix) + 1) :]
                         with lock:
-                            remaining = max(0, self.output_limit - total[0])
+                            remaining = max(0, output_limit - total[0])
                             buffer.extend(chunk[:remaining])
                             total[0] += min(len(chunk), remaining)
                             overflow = len(chunk) > remaining
                         if overflow:
                             exceeded.set()
-                            process.kill()
-                            return
+                            if process.poll() is None:
+                                process.kill()
+                            if not fresh or not is_stderr or worker_started.is_set():
+                                return
+                except (OSError, ValueError):
+                    capture_failed.set()
                 finally:
                     stream.close()
 
@@ -292,19 +354,28 @@ class ValueRunner:
                 finally:
                     process.stdin.close()
 
+            if deadline is not None and time.monotonic() >= deadline:
+                return ValueExecution(
+                    "infrastructure_error",
+                    (),
+                    {**evidence, "reason": "aggregate_deadline_before_container_launch"},
+                )
             try:
                 process = subprocess.Popen(
                     command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 )
                 readers = [
-                    threading.Thread(target=drain, args=(stream, buffer), daemon=True)
-                    for stream, buffer in zip((process.stdout, process.stderr), output, strict=True)
+                    threading.Thread(target=drain, args=(stream, buffer, index == 1), daemon=True)
+                    for index, (stream, buffer) in enumerate(
+                        zip((process.stdout, process.stderr), output, strict=True)
+                    )
                 ]
                 for reader in readers:
                     reader.start()
                 writer = threading.Thread(target=send, daemon=True)
                 writer.start()
-                process.wait(timeout=self.timeout)
+                timeout = self.timeout if deadline is None else max(0, deadline - time.monotonic())
+                process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 timed_out = True
             except OSError as exc:
@@ -312,23 +383,33 @@ class ValueRunner:
                     "infrastructure_error", (), {**evidence, "reason": type(exc).__name__}
                 )
             finally:
-                if process is not None and process.poll() is None:
-                    process.kill()
-                    process.wait(timeout=10)
-                if writer is not None:
-                    writer.join(timeout=2)
-                for reader in readers:
-                    reader.join(timeout=2)
+                cleanup_deadline = time.monotonic() + FRESH_CLEANUP_GRACE if fresh else None
+
+                def cleanup_time(limit):
+                    if cleanup_deadline is None:
+                        return limit
+                    return min(limit, max(0, cleanup_deadline - time.monotonic()))
+
                 try:
-                    subprocess.run(
-                        [self.docker, "rm", "--force", name],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=15,
-                        check=False,
-                    )
-                except (OSError, subprocess.TimeoutExpired):
-                    pass
+                    if process is not None and process.poll() is None:
+                        process.kill()
+                        process.wait(timeout=cleanup_time(10))
+                    if writer is not None:
+                        writer.join(timeout=cleanup_time(2))
+                    for reader in readers:
+                        reader.join(timeout=cleanup_time(2))
+                finally:
+                    try:
+                        subprocess.run(
+                            [self.docker, "rm", "--force", name],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=cleanup_time(15),
+                            check=False,
+                        )
+                    except (OSError, subprocess.TimeoutExpired):
+                        if fresh:
+                            capture_failed.set()
         evidence = {
             **evidence,
             "exit_code": process.returncode,
@@ -336,12 +417,31 @@ class ValueRunner:
             "stderr_sha256": hashlib.sha256(output[1]).hexdigest(),
             "stderr_excerpt": output[1][:4096].decode("utf-8", errors="replace"),
             "output_bytes": total[0],
-            "worker_started": READY_MARKER in output[1],
+            **({"output_truncated": exceeded.is_set()} if fresh else {}),
+            "worker_started": worker_started.is_set() if fresh else READY_MARKER in output[1],
             "manifest_digest": identity(evidence["manifest"]),
         }
+        if fresh and (
+            capture_failed.is_set()
+            or (writer is not None and writer.is_alive())
+            or any(reader.is_alive() for reader in readers)
+        ):
+            return ValueExecution(
+                "infrastructure_error", (), {**evidence, "reason": "worker_capture_incomplete"}
+            )
         if timed_out:
+            if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+                return ValueExecution(
+                    "infrastructure_error", (), {**evidence, "reason": "worker_startup_timeout"}
+                )
             return ValueExecution("timeout", (), {**evidence, "reason": "candidate_timeout"})
         if exceeded.is_set():
+            if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+                return ValueExecution(
+                    "infrastructure_error",
+                    (),
+                    {**evidence, "reason": "worker_startup_output_limit"},
+                )
             return ValueExecution("candidate_error", (), {**evidence, "reason": "output_limit"})
         if process.returncode != 0:
             return ValueExecution(
@@ -354,8 +454,14 @@ class ValueRunner:
                     else "container_nonzero_before_worker",
                 },
             )
+        if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+            return ValueExecution(
+                "infrastructure_error", (), {**evidence, "reason": "container_exit_before_worker"}
+            )
         try:
             values = parse_value_response(bytes(output[0]), contract, expected_count=count)
         except (ValueError, UnicodeError, RecursionError) as exc:
             return ValueExecution("candidate_error", (), {**evidence, "reason": type(exc).__name__})
+        if self.case_execution == FRESH_CASE_CONTAINERS:
+            evidence["stdout_text"] = bytes(output[0]).decode("utf-8")
         return ValueExecution("returned", values, evidence)

@@ -8,7 +8,16 @@ import hashlib
 import json
 import re
 
-from graybench.identity import identity
+from graybench.identity import canonical, identity
+from graybench.protected_value_contract import (
+    FRESH_CASE_CONTAINERS,
+    ProtectedValueContract,
+    ValueCall,
+    decode_value_response,
+    validate_value,
+    value_check_outcome,
+    value_payload,
+)
 from graybench.upstream_evidence import OUTCOMES, verify_review_judgment
 
 POLICY = "cohort-bound-v1"
@@ -50,6 +59,181 @@ def _completion_matches(evidence, completion, *, depth=0):
     return found
 
 
+def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
+    """Validate the actual attempted prefix and each successfully submitted value."""
+    manifest = evidence.get("manifest")
+    runner = manifest.get("runner") if type(manifest) is dict else None
+    execution = evidence.get("candidate_execution")
+    if type(runner) is not dict or runner.get("case_execution") != FRESH_CASE_CONTAINERS:
+        if type(execution) is dict and "case_receipts" in execution:
+            raise ValueError("Undeclared fresh-case receipts")
+        return
+    roster = manifest.get("case_call_digests")
+    ids = manifest.get("case_ids")
+    if (
+        type(roster) is not list
+        or not roster
+        or any(not _digest(digest) for digest in roster)
+        or len(set(roster)) != len(roster)
+        or type(ids) is not list
+        or len(ids) != len(roster)
+    ):
+        raise ValueError("Invalid fresh-case receipt roster")
+    if (
+        execution is None
+        and outcome == "infrastructure_error"
+        and evidence.get("reason") == "source_digest_mismatch"
+    ):
+        return
+    if type(completion) is not str:
+        raise ValueError("Fresh-case receipts require the frozen completion text")
+    binding = completion_binding(completion)
+    if (
+        type(execution) is not dict
+        or execution.get("manifest") != runner
+        or execution.get("manifest_digest") != identity(runner)
+        or any(
+            bag.get(field) != binding.get(field)
+            for bag in (execution, evidence)
+            for field in ("completion_sha256", "completion_digest_encoding")
+        )
+    ):
+        raise ValueError("Fresh-case receipts differ from the frozen runner or completion")
+    receipts = execution.get("case_receipts")
+    if type(receipts) is not list or len(receipts) > len(roster):
+        raise ValueError("Invalid fresh-case receipt prefix")
+    contract = ProtectedValueContract.model_validate_json(
+        canonical(manifest.get("case_input_contract"))
+    )
+    if contract.digest != manifest.get("public_contract_digest") or contract.digest != runner.get(
+        "contract_digest"
+    ):
+        raise ValueError("Fresh-case receipts differ from the frozen input contract")
+    if any(
+        type(receipt) is not dict or type(receipt.get("call")) is not dict for receipt in receipts
+    ):
+        raise ValueError("Fresh case receipt lacks its exact call")
+    calls = tuple(ValueCall.model_validate_json(canonical(receipt["call"])) for receipt in receipts)
+    prepared = value_payload(contract, completion, calls) if calls else None
+    total = 0
+    returned_digests = []
+    stopped = None
+    for expected, receipt in zip(roster, receipts, strict=False):
+        if (
+            stopped is not None
+            or type(receipt) is not dict
+            or receipt.get("call_digest") != expected
+            or identity(receipt["call"]) != expected
+            or type(receipt.get("capture")) is not dict
+            or not _digest(receipt["capture"].get("payload_sha256"))
+        ):
+            raise ValueError("Fresh case receipt differs from the ordered call")
+        capture = receipt["capture"]
+        payload = canonical({**prepared, "calls": [receipt["call"]]})
+        if hashlib.sha256(payload).hexdigest() != capture["payload_sha256"]:
+            raise ValueError("Fresh case receipt differs from its prepared payload")
+        count = capture.get("output_bytes", 0)
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid fresh case receipt output count")
+        total += count
+        status = receipt.get("outcome")
+        if status == "returned":
+            returned_digests.append(_verify_fresh_return(receipt, count, contract.result))
+        elif type(status) is str and status in {
+            "candidate_error",
+            "timeout",
+            "infrastructure_error",
+        }:
+            if (
+                set(receipt) != {"call", "call_digest", "outcome", "capture"}
+                or type(capture.get("reason")) is not str
+                or not capture["reason"]
+            ):
+                raise ValueError("Invalid unsuccessful fresh case receipt")
+            stopped = status
+        else:
+            raise ValueError("Invalid fresh case receipt outcome")
+    limit = runner.get("output_limit")
+    if type(limit) is not int or limit <= 0 or total > limit:
+        raise ValueError("Fresh case receipts exceed the frozen output budget")
+    execution_outcome = execution.get("execution_outcome")
+    if execution_outcome == "returned":
+        cases = evidence.get("case_results")
+        if (
+            stopped is not None
+            or len(returned_digests) != len(roster)
+            or outcome not in {"pass", "fail", "infrastructure_error"}
+            or type(cases) is not list
+            or any(type(case) is not dict or type(case.get("passed")) is not bool for case in cases)
+            or [case.get("case_id") for case in cases] != ids
+            or [case.get("submitted_value_digest") for case in cases] != returned_digests
+            or value_check_outcome(cases) != outcome
+        ):
+            raise ValueError("Fresh case receipt results differ from the declared judged roster")
+    elif (
+        type(execution_outcome) is not str
+        or execution_outcome not in {"candidate_error", "timeout", "infrastructure_error"}
+        or outcome != execution_outcome
+        or (stopped is not None and stopped != execution_outcome)
+        or (stopped is None and len(receipts) >= len(roster))
+        or type(execution.get("reason")) is not str
+    ):
+        raise ValueError("Fresh case receipt prefix differs from its execution outcome")
+    else:
+        reason = execution["reason"]
+        if stopped is not None:
+            valid_stop = reason == "case_execution_stopped"
+        elif reason == "aggregate_deadline_between_cases":
+            valid_stop = execution_outcome == "infrastructure_error"
+        elif reason == "aggregate_output_limit":
+            valid_stop = total == limit and execution_outcome == "candidate_error"
+        elif reason == "invalid_frozen_case":
+            valid_stop = not receipts and execution_outcome == "infrastructure_error"
+        else:
+            valid_stop = (
+                not receipts
+                and execution_outcome == "candidate_error"
+                and reason
+                in {
+                    "payload_limit",
+                    "TypeError",
+                    "ValueError",
+                    "UnicodeError",
+                    "UnicodeEncodeError",
+                    "UnicodeDecodeError",
+                    "RecursionError",
+                }
+            )
+        if not valid_stop:
+            raise ValueError("Fresh case receipt stop reason differs from its execution prefix")
+
+
+def _verify_fresh_return(receipt, count, shape):
+    if set(receipt) != {"call", "call_digest", "outcome", "capture", "value", "value_digest"}:
+        raise ValueError("Incomplete fresh case receipt")
+    capture = receipt["capture"]
+    text = capture.get("stdout_text")
+    if type(text) is not str:
+        raise ValueError("Fresh case receipt lacks its captured worker response")
+    raw = text.encode("utf-8")
+    if (
+        capture.get("worker_started") is not True
+        or capture.get("output_truncated") is not False
+        or type(capture.get("exit_code")) is not int
+        or capture["exit_code"] != 0
+        or len(raw) > count
+        or hashlib.sha256(raw).hexdigest() != capture.get("stdout_sha256")
+        or not _digest(capture.get("stderr_sha256"))
+        or identity(receipt["value"]) != receipt["value_digest"]
+    ):
+        raise ValueError("Invalid returned value in fresh case receipt")
+    (submitted,) = decode_value_response(raw, expected_count=1)
+    validate_value(submitted, shape)
+    if identity(submitted) != receipt["value_digest"]:
+        raise ValueError("Fresh case receipt differs from captured worker response")
+    return receipt["value_digest"]
+
+
 def validate_judgment_result(
     outcome, evidence, task_judge_digest, *, completion=None, require_completion=False
 ):
@@ -62,6 +246,7 @@ def validate_judgment_result(
     ):
         raise ValueError("Campaign judgment manifest differs from frozen task judge")
     verify_review_judgment(outcome, evidence)
+    validate_fresh_case_receipts(outcome, evidence, completion=completion)
     if completion is not None:
         found = _completion_matches(evidence, completion)
         if (

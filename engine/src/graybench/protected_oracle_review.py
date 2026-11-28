@@ -22,6 +22,7 @@ from graybench.protected_semantic_judge import (
 )
 from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
 from graybench.protected_two_qubit_controls import two_qubit_probes
+from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.protected_value_runner import ValueRunner
 from graybench.two_qubit_values import TWO_QUBIT_TASK_KEYS
 
@@ -478,6 +479,7 @@ def run_protected_review(
     task_ids: tuple[str, ...] = ("qiskitHumanEval/2", "qiskitHumanEval/20"),
     docker: str = "docker",
     timeout: float = 120.0,
+    case_execution: CaseExecution = SHARED_CASE_WORKER,
 ) -> dict:
     """Freeze judges and probes first, then record each control in an append-only log."""
     suites = ("normal", "hard") if suite == "both" else (suite,)
@@ -489,7 +491,7 @@ def run_protected_review(
         or any(task_id not in VALUE_TASKS for task_id in task_ids)
     ):
         raise ValueError("Unknown or duplicate protected-control task")
-    runner = ValueRunner(image=image, docker=docker, timeout=timeout)
+    runner = ValueRunner(image=image, docker=docker, timeout=timeout, case_execution=case_execution)
     judge = ProtectedSemanticJudge(runner)
     sources = tuple(
         task

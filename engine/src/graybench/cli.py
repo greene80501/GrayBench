@@ -6,6 +6,7 @@ import json
 import sqlite3
 from contextlib import ExitStack
 from pathlib import Path
+from typing import get_args
 
 from graybench.admission_bundle import verify_admission_bundle
 from graybench.binary_comparison import (
@@ -42,6 +43,7 @@ from graybench.protected_campaign import (
 )
 from graybench.protected_oracle_review import run_protected_review
 from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
+from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.provenance import environment
 from graybench.providers import adapter
 from graybench.reference_scan import (
@@ -273,6 +275,9 @@ def main():
     )
     protected_controls.add_argument("--docker", default="docker")
     protected_controls.add_argument("--timeout", type=float, default=120.0)
+    protected_controls.add_argument(
+        "--case-execution", choices=get_args(CaseExecution), default=SHARED_CASE_WORKER
+    )
     validate = commands.add_parser(
         "validate-protocol", help="Validate a frozen experiment contract"
     )
@@ -430,6 +435,10 @@ def main():
     protected_plan.add_argument("--task", action="append", required=True)
     protected_plan.add_argument("--image", required=True)
     protected_plan.add_argument("--repeats", type=int, default=1)
+    protected_plan.add_argument("--judge-timeout", type=float, default=120.0)
+    protected_plan.add_argument(
+        "--case-execution", choices=get_args(CaseExecution), default=SHARED_CASE_WORKER
+    )
     protected_plan.add_argument("--system-prompt", type=Path)
     protected_plan.add_argument("--capability-probe", action="append", type=Path, default=[])
     protected_create = commands.add_parser(
@@ -962,6 +971,8 @@ def main():
             tasks,
             cache=args.cache,
             repeats=args.repeats,
+            case_execution=args.case_execution,
+            judge_timeout=args.judge_timeout,
             system_prompt=args.system_prompt.read_text(encoding="utf-8")
             if args.system_prompt
             else None,
@@ -1058,6 +1069,9 @@ def main():
             if args.task
             else ("qiskitHumanEval/2", "qiskitHumanEval/20")
         )
+        execution_options = {}
+        if args.case_execution != SHARED_CASE_WORKER:
+            execution_options["case_execution"] = args.case_execution
         report = run_protected_review(
             args.cache,
             args.output,
@@ -1066,6 +1080,7 @@ def main():
             task_ids=task_ids,
             docker=args.docker,
             timeout=args.timeout,
+            **execution_options,
         )
         result = {
             "file_sha256": report["file_sha256"],
