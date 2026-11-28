@@ -26,8 +26,6 @@ It binds the source, dataset pins, task digests, candidate hashes, runtime,
 12 exact-test outcomes and `n=3` structural witnesses. This is authored native
 diagnostic evidence, not a protected-judge run or benchmark score.
 
-A separately versioned oracle should check the nested control-flow semantics
-and exercise multiple valid `n` values. The task's explicit operation and
-control-flow requirements can be checked without relying on only the
-reference's incidental circuit serialization. Keep historical upstream tests
-unchanged; task 150 is not admitted for a verified score.
+The separately versioned development recipe checks the nested control-flow
+semantics across multiple `n` values. Independent admission of Task 150
+remains pending. [Task 150 conditional loop](task150-conditional-loop.md)

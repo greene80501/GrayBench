@@ -26,6 +26,8 @@ from graybench.task66_revision import WMeasurementJudge
 from graybench.task108_revision import ChoiValuesJudge
 from graybench.task117_revision import UnitaryBasisJudge
 from graybench.task149_revision import MostCommonBitstringJudge
+from graybench.task150_revision import TRACK as TASK150_TRACK
+from graybench.task150_revision import ConditionalLoopJudge
 from graybench.upstream import UpstreamJudge
 
 EvaluationRecipe = Literal[
@@ -44,6 +46,7 @@ EvaluationRecipe = Literal[
     "qhe63-explicit-bases-v1",
     "qhe63-explicit-bases-v2",
     "qhe149-most-common-bitstring-v1",
+    "qhe150-conditional-loop-graph-v1",
     "qhe50-remove-position-graph-v1",
     "qhe108-choi-values-graph-v1",
     "qhe117-unitary-basis-graph-v1",
@@ -75,6 +78,7 @@ def recipe_output_limit(recipe):
         in {
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
+            TASK150_TRACK,
             "qhe108-choi-values-graph-v1",
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
@@ -110,6 +114,7 @@ class RevisionJudge:
             "qhe2-bell-statevector-v1",
             TASK6_TRACK,
             "qhe149-most-common-bitstring-v1",
+            TASK150_TRACK,
             "qhe50-remove-position-graph-v1",
             "qhe108-choi-values-graph-v1",
             "qhe117-unitary-basis-graph-v1",
@@ -183,6 +188,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BB84BatchJudge(**kwargs)
     elif recipe == "qhe149-most-common-bitstring-v1":
         inner = MostCommonBitstringJudge(**kwargs)
+    elif recipe == TASK150_TRACK:
+        inner = ConditionalLoopJudge(**kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
     elif recipe == "qhe11-statevector-action-graph-v1":

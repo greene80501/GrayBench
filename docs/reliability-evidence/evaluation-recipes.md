@@ -110,3 +110,7 @@ The [task 149 most-common-bitstring revision](task149-most-common-revision.md)
 adds order-diverse count cases under a separate public contract. Its host checks
 pass, but protected Docker controls and independent review remain open; it is
 release-ineligible.
+
+The [Task 150 conditional-loop revision](task150-conditional-loop.md) checks
+the preserved prefix, iteration values, measured-bit predicate and break scope
+in both suites.
