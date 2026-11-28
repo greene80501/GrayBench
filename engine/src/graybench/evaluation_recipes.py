@@ -8,6 +8,7 @@ from graybench.bell_revision import BellStatevectorJudge
 from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.file_judge import QpyFileJudge
+from graybench.fixed_gate_revisions import FIXED_GATE_RECIPES, FixedGateJudge
 from graybench.gate_semantics import GateSemanticsJudge
 from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
 from graybench.matrix_semantics import (
@@ -41,6 +42,7 @@ EvaluationRecipe = Literal[
     "qhe0-size-domain-v1",
     "qhe6-basis-preparation-graph-v1",
     "qhe2-bell-statevector-v1",
+    "qhe4-matrix-unitary-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -54,6 +56,10 @@ EvaluationRecipe = Literal[
     "qhe149-most-common-bitstring-v1",
     "qhe150-conditional-loop-graph-v1",
     "qhe50-remove-position-graph-v1",
+    "qhe57-swap-cx-graph-v1",
+    "qhe58-ch-cx-ry-graph-v1",
+    "qhe59-cz-cx-h-graph-v1",
+    "qhe60-cy-one-cx-graph-v1",
     "qhe108-choi-values-graph-v1",
     "qhe109-equator-coverage-graph-v1",
     "qhe109-equator-coverage-values-v1",
@@ -119,6 +125,7 @@ class RevisionJudge:
         if self.recipe in (
             *BLOCH_RECIPES,
             *BRANCH_RECIPES,
+            *FIXED_GATE_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -210,6 +217,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BranchPreparationJudge(recipe, **kwargs)
     elif recipe in BLOCH_RECIPES:
         inner = BlochCoverageJudge(recipe, **kwargs)
+    elif recipe in FIXED_GATE_RECIPES:
+        inner = FixedGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
     elif recipe == "qhe11-statevector-action-graph-v1":

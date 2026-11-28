@@ -167,6 +167,12 @@ def validate_python(op, qubits, clbits, index, *, depth=0, budget=None):
             validate(parameter["expression"], index)
         else:
             fields(parameter, {"value"})
+    if selector == "pauli":
+        from graybench.graph_instruction import validate_pauli_parameters
+
+        validate_pauli_parameters(
+            [param.get("value") for param in op["params"]], op["num_qubits"], op["num_clbits"]
+        )
     if op["label"] is not None:
         name_value(op["label"])
 

@@ -25,6 +25,19 @@ IF_ELSE_ATTRS = ATTRS + (("_condition", "_condition"),)
 UNIFORM_ROTATION_ATTRS = ATTRS + (("rot_axes", "rot_axes"),)
 
 
+def validate_pauli_parameters(params, qubits, clbits):
+    if (
+        type(params) is not list
+        or len(params) != 1
+        or type(params[0]) is not str
+        or not params[0]
+        or len(params[0]) != qubits
+        or clbits != 0
+        or any(letter not in "IXYZ" for letter in params[0])
+    ):
+        raise WireError("Pauli gate needs one IXYZ label matching its qubit count")
+
+
 def attributes(selector, values=()):
     from qiskit.circuit import ControlledGate
 
@@ -67,6 +80,7 @@ def classes():
         Initialize,
         LinearFunction,
         MCXGate,
+        PauliGate,
         StatePreparation,
         UCRXGate,
         UCRYGate,
@@ -90,6 +104,7 @@ def classes():
         "diagonal": DiagonalGate,
         "graph_state": GraphStateGate,
         "hamiltonian": HamiltonianGate,
+        "pauli": PauliGate,
         "uc_pauli_rot": UCPauliRotGate,
         "ucrx": UCRXGate,
         "ucry": UCRYGate,
@@ -173,7 +188,9 @@ class InstructionCodec:
         name_value(state["_name"])
         integer(state["_num_qubits"], 512)
         integer(state["_num_clbits"], 512)
-        node(state["_params"], index, {"list", "qiskit_frozen_list"})
+        params = node(state["_params"], index, {"list", "qiskit_frozen_list"})
+        if state["class"] == "pauli":
+            validate_pauli_parameters(params["state"], state["_num_qubits"], state["_num_clbits"])
         if state["_definition"] is not None:
             node(state["_definition"], index, {"quantum_circuit"})
         if state["_label"] is not None:
