@@ -347,6 +347,9 @@ zero-to-three-space-indented backtick fences; its ambiguity controls and
 remain distinct from both earlier policies. A small
 [hosted provider check](../docs/reliability-evidence/hosted-generation-conformance-2026-09-27.md)
 records real OpenAI and Google attempts without a certified score.
+`unique_entrypoint_fence_v4` adds one auditable line separator when an
+indented normal-suite chat answer needs it. Select it with `--extraction`
+before generation. [Chat boundary evidence](../docs/reliability-evidence/extraction-protocol-v4-development.md).
 The [Ollama provider check](../docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md)
 records a separately frozen local run with the same task family and release
 limitations.

@@ -2,12 +2,18 @@
 
 import ast
 import re
+import warnings
 from dataclasses import dataclass
+from threading import Lock
 from typing import get_args
 
 from graybench.contracts import ExtractionPolicy, PublicTask
 
 EXTRACTION_POLICIES = get_args(ExtractionPolicy)
+BODY_NEWLINE_POLICY = "unique_entrypoint_fence_v4"
+INDENTED_FENCE_POLICIES = frozenset({"unique_entrypoint_fence_v3", BODY_NEWLINE_POLICY})
+UNIQUE_FENCE_POLICIES = INDENTED_FENCE_POLICIES | {"unique_entrypoint_fence_v2"}
+_COMPILE_LOCK = Lock()
 FENCE = re.compile(r"^```([^\n`]*)\r?\n(.*?)^```[ \t]*$", flags=re.MULTILINE | re.DOTALL)
 FENCE_V2_MULTIBLOCK = re.compile(
     r"^```([^\n`]*)\r?\n(.*?)^```[ \t]*\r?$", flags=re.MULTILINE | re.DOTALL
@@ -141,7 +147,7 @@ def _v2_multifence(
     matches = []
     for fence in fences:
         if fence.info.strip().lower() not in {"", "python", "py"}:
-            if policy == "unique_entrypoint_fence_v3":
+            if policy in INDENTED_FENCE_POLICIES:
                 try:
                     mislabeled_tree = ast.parse(fence.code)
                 except (SyntaxError, ValueError, UnicodeError, RecursionError):
@@ -179,6 +185,16 @@ def _v2_multifence(
     return Extracted(matches[0], policy)
 
 
+def _compiles(code: str) -> bool:
+    # Python 3.12 warning filters are process-wide. Serialize the syntax probes.
+    with _COMPILE_LOCK, warnings.catch_warnings(action="ignore", category=SyntaxWarning):
+        try:
+            compile(code, "<extracted-python>", "exec", dont_inherit=True, optimize=0)
+        except (SyntaxError, ValueError, RecursionError):
+            return False
+    return True
+
+
 def extract(
     text: str,
     task: PublicTask,
@@ -198,7 +214,7 @@ def extract(
         except (SyntaxError, ValueError, UnicodeError, RecursionError):
             return Extracted("", "rejected", "Invalid exact prompt suffix")
         return Extracted(code, policy)
-    if policy in {"unique_entrypoint_fence_v2", "unique_entrypoint_fence_v3"}:
+    if policy in UNIQUE_FENCE_POLICIES:
         try:
             text.encode("utf-8")
         except UnicodeEncodeError:
@@ -206,12 +222,12 @@ def extract(
     if "```" in text:
         fence_pattern = (
             FENCE_V3
-            if policy == "unique_entrypoint_fence_v3"
+            if policy in INDENTED_FENCE_POLICIES
             else FENCE_V2_MULTIBLOCK
             if policy == "unique_entrypoint_fence_v2" and text.count("```") > 2
             else FENCE
         )
-        fences = _fence_blocks(text, fence_pattern, indented=policy == "unique_entrypoint_fence_v3")
+        fences = _fence_blocks(text, fence_pattern, indented=policy in INDENTED_FENCE_POLICIES)
         if policy == "raw_or_single_python_fence_v1" and (
             len(fences) != 1 or fences[0].info.strip().lower() not in {"", "python", "py"}
         ):
@@ -222,10 +238,7 @@ def extract(
             if fences[0].info.strip().lower() not in {"", "python", "py"}:
                 return Extracted("", "rejected", "Expected one unambiguous Python code block")
             code, method = fences[0].code, "single_fence"
-        elif (
-            policy in {"unique_entrypoint_fence_v2", "unique_entrypoint_fence_v3"}
-            and len(fences) > 1
-        ):
+        elif policy in UNIQUE_FENCE_POLICIES and len(fences) > 1:
             selected = _v2_multifence(text, task, fences, policy)
             if selected.error:
                 return selected
@@ -248,12 +261,24 @@ def extract(
         except SyntaxError:
             full = False
         except (ValueError, UnicodeError, RecursionError):
-            if policy in {"unique_entrypoint_fence_v2", "unique_entrypoint_fence_v3"}:
+            if policy in UNIQUE_FENCE_POLICIES:
                 return Extracted("", "rejected", "Invalid Python source")
             raise
         if not full:
-            code = task.prompt + code
+            suffix = code
+            code = task.prompt + suffix
             method += "+prompt"
+            if (
+                policy == BODY_NEWLINE_POLICY
+                and task.suite == "normal"
+                and suffix.startswith((" ", "\t"))
+                and not task.prompt.endswith(("\n", "\r"))
+                and not _compiles(code)
+            ):
+                separated = task.prompt + "\n" + suffix
+                if _compiles(separated):
+                    code = separated
+                    method += "+newline"
         else:
             prompt_tree = ast.parse(task.prompt)
             definition = next(

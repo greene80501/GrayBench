@@ -1,0 +1,57 @@
+# Chat extraction for normal-suite body completions
+
+The pinned normal prompts end at the function docstring without a final line
+break. If a chat response starts directly with an indented body, literal
+concatenation places the first Python statement after the closing quotes on
+the same line. The first-newline-removed canonical controls reproduced
+compilation failure on 150 of 151 tasks.
+
+`unique_entrypoint_fence_v4` uses the [v3 fence selection rules](extraction-protocol-v3-development.md).
+It applies one additional rule to a normal-suite body completion that begins
+with authored spaces or tabs and whose public prompt has no terminal newline.
+
+1. If the prompt and extracted body compile together, keep that join.
+2. If one LF at the boundary makes them compile, use that single separator and
+   record `raw+prompt+newline` or `single_fence+prompt+newline`.
+3. If the separated source also fails compilation, keep the existing
+   extraction result.
+
+The probes compile source without running code. They ignore `SyntaxWarning`
+during the boundary decision, so an ambient warnings-as-errors setting cannot
+change which join is selected. The public task bytes, attached imports,
+response body indentation and original saved response retain their existing
+formats. Hard-suite answers and full-function fence selection follow v3.
+The exact prompt-suffix condition preserves literal concatenation for native
+reproduction.
+
+## Campaign selection
+
+Pass `--extraction unique_entrypoint_fence_v4` to `campaign-plan` to freeze the
+condition for a fresh campaign. The policy enters the protocol and judge
+identity before generation. The default and previously recorded policies
+retain their existing behavior.
+
+## Offline evidence
+
+The pinned normal control set removed the first newline from each canonical
+suffix. Both raw and single-fenced forms produced the same Python AST as the
+original reference on all 151 tasks. The extractor inserted one boundary LF
+for each of the 150 previously unparsable forms. The remaining case had a
+valid literal join.
+
+This evidence covers authored answer formatting on the pinned Python 3.12
+runtime. It used zero model API requests.
+
+Twenty correct normal and hard controls passed through separate local
+production graph workers. A wrong normal answer compiled after boundary
+insertion and still failed the pinned correctness check. These were host
+worker checks. Container verification remains open.
+
+The existing policies returned identical extracted code, prefix, method
+and error across 6,040 replay cases against commit `04565e9`. An offline
+CLI check created and verified a sealed v4 campaign. The v3 and v4 plans
+used the same provider-request digests and different judge digests.
+
+- Worker plan SHA-256 `e661aa7a447541b66f92ac69d6546bb815eeff2543df6fa683d3acf6316f945f`
+- Worker report SHA-256 `967acb230d6ebf0cf5d801146bc93970706922e4f1235e67dedd0f1aaa0b7170`
+- Engine source `fc6dbbfd20a3cd26eb58cdb19ac5f0115ff1ab8b0ffc471094a872bdc2b2719f`

@@ -27,3 +27,6 @@ function became extractable, while a Gemini normal answer with three competing
 definitions remained rejected. No old judgment was rewritten and no v3 model
 score is claimed. The policy needs broader preregistered format-sensitivity
 evaluation before a release recommendation.
+
+The [v4 chat extraction condition](extraction-protocol-v4-development.md) adds
+an explicit line-boundary rule for indented normal-suite body completions.
