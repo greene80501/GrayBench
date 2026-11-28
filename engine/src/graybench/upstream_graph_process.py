@@ -64,10 +64,11 @@ def main():
             **({"batch": True} if batch else {}),
         }
         print(json.dumps(call, allow_nan=False), file=channel, flush=True)
-        line = sys.stdin.readline(transport["wire_bytes"] + 1)
+        # The relay sends UTF-8 JSON, independent of the child process locale.
+        line = sys.stdin.buffer.readline(transport["wire_bytes"] + 1)
         if not line or len(line) > transport["wire_bytes"]:
             raise BridgeFailure("infrastructure_error", "Missing or oversized bridge response")
-        response = json.loads(line)
+        response = json.loads(line.decode("utf-8"))
         if type(response.get("sequence")) is not int or response["sequence"] != calls:
             raise BridgeFailure("infrastructure_error", "Unmatched bridge response")
         if response["outcome"] != "returned":

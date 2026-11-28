@@ -203,7 +203,10 @@ def test_graph_worker_starts_task14_check_and_calls_candidate(tmp_path, monkeypa
     monkeypatch.setattr(
         upstream_graph_process.sys,
         "stdin",
-        io.StringIO('{"sequence":1,"outcome":"candidate_error","detail":"test delivery"}\n'),
+        io.TextIOWrapper(
+            io.BytesIO(b'{"sequence":1,"outcome":"candidate_error","detail":"test delivery"}\n'),
+            encoding="utf-8",
+        ),
     )
     upstream_graph_process.main()
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]

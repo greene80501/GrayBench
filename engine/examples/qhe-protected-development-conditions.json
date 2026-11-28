@@ -111,6 +111,12 @@
   "normal/qiskitHumanEval/27": {"recipe": "qhe27-hadamard-append-dag-graph-v1"},
   "normal/qiskitHumanEval/85": {"recipe": "qhe85-qasm2-export-graph-v1"},
   "normal/qiskitHumanEval/94": {"recipe": "qhe94-qasm3-export-graph-v1"},
+  "normal/qiskitHumanEval/9": {"recipe": "qhe9-efficient-su2-layers-graph-v1"},
+  "normal/qiskitHumanEval/77": {"recipe": "qhe77-distribution-state-graph-v1"},
+  "normal/qiskitHumanEval/86": {"recipe": "qhe86-linear-block-action-graph-v1"},
+  "normal/qiskitHumanEval/112": {"recipe": "qhe112-ordered-pauli-evolution-graph-v1"},
+  "normal/qiskitHumanEval/119": {"recipe": "qhe119-ripple-carry-action-graph-v1"},
+  "normal/qiskitHumanEval/126": {"recipe": "qhe126-phase-fidelity-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -222,5 +228,11 @@
   "hard/qiskitHumanEval/26": {"recipe": "qhe26-bell-wire-dag-graph-v1"},
   "hard/qiskitHumanEval/27": {"recipe": "qhe27-hadamard-append-dag-graph-v1"},
   "hard/qiskitHumanEval/85": {"recipe": "qhe85-qasm2-export-graph-v1"},
-  "hard/qiskitHumanEval/94": {"recipe": "qhe94-qasm3-export-graph-v1"}
+  "hard/qiskitHumanEval/94": {"recipe": "qhe94-qasm3-export-graph-v1"},
+  "hard/qiskitHumanEval/9": {"recipe": "qhe9-efficient-su2-layers-graph-v1"},
+  "hard/qiskitHumanEval/77": {"recipe": "qhe77-distribution-state-graph-v1"},
+  "hard/qiskitHumanEval/86": {"recipe": "qhe86-linear-block-action-graph-v1"},
+  "hard/qiskitHumanEval/112": {"recipe": "qhe112-ordered-pauli-evolution-graph-v1"},
+  "hard/qiskitHumanEval/119": {"recipe": "qhe119-ripple-carry-action-graph-v1"},
+  "hard/qiskitHumanEval/126": {"recipe": "qhe126-phase-fidelity-graph-v1"}
 }

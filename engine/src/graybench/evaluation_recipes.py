@@ -15,6 +15,7 @@ from graybench.circuit_representation_revisions import (
     CircuitRepresentationJudge,
 )
 from graybench.circuit_sequence_revisions import SEQUENCE_RECIPES, CircuitSequenceJudge
+from graybench.circuit_synthesis_revisions import SYNTHESIS_RECIPES, CircuitSynthesisJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.controlled_basis_revisions import CONTROLLED_BASIS_RECIPES, ControlledBasisJudge
 from graybench.dynamic_measurement_revisions import (
@@ -130,6 +131,12 @@ EvaluationRecipe = Literal[
     "qhe73-x-basis-measurement-graph-v1",
     "qhe88-conditional-measurement-graph-v1",
     "qhe26-bell-wire-dag-graph-v1",
+    "qhe9-efficient-su2-layers-graph-v1",
+    "qhe77-distribution-state-graph-v1",
+    "qhe86-linear-block-action-graph-v1",
+    "qhe112-ordered-pauli-evolution-graph-v1",
+    "qhe119-ripple-carry-action-graph-v1",
+    "qhe126-phase-fidelity-graph-v1",
     "qhe27-hadamard-append-dag-graph-v1",
     "qhe85-qasm2-export-graph-v1",
     "qhe94-qasm3-export-graph-v1",
@@ -193,6 +200,7 @@ def recipe_output_limit(recipe):
             *UNIFORM_BATCH_RECIPES,
             *DYNAMIC_MEASUREMENT_RECIPES,
             *REPRESENTATION_RECIPES,
+            *SYNTHESIS_RECIPES,
             *ARTIFACT_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
@@ -240,6 +248,7 @@ class RevisionJudge:
             *UNIFORM_BATCH_RECIPES,
             *DYNAMIC_MEASUREMENT_RECIPES,
             *REPRESENTATION_RECIPES,
+            *SYNTHESIS_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -363,6 +372,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = DynamicMeasurementJudge(recipe, **kwargs)
     elif recipe in REPRESENTATION_RECIPES:
         inner = CircuitRepresentationJudge(recipe, **kwargs)
+    elif recipe in SYNTHESIS_RECIPES:
+        inner = CircuitSynthesisJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
