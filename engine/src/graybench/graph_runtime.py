@@ -23,6 +23,8 @@ GRAPH_FILES = (
     "graph_dag_projection.py",
     "graph_backend_projection.py",
     "graph_aer_channels.py",
+    "graph_projection.py",
+    "graph_figure_projection.py",
     "graph_owned.py",
     "graph_quantum_circuit.py",
     "graph_packed.py",

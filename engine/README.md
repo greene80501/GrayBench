@@ -219,12 +219,14 @@ Each run uses its selected condition. See
 
 To freeze the checked-in development selection, supply a model specification,
 the pinned dataset cache, and the two local judge image digests. This plans
-124 normal and 124 hard tasks with zero model requests.
+129 normal and 129 hard tasks with zero model requests.
 [Development condition map](examples/qhe-protected-development-conditions.json).
 The [circuit synthesis conditions](../docs/reliability-evidence/circuit-synthesis-conditions.md)
 explain the revised checks for preparation, ordered evolution, arithmetic and fidelity.
 The [backend profile conditions](../docs/reliability-evidence/backend-profile-conditions.md)
 explain the directed topology, target placement and Aer noise checks.
+The [Bell and device figure conditions](../docs/reliability-evidence/bell-visualization-conditions.md)
+explain the projected chart, Bell observable and calibration checks.
 
 ```sh
 uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE SETUP.json \

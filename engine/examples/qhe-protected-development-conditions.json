@@ -123,6 +123,11 @@
   "normal/qiskitHumanEval/124": {"recipe": "qhe124-cairo-noise-channels-graph-v1"},
   "normal/qiskitHumanEval/131": {"recipe": "qhe131-fake-backend-info-graph-v1"},
   "normal/qiskitHumanEval/135": {"recipe": "qhe135-readout-probabilities-graph-v1"},
+  "normal/qiskitHumanEval/28": {"recipe": "qhe28-bell-basis-histogram-graph-v1"},
+  "normal/qiskitHumanEval/29": {"recipe": "qhe29-athens-layout-figure-graph-v1"},
+  "normal/qiskitHumanEval/30": {"recipe": "qhe30-bell-density-city-graph-v1"},
+  "normal/qiskitHumanEval/32": {"recipe": "qhe32-bell-observable-vector-graph-v1"},
+  "normal/qiskitHumanEval/123": {"recipe": "qhe123-calibration-error-map-graph-v1"},
   "hard/qiskitHumanEval/0": {"recipe": "qhe0-size-domain-v1"},
   "hard/qiskitHumanEval/108": {"recipe": "qhe108-choi-values-graph-v1"},
   "hard/qiskitHumanEval/109": {"recipe": "qhe109-equator-coverage-values-v1"},
@@ -246,5 +251,10 @@
   "hard/qiskitHumanEval/115": {"recipe": "qhe115-target-placements-graph-v1"},
   "hard/qiskitHumanEval/124": {"recipe": "qhe124-cairo-noise-channels-graph-v1"},
   "hard/qiskitHumanEval/131": {"recipe": "qhe131-fake-backend-info-graph-v1"},
-  "hard/qiskitHumanEval/135": {"recipe": "qhe135-readout-probabilities-graph-v1"}
+  "hard/qiskitHumanEval/135": {"recipe": "qhe135-readout-probabilities-graph-v1"},
+  "hard/qiskitHumanEval/28": {"recipe": "qhe28-bell-basis-histogram-graph-v1"},
+  "hard/qiskitHumanEval/29": {"recipe": "qhe29-athens-layout-figure-graph-v1"},
+  "hard/qiskitHumanEval/30": {"recipe": "qhe30-bell-density-city-graph-v1"},
+  "hard/qiskitHumanEval/32": {"recipe": "qhe32-bell-observable-vector-graph-v1"},
+  "hard/qiskitHumanEval/123": {"recipe": "qhe123-calibration-error-map-graph-v1"}
 }

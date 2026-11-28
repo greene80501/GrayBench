@@ -1,12 +1,11 @@
 """Bounded, immutable projections for hardware and Aer noise values."""
 
-import json
 import math
 import sys
-from dataclasses import dataclass
 
 from graybench.circuit_wire import WireError, WireLimitError, fields, integer, number
 from graybench.graph_aer_channels import aer_error_superop
+from graybench.graph_projection import GraphProjection, ProjectionCodec
 from graybench.graph_symbolic import name_value
 from graybench.scientific_wire import array_record, decode_array
 
@@ -41,60 +40,10 @@ def finite_property(value):
     return None if value is None else number(value)
 
 
-@dataclass(frozen=True)
-class BackendProjection:
-    kind: str
-    _data: bytes
-
-    def record(self):
-        return json.loads(self._data)
+BackendProjection = GraphProjection
 
 
-class BackendProjectionCodec:
-    immutable = True
-
-    def matches(self, value):
-        if type(value) is BackendProjection:
-            return value.kind == self.kind
-        return self.matches_native(value)
-
-    def state(self, value, ref):
-        if type(value) is BackendProjection:
-            return value.record()
-        try:
-            return self.capture(value)
-        except (AttributeError, TypeError, ValueError, ArithmeticError) as exc:
-            if isinstance(exc, WireError):
-                raise
-            raise WireError("Invalid native backend projection") from exc
-
-    def snapshot_native(self, value):
-        if type(value) is BackendProjection:
-            return value
-        state = self.state(value, None)
-        self.validate(state, {})
-        return self.allocate(state, {})
-
-    def allocate(self, state, index):
-        raw = json.dumps(
-            state, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
-        ).encode("ascii")
-        return BackendProjection(self.kind, raw)
-
-    def tokens(self, state):
-        return ()
-
-    def validate_update(self, previous, state):
-        pass  # The graph arena compares immutable wire states before reconstruction.
-
-    def array_bytes(self, state):
-        return 0
-
-    def matrix_refs(self, state):
-        return ()
-
-
-class CouplingMapCodec(BackendProjectionCodec):
+class CouplingMapCodec(ProjectionCodec):
     kind = "coupling_map_projection"
 
     def matches_native(self, value):
@@ -124,7 +73,7 @@ class CouplingMapCodec(BackendProjectionCodec):
             raise WireError("Coupling projection ordering is invalid")
 
 
-class TargetCodec(BackendProjectionCodec):
+class TargetCodec(ProjectionCodec):
     kind = "target_projection"
 
     def matches_native(self, value):
@@ -269,7 +218,7 @@ def validate_delay(value):
             raise WireError("Invalid delay relaxation parameters")
 
 
-class NoiseModelCodec(BackendProjectionCodec):
+class NoiseModelCodec(ProjectionCodec):
     kind = "noise_model_projection"
 
     def matches_native(self, value):

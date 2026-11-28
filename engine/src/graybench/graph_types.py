@@ -10,6 +10,7 @@ from graybench.graph_circuit_data import CIRCUIT_DATA_CODECS
 from graybench.graph_classical import ClassicalExpressionCodec
 from graybench.graph_dag_projection import DagProjectionCodec
 from graybench.graph_expressions import ExpressionCodec
+from graybench.graph_figure_projection import FigureCodec
 from graybench.graph_instruction import InstructionCodec
 from graybench.graph_loops import RangeCodec
 from graybench.graph_native import NATIVE_CODECS
@@ -168,6 +169,7 @@ REGISTRY["parameter_expression"] = ExpressionCodec()
 REGISTRY["classical_expression"] = ClassicalExpressionCodec()
 REGISTRY["dag_projection"] = DagProjectionCodec()
 REGISTRY.update(BACKEND_CODECS)
+REGISTRY["figure_projection"] = FigureCodec()
 REGISTRY["range"] = RangeCodec()
 REGISTRY["python_instruction"] = InstructionCodec()
 REGISTRY["public_singleton"] = SingletonCodec()
