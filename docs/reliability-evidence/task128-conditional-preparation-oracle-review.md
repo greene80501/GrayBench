@@ -32,3 +32,6 @@ both parity branches independently, without relying on 1,024 random samples
 to cover the domain. Retain independently correct implementations and wrong
 controls. Historical upstream tests remain unchanged; task 128 is not
 admitted for a verified score.
+
+The [conditional preparation judge](conditional-preparation-judges.md)
+checks preparation and parity for every measured input in campaign runs.

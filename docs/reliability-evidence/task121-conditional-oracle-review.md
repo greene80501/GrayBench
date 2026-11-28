@@ -33,3 +33,6 @@ text. If equivalent implementations that achieve the same conditional behavior
 without an X gate are intended to pass, the public contract must say so before
 generation. The historical tests remain unchanged; task 121 is not admitted
 for a verified score.
+
+The [conditional preparation judge](conditional-preparation-judges.md)
+implements the versioned structural contract for campaign use.

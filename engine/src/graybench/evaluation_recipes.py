@@ -5,6 +5,7 @@ from typing import Literal, get_args
 from graybench.bb84_batch_revision import BB84BatchJudge
 from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
+from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
 from graybench.file_judge import QpyFileJudge
 from graybench.gate_semantics import GateSemanticsJudge
 from graybench.graph_limits import DENSE_GRAPH_OUTPUT_BYTES
@@ -45,6 +46,8 @@ EvaluationRecipe = Literal[
     "qhe113-barrier-metrics-v1",
     "qhe116-evolution-semantics-v1",
     "qhe120-diagonal-semantics-v1",
+    "qhe121-conditional-correction-graph-v1",
+    "qhe128-parity-preparation-graph-v1",
     "qhe63-explicit-bases-v1",
     "qhe63-explicit-bases-v2",
     "qhe149-most-common-bitstring-v1",
@@ -79,6 +82,7 @@ def recipe_output_limit(recipe):
         16 * 1024 * 1024
         if recipe
         in {
+            *BRANCH_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
             TASK150_TRACK,
@@ -108,6 +112,7 @@ class RevisionJudge:
 
     def revise(self, task):
         if self.recipe in (
+            *BRANCH_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -195,6 +200,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = MostCommonBitstringJudge(**kwargs)
     elif recipe == TASK150_TRACK:
         inner = ConditionalLoopJudge(**kwargs)
+    elif recipe in BRANCH_RECIPES:
+        inner = BranchPreparationJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
     elif recipe == "qhe11-statevector-action-graph-v1":

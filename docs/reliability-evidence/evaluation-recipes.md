@@ -117,3 +117,7 @@ in both suites.
 
 The [Task 110 Clifford-list condition](task110-campaign-judge.md) checks the
 requested number of circuits and the original Clifford action of every output.
+
+The [conditional preparation judges](conditional-preparation-judges.md)
+check the gates, measurements and full correction truth tables for Tasks
+121 and 128 in both suites.
