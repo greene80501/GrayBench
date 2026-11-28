@@ -65,10 +65,8 @@ def validate_plan(plan):
         raise StateError("Run analysis identity differs from comparison analysis")
 
 
-def make_plan(
-    left, right, tasks, *, seed, configuration_comparison, resamples=10000, confidence=0.95
-):
-    protected = left.track == "graybench-protected-semantic-v1"
+def frozen_public_tasks(protocol, tasks):
+    protected = protocol.track == "graybench-protected-semantic-v1"
     if any(
         not isinstance(task, ProtectedSemanticTask if protected else JudgeTask) for task in tasks
     ):
@@ -78,7 +76,7 @@ def make_plan(
         for task in tasks
         for public in (task.contract.public if protected else task.public,)
     }
-    if len(keyed) != len(tasks) or set(keyed) != set(left.task_keys):
+    if len(keyed) != len(tasks) or set(keyed) != set(protocol.task_keys):
         raise StateError("Task records do not match the comparison cohort")
     datasets = {
         key: (
@@ -88,11 +86,18 @@ def make_plan(
         )
         for key, (task, _) in keyed.items()
     }
-    if identity(datasets) != left.dataset_digest:
+    if identity(datasets) != protocol.dataset_digest:
         raise StateError("Comparison dataset identity mismatch")
+    return {key: public for key, (_, public) in keyed.items()}
+
+
+def make_plan(
+    left, right, tasks, *, seed, configuration_comparison, resamples=10000, confidence=0.95
+):
+    public_tasks = frozen_public_tasks(left, tasks)
     for protocol in (left, right):
         provider = adapter(protocol.model.adapter)
-        for key, (_, public) in keyed.items():
+        for key, public in public_tasks.items():
             if provider.prepare(
                 protocol.model, public, protocol.system_prompt
             ).digest != protocol.request_digests.get(key):
@@ -100,7 +105,7 @@ def make_plan(
     plan = ComparisonPlan(
         left=left,
         right=right,
-        families={key: public.family_id for key, (_, public) in keyed.items()},
+        families={key: public.family_id for key, public in public_tasks.items()},
         seed=seed,
         resamples=resamples,
         confidence=confidence,

@@ -1,7 +1,6 @@
 """Replay an external adapter's declared model metadata without loading the plugin."""
 
 import hashlib
-import re
 
 import httpx
 
@@ -9,6 +8,7 @@ from graybench.contracts import ModelSpec, Observation, Protocol, valid_metadata
 from graybench.identity import canonical, identity
 from graybench.request_evidence import CAPTURE_VERSION
 from graybench.request_headers import freeze_public_headers
+from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
 
 
@@ -79,58 +79,6 @@ def _verify_headers(spec, rule, content_length, evidence):
         raise ValueError("External metadata client-built header evidence disagrees")
 
 
-def _is_digest(value):
-    return type(value) is str and bool(re.fullmatch(r"[0-9a-f]{64}", value))
-
-
-def _response_capture(evidence, *, complete):
-    raw = evidence.get("response_body")
-    decoded_hash = evidence.get("decoded_body_sha256")
-    decoded_bytes = evidence.get("response_bytes")
-    if (
-        "response_body" not in evidence
-        or (raw is not None and type(raw) is not str)
-        or type(decoded_bytes) is not int
-        or decoded_bytes < 0
-        or ((complete or "decoded_body_sha256" in evidence) and not _is_digest(decoded_hash))
-    ):
-        raise ValueError("Invalid external metadata decoded entity evidence")
-    if raw is not None:
-        data = raw.encode("utf-8")
-        if (decoded_hash, decoded_bytes) != (hashlib.sha256(data).hexdigest(), len(data)):
-            raise ValueError("External metadata decoded entity evidence disagrees")
-    mode = evidence.get("response_capture_version")
-    if mode == "preconsumed_decoded_v1":
-        if "wire_sha256" in evidence or evidence.get("wire_bytes", 0) is not None:
-            raise ValueError("External metadata was decoded before wire capture")
-    elif mode == "encoded_entity_v2":
-        wire_hash = evidence.get("wire_sha256")
-        wire_bytes = evidence.get("wire_bytes")
-        headers = evidence.get("response_headers")
-        if (
-            ((complete or "wire_sha256" in evidence) and not _is_digest(wire_hash))
-            or type(wire_bytes) is not int
-            or wire_bytes < 0
-            or type(headers) is not dict
-            or type(headers.get("content-encoding", "")) is not str
-        ):
-            raise ValueError("Invalid external metadata encoded entity evidence")
-        encoding = headers.get("content-encoding", "").strip().lower()
-        if (
-            complete
-            and encoding in {"", "identity"}
-            and (wire_hash, wire_bytes) != (decoded_hash, decoded_bytes)
-        ):
-            raise ValueError("External metadata uncompressed wire evidence disagrees")
-        if complete and encoding not in {"", "identity", "gzip", "deflate"}:
-            raise ValueError("Unknown external metadata response encoding")
-        if complete and encoding in {"gzip", "deflate"} and wire_bytes == 0:
-            raise ValueError("Invalid empty encoded metadata response")
-    else:
-        raise ValueError("Unknown external metadata response capture")
-    return raw
-
-
 def _verify_response(spec, observed):
     evidence = observed.evidence
     status = evidence.get("http_status")
@@ -139,8 +87,10 @@ def _verify_response(spec, observed):
     transport_error = "error" in evidence
     error_type = evidence.get("error_type")
     redacted = error_type == "CredentialEcho"
-    raw = _response_capture(
-        evidence, complete=evidence.get("response_body") is not None or redacted
+    raw = verify_response_capture(
+        evidence,
+        complete=evidence.get("response_body") is not None or redacted,
+        label="External metadata",
     )
     if (
         transport_error and (type(evidence["error"]) is not str or type(error_type) is not str)

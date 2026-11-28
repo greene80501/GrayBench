@@ -21,6 +21,12 @@ from graybench.binary_comparison import (
     make_binary_study,
     verify_binary_study,
 )
+from graybench.budget_ladder import (
+    BudgetLadder,
+    BudgetRunInput,
+    make_budget_ladder,
+    report_budget_ladder,
+)
 from graybench.bundle_signature import BundleSignature
 from graybench.campaign_runner import run_campaign
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
@@ -95,6 +101,11 @@ def _comparison_tasks(setup, cache: Path):
         setup.validate_for_run(cache, setup.protocol)
         return setup.tasks
     return setup.tasks(cache)
+
+
+def _budget_stage(payload: bytes, cache: Path):
+    setup = _comparison_setup(canonical(load_binary_json(payload)))
+    return setup, _comparison_tasks(setup, cache)
 
 
 def _comparison_ledger_tasks(plan, left, left_run, right, right_run, cache):
@@ -213,6 +224,22 @@ def main():
     baseline_audit.add_argument("cache", type=Path)
     baseline_audit.add_argument("output", type=Path)
     baseline_audit.add_argument("--reference-jsonl", type=Path)
+    budget_plan = commands.add_parser(
+        "budget-ladder-plan", help="Freeze a cap-only development protocol ladder"
+    )
+    budget_plan.add_argument("cache", type=Path)
+    budget_plan.add_argument("output", type=Path)
+    budget_plan.add_argument("--setup", action="append", required=True, type=Path)
+    budget_plan.add_argument("--max-limit-finishes", required=True, type=int)
+    budget_plan.add_argument("--target-setup", type=Path)
+    for name, detail in (
+        ("budget-ladder", "Report observed output limits from frozen runs"),
+        ("budget-ladder-verify", "Recompute a saved output budget report"),
+    ):
+        command = commands.add_parser(name, help=detail)
+        for argument in ("plan", "runs", "cache", "report"):
+            command.add_argument(argument, type=Path)
+        command.add_argument("--target-setup", type=Path)
     binary_plan = commands.add_parser(
         "binary-comparison-plan", help="Freeze one sample per independent task family"
     )
@@ -614,6 +641,50 @@ def main():
                 "holm": report["holm"],
                 "publication_eligible": False,
             }
+    elif args.command == "budget-ladder-plan":
+        setups = [_budget_stage(path.read_bytes(), args.cache) for path in args.setup]
+        target = (
+            _budget_stage(args.target_setup.read_bytes(), args.cache) if args.target_setup else None
+        )
+        plan = make_budget_ladder(setups, max_limit_finishes=args.max_limit_finishes, target=target)
+        with args.output.open("xb") as stream:
+            stream.write(canonical(plan.model_dump(mode="json")))
+        result = {"plan_digest": plan.digest, "caps": [stage.cap for stage in plan.conditions]}
+    elif args.command in {"budget-ladder", "budget-ladder-verify"}:
+        plan = BudgetLadder.model_validate_json(canonical(load_binary_json(args.plan.read_bytes())))
+        entries = load_binary_json(args.runs.read_bytes())
+        if type(entries) is not list or len(entries) != len(plan.conditions):
+            parser.error("Supply one budget run entry per frozen cap, in cap order")
+        target = (
+            _budget_stage(args.target_setup.read_bytes(), args.cache) if args.target_setup else None
+        )
+        with ExitStack() as stack:
+            cases = []
+            for entry in entries:
+                reference = BudgetRunInput.model_validate(entry)
+                path = Path(reference.ledger)
+                if not path.is_file():
+                    parser.error("Budget ledgers must already exist")
+                book = stack.enter_context(closing(Ledger(path, readonly=True)))
+                setup, tasks = _budget_stage(
+                    canonical(book.context(reference.run_id)["setup"]), args.cache
+                )
+                cases.append((setup, tasks, book, reference.run_id))
+            report = report_budget_ladder(plan, cases, target=target)
+        payload = canonical(report)
+        if args.command == "budget-ladder-verify":
+            if canonical(load_binary_json(args.report.read_bytes())) != payload:
+                raise StateError("Saved budget report differs from its ledger replay")
+        else:
+            with args.report.open("xb") as stream:
+                stream.write(payload)
+        result = {
+            "plan_digest": plan.digest,
+            "status": report["status"],
+            "report_sha256": hashlib.sha256(payload).hexdigest(),
+            "verified": args.command == "budget-ladder-verify",
+            "publication_eligible": False,
+        }
     elif args.command == "baseline-audit":
         baseline_bytes = args.baseline.read_bytes()
         setup_bytes = args.setup.read_bytes()

@@ -335,6 +335,9 @@ records real OpenAI and Google attempts without a certified score.
 The [Ollama provider check](../docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md)
 records a separately frozen local run with the same task family and release
 limitations.
+The [output budget ladder](../docs/reliability-evidence/output-budget-ladder.md)
+freezes cap-only request changes and replays provider finish reasons across
+development runs.
 Published 101-task Qiskit HumanEval results and why they cannot yet be compared
 to this 151-task condition are recorded in the
 [external baseline review](../docs/reliability-evidence/external-baseline-comparability.md).

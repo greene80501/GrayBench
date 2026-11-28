@@ -1,0 +1,69 @@
+# Output budget ladder
+
+Measure how frequently one exact model reports hitting a generation limit across
+predeclared caps. Each stage uses the same task roster, provider, model, prompt
+and generation controls. The planner reconstructs each prepared HTTP request and
+checks that the only wire change is the documented cap field. It supports these
+native request fields:
+
+| API | Cap field | Reported limit |
+| --- | --- | --- |
+| [OpenAI Chat Completions][chat] | `max_tokens` or `max_completion_tokens`, fixed across stages | `length` |
+| [OpenAI Responses][responses] | `max_output_tokens` | Incomplete due to `max_output_tokens` |
+| [Gemini][gemini] | `generationConfig.maxOutputTokens` | `MAX_TOKENS` |
+| [Ollama][ollama] | `options.num_predict` | [`length`][ollama-finish] |
+
+Provider-reported limits can involve the context window and hidden reasoning.
+Raw usage is retained as reported. These fields do not establish equal compute
+or equal visible output across models.
+
+Prepare one protocol 3.3 single-dispatch setup per cap, in increasing cap
+order. Supply `--target-setup` to check that the diagnostic and a declared
+target use disjoint task families, including across normal and hard. A diagnostic
+drawn from the same families as a full-suite target cannot satisfy that check.
+Supply the same target setup at every step, or omit the option throughout.
+
+```sh
+graybench budget-ladder-plan CACHE PLAN.json --setup CAP64.json --setup CAP128.json --setup CAP256.json --max-limit-finishes 0 --target-setup TARGET.json
+graybench budget-ladder PLAN.json RUNS.json CACHE REPORT.json --target-setup TARGET.json
+graybench budget-ladder-verify PLAN.json RUNS.json CACHE REPORT.json --target-setup TARGET.json
+```
+
+Create and generate the runs separately with the matching campaign commands.
+`RUNS.json` is a cap-ordered array of objects with `ledger` and `run_id` fields.
+The report and verifier open the ledgers read-only and make no provider calls.
+The plan fixes the threshold, requests and setups. The timing of plan creation
+relative to generation is unattested.
+
+The report keeps every scheduled slot. It distinguishes ordinary stops,
+reported limits, other finishes, unknown finishes and unreturned answers. An
+explicit limit counts even with no answer text. Refusal, tools or safety signals
+are also recorded and can block interpretation. The verifier checks captured
+responses, run-bound model observations and host evidence. The generation
+evidence for one run can be replayed after unrelated runs or judgments are
+appended. An incomplete or inconsistent stage withholds the cross-stage result.
+With complete evidence, the result identifies the smallest tested cap meeting
+the chosen count. The report contains no judgments or benchmark scores and does
+not select a production cap.
+
+## Development verification
+
+A local HTTP server returned fixed Ollama-shaped responses to the production
+runner for one pinned normal and one pinned hard task. Both reported a limit at
+64. Both stopped ordinarily at 128 and 256, so the smallest tested cap meeting
+the zero-limit rule was 128. In a second replay, both 256-cap slots were
+unreturned after HTTP 503 and the report withheld the result. The verifier
+reproduced both reports and rejected a changed report.
+
+The fixture made zero real model calls. The local receipt is
+`outputs/output-budget-ladder-20261128-confirmed/verification.json` in the
+calling workspace. The complete report SHA-256 is
+`75316e5b5373339db615206447cc7e8d2c9a5cba9b613cc4d185a8024ed0c401`; the
+incomplete report SHA-256 is
+`323d0c741882fbcc08d115def82ca6c3ff71a47b89f0025e07f4939f543bf3f2`.
+
+[chat]: https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+[responses]: https://developers.openai.com/api/docs/guides/reasoning?api-mode=responses&site_locale=en
+[gemini]: https://aistudio.google.com/api-reference/generate-content
+[ollama]: https://github.com/ollama/ollama/blob/main/docs/openapi.yaml
+[ollama-finish]: https://github.com/ollama/ollama/blob/main/llm/server.go
