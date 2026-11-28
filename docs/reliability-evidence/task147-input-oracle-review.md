@@ -25,7 +25,7 @@ ten exact-test outcomes and alternate-input operator witnesses. This is
 authored native diagnostic evidence, not a protected-judge run or benchmark
 score.
 
-A separately versioned semantic oracle should compare the returned operator
-with the input followed by the requested controlled-Y across varied valid
-circuits, accepting equivalent gate decompositions. Keep historical upstream
-tests unchanged; task 147 is not admitted for a verified score.
+The [separate controlled-Y development condition](task147-controlled-y.md)
+compares the returned operator across varied valid inputs and accepts
+equivalent gate decompositions. The pinned tests remain available. Task 147
+still requires isolated qualification and independent admission.

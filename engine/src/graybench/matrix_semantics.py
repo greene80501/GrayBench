@@ -16,6 +16,9 @@ from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.matrix_task_sources import SOURCE_RECORDS
 from graybench.provenance import source_manifest
+from graybench.task147_revision import CHECK as MCY_CHECK
+from graybench.task147_revision import REQUIREMENT as MCY_REQUIREMENT
+from graybench.task147_revision import TRACK as MCY_RECIPE
 from graybench.upstream import UpstreamJudge
 
 GATE_CONTRACT = (
@@ -190,6 +193,7 @@ REVISIONS = {
     "qhe125-gate-action-graph-v1": (125, "circ_to_gate", "circ", GATE_CONTRACT, GATE_CHECK),
     "qhe145-inverse-qft-graph-v1": (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
     DENSE_QFT_RECIPE: (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
+    MCY_RECIPE: (147, "mcy", "qc", MCY_REQUIREMENT, MCY_CHECK),
 }
 
 

@@ -22,6 +22,7 @@ the default. These selections are development evaluations, not certified scores.
 | `qhe50-remove-position-graph-v1` | Exact pinned task 50 | Position-sensitive circuit editing with both input mutation and copied results allowed; graph protocol 4 |
 | `qhe145-inverse-qft-graph-v1` | Exact pinned Task 145 ancestry | [Full inverse Fourier action at widths 0–10](task145-inverse-qft.md), with explicit ordering, zero width and phase tolerance |
 | `qhe145-inverse-qft-wide-graph-v2` | Exact pinned Task 145 ancestry | Same public inverse Fourier contract with the [dense graph resource profile](task145-inverse-qft.md#dense-graph-resource-profile) |
+| `qhe147-controlled-y-graph-v1` | Exact pinned Task 147 | [Preserve the supplied circuit and append four-controlled Pauli Y](task147-controlled-y.md), with a declared width range and phase convention |
 
 Select exact tasks; a revision rejects other families rather than filtering or
 falling back. From `engine/`, with a model specification and an inspected immutable

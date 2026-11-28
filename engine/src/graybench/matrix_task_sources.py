@@ -42,7 +42,39 @@ QFT_TEST = (
     "input\n"
 )
 
+MCY_HEADER = (
+    "from qiskit import QuantumCircuit\n"
+    "from qiskit.circuit.library import YGate\n"
+    "def mcy(qc: QuantumCircuit) -> QuantumCircuit:\n"
+)
+MCY_REQUIREMENT = "Add a multi-controlled-Y operation to qubit 4, controlled by qubits 0-3."
+MCY_TEST = (
+    "from qiskit.quantum_info import Operator\n\n"
+    "def check(candidate):\n"
+    "    expected = QuantumCircuit(6)\n"
+    "    expected.h([0, 4, 5])\n"
+    "    mcy_gate = YGate().control(num_ctrl_qubits=4)\n"
+    "    expected.append(mcy_gate, range(5))\n\n"
+    "    solution = QuantumCircuit(6)\n"
+    "    solution.h([0, 4, 5])\n"
+    "    solution = candidate(solution)\n"
+    '    assert Operator(solution) == Operator(expected), "Operators are not equivalent"\n'
+)
+
 SOURCE_RECORDS = {
+    (147, "normal"): {
+        "digest": "1b9325ba2ee2ff8031361e07b3f7e4de68fe776e1f25119c59e2db9edd2e4b79",
+        "normal_header": MCY_HEADER,
+        "prompt": MCY_HEADER + '    """ ' + MCY_REQUIREMENT + '\n    """',
+        "test": MCY_TEST,
+    },
+    (147, "hard"): {
+        "digest": "a772dd35663e20eadf098642391966244db139646c1a4b34628f4d89ea9db278",
+        "prompt": MCY_REQUIREMENT + "\nYou must implement this using a function named `mcy` "
+        "with the following arguments: qc.",
+        "test": "from qiskit import QuantumCircuit\n"
+        "from qiskit.circuit.library import YGate\n" + MCY_TEST + "\ncheck(mcy)",
+    },
     (116, "hard"): {
         "digest": "548733e9c66ce4a782794d7cd3aeff29e38624e563f6eedd102c9479d320f2a6",
         "prompt": "Synthesize an evolution gate using MatrixExponential for a given Pauli "
