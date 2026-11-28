@@ -42,6 +42,7 @@ EvaluationRecipe = Literal[
     "qhe116-evolution-graph-v2",
     "qhe120-diagonal-graph-v2",
     "qhe125-gate-action-graph-v1",
+    "qhe145-inverse-qft-graph-v1",
     "qhe11-statevector-action-graph-v1",
     "qhe12-explicit-bell-operator-values-v1",
     "qhe14-bell-sampling-request-graph-v1",
@@ -65,6 +66,7 @@ def recipe_output_limit(recipe):
             "qhe116-evolution-graph-v2",
             "qhe120-diagonal-graph-v2",
             "qhe125-gate-action-graph-v1",
+            "qhe145-inverse-qft-graph-v1",
             "qhe11-statevector-action-graph-v1",
             "qhe66-symmetric-w-measurement-graph-v1",
             "qhe14-bell-sampling-request-graph-v1",
@@ -97,6 +99,7 @@ class RevisionJudge:
             "qhe116-evolution-graph-v2",
             "qhe120-diagonal-graph-v2",
             "qhe125-gate-action-graph-v1",
+            "qhe145-inverse-qft-graph-v1",
             "qhe11-statevector-action-graph-v1",
             "qhe12-explicit-bell-operator-values-v1",
             "qhe14-bell-sampling-request-graph-v1",
@@ -145,6 +148,7 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         "qhe116-evolution-graph-v2",
         "qhe120-diagonal-graph-v2",
         "qhe125-gate-action-graph-v1",
+        "qhe145-inverse-qft-graph-v1",
     ):
         inner = CircuitMatrixJudge(recipe, **kwargs)
     elif recipe == "qhe63-explicit-bases-v1":

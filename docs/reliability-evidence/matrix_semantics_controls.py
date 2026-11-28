@@ -72,6 +72,23 @@ qc = QuantumCircuit(width)
 qc.append(DiagonalGate(diag),range(width))
 return qc"""
 
+QFT_GATE = """circuit = QuantumCircuit(n)
+if n:
+    circuit.append(QFTGate(n).inverse(), range(n))
+return circuit"""
+
+QFT_ELEMENTARY = """from math import pi
+forward = QuantumCircuit(n)
+for target in reversed(range(n)):
+    forward.h(target)
+    for control in reversed(range(target)):
+        forward.cp(pi / 2**(target-control), control, target)
+for wire in range(n//2):
+    forward.swap(wire, n-1-wire)
+inverse = forward.inverse()
+inverse.global_phase = 0.37
+return inverse"""
+
 
 def canonical_body(source):
     if source.public.suite == "normal":
@@ -90,6 +107,7 @@ def canonical_body(source):
 
 def probes(source):
     number = int(source.public.task_id.rsplit("/", 1)[1])
+    imports = IMPORTS
     rows = [
         (
             "canonical",
@@ -301,11 +319,101 @@ def probes(source):
                 "return UnitaryGate(Operator(circ).data*float('nan'),check_input=False)",
             ),
         ]
+    elif number == 145:
+        imports += (
+            "from qiskit.circuit.library import QFT, QFTGate\n"
+            "from qiskit.synthesis import synth_qft_full\n"
+        )
+        rows += [
+            (
+                "qftgate",
+                "pass",
+                "Modern QFTGate inverse with an empty zero-width circuit",
+                QFT_GATE,
+            ),
+            (
+                "elementary",
+                "pass",
+                "Independent elementary construction with a permitted overall phase",
+                QFT_ELEMENTARY,
+            ),
+            (
+                "wrong-zero-width",
+                "fail",
+                "One-qubit result at width zero reproduces the pinned false acceptance",
+                "if n == 0:\n    return QuantumCircuit(1)\n" + QFT_GATE,
+            ),
+            (
+                "raises-at-zero",
+                "candidate_error",
+                "Explicitly valid zero width must return a circuit",
+                "if n == 0:\n    raise ValueError('unsupported width')\n" + QFT_GATE,
+            ),
+            (
+                "incorrect-width-seven-action",
+                "fail",
+                "Returns identity at an intermediate width",
+                "if n == 7:\n    return QuantumCircuit(n)\n" + QFT_GATE,
+            ),
+            (
+                "stateful-width-three",
+                "fail",
+                "Returns a different circuit for a repeated input",
+                "if n == 3:\n"
+                "    if getattr(qft_inverse, 'seen_width_three', False):\n"
+                "        return QuantumCircuit(n)\n"
+                "    qft_inverse.seen_width_three = True\n" + QFT_GATE,
+            ),
+            (
+                "forward-sign",
+                "fail",
+                "Uses the forward Fourier sign",
+                "return synth_qft_full(n, inverse=False)",
+            ),
+            (
+                "missing-swaps",
+                "fail",
+                "Returns a reversed basis order",
+                "return synth_qft_full(n, inverse=True, do_swaps=False)",
+            ),
+            (
+                "approximate",
+                "fail",
+                "Omits required small rotations",
+                "return synth_qft_full(n, inverse=True, approximation_degree=1)",
+            ),
+            (
+                "classical-register",
+                "fail",
+                "Adds classical storage at a declared width",
+                "if n == 1:\n    return QuantumCircuit(n, 1)\n" + QFT_GATE,
+            ),
+            (
+                "reset",
+                "fail",
+                "Returns a circuit without a unitary operator",
+                "if n == 1:\n    circuit = QuantumCircuit(n)\n"
+                "    circuit.reset(0)\n    return circuit\n" + QFT_GATE,
+            ),
+            (
+                "wrong-type",
+                "fail",
+                "Returns a scalar in place of a circuit at width zero",
+                "if n == 0:\n    return 1\n" + QFT_GATE,
+            ),
+            (
+                "unbound",
+                "fail",
+                "Returns an unbound rotation at width one",
+                "if n == 1:\n    circuit = QuantumCircuit(n)\n"
+                "    circuit.rx(Parameter('angle'), 0)\n    return circuit\n" + QFT_GATE,
+            ),
+        ]
     else:
         raise ValueError("No matrix control roster for this source")
     output = []
     for name, expectation, rationale, body in rows:
-        lines = IMPORTS + body
+        lines = imports + body
         indented = textwrap.indent(lines, "    ")
         if source.public.suite == "normal":
             completion = "\n" + indented

@@ -1,5 +1,47 @@
 """Exact source bytes for explicitly revised matrix-semantics tasks."""
 
+QFT_IMPORTS = (
+    "from qiskit.circuit.library import QFT\n"
+    "from qiskit import QuantumCircuit\n"
+    "from qiskit.quantum_info import Operator\n"
+)
+QFT_TEST = (
+    "def check(candidate):\n"
+    "    from qiskit.circuit.library import QFT\n"
+    "    from qiskit import QuantumCircuit\n"
+    "    from qiskit.quantum_info import Operator\n"
+    "\n"
+    "    # Test multiple values of n\n"
+    "    for n in [1, 2, 3, 5, 8, 10]:\n"
+    "        candidate_circ = candidate(n)\n"
+    "\n"
+    "        # Ensure the result is a QuantumCircuit\n"
+    '        assert isinstance(candidate_circ, QuantumCircuit), "Returned '
+    'object is not a QuantumCircuit"\n'
+    "\n"
+    "        # Ensure the circuit has the correct number of qubits\n"
+    '        assert candidate_circ.num_qubits == n, f"Expected {n} qubits, but '
+    'got {candidate_circ.num_qubits}"\n'
+    "\n"
+    "        # Verify that the returned circuit is equivalent to the expected "
+    "inverse QFT circuit\n"
+    "        candidate_op = Operator(candidate_circ)\n"
+    "        test_circ = QFT(n, approximation_degree=0, inverse=True)\n"
+    "        test_op = Operator(test_circ)\n"
+    "\n"
+    "        assert test_op.equiv(candidate_op), \"The circuit doesn't match the "
+    'expected inverse QFT circuit"\n'
+    "\n"
+    "    # Edge case: n=0 (should raise an error or return an empty circuit)\n"
+    "    try:\n"
+    "        candidate_circ = candidate(0)\n"
+    '        assert candidate_circ.num_qubits == 0, "For n=0, circuit should '
+    'have 0 qubits"\n'
+    "    except Exception:\n"
+    "        pass  # Allow exception if function correctly handles invalid "
+    "input\n"
+)
+
 SOURCE_RECORDS = {
     (116, "hard"): {
         "digest": "548733e9c66ce4a782794d7cd3aeff29e38624e563f6eedd102c9479d320f2a6",
@@ -182,5 +224,24 @@ SOURCE_RECORDS = {
         "    z_op = Operator(ZGate())\n"
         '    assert hxh_op.equiv(z_op), "Quantum states or operators are not '
         'equivalent"\n',
+    },
+    (145, "hard"): {
+        "digest": "4686264b9fcfb9f485454ada4ff69bc3b8a9c82ba2f00393aabc9ce3f5386f56",
+        "prompt": (
+            "Return the inverse qft circuit for n qubits.\n"
+            "You must implement this using a function named `qft_inverse` with the "
+            "following arguments: n."
+        ),
+        "test": QFT_IMPORTS + QFT_TEST + "\ncheck(qft_inverse)",
+    },
+    (145, "normal"): {
+        "digest": "b27bf15d386365113ae9183d68753559f1355d9055df6b41dbb8d0defbf3cb6c",
+        "normal_header": QFT_IMPORTS + "def qft_inverse(n: int):\n",
+        "prompt": (
+            QFT_IMPORTS + "def qft_inverse(n: int):\n"
+            '    """ Return the inverse qft circuit for n qubits.\n'
+            '    """'
+        ),
+        "test": QFT_TEST,
     },
 }

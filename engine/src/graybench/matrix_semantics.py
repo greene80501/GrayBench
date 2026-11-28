@@ -113,6 +113,55 @@ GATE_CHECK = """def check(candidate):
         assert np.allclose(actual,phase*wanted,atol=1e-10,rtol=0), 'Incorrect gate action'
 """
 
+QFT_CONTRACT = (
+    "Given a Python integer n from 0 through 10, return a Qiskit QuantumCircuit "
+    "with exactly n qubits and no classical bits or unbound parameters. "
+    "For n=0, return a zero-qubit circuit. Support calls in any order and repeated "
+    "widths. Use computational-basis order with "
+    "qubit 0 least significant, rows indexing outputs and columns indexing inputs. "
+    "For D = 2**n, the inverse Fourier matrix entry at row r and column c is "
+    "exp(-2*pi*i*r*c/D) / sqrt(D), for indices 0 through D-1. Include any "
+    "wire-reversal operations needed for that action. Any circuit "
+    "construction within the execution limits is allowed. One overall unit-modulus "
+    "global phase is allowed. The judge uses the argument of the sum of "
+    "conjugate(expected_entry) * returned_entry over all entries to align phase, "
+    "then compares entries with absolute tolerance 1e-10 and zero relative tolerance."
+)
+
+QFT_CHECK = """def check(candidate):
+    import numpy as np
+    from qiskit import QuantumCircuit
+    from qiskit.exceptions import QiskitError
+    from qiskit.quantum_info import Operator
+
+    for n in (0, 3, 1, 5, 2, 7, 4, 9, 6, 10, 8, 0, 3):
+        circuit = candidate(n)
+        assert isinstance(circuit, QuantumCircuit), 'Expected a QuantumCircuit'
+        assert circuit.num_qubits == n, f'Incorrect qubit count for width {n}'
+        assert circuit.num_clbits == 0, f'Classical bits at width {n}'
+        assert not circuit.parameters, f'Unbound parameters at width {n}'
+        try:
+            actual = np.asarray(Operator(circuit).data)
+        except (QiskitError, TypeError, ValueError) as error:
+            raise AssertionError(f'Circuit has no operator at width {n}') from error
+
+        # Derive the exact target from the indexed DFT, independent of QFT synthesis.
+        size = 2**n
+        assert actual.shape == (size, size), f'Incorrect operator shape at width {n}'
+        assert np.isfinite(actual).all(), f'Nonfinite operator at width {n}'
+        assert (np.abs(actual.real) <= 1 + 1e-10).all(), f'Invalid real entries at width {n}'
+        assert (np.abs(actual.imag) <= 1 + 1e-10).all(), f'Invalid imag entries at width {n}'
+        basis = np.arange(size, dtype=np.int64)
+        residues = np.multiply.outer(basis, basis) % size
+        wanted = np.exp((-2j * np.pi / size) * residues) / np.sqrt(size)
+        overlap = np.vdot(wanted, actual)
+        assert abs(overlap) > 0, f'Missing operator overlap at width {n}'
+        phase = np.exp(1j * np.angle(overlap))
+        assert np.allclose(actual, phase * wanted, atol=1e-10, rtol=0), (
+            f'Incorrect inverse Fourier action at width {n}'
+        )
+"""
+
 REVISIONS = {
     "qhe116-evolution-graph-v2": (
         116,
@@ -132,6 +181,7 @@ REVISIONS = {
         DIAGONAL_CHECK,
     ),
     "qhe125-gate-action-graph-v1": (125, "circ_to_gate", "circ", GATE_CONTRACT, GATE_CHECK),
+    "qhe145-inverse-qft-graph-v1": (145, "qft_inverse", "n", QFT_CONTRACT, QFT_CHECK),
 }
 
 
@@ -156,12 +206,11 @@ def revised_task(task, track):
     )
     if source.digest != pinned["digest"]:
         raise ValueError("Expected the exact pinned matrix task source")
+    normal_header = pinned.get(
+        "normal_header", f"from qiskit import QuantumCircuit\ndef {entry}({arguments}):\n"
+    )
     prompt = (
-        "from qiskit import QuantumCircuit\n"
-        + f"def {entry}({arguments}):\n"
-        + '    """'
-        + requirement
-        + '"""\n'
+        normal_header + '    """' + requirement + '"""\n'
         if suite == "normal"
         else requirement + f" Implement {entry}({arguments}) in Python."
     )
@@ -211,11 +260,17 @@ class CircuitMatrixJudge:
             "public_contract_digest": task.public.digest,
             "task_digest": task.digest,
             "public_contract": requirement,
-            "input_mutation": "permitted; original expectations frozen before dispatch",
+            "input_mutation": (
+                "immutable Python integer"
+                if number == 145
+                else "permitted; original expectations frozen before dispatch"
+            ),
             "runtime_qualification": "unqualified; complete valid controls must pass",
             "inner": inner,
             "limitations": [
-                "Finite authored inputs do not exhaust the declared public domain",
+                "All declared widths appear; repeat controls cover selected call histories"
+                if number == 145
+                else "Finite authored inputs do not exhaust the declared public domain",
                 "Construction methods and native object provenance are not attested",
                 "Output extraction depends on the pinned Qiskit Operator runtime",
                 "Some valid matrix representations require qualified registered-native storage",
