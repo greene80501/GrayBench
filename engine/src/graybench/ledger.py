@@ -30,6 +30,7 @@ from graybench.ledger_evidence import event_records, verify_records
 from graybench.model_metadata import verify_metadata_record
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
+from graybench.qhe_population import describe_offline_population
 from graybench.request_evidence import request_evidence_binding
 
 
@@ -294,6 +295,7 @@ class Ledger:
         if (
             protocol.model.metadata_identity is not None
             or protocol.task_conditions_digest is not None
+            or protocol.mixed_offline_suite is not None
         ):
             protocol = Protocol.model_validate_json(protocol.model_dump_json())
         if protocol.model.capability_profile is not None:
@@ -1151,6 +1153,14 @@ class Ledger:
             "track": protocol.track,
             **({"generation_checkout": checkout} if checkout is not None else {}),
             "extraction_policy": protocol.extraction,
+            **(
+                {
+                    **describe_offline_population(protocol.mixed_offline_suite),
+                    "denominator": len(expected),
+                }
+                if protocol.mixed_offline_suite is not None
+                else {}
+            ),
             **(
                 {
                     "suite": protocol.native_suite,

@@ -78,6 +78,8 @@ from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
 from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter
+from graybench.qhe_population import describe_offline_population
+from graybench.qhe_roster_audit import audit_offline_roster
 from graybench.reference_scan import (
     inspect_reference_scan,
     run_native_reference_scan,
@@ -132,6 +134,10 @@ def _sentinel_controls(path):
     if type(raw) is not list:
         raise StateError("Sentinel controls must be an ordered JSON array")
     return tuple(SentinelControl.model_validate(value) for value in raw)
+
+
+def _read_task_conditions(path):
+    return TASK_CONDITIONS.validate_json(canonical(load_binary_json(path.read_bytes())))
 
 
 def _creation_context(setup, sentinel_path):
@@ -468,6 +474,24 @@ def main():
     )
     selection.add_argument("--suite", choices=("normal", "hard", "both"))
     selection.add_argument("--task-conditions", type=Path, help="JSON map of exact task conditions")
+    plan.add_argument(
+        "--offline-suite",
+        choices=("normal", "hard"),
+        help="Require an explicit mixed condition for all 143 offline tasks of one pinned suite",
+    )
+    roster = commands.add_parser(
+        "campaign-roster-audit",
+        help="Audit explicit mixed conditions against one full pinned suite",
+    )
+    roster.add_argument("cache", type=Path)
+    roster.add_argument("task_conditions", type=Path)
+    roster.add_argument("output", type=Path)
+    roster.add_argument("--suite", choices=("normal", "hard"), required=True)
+    roster.add_argument("--image", required=True)
+    roster.add_argument("--parser-image")
+    roster.add_argument(
+        "--extraction", choices=EXTRACTION_POLICIES, default="raw_or_single_python_fence_v1"
+    )
     create = commands.add_parser(
         "campaign-create", help="Validate and save a development campaign; no generations"
     )
@@ -984,21 +1008,20 @@ def main():
     elif args.command == "campaign-plan":
         task_conditions = None
         version = args.protocol_version
+        if args.offline_suite is not None and args.task_conditions is None:
+            parser.error("--offline-suite requires --task-conditions")
         if args.task_conditions is not None:
             if args.evaluation_recipe is not None or version not in (None, "3.3"):
                 parser.error("Explicit task conditions require protocol 3.3 and no global recipe")
-            task_conditions = TASK_CONDITIONS.validate_json(
-                canonical(load_binary_json(args.task_conditions.read_bytes()))
-            )
+            task_conditions = _read_task_conditions(args.task_conditions)
             version = "3.3"
         if version != "3.3" and (
             args.max_pre_observation_age is not None or args.max_post_observation_delay is not None
         ):
             parser.error("Model-observation timing bounds require protocol 3.3")
         model = ModelSpec.model_validate_json(args.model_spec.read_bytes())
-        all_tasks = tuple(
-            task for suite in ("normal", "hard") for task in load_suite(suite, args.cache)
-        )
+        suites = (args.offline_suite,) if args.offline_suite is not None else ("normal", "hard")
+        all_tasks = tuple(task for suite in suites for task in load_suite(suite, args.cache))
         if task_conditions is not None:
             available = {task_key(task): task for task in all_tasks}
             if not task_conditions or task_conditions.keys() - available.keys():
@@ -1023,6 +1046,7 @@ def main():
             repeats=args.repeats,
             evaluation_recipe=args.evaluation_recipe,
             task_conditions=task_conditions,
+            offline_suite=args.offline_suite,
             extraction=args.extraction,
             protocol_version=version,
             model_observation_timing=(
@@ -1055,11 +1079,33 @@ def main():
             "planned_samples": len(tasks) * args.repeats,
             "certification": "not_certified",
             "purpose": "development",
+            **(
+                describe_offline_population(setup.protocol.mixed_offline_suite)
+                if setup.protocol.mixed_offline_suite is not None
+                else {}
+            ),
             "external_task_keys": [
                 f"{t.public.suite}/{t.public.task_id}"
                 for t in tasks
                 if int(t.public.task_id.rsplit("/", 1)[1]) in EXTERNAL_IDS
             ],
+        }
+    elif args.command == "campaign-roster-audit":
+        report = audit_offline_roster(
+            args.cache,
+            args.suite,
+            _read_task_conditions(args.task_conditions),
+            image=args.image,
+            parser_image=args.parser_image,
+            extraction=args.extraction,
+        )
+        with args.output.open("xb") as output:
+            output.write(canonical(report))
+        result = {
+            "report_digest": identity(report),
+            "counts": report["counts"],
+            "offline_plan_ready": report["offline_plan_ready"],
+            "publication_eligible": False,
         }
     elif args.command == "sentinel-plan":
         setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)

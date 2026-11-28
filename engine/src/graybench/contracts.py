@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, m
 
 from graybench.adapter_provenance import validate_adapter_code_manifest
 from graybench.identity import identity, reject_credential_value, reject_credentials
+from graybench.qhe_population import QheSuite, offline_task_keys
 from graybench.request_headers import (
     freeze_credential_header_names,
     freeze_public_headers,
@@ -394,6 +395,9 @@ class Protocol(Contract):
     task_conditions_digest: str | None = Field(
         default=None, pattern="^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
+    mixed_offline_suite: QheSuite | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     task_keys: tuple[str, ...]
     request_digests: dict[str, str]
     repeats: int = Field(default=1, ge=1, le=1000)
@@ -456,6 +460,11 @@ class Protocol(Contract):
             raise ValueError(
                 "Mixed conditions require protocol 3.3 with bound judgments and single dispatch"
             )
+        if self.mixed_offline_suite is not None and (
+            self.task_conditions_digest is None
+            or self.task_keys != offline_task_keys(self.mixed_offline_suite)
+        ):
+            raise ValueError("Mixed offline scope requires the exact 143 tasks in pinned order")
         native_fields = (
             self.native_cohort_digest,
             self.native_suite,

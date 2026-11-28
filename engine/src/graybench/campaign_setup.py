@@ -41,6 +41,7 @@ from graybench.mixed_task_conditions import (
 )
 from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter, prepared_discovery
+from graybench.qhe_population import OFFLINE_SOURCE_DIGESTS, QheSuite, offline_task_keys
 
 
 class CampaignSetup(Contract):
@@ -124,9 +125,11 @@ class CampaignSetup(Contract):
             != self.protocol.adapter_code_manifest
         ):
             raise StateError("Campaign adapter code differs from frozen plan")
+        suite_scope = self.protocol.mixed_offline_suite
+        suites = (suite_scope,) if suite_scope is not None else ("normal", "hard")
         tasks = tuple(
             task
-            for suite in ("normal", "hard")
+            for suite in suites
             for task in load_suite(suite, cache)
             if f"{suite}/{task.public.task_id}" in self.protocol.task_keys
         )
@@ -186,6 +189,7 @@ def build_setup(
     system_prompt: str | None = None,
     evaluation_recipe: EvaluationRecipe | None = None,
     task_conditions: dict[str, TaskCondition] | None = None,
+    offline_suite: QheSuite | None = None,
     parser_image: str | None = None,
     extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
     protocol_version: Literal["3.1", "3.2", "3.3"] | None = None,
@@ -194,6 +198,16 @@ def build_setup(
 ) -> CampaignSetup:
     """Freeze exactly the supplied tasks and public requests without provider access."""
     require_credential_scope_for_new_run(model, system_prompt=system_prompt)
+    if offline_suite is not None:
+        if task_conditions is None:
+            raise StateError("Mixed offline scope requires explicit task conditions")
+        expected = offline_task_keys(offline_suite)
+        if tuple(map(task_key, tasks)) != expected or set(task_conditions) != set(expected):
+            raise StateError("Mixed offline scope requires the exact 143 tasks in pinned order")
+        if identity({task_key(task): task.digest for task in tasks}) != OFFLINE_SOURCE_DIGESTS.get(
+            offline_suite
+        ):
+            raise StateError("Mixed offline sources differ from the pinned suite")
     options = dict(image=image, parser_image=parser_image, extraction=extraction)
     if task_conditions is None:
         protocol_version = "3.1" if protocol_version is None else protocol_version
@@ -246,6 +260,7 @@ def build_setup(
         task_conditions_digest=(
             identity(condition_record(task_conditions)) if task_conditions is not None else None
         ),
+        mixed_offline_suite=offline_suite,
         judge_digest=binding["judge_digest"],
         runtime_digest=binding["runtime_digest"],
         generation_code_digest=source,

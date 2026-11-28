@@ -10,21 +10,8 @@ from pydantic import Field
 
 from graybench.contracts import Contract, PublicTask
 from graybench.identity import identity
+from graybench.qhe_population import EXTERNAL_IDS, PINS
 
-PINS = {
-    "normal": {
-        "repo": "Qiskit/qiskit_humaneval",
-        "revision": "a0066805f7a15cb48e9d0cface2210056185be6d",
-        "sha256": "1fb8d49195a08c023cc93b489b5d2ae0c2118047a5306f6fd374e3b4e95a94e6",
-    },
-    "hard": {
-        "repo": "Qiskit/qiskit_humaneval_hard",
-        "revision": "315e167a479d5c546565d7f9f8c63a644c84cb50",
-        "sha256": "3809e1faa0d9bd3b2a366f2c25b36084705602d91318f30acffbd7e0b76df8c9",
-    },
-}
-# Explicit provisional inventory, not discovered by whether a candidate happens to pass.
-EXTERNAL_IDS = frozenset({43, 97, 98, 122, 129, 133, 134, 146})
 # Frozen registry used by historical schema-2 admission inventories. Do not
 # append new findings here: those inventories must remain verifiable as saved.
 _KNOWN_FINDINGS_V2_RAW = {

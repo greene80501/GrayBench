@@ -44,6 +44,7 @@ def validate_plan(plan):
         "protected_excluded",
         "dataset_digest",
         "task_conditions_digest",
+        "mixed_offline_suite",
         "judge_digest",
         "runtime_digest",
         "generation_code_digest",

@@ -45,6 +45,10 @@ offline ledger verification check the recorded map against that digest.
 Planning and setup loading reject duplicate keys.
 Paired model comparisons require the same condition map on both sides.
 
+Use `--offline-suite` to require the whole 143-task offline population.
+The roster audit can account for the entire pinned suite before planning.
+[Whole offline populations](offline-mixed-populations.md)
+
 The reference-control workflow supports both child judges in one guarded
 run. Before and after checks use the same conditions as the scheduled
 samples. See the [reference checks](campaign-sentinels.md).
