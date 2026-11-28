@@ -13,6 +13,7 @@ from graybench.sandbox import Candidate
 from graybench.upstream import UpstreamJudge
 
 IMAGE = "sha256:" + "a" * 64
+pytestmark = pytest.mark.usefixtures("fixture_docker_endpoint")
 
 
 @pytest.mark.parametrize("explicit,depth", [(True, 32), (True, 128), (False, 32)])
@@ -61,7 +62,10 @@ def test_candidate_stages_the_explicit_limits_before_any_docker_call(
             output_limit=limits.message_bytes,
             **({"graph_limits": limits} if explicit else {}),
         )
-    config = json.loads((tmp_path / "graph_config.json").read_text(encoding="utf-8"))
+    staged = tmp_path / "input"
+    assert (tmp_path / "docker-cli-config/config.json").read_bytes() == b"{}"
+    assert not (staged / "docker-cli-config").exists()
+    config = json.loads((staged / "graph_config.json").read_text(encoding="utf-8"))
     assert config["limits"] == limits.record()
     # Load the actual staged validator in a fresh trusted process, rather than
     # relying on the already imported host class or the evaluator image.
@@ -73,7 +77,7 @@ def test_candidate_stages_the_explicit_limits_before_any_docker_call(
             "config=json.loads(Path('graph_config.json').read_text()); "
             "print(json.dumps({'path':m.__file__,'limits':m.GraphLimits.from_record(config['limits']).record()}))",
         ],
-        cwd=tmp_path,
+        cwd=staged,
         check=True,
         capture_output=True,
         text=True,
@@ -83,7 +87,7 @@ def test_candidate_stages_the_explicit_limits_before_any_docker_call(
     assert record["limits"] == limits.record()
     from pathlib import Path
 
-    assert Path(record["path"]).resolve() == (tmp_path / "graybench/graph_limits.py").resolve()
+    assert Path(record["path"]).resolve() == (staged / "graybench/graph_limits.py").resolve()
 
 
 @pytest.mark.parametrize("depth", [32, 128])

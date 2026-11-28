@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 
 from graybench.datasets import JudgeTask
+from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment
 from graybench.native_assembly import native_payload
@@ -43,6 +44,7 @@ def native_command(
     return [
         docker,
         "run",
+        "--pull=never",
         "-i",
         "--name",
         name,
@@ -133,6 +135,7 @@ class NativeJudge:
             "task_key": key,
             "task_digest": task.digest,
             "image": self.cohort.image,
+            "docker_runtime": docker_runtime_manifest(),
             "extraction": self.cohort.extraction,
             "worker_sha256": hashlib.sha256(WORKER.read_bytes()).hexdigest(),
             "assembly_sha256": hashlib.sha256(
@@ -191,12 +194,19 @@ class NativeJudge:
         timed_out = False
         with tempfile.TemporaryDirectory(prefix="graybench-native-") as directory:
             root = Path(directory)
+            try:
+                runtime = bind_local_docker(self.docker, root)
+            except DockerRuntimeError:
+                return Judgment(
+                    "infrastructure_error", digest, {**evidence, "reason": "docker_launch"}
+                )
+            docker_env = runtime.environment()
             source_dir, result_dir = root / "source", root / "result"
             source_dir.mkdir()
             result_dir.mkdir()
             shutil.copyfile(WORKER, source_dir / "native_worker.py")
             command = native_command(
-                docker=self.docker,
+                docker=runtime.executable,
                 image=self.cohort.image,
                 name=name,
                 mount_dir=source_dir,
@@ -234,7 +244,11 @@ class NativeJudge:
 
             try:
                 process = subprocess.Popen(
-                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    command,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=docker_env,
                 )
                 readers = [
                     threading.Thread(target=drain, args=(stream, buffer), daemon=True)
@@ -286,11 +300,12 @@ class NativeJudge:
             finally:
                 try:
                     subprocess.run(
-                        [self.docker, "rm", "--force", name],
+                        [runtime.executable, "rm", "--force", name],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         timeout=15,
                         check=False,
+                        env=docker_env,
                     )
                 except (OSError, subprocess.TimeoutExpired):
                     pass

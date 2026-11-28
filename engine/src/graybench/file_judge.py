@@ -3,9 +3,12 @@
 import base64
 import hashlib
 import re
+import tempfile
+from pathlib import Path
 
 from graybench.artifacts import ArtifactUnsupported
 from graybench.contracts import ExtractionPolicy
+from graybench.docker_runtime import bind_local_docker
 from graybench.extraction import EXTRACTION_POLICIES, extract
 from graybench.identity import identity
 from graybench.judge import Judgment, ProtectedJudge
@@ -98,37 +101,43 @@ class QpyFileJudge:
             return finish("candidate_error", detail=extracted.error)
         phase = "candidate"
         try:
-            with Candidate(
-                extracted.code,
-                public_prefix=extracted.public_prefix,
-                image=self.image,
-                docker=self.docker,
-                timeout=self.candidate_timeout,
-                output_limit=self.output_limit,
-            ) as candidate:
-                candidate.call_encoded(
-                    task.public.entry_point, encode(()), encode({}), discard_result=True
+            with tempfile.TemporaryDirectory(prefix="graybench-qpy-runtime-") as directory:
+                runtime = bind_local_docker(self.docker, Path(directory))
+                with Candidate(
+                    extracted.code,
+                    public_prefix=extracted.public_prefix,
+                    image=self.image,
+                    docker=runtime,
+                    timeout=self.candidate_timeout,
+                    output_limit=self.output_limit,
+                ) as candidate:
+                    candidate.call_encoded(
+                        task.public.entry_point, encode(()), encode({}), discard_result=True
+                    )
+                    phase = "capture"
+                    artifact = candidate.capture_artifact("bell.qpy")
+                    evidence["candidate_active_seconds"] = candidate.active_seconds
+                    evidence["candidate_bootstrap_seconds"] = candidate.bootstrap_seconds
+                    evidence["artifact"] = artifact.manifest
+                    evidence["artifact_bytes_base64"] = base64.b64encode(artifact.data).decode()
+                if self.track == "task82-file-semantic-v2" and not artifact.data.startswith(
+                    b"QISKIT"
+                ):
+                    return finish("fail", phase="artifact_header", detail="missing QPY magic")
+                phase = "parser"
+                wire, parser_evidence = decode_qpy(
+                    artifact.data,
+                    image=self.parser_image,
+                    docker=runtime,
+                    timeout=self.parser_timeout,
+                    output_limit=self.output_limit,
                 )
-                phase = "capture"
-                artifact = candidate.capture_artifact("bell.qpy")
-                evidence["candidate_active_seconds"] = candidate.active_seconds
-                evidence["candidate_bootstrap_seconds"] = candidate.bootstrap_seconds
-                evidence["artifact"] = artifact.manifest
-                evidence["artifact_bytes_base64"] = base64.b64encode(artifact.data).decode()
-            if self.track == "task82-file-semantic-v2" and not artifact.data.startswith(b"QISKIT"):
-                return finish("fail", phase="artifact_header", detail="missing QPY magic")
-            phase = "parser"
-            wire, parser_evidence = decode_qpy(
-                artifact.data,
-                image=self.parser_image,
-                docker=self.docker,
-                timeout=self.parser_timeout,
-                output_limit=self.output_limit,
-            )
-            evidence["parser"] = parser_evidence
-            phase = "oracle"
-            judgment = self.oracle.evaluate(wire, oracle="task82-bell-file-state-v1")
-            return finish(judgment.outcome, oracle_evidence=judgment.evidence)
+                evidence["parser"] = parser_evidence
+                phase = "oracle"
+                judgment = self.oracle.evaluate(
+                    wire, oracle="task82-bell-file-state-v1", docker_runtime=runtime
+                )
+                return finish(judgment.outcome, oracle_evidence=judgment.evidence)
         except SandboxInfrastructureError as exc:
             return finish("infrastructure_error", runtime_failure=exc.evidence)
         except FileNotFoundError as exc:

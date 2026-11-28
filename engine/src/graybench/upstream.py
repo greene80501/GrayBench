@@ -14,6 +14,7 @@ from pathlib import Path
 
 from graybench.contracts import ExtractionPolicy
 from graybench.datasets import JudgeTask
+from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
 from graybench.extraction import EXTRACTION_POLICIES, extract
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment, ProtectedJudge
@@ -164,6 +165,7 @@ class UpstreamJudge:
         manifest = {
             "files": files,
             "image": self.image,
+            "docker_runtime": docker_runtime_manifest(),
             "task_payload": identity(payload),
             "judge_timeout": self.timeout,
             "candidate_timeout": self.candidate_timeout,
@@ -308,22 +310,32 @@ class UpstreamJudge:
 
         with tempfile.TemporaryDirectory(prefix="graybench-upstream-") as directory:
             root = Path(directory)
-            (root / "task.json").write_bytes(canonical(runtime_payload))
+            try:
+                runtime = bind_local_docker(self.docker, root)
+            except DockerRuntimeError as error:
+                return finish("infrastructure_error", {"detail": str(error)})
+            docker_env = runtime.environment()
+            staged = root / "judge"
+            staged.mkdir()
+            (staged / "task.json").write_bytes(canonical(runtime_payload))
             for filename in FILES:
-                shutil.copyfile(source / filename, root / filename)
+                shutil.copyfile(source / filename, staged / filename)
             if self.protocol == 4:
                 from graybench.graph_runtime import stage_graph
 
-                stage_graph(root)
-                shutil.copyfile(source / "upstream_graph_process.py", root / "upstream_process.py")
+                stage_graph(staged)
+                shutil.copyfile(
+                    source / "upstream_graph_process.py", staged / "upstream_process.py"
+                )
                 if self.trusted_observation_policy is not None:
                     shutil.copyfile(
-                        source / OBSERVATION_VALIDATOR, root / "graybench" / OBSERVATION_VALIDATOR
+                        source / OBSERVATION_VALIDATOR, staged / "graybench" / OBSERVATION_VALIDATOR
                     )
             args = [
-                self.docker,
+                runtime.executable,
                 "run",
                 "--rm",
+                "--pull=never",
                 "-i",
                 "--name",
                 name,
@@ -345,7 +357,7 @@ class UpstreamJudge:
                 "--tmpfs",
                 "/tmp:rw,nosuid,size=256m",
                 "--mount",
-                f"type=bind,source={root},target=/judge,readonly",
+                f"type=bind,source={staged},target=/judge,readonly",
                 "--workdir",
                 "/tmp",
                 "--env",
@@ -368,6 +380,7 @@ class UpstreamJudge:
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     bufsize=0,
+                    env=docker_env,
                 )
                 readers = [
                     threading.Thread(target=read_stdout, daemon=True),
@@ -426,7 +439,7 @@ class UpstreamJudge:
                                 extracted.code,
                                 public_prefix=extracted.public_prefix,
                                 image=self.image,
-                                docker=self.docker,
+                                docker=runtime,
                                 timeout=self.candidate_timeout,
                                 output_limit=self.limit,
                                 **(
@@ -510,10 +523,11 @@ class UpstreamJudge:
                     candidate.close()
                 try:
                     subprocess.run(
-                        [self.docker, "rm", "--force", name],
+                        [runtime.executable, "rm", "--force", name],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         timeout=15,
+                        env=docker_env,
                     )
                 except (OSError, subprocess.TimeoutExpired):
                     pass

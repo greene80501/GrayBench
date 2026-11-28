@@ -7,6 +7,15 @@ from graybench.providers import Ollama
 
 
 @pytest.fixture
+def fixture_docker_endpoint(monkeypatch):
+    endpoint = "unix:///graybench-fixture.sock"
+    monkeypatch.setattr(
+        "graybench.docker_runtime.local_docker_endpoint", lambda *_a, **_k: endpoint
+    )
+    return endpoint
+
+
+@pytest.fixture
 def task():
     return PublicTask(
         suite="hard",

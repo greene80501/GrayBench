@@ -187,7 +187,11 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
             valid_stop = execution_outcome == "infrastructure_error"
         elif reason == "aggregate_output_limit":
             valid_stop = total == limit and execution_outcome == "candidate_error"
-        elif reason == "invalid_frozen_case":
+        elif reason in {
+            "invalid_frozen_case",
+            "docker_runtime_unavailable",
+            "aggregate_deadline_before_runtime",
+        }:
             valid_stop = not receipts and execution_outcome == "infrastructure_error"
         else:
             valid_stop = (

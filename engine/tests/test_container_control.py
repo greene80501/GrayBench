@@ -4,6 +4,7 @@ from graybench.container_control import ContainerControl
 
 
 def test_lifecycle_reuses_one_client_without_launching_commands(monkeypatch):
+    monkeypatch.delenv("DOCKER_CONTEXT", raising=False)
     monkeypatch.setenv("DOCKER_HOST", "unix:///fixture.sock")
     calls = []
 
@@ -25,7 +26,7 @@ def test_lifecycle_reuses_one_client_without_launching_commands(monkeypatch):
 
     monkeypatch.setattr("graybench.container_control.docker.APIClient", construct)
     monkeypatch.setattr(
-        "graybench.container_control.subprocess.run",
+        "graybench.docker_runtime.subprocess.run",
         lambda *_a, **_k: pytest.fail("No CLI calls needed for explicit local endpoint"),
     )
     control = ContainerControl("docker")

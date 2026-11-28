@@ -15,6 +15,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
 from graybench.identity import canonical, identity
 
 JUDGE_FILES = (
@@ -66,6 +67,7 @@ class ProtectedJudge:
             "oracle": oracle,
             "files": files,
             "image": self.image,
+            "docker_runtime": docker_runtime_manifest(),
             "timeout": self.timeout,
             "output_limit": self.limit,
             "memory_bytes": 4 * 1024**3,
@@ -73,7 +75,7 @@ class ProtectedJudge:
             "protocol": 1,
         }
 
-    def evaluate(self, value: object, *, oracle: str) -> Judgment:
+    def evaluate(self, value: object, *, oracle: str, docker_runtime=None) -> Judgment:
         manifest = self.manifest(oracle)
         digest = identity(manifest)
         try:
@@ -93,13 +95,23 @@ class ProtectedJudge:
         readers = []
         with tempfile.TemporaryDirectory(prefix="graybench-judge-") as directory:
             root = Path(directory)
-            (root / "input.json").write_bytes(payload)
+            try:
+                runtime = bind_local_docker(
+                    self.docker if docker_runtime is None else docker_runtime, root
+                )
+            except DockerRuntimeError as error:
+                return Judgment("infrastructure_error", digest, {"reason": str(error)})
+            docker_env = runtime.environment()
+            staged = root / "judge"
+            staged.mkdir()
+            (staged / "input.json").write_bytes(payload)
             for filename in JUDGE_FILES:
-                shutil.copyfile(Path(__file__).with_name(filename), root / filename)
+                shutil.copyfile(Path(__file__).with_name(filename), staged / filename)
             args = [
-                self.docker,
+                runtime.executable,
                 "run",
                 "--rm",
+                "--pull=never",
                 "--name",
                 name,
                 "--network",
@@ -120,7 +132,7 @@ class ProtectedJudge:
                 "--tmpfs",
                 "/tmp:rw,nosuid,size=256m",
                 "--mount",
-                f"type=bind,source={root},target=/judge,readonly",
+                f"type=bind,source={staged},target=/judge,readonly",
                 "--workdir",
                 "/tmp",
                 "--env",
@@ -147,7 +159,11 @@ class ProtectedJudge:
 
             try:
                 process = subprocess.Popen(
-                    args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    args,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=docker_env,
                 )
                 readers = [
                     threading.Thread(target=drain, args=(stream, buffer), daemon=True)
@@ -168,10 +184,11 @@ class ProtectedJudge:
                 # Kill both container and CLI on timeout or output overflow.
                 try:
                     subprocess.run(
-                        [self.docker, "rm", "--force", name],
+                        [runtime.executable, "rm", "--force", name],
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL,
                         timeout=15,
+                        env=docker_env,
                     )
                 except (OSError, subprocess.TimeoutExpired):
                     pass

@@ -41,18 +41,23 @@ UNIFORM_COMPLETION = "def shannon_entropy_data(epsilon):\n    return [[1/16]*16]
 
 
 @pytest.fixture
-def authored_worker(monkeypatch):
+def authored_worker(monkeypatch, fixture_docker_endpoint):
     """Use the real staged worker under local processes for trusted fixtures."""
     launches = []
     cleanups = []
     popen = subprocess.Popen
 
     def launch(command, **kwargs):
+        env = kwargs["env"]
+        assert env["DOCKER_HOST"] == fixture_docker_endpoint and "DOCKER_CONTEXT" not in env
+        assert "--pull=never" in command
+        config = Path(env["DOCKER_CONFIG"])
+        assert (config / "config.json").read_bytes() == b"{}"
         name = command[command.index("--name") + 1]
         mount = command[command.index("--mount") + 1]
         source = Path(mount.split(",source=", 1)[-1].split(",target=", 1)[0])
         assert list(source.iterdir()) == [source / "protected_value_worker.py"]
-        entry = {"name": name, "command": command}
+        entry = {"name": name, "command": command, "config": config}
         launches.append(entry)
         process = popen([sys.executable, "-u", str(source / "protected_value_worker.py")], **kwargs)
         original = process.stdin
@@ -73,6 +78,8 @@ def authored_worker(monkeypatch):
 
     def cleanup(command, **kwargs):
         assert command[1:3] == ["rm", "--force"]
+        assert kwargs["env"]["DOCKER_HOST"] == fixture_docker_endpoint
+        assert Path(kwargs["env"]["DOCKER_CONFIG"]) == launches[-1]["config"]
         cleanups.append(command[3])
         return SimpleNamespace(returncode=0)
 
@@ -93,6 +100,7 @@ def test_fresh_case_payload_and_process_state_are_independent(authored_worker):
     assert result.outcome == "returned", result.evidence["case_receipts"]
     assert result.values == (4, 6)
     assert len({entry["name"] for entry in launched}) == 2
+    assert len({entry["config"] for entry in launched}) == 1
     assert cleaned == [entry["name"] for entry in launched]
     assert [entry["payload"]["calls"] for entry in launched] == [
         [{"args": [3], "kwargs": {}}],
@@ -106,11 +114,12 @@ def test_fresh_case_payload_and_process_state_are_independent(authored_worker):
     assert ValueRunner(image=IMAGE).execute(contract(), completion, calls).values == (4, 7)
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_fresh_execution_applies_one_output_budget_to_the_receipt_prefix(monkeypatch):
     runner = ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS, output_limit=1024)
     remaining = []
 
-    def execute(_contract, _wire, count, evidence, *, deadline, output_limit):
+    def execute(_contract, _wire, count, evidence, *, deadline, output_limit, docker_runtime):
         remaining.append(output_limit)
         assert count == 1 and deadline > 0
         return ValueExecution("returned", (4,), {**evidence, "output_bytes": output_limit})
@@ -139,15 +148,16 @@ def test_fresh_mode_validates_later_calls_before_starting_the_first(authored_wor
     assert not launched and not result.evidence["case_receipts"]
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_aggregate_deadline_between_calls_keeps_the_returned_prefix(monkeypatch):
     runner = ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS, timeout=1)
-    clock = iter((8.0, 8.0, 9.0))
+    clock = iter((8.0, 8.0, 8.0, 9.0))
     monkeypatch.setattr(
         "graybench.protected_value_runner.time", SimpleNamespace(monotonic=lambda: next(clock))
     )
     executed = []
 
-    def execute(_contract, _wire, count, evidence, *, deadline, output_limit):
+    def execute(_contract, _wire, count, evidence, *, deadline, output_limit, docker_runtime):
         assert count == 1 and deadline == 9.0 and output_limit == runner.output_limit
         executed.append(4)
         return ValueExecution("returned", (4,), {**evidence, "output_bytes": 100})
@@ -163,7 +173,7 @@ def test_aggregate_deadline_between_calls_keeps_the_returned_prefix(monkeypatch)
 
 def test_deadline_during_staging_does_not_launch_a_container(monkeypatch, authored_worker):
     runner = ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS, timeout=1)
-    clock = iter((8.0, 8.0, 9.0))
+    clock = iter((8.0, 8.0, 8.0, 9.0))
     monkeypatch.setattr(
         "graybench.protected_value_runner.time", SimpleNamespace(monotonic=lambda: next(clock))
     )
@@ -175,6 +185,7 @@ def test_deadline_during_staging_does_not_launch_a_container(monkeypatch, author
     )
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_staging_or_teardown_exception_keeps_a_successful_earlier_receipt(monkeypatch):
     runner = ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS)
 
@@ -264,6 +275,7 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker):
         (READY_MARKER, "timeout", "candidate_timeout"),
     ],
 )
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_fresh_timeout_distinguishes_worker_startup(monkeypatch, marker, outcome, reason):
     class Process:
         def __init__(self):
@@ -296,6 +308,7 @@ def test_fresh_timeout_distinguishes_worker_startup(monkeypatch, marker, outcome
     assert result.evidence["case_receipts"][0]["capture"]["reason"] == reason
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_preflight_requires_the_exact_local_image(monkeypatch):
     calls = []
     result = SimpleNamespace(returncode=0, stdout=(IMAGE + "\r\n").encode("ascii"))
@@ -310,6 +323,45 @@ def test_preflight_requires_the_exact_local_image(monkeypatch):
     assert calls == [["docker", "image", "inspect", "--format", "{{.Id}}", IMAGE]]
     result.stdout = b"sha256:unexpected\n"
     assert not runner.local_image_ready()
+
+
+@pytest.mark.parametrize("staging_time", [0.025, 0.06])
+def test_fresh_runtime_lookup_respects_deadline_and_retains_verifiable_evidence(
+    monkeypatch, staging_time
+):
+    cache = os.environ.get("GRAYBENCH_TEST_CACHE")
+    if not cache:
+        pytest.skip("Pinned source cache required")
+    monkeypatch.delenv("DOCKER_HOST", raising=False)
+    monkeypatch.delenv("DOCKER_CONTEXT", raising=False)
+    calls = []
+    clock = iter((100.0, 100.0 + staging_time))
+    monkeypatch.setattr(
+        "graybench.protected_value_runner.time", SimpleNamespace(monotonic=lambda: next(clock))
+    )
+
+    def inspect(command, *, timeout, **_):
+        calls.append(timeout)
+        assert command[1:3] == ["context", "inspect"]
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    monkeypatch.setattr("graybench.docker_runtime.subprocess.run", inspect)
+    source = load_suite("normal", Path(cache))[140]
+    task = revised_value_task(source)
+    runner = ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS, timeout=0.05)
+    result = ProtectedSemanticJudge(runner).evaluate(task, source, UNIFORM_COMPLETION)
+    assert result.outcome == "infrastructure_error"
+    execution = result.evidence["candidate_execution"]
+    if staging_time < runner.timeout:
+        assert calls == pytest.approx([runner.timeout - staging_time])
+        assert execution["reason"] == "docker_runtime_unavailable"
+    else:
+        assert not calls
+        assert execution["reason"] == "aggregate_deadline_before_runtime"
+    assert not execution["case_receipts"]
+    validate_judgment_result(
+        result.outcome, result.evidence, result.judge_digest, completion=UNIFORM_COMPLETION
+    )
 
 
 def test_fresh_campaign_freezes_policy_and_stops_before_dispatch_or_judgment_claim(

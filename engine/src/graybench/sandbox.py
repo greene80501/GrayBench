@@ -21,6 +21,7 @@ from pathlib import Path
 from graybench.artifacts import MAX_ARTIFACT_BYTES
 from graybench.circuit_wire import WireLimitError
 from graybench.container_control import ContainerControl
+from graybench.docker_runtime import DockerRuntimeError, bind_local_docker
 from graybench.value_wire import encode
 
 
@@ -150,7 +151,9 @@ class Candidate:
         self.control = None
         self.workspace = self.name + "-workspace"
         self.workspace_created = False
-        directory = Path(self.directory.name)
+        root = Path(self.directory.name)
+        directory = root / "input"
+        directory.mkdir()
         if opaque_input is not None:
             (directory / "artifact.bin").write_bytes(opaque_input)
         (directory / "candidate.py").write_text(code, encoding="utf-8")
@@ -194,10 +197,19 @@ class Candidate:
         shutil.copyfile(
             Path(__file__).with_name("primitive_wire.py"), directory / "primitive_wire.py"
         )
+        try:
+            runtime = bind_local_docker(docker, root)
+        except DockerRuntimeError as error:
+            self.close()
+            raise SandboxInfrastructureError(
+                str(error), {"phase": "local_runtime", "candidate_authorized": False}
+            ) from error
+        self.docker, self.docker_env = runtime.executable, runtime.environment()
         args = [
-            docker,
+            self.docker,
             "run",
             "--rm",
+            "--pull=never",
             "-i",
             "--name",
             self.name,
@@ -236,7 +248,7 @@ class Candidate:
             "/input/worker.py",
         ]
         try:
-            self.control = ContainerControl(docker)
+            self.control = ContainerControl(runtime)
             self.control.create_workspace(self.workspace)
             self.workspace_created = True
             self.active_started = time.monotonic()
@@ -247,6 +259,7 @@ class Candidate:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 bufsize=0,
+                env=self.docker_env,
             )
             self.readers = [
                 threading.Thread(target=self._read_stdout, daemon=True),
@@ -545,6 +558,7 @@ class Candidate:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=15,
+                    env=self.docker_env,
                 )
             except (OSError, subprocess.TimeoutExpired):
                 pass

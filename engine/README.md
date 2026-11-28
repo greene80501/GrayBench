@@ -364,6 +364,10 @@ Before each step, it checks that Docker targets a local socket or named pipe
 and that the exact pinned image is available, including any separate parser
 image. Generations can be billable.
 
+Worker launches require the cached image and use a separate empty
+Docker client configuration. Candidate control, launch and cleanup
+share the validated local endpoint. [Local Docker runtime policy](../docs/reliability-evidence/local-docker-runtime.md)
+
 ```sh
 uv run --locked --extra dataset graybench campaign-run LEDGER.sqlite RUN_ID CACHE --max-steps 2
 uv run --locked --extra dataset graybench campaign-run LEDGER.sqlite RUN_ID CACHE

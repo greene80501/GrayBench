@@ -155,7 +155,7 @@ def test_fresh_case_policy_is_frozen_in_the_mixed_child_manifest(model, fixture)
 
 
 def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
-    fixture, tmp_path, monkeypatch, capsys
+    fixture, tmp_path, monkeypatch, capsys, fixture_docker_endpoint
 ):
     pytest.importorskip("qiskit")
     cache, source, routes = fixture
@@ -187,9 +187,21 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
 
     monkeypatch.setattr(protected_value_runner.ValueRunner, "execute", trusted_value_only)
     allowlisted_graph_code = set()
+    active_graph_config = None
+
+    def check_docker_env(options):
+        env = options["env"]
+        assert env["DOCKER_HOST"] == fixture_docker_endpoint
+        assert "DOCKER_CONTEXT" not in env
+        config = Path(env["DOCKER_CONFIG"])
+        assert (config / "config.json").read_bytes() == b"{}"
+        return config
 
     def launch(command, **options):
+        nonlocal active_graph_config
         assert command[:2] == [runtime, "run"]
+        assert command.count("--pull=never") == 1
+        config = check_docker_env(options)
         entrypoint = command[-1]
         target = entrypoint.rsplit("/", 1)[0]
         (mount,) = [
@@ -198,16 +210,19 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
             if item.startswith("type=bind,source=") and item.endswith(f"target={target},readonly")
         ]
         directory = Path(mount.split("source=", 1)[1].split(",target=", 1)[0])
+        assert not config.is_relative_to(directory)
         if entrypoint == "/worker/protected_value_worker.py":
             arguments = [str(directory / "protected_value_worker.py")]
         else:
             if entrypoint == "/input/worker.py":
+                assert config == active_graph_config
                 assert (directory / "candidate.py").read_text(
                     encoding="utf-8"
                 ) in allowlisted_graph_code
                 module = "graybench.graph_worker"
             else:
                 assert entrypoint == "/judge/upstream_process.py"
+                active_graph_config = config
                 module = "graybench.upstream_graph_process"
             arguments = [
                 "-c",
@@ -221,12 +236,15 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
             ]
         return subprocess.Popen([sys.executable, "-u", *arguments], **options)
 
-    def cleanup(command, **_options):
+    def cleanup(command, **options):
         assert command[:3] == [runtime, "rm", "--force"]
+        check_docker_env(options)
         return SimpleNamespace(returncode=0)
 
     def workspace_control(docker):
-        assert docker == runtime
+        assert docker.executable == runtime
+        assert docker.endpoint == fixture_docker_endpoint
+        assert docker.config == active_graph_config
         return SimpleNamespace(
             create_workspace=lambda _name: None,
             remove_workspace=lambda _name: None,

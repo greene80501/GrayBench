@@ -183,6 +183,7 @@ def test_recipe_freezes_capture_without_changing_the_public_task_or_check(suite)
 
 @pytest.mark.skipif(not CACHE, reason="Needs pinned suites")
 @pytest.mark.parametrize("include_shots", [True, False])
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_lone_terminal_cannot_pass_and_rejected_bytes_are_kept(
     ledger, model, monkeypatch, include_shots
 ):
@@ -232,6 +233,7 @@ def test_lone_terminal_cannot_pass_and_rejected_bytes_are_kept(
 @pytest.mark.skipif(not CACHE or not SAMPLER, reason="Needs pinned suites and sampler")
 @pytest.mark.parametrize("suite", ["normal", "hard"])
 @pytest.mark.parametrize("wrong_phase", [False, True])
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_staged_worker_aer_shots_flow_through_the_graph_host_and_ledger(
     suite, wrong_phase, ledger, model, monkeypatch
 ):

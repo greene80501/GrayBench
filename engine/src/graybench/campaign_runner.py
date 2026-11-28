@@ -1,13 +1,12 @@
 """Drive the frozen campaign's existing single-step engine from its ledger."""
 
-import json
-import os
-import subprocess
+import tempfile
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
 from graybench.campaign_setup import CampaignSetup, validate_host
+from graybench.docker_runtime import bind_local_docker
 from graybench.evaluation_campaign import UpstreamCampaign
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
@@ -17,42 +16,23 @@ from graybench.protected_value_runner import ValueRunner
 from graybench.transport import Transport
 
 
-def local_docker_context(docker: str) -> bool:
-    command = [docker, "context", "inspect", "--format", "{{json .Endpoints.docker.Host}}"]
-    if context := os.environ.get("DOCKER_CONTEXT"):
-        command.extend(("--", context))
-    try:
-        lookup = subprocess.run(
-            command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=15, check=True
-        )
-        endpoint = json.loads(lookup.stdout)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return False
-
-    # Existing candidate control honors DOCKER_HOST directly. Both clients need the same daemon.
-    host = os.environ.get("DOCKER_HOST")
-    return (
-        isinstance(endpoint, str)
-        and endpoint.startswith(("unix:///", "npipe:////./pipe/"))
-        and (not host or host == endpoint)
-    )
-
-
-def local_image_ready(docker: str, image: str) -> bool:
-    # Reuse the exact-ID check without changing files bound into the judge identities.
+def local_image_ready(docker, image: str) -> bool:
     return ValueRunner(docker=docker, image=image).local_image_ready()
 
 
 def unavailable_runtime(setup, docker):
-    if not local_docker_context(docker):
-        return {"state": "stopped", "reason": "local_docker_context_required"}
     if isinstance(setup, CampaignSetup):
         images = [setup.image]
         if setup.parser_image is not None and setup.parser_image != setup.image:
             images.append(setup.parser_image)
     else:
         images = [setup.cohort.image]
-    missing = [image for image in images if not local_image_ready(docker, image)]
+    try:
+        with tempfile.TemporaryDirectory(prefix="graybench-docker-preflight-") as directory:
+            runtime = bind_local_docker(docker, Path(directory))
+            missing = [image for image in images if not local_image_ready(runtime, image)]
+    except OSError:
+        return {"state": "stopped", "reason": "local_docker_context_required"}
     if missing:
         return {
             "state": "stopped",

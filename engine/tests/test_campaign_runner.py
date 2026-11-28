@@ -29,11 +29,6 @@ from graybench.provenance import environment
 from graybench.transport import Transport
 
 
-@pytest.fixture
-def stub_docker_context(monkeypatch):
-    monkeypatch.setattr("graybench.campaign_runner.local_docker_context", lambda _: True)
-
-
 def invoke(monkeypatch, capsys, ledger, run_id, cache, *options):
     monkeypatch.setattr(
         sys,
@@ -75,7 +70,7 @@ def test_driver_stops_at_a_nonprogress_result(terminal, state, reason):
 
 
 @pytest.mark.parametrize("file_recipe", [False, True])
-@pytest.mark.usefixtures("stub_docker_context")
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_upstream_run_preflight_stops_before_transport(
     tmp_path, task, model, monkeypatch, capsys, file_recipe
 ):
@@ -115,10 +110,13 @@ def test_upstream_run_preflight_stops_before_transport(
 
     monkeypatch.setattr("graybench.campaign_runner.local_image_ready", missing)
     result = invoke(monkeypatch, capsys, path, run, tmp_path, "--docker", "docker-test")
-    expected = [("docker-test", IMAGE)]
+    expected = [IMAGE]
     if file_recipe:
-        expected.append(("docker-test", PARSER_IMAGE))
-    assert inspected == expected
+        expected.append(PARSER_IMAGE)
+    assert [image for _, image in inspected] == expected
+    runtime = inspected[0][0]
+    assert runtime.executable == "docker-test"
+    assert all(inspected_runtime is runtime for inspected_runtime, _ in inspected)
     assert result["track"] == setup.protocol.track
     assert result["state"] == "stopped"
     assert result["reason"] == "frozen_judge_image_unavailable"
@@ -127,7 +125,7 @@ def test_upstream_run_preflight_stops_before_transport(
         assert ledger.verify() == before
 
 
-@pytest.mark.usefixtures("stub_docker_context")
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_resume_does_not_bill_other_samples_during_frozen_backoff(
     tmp_path, task, monkeypatch, capsys
 ):
@@ -179,7 +177,7 @@ def test_resume_does_not_bill_other_samples_during_frozen_backoff(
             assert ledger.verify() == after_first
 
 
-@pytest.mark.usefixtures("stub_docker_context")
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_native_run_restores_the_frozen_track(request, tmp_path, monkeypatch, capsys):
     cache = request.getfixturevalue("native_cache")
     setup = native_setup(cache)
@@ -223,7 +221,7 @@ def test_driver_preserves_the_last_step_when_preflight_stops_next_work():
     ],
 )
 def test_docker_context_requires_a_matching_local_endpoint(monkeypatch, endpoint, host, accepted):
-    from graybench.campaign_runner import local_docker_context
+    from graybench.docker_runtime import local_docker_endpoint
 
     monkeypatch.setenv("DOCKER_CONTEXT", "evaluation")
     if host is None:
@@ -243,11 +241,11 @@ def test_docker_context_requires_a_matching_local_endpoint(monkeypatch, endpoint
         ]
         return SimpleNamespace(stdout=json.dumps(endpoint).encode(), returncode=0)
 
-    monkeypatch.setattr("graybench.campaign_runner.subprocess.run", inspect)
-    assert local_docker_context("docker") is accepted
+    monkeypatch.setattr("graybench.docker_runtime.subprocess.run", inspect)
+    assert (local_docker_endpoint("docker") is not None) is accepted
 
 
-@pytest.mark.usefixtures("stub_docker_context")
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_protected_run_resumes_with_the_saved_generation(request, tmp_path, monkeypatch, capsys):
     root = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not root:

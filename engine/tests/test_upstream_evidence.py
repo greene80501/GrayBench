@@ -83,6 +83,7 @@ def test_incomplete_ambiguous_or_nonfinite_terminal_messages_are_rejected(raw):
 
 
 @pytest.mark.parametrize("raw", [b"[]\n", b"null\n"])
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_malformed_trusted_stdout_becomes_uncaptured_host_failure(monkeypatch, raw):
     class FakeProcess:
         stdin = io.BytesIO()

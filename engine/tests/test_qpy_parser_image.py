@@ -44,15 +44,18 @@ def test_v2_file_judge_classifies_unencodable_response_as_candidate_error():
     assert result.evidence["extraction_method"] == "rejected"
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_distinct_parser_image_is_frozen_and_used_only_for_decoder(monkeypatch):
     seen = []
+    runtimes = []
 
     class FakeCandidate:
         active_seconds = 0.1
         bootstrap_seconds = 0.2
 
-        def __init__(self, code, *, image, **kwargs):
+        def __init__(self, code, *, image, docker, **kwargs):
             seen.append(("candidate", image))
+            runtimes.append(docker)
 
         def __enter__(self):
             return self
@@ -66,22 +69,26 @@ def test_distinct_parser_image_is_frozen_and_used_only_for_decoder(monkeypatch):
         def capture_artifact(self, _name):
             return SimpleNamespace(data=b"qpy", manifest={"size": 3})
 
-    def fake_decode(_data, *, image, **_kwargs):
+    def fake_decode(_data, *, image, docker, **_kwargs):
         seen.append(("parser", image))
+        runtimes.append(docker)
         return {"kind": "list", "items": []}, {"image": image}
 
     monkeypatch.setattr("graybench.file_judge.Candidate", FakeCandidate)
     monkeypatch.setattr("graybench.file_judge.decode_qpy", fake_decode)
     judge = QpyFileJudge(image=BASE, parser_image=PARSER)
-    monkeypatch.setattr(
-        judge.oracle,
-        "evaluate",
-        lambda *_args, **_kwargs: Judgment("pass", "judge-digest", {}),
-    )
+
+    def evaluate(_data, *, oracle, docker_runtime):
+        runtimes.append(docker_runtime)
+        assert oracle == "task82-bell-file-state-v1"
+        return Judgment("pass", "judge-digest", {})
+
+    monkeypatch.setattr(judge.oracle, "evaluate", evaluate)
 
     result = judge.evaluate(task(), "def create_binary_serialization():\n    pass")
     assert result.outcome == "pass"
     assert seen == [("candidate", BASE), ("parser", PARSER)]
+    assert runtimes[0] is runtimes[1] is runtimes[2]
     assert result.evidence["manifest"]["image"] == BASE
     assert result.evidence["manifest"]["parser_image"] == PARSER
     assert judge.oracle.image == BASE

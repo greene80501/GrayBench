@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
+from graybench.docker_runtime import bind_local_docker, docker_runtime_manifest
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import completion_binding
 from graybench.protected_value_contract import (
@@ -65,16 +66,15 @@ def value_command(
     pids_limit: int,
     tmpfs_bytes: int,
     name: str,
-    local_image_only: bool = False,
 ) -> list[str]:
     return [
         docker,
         "run",
+        "--pull=never",
         "-i",
         "--rm",
         "--name",
         name,
-        *(["--pull=never"] if local_image_only else []),
         "--network",
         "none",
         "--read-only",
@@ -158,6 +158,7 @@ class ValueRunner:
             "worker_sha256": hashlib.sha256(WORKER.read_bytes()).hexdigest(),
             "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "image": self.image,
+            "docker_runtime": docker_runtime_manifest(),
             "timeout_seconds": self.timeout,
             "output_limit": self.output_limit,
             "payload_limit": MAX_PAYLOAD_BYTES,
@@ -176,13 +177,16 @@ class ValueRunner:
 
     def local_image_ready(self) -> bool:
         try:
-            lookup = subprocess.run(
-                [self.docker, "image", "inspect", "--format", "{{.Id}}", self.image],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                timeout=15,
-                check=False,
-            )
+            with tempfile.TemporaryDirectory(prefix="graybench-image-check-") as directory:
+                runtime = bind_local_docker(self.docker, Path(directory))
+                lookup = subprocess.run(
+                    [runtime.executable, "image", "inspect", "--format", "{{.Id}}", self.image],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    timeout=15,
+                    check=False,
+                    env=runtime.environment(),
+                )
         except (OSError, subprocess.TimeoutExpired):
             return False
         return lookup.returncode == 0 and lookup.stdout.strip() == self.image.encode("ascii")
@@ -223,12 +227,30 @@ class ValueRunner:
         if payload_bytes > MAX_PAYLOAD_BYTES:
             return rejected("candidate_error", "payload_limit")
         if fresh:
-            return self._execute_fresh(contract, payload, evidence)
+            deadline = time.monotonic() + self.timeout
+            try:
+                # Only the empty CLI configuration lives here. Case and process
+                # teardown are handled in _execute, with receipts preserved.
+                config = tempfile.TemporaryDirectory(
+                    prefix="graybench-value-runtime-", ignore_cleanup_errors=True
+                )
+            except OSError:
+                return rejected("infrastructure_error", "docker_runtime_unavailable")
+            with config as directory:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return rejected("infrastructure_error", "aggregate_deadline_before_runtime")
+                try:
+                    runtime = bind_local_docker(
+                        self.docker, Path(directory), timeout=min(15, remaining)
+                    )
+                except OSError:
+                    return rejected("infrastructure_error", "docker_runtime_unavailable")
+                return self._execute_fresh(contract, payload, evidence, runtime, deadline)
         evidence["payload_sha256"] = hashlib.sha256(wire).hexdigest()
         return self._execute(contract, wire, len(calls), evidence)
 
-    def _execute_fresh(self, contract, payload, evidence):
-        deadline = time.monotonic() + self.timeout
+    def _execute_fresh(self, contract, payload, evidence, runtime, deadline):
         remaining = self.output_limit
         values = []
 
@@ -250,7 +272,13 @@ class ValueRunner:
             }
             try:
                 executed = self._execute(
-                    contract, wire, 1, capture, deadline=deadline, output_limit=remaining
+                    contract,
+                    wire,
+                    1,
+                    capture,
+                    deadline=deadline,
+                    output_limit=remaining,
+                    docker_runtime=runtime,
                 )
             except (OSError, subprocess.TimeoutExpired) as exc:
                 executed = ValueExecution(
@@ -287,6 +315,7 @@ class ValueRunner:
         *,
         deadline: float | None = None,
         output_limit: int | None = None,
+        docker_runtime=None,
     ) -> ValueExecution:
         if output_limit is None:
             output_limit = self.output_limit
@@ -303,11 +332,21 @@ class ValueRunner:
         writer = None
         timed_out = False
         with tempfile.TemporaryDirectory(prefix="graybench-protected-value-") as directory:
-            source_dir = Path(directory) / "worker"
+            root = Path(directory)
+            try:
+                runtime = bind_local_docker(
+                    self.docker if docker_runtime is None else docker_runtime, root
+                )
+            except OSError as error:
+                return ValueExecution(
+                    "infrastructure_error", (), {**evidence, "reason": str(error)}
+                )
+            docker_env = runtime.environment()
+            source_dir = root / "worker"
             source_dir.mkdir()
             shutil.copyfile(WORKER, source_dir / "protected_value_worker.py")
             command = value_command(
-                docker=self.docker,
+                docker=runtime.executable,
                 image=self.image,
                 source_dir=source_dir,
                 memory_bytes=self.memory_bytes,
@@ -315,7 +354,6 @@ class ValueRunner:
                 pids_limit=self.pids_limit,
                 tmpfs_bytes=self.tmpfs_bytes,
                 name=name,
-                local_image_only=fresh,
             )
 
             def drain(stream, buffer, is_stderr):
@@ -362,7 +400,11 @@ class ValueRunner:
                 )
             try:
                 process = subprocess.Popen(
-                    command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                    command,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    env=docker_env,
                 )
                 readers = [
                     threading.Thread(target=drain, args=(stream, buffer, index == 1), daemon=True)
@@ -401,11 +443,12 @@ class ValueRunner:
                 finally:
                     try:
                         subprocess.run(
-                            [self.docker, "rm", "--force", name],
+                            [runtime.executable, "rm", "--force", name],
                             stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL,
                             timeout=cleanup_time(15),
                             check=False,
+                            env=docker_env,
                         )
                     except (OSError, subprocess.TimeoutExpired):
                         if fresh:
