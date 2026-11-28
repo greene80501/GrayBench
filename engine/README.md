@@ -519,6 +519,31 @@ you want a later verification to check against that baseline. Sharing the
 directory shares the original requests, responses and evidence.
 See the [bundle format and verification evidence](../docs/reliability-evidence/artifacts/ledger-bundles-2026-11-28/README.md).
 
+A release signer can replay a bundle and sign an exact copy of the
+exported `manifest.json` with OpenSSH on a separate signing host. Store
+the copy and signature outside the four-file bundle directory.
+
+```sh
+ssh-keygen -Y sign -f SIGNING_KEY -n graybench-ledger-bundle-v1@github.com MANIFEST_COPY
+uv run --locked graybench ledger-bundle-verify BUNDLE --signature MANIFEST_COPY.sig --allowed-signers TRUSTED_SIGNERS --signer RELEASE_SIGNER
+```
+
+Obtain `TRUSTED_SIGNERS` independently of the bundle. Its OpenSSH records
+associate each permitted principal with a public key or signing authority.
+The verifier checks the signature over the exact manifest bytes and
+replays the ledger and reports before returning `signature_verification`.
+The output includes the expected principal, namespace and SHA-256
+digests of the signature and allowed signers policy. An independently
+known `--expected-manifest-digest` can also pin a particular snapshot.
+The signature authenticates that snapshot under the supplied policy.
+Task admission and score publication use their own evidence.
+[OpenSSH signing and allowed signers](https://man.openbsd.org/ssh-keygen.1)
+
+Full replay requires the engine source digest recorded in the manifest.
+For an older export, verify a stable copy of its manifest with OpenSSH.
+Compute the SHA-256 of that same copy and pass it to the original
+checkout's replay command as the external anchor.
+
 `metrics-plan`, `metrics` and `metrics-verify` freeze and replay repeated-sample
 reports, keeping pass@1 distinct from pass@k opportunity metrics. They require
 enough planned samples for every k and withhold all scores for incomplete

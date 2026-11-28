@@ -9,6 +9,7 @@ from contextlib import closing, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from graybench.bundle_signature import BundleSignature
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
 from graybench.provenance import source_manifest
@@ -192,7 +193,12 @@ def _read_manifest(directory):
     return raw
 
 
-def verify_ledger_bundle(directory: Path, *, expected_manifest_digest: str | None = None) -> dict:
+def verify_ledger_bundle(
+    directory: Path,
+    *,
+    expected_manifest_digest: str | None = None,
+    signature: BundleSignature | None = None,
+) -> dict:
     """Verify exact package bytes and reconstruct summaries and judgments."""
     _check_roster(directory)
     raw = _read_manifest(directory)
@@ -203,6 +209,7 @@ def verify_ledger_bundle(directory: Path, *, expected_manifest_digest: str | Non
     manifest = json.loads(raw)
     if type(manifest) is not dict or canonical(manifest) != raw or manifest.get("format") != FORMAT:
         raise ValueError("Invalid ledger bundle manifest")
+    authentication = signature.verify(raw) if signature is not None else None
     if manifest.get("analysis_source_digest") != source_manifest()["digest"]:
         raise ValueError("Ledger bundle replay requires its recorded engine analysis source")
     files = manifest.get("files")
@@ -225,4 +232,7 @@ def verify_ledger_bundle(directory: Path, *, expected_manifest_digest: str | Non
     _check_roster(directory)
     if _read_manifest(directory) != raw:
         raise ValueError("Ledger bundle manifest changed during verification")
-    return _result(expected, raw, expected_manifest_digest)
+    result = _result(expected, raw, expected_manifest_digest)
+    if authentication is not None:
+        result["signature_verification"] = authentication
+    return result

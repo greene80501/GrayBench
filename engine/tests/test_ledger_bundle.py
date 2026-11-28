@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import os
+import shutil
 import sqlite3
+import subprocess
 
 import pytest
 from test_evaluation_campaign import configured, saved_answer
@@ -12,6 +15,9 @@ from graybench.identity import canonical
 from graybench.ledger import StateError
 from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
 from graybench.provenance import source_manifest
+
+SIGNATURE_NAMESPACE = "graybench-ledger-bundle-v1@github.com"
+SIGNER = "fixture-reviewer"
 
 
 def jsonl(path):
@@ -84,6 +90,7 @@ def test_public_cli_bundles_live_wal_state_and_replays_with_external_anchor(
     check = json.loads(capsys.readouterr().out)
     assert check["chain_head"] == export["chain_head"]
     assert check["external_anchor"] == "matched_manifest_digest"
+    assert "signature_verification" not in check
     assert check["runs"] == 2 and check["judgments"] == 1
 
 
@@ -176,3 +183,153 @@ def test_database_corruption_is_checked_even_after_file_rehash(ledger, populated
     manifest_path.write_bytes(canonical(manifest))
     with pytest.raises(StateError, match="Event chain is corrupt"):
         verify_ledger_bundle(bundle)
+
+
+@pytest.fixture
+def signed_bundle(ledger, populated, tmp_path, request):
+    executable = shutil.which("ssh-keygen")
+    if executable is None:
+        pytest.skip("OpenSSH ssh-keygen is required for the signature integration test")
+    bundle = tmp_path / "bundle"
+    export_ledger_bundle(tmp_path / "ledger.sqlite", bundle)
+    key = tmp_path / "fixture-key"
+    subprocess.run(
+        [executable, "-q", "-t", "ed25519", "-N", "", "-f", str(key)],
+        capture_output=True,
+        timeout=15,
+        check=True,
+    )
+    manifest = bundle / "manifest.json"
+    namespace = getattr(request, "param", SIGNATURE_NAMESPACE)
+    signed = subprocess.run(
+        [executable, "-Y", "sign", "-f", str(key), "-n", namespace],
+        input=manifest.read_bytes(),
+        capture_output=True,
+        timeout=15,
+        check=True,
+    )
+    signature = tmp_path / "manifest.sig"
+    signature.write_bytes(signed.stdout)
+    signers = tmp_path / "trusted-signers"
+    public_key = key.with_suffix(".pub").read_bytes().split(None, 2)[:2]
+    signers.write_bytes(SIGNER.encode() + b" " + b" ".join(public_key) + b"\n")
+    return bundle, signature, signers
+
+
+def signed_cli_args(bundle, signature, signers, *, signer=SIGNER):
+    return [
+        "graybench",
+        "ledger-bundle-verify",
+        str(bundle),
+        "--signature",
+        str(signature),
+        "--allowed-signers",
+        str(signers),
+        "--signer",
+        signer,
+    ]
+
+
+def test_signed_bundle_cli_replays_exact_signed_manifest(
+    ledger, signed_bundle, monkeypatch, capsys
+):
+    from graybench.cli import main
+
+    bundle, signature, signers = signed_bundle
+    expected = hashlib.sha256((bundle / "manifest.json").read_bytes()).hexdigest()
+    args = signed_cli_args(*signed_bundle) + ["--expected-manifest-digest", expected]
+    monkeypatch.setattr("sys.argv", args)
+    before = ledger.verify()
+    main()
+    check = json.loads(capsys.readouterr().out)
+    assert check["integrity"] == "verified"
+    assert check["chain_head"] == before["chain_head"]
+    assert check["manifest_sha256"] == expected and check["judgments"] == 1
+    assert check["external_anchor"] == "matched_manifest_digest"
+    assert check["signature_verification"] == {
+        "scheme": "openssh-sshsig-v1",
+        "verified": True,
+        "signer": SIGNER,
+        "namespace": SIGNATURE_NAMESPACE,
+        "signature_sha256": hashlib.sha256(signature.read_bytes()).hexdigest(),
+        "allowed_signers_sha256": hashlib.sha256(signers.read_bytes()).hexdigest(),
+    }
+    assert ledger.verify() == before
+
+
+@pytest.mark.parametrize(
+    "defect,error",
+    [
+        ("wrong_signer", "signature did not verify"),
+        ("wrong_key", "signature did not verify"),
+        ("wrong_manifest", "signature did not verify"),
+        ("wrong_digest", "external anchor"),
+        ("changed_projection", "projection differs"),
+        ("missing_signer", "required together"),
+    ],
+)
+def test_signature_and_full_replay_are_independently_required(
+    defect, error, ledger, populated, signed_bundle, tmp_path, monkeypatch, capsys
+):
+    from graybench.cli import main
+
+    bundle, signature, signers = signed_bundle
+    args = signed_cli_args(*signed_bundle)
+    if defect == "wrong_signer":
+        args[-1] = "unauthorized"
+    elif defect == "wrong_key":
+        other_key = tmp_path / "other-fixture-key"
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(other_key)],
+            capture_output=True,
+            timeout=15,
+            check=True,
+        )
+        signers.write_bytes(SIGNER.encode() + b" " + other_key.with_suffix(".pub").read_bytes())
+    elif defect == "wrong_manifest":
+        ledger.create_run(populated[0])
+        newer = tmp_path / "newer-bundle"
+        export_ledger_bundle(tmp_path / "ledger.sqlite", newer)
+        # Fully consistent newer ledger and manifest. The old signature must still fail.
+        assert verify_ledger_bundle(newer)["integrity"] == "verified"
+        args = signed_cli_args(newer, signature, signers)
+    elif defect == "wrong_digest":
+        args += ["--expected-manifest-digest", "0" * 64]
+    elif defect == "changed_projection":
+        summary = bundle / "summaries.jsonl"
+        original = summary.read_bytes()
+        changed = original.replace(b'"passes":1', b'"passes":9')
+        assert changed != original
+        summary.write_bytes(changed)
+    elif defect == "missing_signer":
+        del args[-2:]
+    monkeypatch.setattr("sys.argv", args)
+    with pytest.raises(SystemExit) as failure:
+        main()
+    captured = capsys.readouterr()
+    assert failure.value.code == 2
+    assert error in captured.err and not captured.out
+
+
+@pytest.mark.parametrize("signed_bundle", ["git"], indirect=True)
+def test_signature_namespace_is_specific_to_ledger_bundles(signed_bundle, monkeypatch, capsys):
+    from graybench.cli import main
+
+    monkeypatch.setattr("sys.argv", signed_cli_args(*signed_bundle))
+    with pytest.raises(SystemExit) as failure:
+        main()
+    assert failure.value.code == 2
+    assert "signature did not verify" in capsys.readouterr().err
+
+
+def test_signature_verifier_ignores_implicit_working_directory_lookup(tmp_path, monkeypatch):
+    from graybench.bundle_signature import ssh_keygen_path
+
+    leaf = "ssh-keygen.exe" if os.name == "nt" else "ssh-keygen"
+    candidate = tmp_path / leaf
+    candidate.write_bytes(b"not a verifier")
+    candidate.chmod(0o700)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", os.pathsep.join((".", "bin", str(tmp_path / "missing"))))
+    with pytest.raises(ValueError, match="OpenSSH ssh-keygen"):
+        ssh_keygen_path()

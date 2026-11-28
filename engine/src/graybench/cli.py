@@ -20,6 +20,7 @@ from graybench.binary_comparison import (
     make_binary_study,
     verify_binary_study,
 )
+from graybench.bundle_signature import BundleSignature
 from graybench.campaign_runner import run_campaign
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
@@ -295,6 +296,9 @@ def main():
     )
     bundle_verify.add_argument("directory", type=Path)
     bundle_verify.add_argument("--expected-manifest-digest")
+    bundle_verify.add_argument("--signature", type=Path, help="Detached OpenSSH manifest signature")
+    bundle_verify.add_argument("--allowed-signers", type=Path, help="Trusted OpenSSH signers file")
+    bundle_verify.add_argument("--signer", help="Expected signer principal")
     summary = commands.add_parser("summary", help="Report completeness before computing a score")
     summary.add_argument("path", type=Path)
     summary.add_argument("run_id")
@@ -1144,13 +1148,21 @@ def main():
         }
     elif args.command in {"ledger-bundle", "ledger-bundle-verify"}:
         try:
-            result = (
-                export_ledger_bundle(args.ledger, args.output)
-                if args.command == "ledger-bundle"
-                else verify_ledger_bundle(
-                    args.directory, expected_manifest_digest=args.expected_manifest_digest
+            if args.command == "ledger-bundle":
+                result = export_ledger_bundle(args.ledger, args.output)
+            else:
+                inputs = (args.signature, args.allowed_signers, args.signer)
+                required = [value is not None for value in inputs]
+                if any(required) and not all(required):
+                    parser.error(
+                        "--signature, --allowed-signers and --signer are required together"
+                    )
+                signature = BundleSignature(*inputs) if all(required) else None
+                result = verify_ledger_bundle(
+                    args.directory,
+                    expected_manifest_digest=args.expected_manifest_digest,
+                    signature=signature,
                 )
-            )
         except (OSError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
     elif args.command in {"verify-ledger", "summary"}:
