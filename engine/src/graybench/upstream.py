@@ -24,7 +24,7 @@ from graybench.sandbox import (
     CandidateInterfaceError,
     SandboxInfrastructureError,
 )
-from graybench.trusted_observation import BELL_SHOTS, POLICY_FIELD
+from graybench.trusted_observation import BOUND_POLICIES, POLICIES, POLICY_FIELD
 from graybench.upstream_evidence import (
     CAPTURE,
     REJECTED_ARTIFACT,
@@ -77,9 +77,9 @@ class UpstreamJudge:
                 raise ValueError("Circuit result records require protected value protocol 3")
         self.result_policy = result_policy
         if trusted_observation_policy is not None and (
-            protocol != 4 or trusted_observation_policy != BELL_SHOTS
+            protocol != 4 or trusted_observation_policy not in POLICIES
         ):
-            raise ValueError("Trusted Bell shot observations require graph protocol 4")
+            raise ValueError("Trusted shot observations require a known graph protocol 4 policy")
         self.trusted_observation_policy = trusted_observation_policy
         from graybench.graph_limits import STANDARD_GRAPH_PROFILE, GraphLimits, transport_record
 
@@ -171,6 +171,8 @@ class UpstreamJudge:
             files[OBSERVATION_VALIDATOR] = hashlib.sha256(
                 (source / OBSERVATION_VALIDATOR).read_bytes()
             ).hexdigest()
+        if self.trusted_observation_policy in BOUND_POLICIES:
+            files["identity.py"] = hashlib.sha256((source / "identity.py").read_bytes()).hexdigest()
         manifest = {
             "files": files,
             "image": self.image,
@@ -341,6 +343,8 @@ class UpstreamJudge:
                     shutil.copyfile(
                         source / OBSERVATION_VALIDATOR, staged / "graybench" / OBSERVATION_VALIDATOR
                     )
+                if self.trusted_observation_policy in BOUND_POLICIES:
+                    shutil.copyfile(source / "identity.py", staged / "graybench" / "identity.py")
             args = [
                 runtime.executable,
                 "run",

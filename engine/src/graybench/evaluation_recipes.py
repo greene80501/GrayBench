@@ -44,6 +44,7 @@ from graybench.task117_revision import UnitaryBasisJudge
 from graybench.task149_revision import MostCommonBitstringJudge
 from graybench.task150_revision import TRACK as TASK150_TRACK
 from graybench.task150_revision import ConditionalLoopJudge
+from graybench.trusted_sampling_revisions import SAMPLING_RECIPES, TrustedSamplingJudge
 from graybench.upstream import UpstreamJudge
 
 EvaluationRecipe = Literal[
@@ -86,6 +87,8 @@ EvaluationRecipe = Literal[
     "qhe64-simon-period-distribution-graph-v1",
     "qhe67-chsh-measurement-graph-v1",
     "qhe91-bell-measurement-instruction-graph-v1",
+    "qhe37-trusted-bv-sampling-graph-v1",
+    "qhe75-trusted-shot-bools-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -141,6 +144,7 @@ def recipe_output_limit(recipe):
         if recipe
         in {
             *BRANCH_RECIPES,
+            *SAMPLING_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
             BASIS_RECIPE,
@@ -181,6 +185,7 @@ class RevisionJudge:
             *QUANTUM_OUTPUT_RECIPES,
             *ALGORITHM_RECIPES,
             *MEASURED_RECIPES,
+            *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
             "qhe116-evolution-semantics-v1",
@@ -286,6 +291,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = OracleFourierJudge(recipe, **kwargs)
     elif recipe in MEASURED_RECIPES:
         inner = MeasuredProtocolJudge(recipe, **kwargs)
+    elif recipe in SAMPLING_RECIPES:
+        inner = TrustedSamplingJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

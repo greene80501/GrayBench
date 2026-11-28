@@ -39,6 +39,14 @@ def main():
         arena = DeltaGraphArena(arena, wire_limit=transport["wire_bytes"])
     remote_exceptions = []
     bridge_failure = None
+    policy = task.get("trusted_observation_policy")
+    exchange_identities = []
+    identify = None
+    if policy is not None:
+        from graybench.trusted_observation import BOUND_POLICIES, observe_check_return
+
+        if policy in BOUND_POLICIES:
+            from graybench.identity import identity as identify
 
     def exchange(args, kwargs, *, batch=False):
         nonlocal calls
@@ -49,19 +57,13 @@ def main():
             raise BridgeFailure("infrastructure_error", str(exc)) from exc
         except WireError as exc:
             raise BridgeFailure("unsupported", str(exc)) from exc
-        print(
-            json.dumps(
-                {
-                    "kind": "call",
-                    "sequence": calls,
-                    "graph": outgoing,
-                    **({"batch": True} if batch else {}),
-                },
-                allow_nan=False,
-            ),
-            file=channel,
-            flush=True,
-        )
+        call = {
+            "kind": "call",
+            "sequence": calls,
+            "graph": outgoing,
+            **({"batch": True} if batch else {}),
+        }
+        print(json.dumps(call, allow_nan=False), file=channel, flush=True)
         line = sys.stdin.readline(transport["wire_bytes"] + 1)
         if not line or len(line) > transport["wire_bytes"]:
             raise BridgeFailure("infrastructure_error", "Missing or oversized bridge response")
@@ -99,6 +101,10 @@ def main():
             if raised is None:
                 if roots["exception_args"] is not None:
                     raise WireError("Unexpected exception arguments")
+                if identify is not None:
+                    exchange_identities.append(
+                        {"call": identify(call), "response": identify(response)}
+                    )
                 return roots["result"]
             if type(roots["exception_args"]) is not tuple or roots["result"] is not None:
                 raise WireError("Invalid exception result roots")
@@ -180,11 +186,8 @@ def main():
             exec(compile(task["prefix"], "public_prefix.py", "exec"), namespace)
             exec(compile(tree, "upstream_tests.py", "exec"), namespace)
             result = namespace["check"](proxy)
-        policy = task.get("trusted_observation_policy")
         if policy is not None:
-            from graybench.trusted_observation import observe_check_return
-
-            evidence = observe_check_return(policy, result, calls)
+            evidence = observe_check_return(policy, result, calls, exchange_identities)
         outcome = "pass"
     except BridgeFailure as exc:
         outcome, evidence = exc.outcome, {"detail": exc.detail}

@@ -219,7 +219,7 @@ Each run uses its selected condition. See
 
 To freeze the checked-in development selection, supply a model specification,
 the pinned dataset cache, and the two local judge image digests. This plans
-79 normal and 79 hard tasks with zero model requests.
+81 normal and 81 hard tasks with zero model requests.
 [Development condition map](examples/qhe-protected-development-conditions.json).
 
 ```sh

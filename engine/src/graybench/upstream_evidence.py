@@ -4,7 +4,12 @@ import hashlib
 import json
 
 from graybench.identity import canonical, identity
-from graybench.trusted_observation import OBSERVATION_FIELD, POLICY_FIELD, validate_observation
+from graybench.trusted_observation import (
+    BOUND_POLICIES,
+    OBSERVATION_FIELD,
+    POLICY_FIELD,
+    validate_observation,
+)
 
 CAPTURE = "bounded-trusted-stdout-v1"
 REJECTED_ARTIFACT = "rejected_trusted_judgment_artifact"
@@ -61,24 +66,35 @@ def capture_judgment(raw: bytes, *, limit: int) -> tuple[dict, dict]:
 
 
 def validate_terminal_observation(policy, message, transcript):
-    """Match a captured pass to the recorded, completed graph call."""
+    """Match a captured pass to its recorded, completed graph calls."""
     validate_observation(policy, message["outcome"], message["evidence"])
     if policy is None or message["outcome"] != "pass":
         return
-    if type(transcript) is not list or len(transcript) != 1 or type(transcript[0]) is not dict:
-        raise ValueError("A trusted observation requires one recorded graph call")
-    item = transcript[0]
+    if type(transcript) is not list or len(transcript) != message["evidence"]["calls"]:
+        raise ValueError("A trusted observation requires every recorded graph call")
+    for sequence, item in enumerate(transcript, 1):
+        _validate_observed_exchange(sequence, item)
+    if policy in BOUND_POLICIES:
+        captured = message["evidence"][OBSERVATION_FIELD]["exchanges"]
+        observed = [{key: item[key] for key in ("call", "response")} for item in transcript]
+        if observed != captured:
+            raise ValueError("Recorded exchanges differ from trusted observation")
+
+
+def _validate_observed_exchange(sequence, item):
+    if type(item) is not dict:
+        raise ValueError("Invalid recorded graph call for trusted observation")
     call, response = item.get("call_data"), item.get("response_data")
     if (
         type(call) is not dict
         or call.get("kind") != "call"
         or type(call.get("sequence")) is not int
-        or call["sequence"] != 1
+        or call["sequence"] != sequence
         or type(call.get("graph")) is not dict
         or call.get("batch", False) is not False
         or type(response) is not dict
         or type(response.get("sequence")) is not int
-        or response["sequence"] != 1
+        or response["sequence"] != sequence
         or response.get("outcome") != "returned"
         or type(response.get("response")) is not dict
         or identity(call) != item.get("call")
@@ -91,7 +107,7 @@ def validate_terminal_observation(policy, message, transcript):
         or type(wire["protocol"]) is not int
         or wire["protocol"] != 4
         or type(wire["sequence"]) is not int
-        or wire["sequence"] != 1
+        or wire["sequence"] != sequence
         or type(wire["graph"]) is not dict
         or wire["exception"] is not None
     ):

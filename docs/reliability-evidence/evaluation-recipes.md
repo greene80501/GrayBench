@@ -155,3 +155,7 @@ verify Boolean oracle behavior and complete Fourier actions for Tasks 23,
 The [measured protocol conditions](measured-protocol-conditions.md) check
 superdense coding, Simon's promise, CHSH measurement bases, and Bell circuit
 conversion for Tasks 52, 64, 67 and 91.
+
+The [trusted sampling conditions](trusted-sampling-conditions.md) verify the
+Bernstein–Vazirani algorithm and classical-bit ordering using judge-owned
+single-shot observations for Tasks 37 and 75.
