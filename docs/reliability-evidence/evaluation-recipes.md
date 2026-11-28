@@ -170,3 +170,7 @@ check complete operators, basis membership, and wire placement for Tasks
 The [seeded count conditions](seeded-count-conditions.md) bind local
 simulator settings and grade both preparation and count extraction for
 Tasks 1, 15, 31, 33, 40 and 96.
+
+The [circuit generation conditions](circuit-generation-conditions.md)
+verify seeded Clifford, binary linear, synthesized Clifford and measured
+circuit results for Tasks 45, 46, 93 and 127.

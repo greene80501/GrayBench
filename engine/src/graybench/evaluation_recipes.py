@@ -8,6 +8,7 @@ from graybench.bell_revision import BellStatevectorJudge
 from graybench.bitwise_gate_revisions import BITWISE_RECIPES, BitwiseGateJudge
 from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
 from graybench.circuit_artifact_revisions import ARTIFACT_RECIPES, CircuitArtifactJudge
+from graybench.circuit_generation_revisions import GENERATION_RECIPES, CircuitGenerationJudge
 from graybench.circuit_inspection_revisions import INSPECTION_RECIPES, CircuitInspectionJudge
 from graybench.circuit_sequence_revisions import SEQUENCE_RECIPES, CircuitSequenceJudge
 from graybench.conditional_preparation_revisions import BRANCH_RECIPES, BranchPreparationJudge
@@ -106,6 +107,10 @@ EvaluationRecipe = Literal[
     "qhe33-trusted-seeded-circuit-batch-graph-v1",
     "qhe40-trusted-vector-counts-graph-v1",
     "qhe96-trusted-kyoto-counts-graph-v1",
+    "qhe45-seeded-clifford-tableau-graph-v1",
+    "qhe46-seeded-linear-map-graph-v1",
+    "qhe93-seeded-clifford-action-graph-v1",
+    "qhe127-measured-seeded-circuit-graph-v1",
     "task82-file-semantic-v1",
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
@@ -206,6 +211,7 @@ class RevisionJudge:
             *MEASURED_RECIPES,
             *CONTROLLED_BASIS_RECIPES,
             *SEEDED_COUNT_RECIPES,
+            *GENERATION_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -321,6 +327,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = ControlledBasisJudge(recipe, **kwargs)
     elif recipe in SEEDED_COUNT_RECIPES:
         inner = SeededCountJudge(recipe, **kwargs)
+    elif recipe in GENERATION_RECIPES:
+        inner = CircuitGenerationJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
