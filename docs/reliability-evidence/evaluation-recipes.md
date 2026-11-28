@@ -124,3 +124,5 @@ check the gates, measurements and full correction truth tables for Tasks
 
 The [Bloch-sphere coverage judges](bloch-coverage-judges.md) check
 equator and whole-sphere reachability for Tasks 109 and 111 in both suites.
+The [affine circuit value conditions](affine-circuit-values.md) use the
+original typed angle records to grade rational parameterizations.

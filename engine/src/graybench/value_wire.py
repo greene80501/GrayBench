@@ -10,6 +10,7 @@ try:  # Worker files are copied without installing the host orchestration packag
         encode_circuit,
         pack_circuit,
         unpack_circuit,
+        unpack_circuit_record,
     )
 except ImportError:
     from circuit_wire import (
@@ -19,7 +20,27 @@ except ImportError:
         encode_circuit,
         pack_circuit,
         unpack_circuit,
+        unpack_circuit_record,
     )
+
+CIRCUIT_RECORD = "circuit-record-v1"
+
+
+def decode_circuit_result(value):
+    """Retain the typed circuit record alongside its validated native reconstruction."""
+    if type(value) is dict and value.get("kind") == "compressed_circuit_v1":
+        record = unpack_circuit_record(value)
+    elif type(value) is dict and value.get("kind") == "circuit_v5":
+        record = value
+    else:
+        return decode(value), None
+    from qiskit.circuit.exceptions import CircuitError
+
+    try:
+        return decode_circuit(record), record
+    except CircuitError as exc:
+        raise WireError("Invalid native circuit construction: " + str(exc)) from exc
+
 
 try:
     from .scientific_wire import decode_scientific, encode_scientific

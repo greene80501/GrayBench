@@ -69,6 +69,9 @@ contract discloses the lossless replay requirement, and the bridge records a
 reconstruction failure as an infrastructure outcome. Full transport coverage,
 independent task admission, and real container verification remain open.
 
+The separately versioned [affine circuit value conditions](affine-circuit-values.md)
+score this class of expressions using the original circuit records.
+
 On Windows with Python 3.12.14 and Qiskit 2.4.2, 24 authored controls completed
 over the production candidate and judge processes. All 12 correct circuits
 passed and all 12 wrong circuits failed for the expected reason. These host

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from circuit_wire import WireError, WireLimitError
-from value_wire import decode, encode
+from value_wire import CIRCUIT_RECORD, decode, decode_circuit_result, encode
 
 
 class BridgeFailure(Exception):
@@ -19,6 +19,8 @@ def main():
     task = json.loads(Path("/judge/task.json").read_text(encoding="utf-8"))
     channel = sys.stdout
     calls = 0
+    result_policy = task.get("result_policy")
+    decode_result = decode_circuit_result if result_policy == CIRCUIT_RECORD else decode
 
     def proxy(*args, **kwargs):
         nonlocal calls
@@ -49,7 +51,7 @@ def main():
                 "unsupported", "Alias-aware input mutation bridge is not implemented"
             )
         try:
-            return decode(wire["value"])
+            return decode_result(wire["value"])
         except WireLimitError as exc:
             raise BridgeFailure("unsupported", str(exc)) from exc
         except (WireError, ValueError, TypeError) as exc:
@@ -57,6 +59,8 @@ def main():
 
     evidence = {}
     try:
+        if result_policy not in (None, CIRCUIT_RECORD):
+            raise BridgeFailure("infrastructure_error", "Unknown protected result policy")
         tree = ast.parse(task["test"])
         checks = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "check"]
         if len(checks) != 1 or not any(isinstance(n, ast.Assert) for n in ast.walk(checks[0])):

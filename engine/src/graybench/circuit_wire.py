@@ -32,6 +32,10 @@ def pack_circuit(value):
 
 
 def unpack_circuit(value):
+    return decode_circuit(unpack_circuit_record(value))
+
+
+def unpack_circuit_record(value):
     fields(value, {"kind", "bytes", "size"})
     if value["kind"] != "compressed_circuit_v1":
         raise WireError("Unknown compressed circuit format")
@@ -54,7 +58,7 @@ def unpack_circuit(value):
         raise
     except (ValueError, zlib.error, RecursionError) as exc:
         raise WireError("Invalid compressed circuit") from exc
-    return decode_circuit(result)
+    return result
 
 
 class WireError(ValueError):
@@ -111,6 +115,8 @@ def charge_matrix_bytes(operation_budget, size):
 def encode_circuit(circuit, *, depth=0, operation_budget=None):
     if depth > 8:
         raise WireLimitError("Instruction definition nesting exceeds limit")
+    if circuit.num_vars or circuit.num_stretches:
+        raise WireError("Circuit value codec cannot represent classical variables or stretches")
     if operation_budget is None:
         operation_budget = [1_000_000]
     operation_budget[0] -= len(circuit.data)

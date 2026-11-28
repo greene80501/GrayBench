@@ -61,6 +61,7 @@ class UpstreamJudge:
         graph_limits=None,
         graph_batch="none",
         trusted_observation_policy=None,
+        result_policy=None,
         extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
     ):
         if type(protocol) is not int or protocol not in (3, 4):
@@ -69,6 +70,12 @@ class UpstreamJudge:
             raise ValueError("Unknown extraction policy")
         self.extraction = extraction
         self.protocol = protocol
+        if result_policy is not None:
+            from graybench.value_wire import CIRCUIT_RECORD
+
+            if protocol != 3 or result_policy != CIRCUIT_RECORD:
+                raise ValueError("Circuit result records require protected value protocol 3")
+        self.result_policy = result_policy
         if trusted_observation_policy is not None and (
             protocol != 4 or trusted_observation_policy != BELL_SHOTS
         ):
@@ -136,6 +143,8 @@ class UpstreamJudge:
                 payload["graph_batch"] = self.graph_batch
         if self.trusted_observation_policy is not None:
             payload[POLICY_FIELD] = self.trusted_observation_policy
+        if self.result_policy is not None:
+            payload["result_policy"] = self.result_policy
         source = Path(__file__).parent
         files = {name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in FILES}
         for name in (
@@ -175,6 +184,7 @@ class UpstreamJudge:
             "output_limit": self.limit,
             "extraction_policy": self.extraction,
             "trusted_judgment_capture": CAPTURE,
+            **({"result_policy": self.result_policy} if self.result_policy is not None else {}),
             **(
                 {POLICY_FIELD: self.trusted_observation_policy}
                 if self.trusted_observation_policy is not None

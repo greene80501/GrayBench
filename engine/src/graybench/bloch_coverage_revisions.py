@@ -1,14 +1,24 @@
 """Protected, task-specific checks of continuous one-qubit state coverage."""
 
+from string import Template
+
 from graybench.graph_limits import GraphLimits
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.upstream import UpstreamJudge
+from graybench.value_wire import CIRCUIT_RECORD
 
 EQUATOR_RECIPE = "qhe109-equator-coverage-graph-v1"
 SPHERE_RECIPE = "qhe111-bloch-sphere-coverage-graph-v1"
-BLOCH_RECIPES = {EQUATOR_RECIPE: (109, 1), SPHERE_RECIPE: (111, 2)}
+EQUATOR_VALUE_RECIPE = "qhe109-equator-coverage-values-v1"
+SPHERE_VALUE_RECIPE = "qhe111-bloch-sphere-coverage-values-v1"
+VALUE_RECIPES = {EQUATOR_VALUE_RECIPE: (109, 1), SPHERE_VALUE_RECIPE: (111, 2)}
+BLOCH_RECIPES = {
+    EQUATOR_RECIPE: (109, 1),
+    SPHERE_RECIPE: (111, 2),
+    **VALUE_RECIPES,
+}
 OUTPUT_BYTES = 1024 * 1024
 
 # Pinned task digest and digest with only the public prompt and private checker omitted.
@@ -57,9 +67,16 @@ COMMON_REQUIREMENTS = (
     "parallel-axis rotations. The checker uses numerical tolerances and requires stable binding. "
     "The graph message, state and cumulative process output limits are 1 MiB."
 )
+VALUE_REQUIREMENTS = COMMON_REQUIREMENTS.replace(
+    " Symbolic angle expressions must support lossless graph replay in Qiskit 2.4.2.", ""
+).replace(
+    "The graph message, state and cumulative process output limits are 1 MiB.",
+    "Coverage is judged on the circuit's logical instructions and angle expressions. "
+    "The bridge and process output limits are 1 MiB.",
+)
 
 # Only the trusted process receives this checker. The candidate circuit is a decoded value.
-CHECK = """def check(candidate):
+CHECK = Template("""def check(candidate):
     from importlib.metadata import version
     from itertools import product
 
@@ -71,8 +88,7 @@ CHECK = """def check(candidate):
     )
     from qiskit.quantum_info import Operator, Statevector
 
-    from graybench.graph_control_flow import native_operation
-    from graybench.symbolic_wire import decode_parameter, encode_parameter
+$imports
 
     if version('qiskit') != '2.4.2':
         raise RuntimeError('Expected Qiskit 2.4.2 for the Bloch coverage checker')
@@ -87,8 +103,7 @@ CHECK = """def check(candidate):
     axis_by_gate = {RXGate: x, RYGate: y, RZGate: z, PhaseGate: z, U1Gate: z}
     affine_ops = {'ADD', 'SUB', 'RSUB', 'MUL', 'DIV', 'RDIV'}
 
-    circuit = candidate()
-    assert type(circuit) is QuantumCircuit, 'Expected a QuantumCircuit'
+$circuit_input
     data = circuit._data
     intrinsic = data.copy_empty_like()
     assert intrinsic.num_qubits == 1, 'Expected one qubit'
@@ -167,12 +182,12 @@ CHECK = """def check(candidate):
             for left in paulis
         ])
 
-    def rotations(operation):
+    def rotations(operation$raw_argument):
         gate = operation.base_class
         if gate in axis_by_gate:
-            return [(axis_by_gate[gate], affine(encode_parameter(operation.params[0])))]
+            return [(axis_by_gate[gate], affine($first_angle))]
         if gate in {UGate, U2Gate, U3Gate, RGate}:
-            angles = [affine(encode_parameter(angle)) for angle in operation.params]
+            angles = $angles
             if gate is RGate:
                 theta, phi = angles
                 return [(z, -phi), (x, theta), (z, phi)]
@@ -189,15 +204,14 @@ CHECK = """def check(candidate):
     fixed = np.eye(3)
     varying = []
     witness = QuantumCircuit(1)
-    for item in data:
-        operation = native_operation(item, intrinsic)
+$operations
         if operation.base_class is Barrier:
             continue
         assert isinstance(operation, Gate) and operation.num_qubits == 1, (
             'Expected a supported one-qubit unitary'
         )
         assert len(witness.data) < 2, 'Expected at most two unitary instructions'
-        components = rotations(operation)
+        components = rotations(operation$raw_parameter)
         witness.append(operation, [0])
         if components is None:
             fixed = fixed_map(operation) @ fixed
@@ -251,14 +265,39 @@ CHECK = """def check(candidate):
         assert np.allclose(actual, fixed @ predicted, atol=1e-8, rtol=0), (
             'Qiskit state disagrees with the certified rotation sequence'
         )
-"""
+""")
+
+GRAPH_CHECK = {
+    "imports": "    from graybench.graph_control_flow import native_operation\n"
+    "    from graybench.symbolic_wire import decode_parameter, encode_parameter",
+    "circuit_input": "    circuit = candidate()\n"
+    "    assert type(circuit) is QuantumCircuit, 'Expected a QuantumCircuit'",
+    "raw_argument": "",
+    "first_angle": "encode_parameter(operation.params[0])",
+    "angles": "[affine(encode_parameter(angle)) for angle in operation.params]",
+    "operations": "    for item in data:\n        operation = native_operation(item, intrinsic)",
+    "raw_parameter": "",
+}
+VALUE_CHECK = {
+    "imports": "    from symbolic_wire import decode_parameter",
+    "circuit_input": "    circuit, record = candidate()\n"
+    "    assert type(circuit) is QuantumCircuit, 'Expected a QuantumCircuit'\n"
+    "    assert type(record['phase']) in (int, float), 'Expected a numeric global phase'",
+    "raw_argument": ", raw",
+    "first_angle": "raw[0]",
+    "angles": "[affine(angle) for angle in raw]",
+    "operations": "    for item, original in zip(data, record['operations'], strict=True):\n"
+    "        operation = item.operation",
+    "raw_parameter": ", original['params']",
+}
 
 
 def revised_task(task, recipe):
     number, dimensions = BLOCH_RECIPES[recipe]
     suite = task.public.suite
     pinned, context_digest = SOURCE_RECORDS[number, suite]
-    requirement = REQUIREMENTS[number] + COMMON_REQUIREMENTS
+    values = recipe in VALUE_RECIPES
+    requirement = REQUIREMENTS[number] + (VALUE_REQUIREMENTS if values else COMMON_REQUIREMENTS)
     prompt = (
         "from qiskit.circuit import QuantumCircuit, Parameter\n"
         "def circuit() -> QuantumCircuit:\n"
@@ -266,7 +305,9 @@ def revised_task(task, recipe):
         if suite == "normal"
         else requirement + " Implement circuit() in Python."
     )
-    checker = CHECK.replace("PARAMETER_COUNT", str(dimensions))
+    checker = CHECK.substitute(VALUE_CHECK if values else GRAPH_CHECK).replace(
+        "PARAMETER_COUNT", str(dimensions)
+    )
     if task.digest == pinned:
         return task.model_copy(
             update={
@@ -289,6 +330,19 @@ def revised_task(task, recipe):
 class BlochCoverageJudge:
     def __init__(self, recipe, **kwargs):
         self.recipe = recipe
+        self.requirements = COMMON_REQUIREMENTS
+        if recipe in VALUE_RECIPES:
+            if (
+                kwargs.pop("protocol", 3) != 3
+                or kwargs.pop("result_policy", CIRCUIT_RECORD) != CIRCUIT_RECORD
+                or kwargs.pop("output_limit", OUTPUT_BYTES) != OUTPUT_BYTES
+            ):
+                raise ValueError("Bloch coverage requires its frozen circuit value limits")
+            self.inner = UpstreamJudge(
+                protocol=3, result_policy=CIRCUIT_RECORD, output_limit=OUTPUT_BYTES, **kwargs
+            )
+            self.requirements = VALUE_REQUIREMENTS
+            return
         if (
             kwargs.pop("protocol", 4) != 4
             or kwargs.pop("graph_transport", "delta-v1") != "delta-v1"
@@ -325,7 +379,7 @@ class BlochCoverageJudge:
             "source_task_digest": SOURCE_RECORDS[number, task.public.suite][0],
             "task_digest": task.digest,
             "public_contract_digest": task.public.digest,
-            "public_contract": REQUIREMENTS[number] + COMMON_REQUIREMENTS,
+            "public_contract": REQUIREMENTS[number] + self.requirements,
             "coverage": "equator" if dimensions == 1 else "sphere",
             "inner": inner,
             "release_eligible": False,
