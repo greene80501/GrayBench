@@ -43,6 +43,25 @@ def local_image_ready(docker: str, image: str) -> bool:
     return ValueRunner(docker=docker, image=image).local_image_ready()
 
 
+def unavailable_runtime(setup, docker):
+    if not local_docker_context(docker):
+        return {"state": "stopped", "reason": "local_docker_context_required"}
+    if isinstance(setup, CampaignSetup):
+        images = [setup.image]
+        if setup.parser_image is not None and setup.parser_image != setup.image:
+            images.append(setup.parser_image)
+    else:
+        images = [setup.cohort.image]
+    missing = [image for image in images if not local_image_ready(docker, image)]
+    if missing:
+        return {
+            "state": "stopped",
+            "reason": "frozen_judge_image_unavailable",
+            "missing_images": missing,
+        }
+    return None
+
+
 def drive_steps(
     step: Callable[[], dict],
     max_steps: int,
@@ -114,6 +133,10 @@ def run_campaign(
     ):
         if reason in summary["score_blockers"]:
             return {**initial, "state": "stopped", "reason": reason}
+    if (blocker := ledger.sentinel_work_blocker(run_id)) is not None:
+        return {**initial, "state": "stopped", "reason": blocker}
+    if _needs_final_sentinel(summary):
+        return {**initial, "state": "stopped", "reason": "sentinel_after_pending"}
     validate_host(context)
     dispatch = [ledger.dispatch_state(sample["id"]) for sample in ledger.samples(run_id)]
     states = {state["state"] for state in dispatch}
@@ -125,24 +148,8 @@ def run_campaign(
         not_before = max(state["not_before"] for state in dispatch if state["state"] == "deferred")
         return {**initial, "state": "deferred", "not_before": not_before}
 
-    if isinstance(setup, CampaignSetup):
-        images = [setup.image]
-        if setup.parser_image is not None and setup.parser_image != setup.image:
-            images.append(setup.parser_image)
-    else:
-        images = [setup.cohort.image]
-
     def check_images():
-        if not local_docker_context(docker):
-            return {"state": "stopped", "reason": "local_docker_context_required"}
-        missing_images = [image for image in images if not local_image_ready(docker, image)]
-        if not missing_images:
-            return None
-        return {
-            "state": "stopped",
-            "reason": "frozen_judge_image_unavailable",
-            "missing_images": missing_images,
-        }
+        return unavailable_runtime(setup, docker)
 
     if (stop := check_images()) is not None:
         return {**initial, **stop}
@@ -172,6 +179,17 @@ def run_campaign(
         result.pop("reason", None)
         result.pop("missing_images", None)
         result.pop("not_before", None)
+    elif _needs_final_sentinel(summary) and (
+        result["state"] == "finished" or result.get("reason") == "step_limit"
+    ):
+        result.update(state="stopped", reason="sentinel_after_pending")
     elif result["state"] == "finished":
         result.update(state="stopped", reason="summary_incomplete")
     return {**initial, **result, "summary": summary}
+
+
+def _needs_final_sentinel(summary):
+    return (
+        "sentinel_after_pending" in summary["score_blockers"]
+        and summary["judged_samples"] == summary["planned_samples"]
+    )

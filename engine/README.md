@@ -266,6 +266,9 @@ arbitrary exception metadata is not supported.
 The [runtime reproduction recipe](runtime/README.md) freezes Debian packages
 and checks a rebuilt image against the historical evaluator's installed-package
 fingerprint. Matching that fingerprint does not certify benchmark scores.
+The [campaign reference checks](../docs/reliability-evidence/campaign-sentinels.md)
+can require authored controls before dispatch and after judging before a
+development score is shown.
 
 ## Campaigns and provenance
 

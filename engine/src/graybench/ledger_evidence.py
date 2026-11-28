@@ -44,6 +44,14 @@ def event_records(db, event):
         return one("run_contexts", run_id=event["run_id"], content=event["context"])
     if kind == "run_abandoned":
         return one("run_abandonments", run_id=event["run_id"], content=event["content"])
+    if kind == "sentinel_phase":
+        return one(
+            "run_sentinel_events",
+            run_id=event["run_id"],
+            phase=event["phase"],
+            mark=event["mark"],
+            content=event["content"],
+        )
     if kind == "model_observed":
         result = one(
             "model_observations",
@@ -128,8 +136,17 @@ def verify_records(db, events):
         and db.execute("SELECT 1 FROM run_abandonments LIMIT 1").fetchone()
     )
     tables = (*TABLES, "run_abandonments") if has_abandonments else TABLES
+    if (
+        db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='run_sentinel_events'"
+        ).fetchone()
+        and db.execute("SELECT 1 FROM run_sentinel_events LIMIT 1").fetchone()
+    ):
+        tables = (*tables, "run_sentinel_events")
     observed = {table: Counter() for table in tables}
     abandoned = set()
+    sentinel_plans, sentinel_progress = {}, {}
+    started_runs, judged_by_run = set(), Counter()
     runs, attempts, returned, claimed, aborted, post_observed, post_checked = (
         set(),
         set(),
@@ -159,7 +176,13 @@ def verify_records(db, events):
         if records != event["records"]:
             raise ValueError("Event row binding mismatch")
         kind = event["kind"]
-        if kind in {"run_created", "run_context_recorded", "model_observed", "run_abandoned"}:
+        if kind in {
+            "run_created",
+            "run_context_recorded",
+            "model_observed",
+            "run_abandoned",
+            "sentinel_phase",
+        }:
             event_run = event["run_id"]
         elif kind in {"attempt_started", "judgment_started", "judgment_recorded"}:
             event_run = samples[event["sample_id"]]["run_id"]
@@ -172,6 +195,63 @@ def verify_records(db, events):
             raise ValueError("Event appends execution evidence after run abandonment")
         if kind == "run_created":
             runs.add(event["run_id"])
+        elif kind == "run_context_recorded":
+            context = json.loads(
+                db.execute(
+                    "SELECT content FROM blobs WHERE digest=?", (event["context"],)
+                ).fetchone()[0]
+            )
+            if "sentinel_plan" in context:
+                from graybench.campaign_sentinel import plan_from_context, sentinel_host
+
+                if event_run in runs:
+                    raise ValueError("Sentinel plan must be frozen at run creation")
+                sentinel_plans[event_run] = (
+                    plan_from_context(protocols[event_run], context),
+                    sentinel_host(protocols[event_run], context),
+                )
+                sentinel_progress[event_run] = {"before": "pending", "after": "pending"}
+        elif kind == "sentinel_phase":
+            from graybench.campaign_sentinel import batch_passed, verified_batch
+
+            if event_run not in runs or event_run not in sentinel_plans:
+                raise ValueError("Sentinel phase lacks a frozen campaign plan")
+            plan, host_digest = sentinel_plans[event_run]
+            status = sentinel_progress[event_run]
+            phase, mark = event["phase"], event["mark"]
+            value = json.loads(
+                db.execute(
+                    "SELECT content FROM blobs WHERE digest=?", (event["content"],)
+                ).fetchone()[0]
+            )
+            if mark == "start":
+                protocol = protocols[event_run]
+                if (
+                    status[phase] != "pending"
+                    or (phase == "before" and event_run in started_runs)
+                    or (
+                        phase == "after"
+                        and (
+                            status["before"] != "passed"
+                            or judged_by_run[event_run]
+                            != len(protocol.task_keys) * protocol.repeats
+                        )
+                    )
+                    or value
+                    != {
+                        "run_id": event_run,
+                        "phase": phase,
+                        "plan_digest": plan.digest,
+                        "host_contract_digest": host_digest,
+                    }
+                ):
+                    raise ValueError("Sentinel phase claim violates its frozen execution order")
+                status[phase] = "started"
+            else:
+                if status[phase] != "started":
+                    raise ValueError("Sentinel receipts lack a prior durable phase claim")
+                batch = verified_batch(plan, event_run, phase, value, host_digest)
+                status[phase] = "passed" if batch_passed(plan, batch) else "failed"
         elif kind == "run_abandoned":
             from graybench.run_abandonment import AbandonmentRecord
 
@@ -194,6 +274,11 @@ def verify_records(db, events):
                 "WHERE s.run_id=?",
                 (protocols[event_run].judge_digest, event_run),
             ).fetchall()
+            guard = sentinel_progress.get(event_run)
+            quarantined = guard is not None and guard != {"before": "passed", "after": "passed"}
+            snapshot_passes = (
+                None if quarantined else sum(row["outcome"] == "pass" for row in cohort)
+            )
             if (
                 event_run not in runs
                 or plan.run_id != event_run
@@ -214,7 +299,7 @@ def verify_records(db, events):
                 != sum(row["content"] is not None for row in cohort)
                 or plan.snapshot["judged_samples"]
                 != sum(row["outcome"] is not None for row in cohort)
-                or plan.snapshot["passes"] != sum(row["outcome"] == "pass" for row in cohort)
+                or plan.snapshot["passes"] != snapshot_passes
                 or plan.snapshot["ledger_integrity"]["events"] != offset
                 or plan.snapshot["ledger_integrity"]["chain_head"]
                 != (previous[0] if previous else "0" * 64)
@@ -269,6 +354,12 @@ def verify_records(db, events):
                 raise ValueError("Post check gap disagrees with bound timestamps")
             post_checked.add(attempt_id)
         elif kind == "attempt_started":
+            if event_run in sentinel_progress and sentinel_progress[event_run] != {
+                "before": "passed",
+                "after": "pending",
+            }:
+                raise ValueError("Dispatch is outside the passed sentinel phase")
+            started_runs.add(event_run)
             row = records["attempts"][0]
             sample = samples[row["sample_id"]]
             protocol = protocols[sample["run_id"]]
@@ -351,6 +442,11 @@ def verify_records(db, events):
             finished[event["attempt_id"]] = records["deliveries"][0]
             returned.update(row["sample_id"] for row in records["generations"])
         elif kind in ("judgment_started", "judgment_recorded"):
+            if event_run in sentinel_progress and sentinel_progress[event_run] != {
+                "before": "passed",
+                "after": "pending",
+            }:
+                raise ValueError("Judgment is outside the passed sentinel phase")
             key = (event["sample_id"], event["judge_digest"])
             if event["sample_id"] not in returned:
                 raise ValueError("Judgment precedes a returned generation")
@@ -366,6 +462,8 @@ def verify_records(db, events):
             elif key in all_claims and key not in claimed:
                 raise ValueError("Judgment precedes its durable claim")
             if kind == "judgment_recorded":
+                if event["judge_digest"] == protocol.judge_digest:
+                    judged_by_run[event_run] += 1
                 judgment = records["judgments"][0]
                 generation = db.execute(
                     "SELECT content FROM generations WHERE sample_id=?", (event["sample_id"],)

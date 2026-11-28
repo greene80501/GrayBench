@@ -356,6 +356,8 @@ class ProtectedCampaign:
         self.ledger.verify()
         if self.ledger.abandonment(self.run_id) is not None:
             return {"state": "stopped", "reason": "run_abandoned"}
+        if blocker := self.ledger.sentinel_work_blocker(self.run_id):
+            return {"state": "stopped", "reason": blocker}
         self.pinned = self.setup.validate_for_run(
             self.cache, self.ledger.protocol(self.run_id), docker=self.docker
         )

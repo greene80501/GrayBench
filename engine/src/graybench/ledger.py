@@ -128,6 +128,13 @@ CREATE TABLE IF NOT EXISTS run_abandonments (
  run_id TEXT PRIMARY KEY REFERENCES runs(id),
  content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS run_sentinel_events (
+ run_id TEXT NOT NULL REFERENCES runs(id),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ mark TEXT NOT NULL CHECK(mark IN ('start','result')),
+ recorded_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
+ PRIMARY KEY(run_id, phase, mark)
+);
 """
 
 
@@ -169,6 +176,7 @@ class Ledger:
             "judgment_claims",
             "events",
             "run_abandonments",
+            "run_sentinel_events",
         ):
             for operation in ("UPDATE", "DELETE"):
                 self.db.execute(
@@ -196,11 +204,52 @@ class Ledger:
         if self.abandonment(run_id) is not None:
             raise StateError("Run is terminally abandoned")
 
+    def sentinel_status(self, run_id: str) -> dict | None:
+        row = self.db.execute(
+            "SELECT content FROM run_contexts WHERE run_id=?", (run_id,)
+        ).fetchone()
+        context = self.blob(row[0]) if row else {}
+        if "sentinel_plan" not in context:
+            return None
+        from graybench.campaign_sentinel import SentinelBatch, batch_passed, plan_from_context
+
+        plan = plan_from_context(self.protocol(run_id), context)
+        status = {
+            "plan_digest": plan.digest,
+            "before": "pending",
+            "after": "pending",
+            "reports": {},
+        }
+        for row in self.db.execute(
+            "SELECT phase,mark,content FROM run_sentinel_events WHERE run_id=?",
+            (run_id,),
+        ):
+            phase = row["phase"]
+            if row["mark"] == "start":
+                if status[phase] == "pending":
+                    status[phase] = "started"
+            else:
+                batch = SentinelBatch.model_validate_json(canonical(self.blob(row["content"])))
+                status[phase] = "passed" if batch_passed(plan, batch) else "failed"
+                status["reports"][phase] = row["content"]
+        return status
+
+    def sentinel_work_blocker(self, run_id: str) -> str | None:
+        status = self.sentinel_status(run_id)
+        if status is not None:
+            if status["before"] != "passed":
+                return "sentinel_before_" + status["before"]
+            if status["after"] != "pending":
+                return "sentinel_after_" + status["after"]
+        return None
+
     def _require_sample_open(self, sample_id: str) -> None:
         row = self.db.execute("SELECT run_id FROM samples WHERE id=?", (sample_id,)).fetchone()
         if row is None:
             raise StateError("Unscheduled sample")
         self.require_run_open(row[0])
+        if blocker := self.sentinel_work_blocker(row[0]):
+            raise StateError(blocker)
 
     @contextlib.contextmanager
     def transaction(self):
@@ -256,6 +305,11 @@ class Ledger:
         reject_model_credential(protocol.model, protocol.model_dump(mode="json"), "protocol")
         reject_model_credential(protocol.model, context, "run context")
         checkout_from_context(context, protocol.generation_code_digest)
+        if context is not None and "sentinel_plan" in context:
+            from graybench.campaign_sentinel import plan_from_context, sentinel_host
+
+            plan_from_context(protocol, context)
+            sentinel_host(protocol, context)
         if protocol.track in {"qhe-pinned-native-v1", "graybench-protected-semantic-v1"} and (
             protocol.retry.max_attempts != 1
             or protocol.retry.statuses
@@ -601,6 +655,8 @@ class Ledger:
             if not sample:
                 raise StateError("Unscheduled sample")
             self.require_run_open(sample["run_id"])
+            if blocker := self.sentinel_work_blocker(sample["run_id"]):
+                raise StateError(blocker)
             protocol = self.protocol(sample["run_id"])
             self.require_protocol_serialization_stable(sample["run_id"], protocol)
             reject_model_credential(
@@ -1046,6 +1102,15 @@ class Ledger:
                 blockers.append("model_post_observation_check_missing")
             if protocol.schema_version == "3.3" and attempt_observations["timing_violations"]:
                 blockers.append("model_observation_timing_violation")
+        sentinels = self.sentinel_status(run_id)
+        quarantined = sentinels is not None and (
+            sentinels["before"] != "passed" or sentinels["after"] != "passed"
+        )
+        if sentinels is not None:
+            if sentinels["before"] != "passed":
+                blockers.append("sentinel_before_" + sentinels["before"])
+            elif sentinels["after"] != "passed":
+                blockers.append("sentinel_after_" + sentinels["after"])
         complete = not blockers and all(o in scored for o in outcomes)
         per_task = []
         for key in protocol.task_keys:
@@ -1104,15 +1169,16 @@ class Ledger:
             ),
             "planned_samples": len(expected),
             **({"run_abandonment": abandonment} if abandonment is not None else {}),
+            **({"sentinels": sentinels} if sentinels is not None else {}),
             "observed_samples": len(rows),
             "returned_samples": sum(r["content"] is not None for r in rows),
             "judged_samples": sum(o is not None for o in outcomes),
             "complete": complete,
-            "passes": outcomes.count("pass"),
+            "passes": None if quarantined else outcomes.count("pass"),
             "pass_at_1": outcomes.count("pass") / len(expected) if complete else None,
             "score_status": "development_only" if complete else "unscored",
             "score_blockers": blockers,
-            "outcome_counts": counts,
+            "outcome_counts": None if quarantined else counts,
             "request_evidence_binding": request_binding,
             "judgment_evidence_policy": protocol.judgment_evidence_policy,
             "judgment_evidence_binding": judgment_binding,
@@ -1120,7 +1186,7 @@ class Ledger:
                 "missing": [list(slot) for slot in sorted(expected - observed)],
                 "unexpected": [list(slot) for slot in sorted(observed - expected)],
             },
-            "per_task": per_task,
+            "per_task": None if quarantined else per_task,
             "estimator": "mean single-attempt success across frozen task/replicate slots",
             "certification": "not_certified",
             "publication_eligible": False,

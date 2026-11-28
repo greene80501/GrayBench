@@ -30,6 +30,8 @@ class GenerationRunner:
         self.ledger.verify()
         if self.ledger.abandonment(self.run_id) is not None:
             return {"state": "stopped", "reason": "run_abandoned"}
+        if blocker := self.ledger.sentinel_work_blocker(self.run_id):
+            return {"state": "stopped", "reason": blocker}
         protocol = self.ledger.protocol(self.run_id)
         if source_manifest()["digest"] != protocol.generation_code_digest:
             raise StateError("Generation source differs from frozen experiment")

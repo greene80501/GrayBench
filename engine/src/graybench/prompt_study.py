@@ -172,6 +172,7 @@ def _read_condition(setup, public, ledger, run):
         ) != canonical(setup.model_dump(mode="json")):
             raise StateError("Prompt study run does not match its frozen condition")
         summary = ledger.summary(run)
+        hide_verdicts = summary.get("sentinels") is not None and summary["per_task"] is None
         host = bound_host_digest(context, protocol)
         observations = replay_model_observations(ledger, run, protocol, provider)
         rows = ledger.db.execute(
@@ -225,6 +226,7 @@ def _read_condition(setup, public, ledger, run):
             slots.append(
                 {
                     **dict(row),
+                    "outcome": None if hide_verdicts else row["outcome"],
                     "answer_format": status,
                     "extraction_method": method,
                     "provider_finish_reason": finish,

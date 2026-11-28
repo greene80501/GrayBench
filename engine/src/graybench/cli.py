@@ -28,7 +28,15 @@ from graybench.budget_ladder import (
     report_budget_ladder,
 )
 from graybench.bundle_signature import BundleSignature
-from graybench.campaign_runner import run_campaign
+from graybench.campaign_runner import run_campaign, unavailable_runtime
+from graybench.campaign_sentinel import (
+    SentinelControl,
+    SentinelPlan,
+    make_sentinel_plan,
+    plan_from_context,
+    prepare_sentinel,
+    run_sentinel,
+)
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
 from graybench.comparison import ComparisonPlan, compare_runs, make_plan
@@ -115,6 +123,24 @@ def _comparison_tasks(setup, cache: Path):
 def _load_analysis_setup(payload: bytes, cache: Path):
     setup = _comparison_setup(canonical(load_binary_json(payload)))
     return setup, _comparison_tasks(setup, cache)
+
+
+def _sentinel_controls(path):
+    raw = load_binary_json(path.read_bytes())
+    if type(raw) is not list:
+        raise StateError("Sentinel controls must be an ordered JSON array")
+    return tuple(SentinelControl.model_validate(value) for value in raw)
+
+
+def _creation_context(setup, sentinel_path):
+    context = execution_context(setup)
+    if sentinel_path is not None:
+        plan = SentinelPlan.model_validate_json(
+            canonical(load_binary_json(sentinel_path.read_bytes()))
+        )
+        context["sentinel_plan"] = plan.model_dump(mode="json")
+        plan_from_context(setup.protocol, context)
+    return context
 
 
 def _comparison_ledger_tasks(plan, left, left_run, right, right_run, cache):
@@ -445,6 +471,21 @@ def main():
     create.add_argument("setup", type=Path)
     create.add_argument("cache", type=Path)
     create.add_argument("ledger", type=Path)
+    create.add_argument("--sentinel-plan", type=Path)
+    sentinel_plan = commands.add_parser(
+        "sentinel-plan", help="Freeze authored controls for an exact campaign judge"
+    )
+    for argument in ("setup", "cache", "controls", "output"):
+        sentinel_plan.add_argument(argument, type=Path)
+    sentinel_check = commands.add_parser(
+        "sentinel-check", help="Judge a frozen reference roster without a model request"
+    )
+    sentinel_check.add_argument("ledger", type=Path)
+    sentinel_check.add_argument("run_id")
+    sentinel_check.add_argument("cache", type=Path)
+    sentinel_check.add_argument("controls", type=Path)
+    sentinel_check.add_argument("--phase", choices=("before", "after"), required=True)
+    sentinel_check.add_argument("--docker", default="docker")
     step = commands.add_parser(
         "campaign-step", help="Perform at most one generation or protected judgment"
     )
@@ -493,6 +534,7 @@ def main():
     native_create.add_argument("setup", type=Path)
     native_create.add_argument("cache", type=Path)
     native_create.add_argument("ledger", type=Path)
+    native_create.add_argument("--sentinel-plan", type=Path)
     native_step = commands.add_parser(
         "native-step", help="Perform one native generation or judgment"
     )
@@ -524,6 +566,7 @@ def main():
     protected_create.add_argument("setup", type=Path)
     protected_create.add_argument("cache", type=Path)
     protected_create.add_argument("ledger", type=Path)
+    protected_create.add_argument("--sentinel-plan", type=Path)
     protected_step = commands.add_parser(
         "protected-step", help="Perform one protected generation or judgment"
     )
@@ -1000,10 +1043,35 @@ def main():
                 if int(t.public.task_id.rsplit("/", 1)[1]) in EXTERNAL_IDS
             ],
         }
+    elif args.command == "sentinel-plan":
+        setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+        binding, _ = prepare_sentinel(setup, tasks, args.cache)
+        plan = make_sentinel_plan(setup, binding, _sentinel_controls(args.controls))
+        with args.output.open("xb") as stream:
+            stream.write(canonical(plan.model_dump(mode="json")))
+        result = {"plan_digest": plan.digest, "controls": len(plan.cases)}
+    elif args.command == "sentinel-check":
+        if not args.ledger.is_file():
+            parser.error("Ledger does not exist")
+        with closing(Ledger(args.ledger)) as ledger:
+            ledger.verify()
+            protocol, context = ledger.protocol(args.run_id), ledger.context(args.run_id)
+            if plan_from_context(protocol, context) is None:
+                raise StateError("Run has no frozen sentinel plan")
+            setup, tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
+            validate_host(context)
+            binding, evaluate = prepare_sentinel(setup, tasks, args.cache, docker=args.docker)
+            controls = _sentinel_controls(args.controls)
+            replay = make_sentinel_plan(setup, binding, controls)
+            if replay.digest != plan_from_context(protocol, context).digest:
+                raise StateError("Sentinel setup or controls differ from their frozen plan")
+            result = unavailable_runtime(setup, args.docker)
+            if result is None:
+                result = run_sentinel(ledger, args.run_id, args.phase, controls, evaluate)
     elif args.command == "campaign-create":
         setup = CampaignSetup.model_validate_json(args.setup.read_bytes())
         setup.tasks(args.cache)
-        context = execution_context(setup)
+        context = _creation_context(setup, args.sentinel_plan)
         ledger = Ledger(args.ledger)
         try:
             result = {
@@ -1118,7 +1186,7 @@ def main():
     elif args.command == "native-create":
         setup = NativeCampaignSetup.model_validate_json(args.setup.read_bytes())
         setup.validate_for_run(args.cache, setup.protocol)
-        context = execution_context(setup)
+        context = _creation_context(setup, args.sentinel_plan)
         ledger = Ledger(args.ledger)
         try:
             result = {
@@ -1219,7 +1287,7 @@ def main():
     elif args.command == "protected-create":
         setup = ProtectedCampaignSetup.model_validate_json(args.setup.read_bytes())
         setup.validate_for_run(args.cache, setup.protocol)
-        context = execution_context(setup)
+        context = _creation_context(setup, args.sentinel_plan)
         ledger = Ledger(args.ledger)
         try:
             result = {
