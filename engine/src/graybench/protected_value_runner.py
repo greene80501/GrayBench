@@ -25,13 +25,18 @@ from graybench.docker_runtime import (
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import completion_binding
 from graybench.protected_value_contract import (
-    FRESH_CASE_CONTAINERS,
+    FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
+    FRESH_CASE_CONTAINERS_V2,
+    FRESH_CASE_EXECUTIONS,
+    MAX_FRESH_TIMEOUT_SECONDS,
+    NS_PER_SECOND,
     SHARED_CASE_WORKER,
     CaseExecution,
     ProtectedValueContract,
     TrustedCaseError,
     ValueCall,
     decode_value_response,
+    fresh_candidate_budgets_ns,
     validate_value,
 )
 from graybench.protected_value_contract import (
@@ -42,6 +47,7 @@ WORKER = Path(__file__).with_name("protected_value_worker.py")
 MAX_PAYLOAD_BYTES = 8 * 1024 * 1024
 READY_MARKER = b"graybench-protected-value-worker-ready-v1\n"
 FRESH_CLEANUP_GRACE = 10.0
+FRESH_STARTUP_TIMEOUT = 15.0
 
 
 @dataclass(frozen=True)
@@ -131,6 +137,7 @@ class ValueRunner:
             re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None
             or not math.isfinite(timeout)
             or timeout <= 0
+            or (case_execution == FRESH_CASE_CONTAINERS_V2 and timeout > MAX_FRESH_TIMEOUT_SECONDS)
             or type(output_limit) is not int
             or not 1024 <= output_limit <= 16 * 1024**2
             or type(memory_bytes) is not int
@@ -174,7 +181,15 @@ class ValueRunner:
             "release_eligible": False,
             **(
                 {"cleanup_grace_seconds": FRESH_CLEANUP_GRACE}
-                if self.case_execution == FRESH_CASE_CONTAINERS
+                if self.case_execution in FRESH_CASE_EXECUTIONS
+                else {}
+            ),
+            **(
+                {
+                    "startup_timeout_seconds": FRESH_STARTUP_TIMEOUT,
+                    "candidate_time_floor_per_case_seconds": FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
+                }
+                if self.case_execution == FRESH_CASE_CONTAINERS_V2
                 else {}
             ),
         }
@@ -204,7 +219,7 @@ class ValueRunner:
             "origin_claim": "candidate_submitted_value_only",
             **completion_binding(completion),
         }
-        fresh = self.case_execution == FRESH_CASE_CONTAINERS
+        fresh = self.case_execution in FRESH_CASE_EXECUTIONS
         if fresh:
             evidence["manifest_digest"] = identity(manifest)
             evidence["case_receipts"] = []
@@ -231,7 +246,9 @@ class ValueRunner:
         if payload_bytes > MAX_PAYLOAD_BYTES:
             return rejected("candidate_error", "payload_limit")
         if fresh:
-            deadline = time.monotonic() + self.timeout
+            separate_timing = self.case_execution == FRESH_CASE_CONTAINERS_V2
+            setup_time = FRESH_STARTUP_TIMEOUT if separate_timing else self.timeout
+            deadline = time.monotonic() + setup_time
             try:
                 # Only the empty CLI configuration lives here. Case and process
                 # teardown are handled in _execute, with receipts preserved.
@@ -250,12 +267,18 @@ class ValueRunner:
                     )
                 except OSError:
                     return rejected("infrastructure_error", "docker_runtime_unavailable")
-                return self._execute_fresh(contract, payload, evidence, runtime, deadline)
+                return self._execute_fresh(
+                    contract, payload, evidence, runtime, None if separate_timing else deadline
+                )
         evidence["payload_sha256"] = hashlib.sha256(wire).hexdigest()
         return self._execute(contract, wire, len(calls), evidence)
 
     def _execute_fresh(self, contract, payload, evidence, runtime, deadline):
+        calls = payload["calls"]
         remaining = self.output_limit
+        per_case_ns, remaining_candidate_ns = (
+            fresh_candidate_budgets_ns(self.timeout, len(calls)) if deadline is None else (0, 0)
+        )
         values = []
 
         def finish(outcome, reason=None):
@@ -264,8 +287,8 @@ class ValueRunner:
             evidence["execution_outcome"] = outcome
             return ValueExecution(outcome, tuple(values) if outcome == "returned" else (), evidence)
 
-        for call in payload["calls"]:
-            if time.monotonic() >= deadline:
+        for call in calls:
+            if deadline is not None and time.monotonic() >= deadline:
                 return finish("infrastructure_error", "aggregate_deadline_between_cases")
             if remaining <= 0:
                 return finish("candidate_error", "aggregate_output_limit")
@@ -283,6 +306,11 @@ class ValueRunner:
                     deadline=deadline,
                     output_limit=remaining,
                     docker_runtime=runtime,
+                    **(
+                        {"candidate_budget_ns": min(per_case_ns, remaining_candidate_ns)}
+                        if deadline is None
+                        else {}
+                    ),
                 )
             except (OSError, subprocess.TimeoutExpired) as exc:
                 executed = ValueExecution(
@@ -306,6 +334,7 @@ class ValueRunner:
                 values.append(value)
             evidence["case_receipts"].append(receipt)
             remaining -= executed.evidence.get("output_bytes", 0)
+            remaining_candidate_ns -= executed.evidence.get("candidate_elapsed_ns", 0)
             if executed.outcome != "returned":
                 return finish(executed.outcome, "case_execution_stopped")
         return finish("returned")
@@ -320,10 +349,12 @@ class ValueRunner:
         deadline: float | None = None,
         output_limit: int | None = None,
         docker_runtime=None,
+        candidate_budget_ns: int | None = None,
     ) -> ValueExecution:
         if output_limit is None:
             output_limit = self.output_limit
-        fresh = self.case_execution == FRESH_CASE_CONTAINERS
+        fresh = self.case_execution in FRESH_CASE_EXECUTIONS
+        separate_timing = candidate_budget_ns is not None
         name = "graybench-protected-value-" + uuid.uuid4().hex
         output = [bytearray(), bytearray()]
         total = [0]
@@ -334,7 +365,29 @@ class ValueRunner:
         process = None
         readers = []
         writer = None
+        waiter = None
         timed_out = False
+        startup_timed_out = False
+        ready_ns = exit_ns = None
+        ready_or_exited = threading.Event()
+        exited = threading.Event()
+        if separate_timing:
+            startup_deadline = time.monotonic_ns() + round(FRESH_STARTUP_TIMEOUT * NS_PER_SECOND)
+
+        def remaining_seconds(deadline_ns):
+            return max(0, deadline_ns - time.monotonic_ns()) / NS_PER_SECOND
+
+        def wait_for_exit():
+            nonlocal exit_ns
+            try:
+                process.wait()
+            except OSError:
+                capture_failed.set()
+            finally:
+                exit_ns = time.monotonic_ns()
+                exited.set()
+                ready_or_exited.set()
+
         with tempfile.TemporaryDirectory(prefix="graybench-protected-value-") as directory:
             root = Path(directory)
             try:
@@ -362,6 +415,7 @@ class ValueRunner:
             )
 
             def drain(stream, buffer, is_stderr):
+                nonlocal ready_ns
                 marker_tail = b"\n"
                 marker_prefix = b"\n" + READY_MARKER.rstrip(b"\n")
                 read = getattr(stream, "read1", stream.read) if fresh else stream.read
@@ -371,6 +425,9 @@ class ValueRunner:
                             sample = marker_tail + chunk
                             if marker_prefix + b"\n" in sample or marker_prefix + b"\r\n" in sample:
                                 worker_started.set()
+                                if separate_timing:
+                                    ready_ns = time.monotonic_ns()
+                                    ready_or_exited.set()
                             marker_tail = sample[-(len(marker_prefix) + 1) :]
                         with lock:
                             remaining = max(0, output_limit - total[0])
@@ -397,6 +454,10 @@ class ValueRunner:
                 finally:
                     process.stdin.close()
 
+            if separate_timing and not remaining_seconds(startup_deadline):
+                return ValueExecution(
+                    "infrastructure_error", (), {**evidence, "reason": "worker_startup_timeout"}
+                )
             if deadline is not None and time.monotonic() >= deadline:
                 return ValueExecution(
                     "infrastructure_error",
@@ -421,8 +482,23 @@ class ValueRunner:
                     reader.start()
                 writer = threading.Thread(target=send, daemon=True)
                 writer.start()
-                timeout = self.timeout if deadline is None else max(0, deadline - time.monotonic())
-                process.wait(timeout=timeout)
+                if separate_timing:
+                    waiter = threading.Thread(target=wait_for_exit, daemon=True)
+                    waiter.start()
+                    ready_or_exited.wait(timeout=remaining_seconds(startup_deadline))
+                    observed_ready = ready_ns
+                    if observed_ready is not None and observed_ready < startup_deadline:
+                        expires = observed_ready + candidate_budget_ns
+                        exited.wait(timeout=remaining_seconds(expires))
+                        observed_exit = exit_ns
+                        timed_out = observed_exit is None or observed_exit >= expires
+                    else:
+                        startup_timed_out = exit_ns is None or exit_ns >= startup_deadline
+                else:
+                    timeout = (
+                        self.timeout if deadline is None else max(0, deadline - time.monotonic())
+                    )
+                    process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
                 timed_out = True
             except OSError as exc:
@@ -440,7 +516,10 @@ class ValueRunner:
                 try:
                     if process is not None and process.poll() is None:
                         process.kill()
-                        process.wait(timeout=cleanup_time(10))
+                        if waiter is None:
+                            process.wait(timeout=cleanup_time(10))
+                    if waiter is not None:
+                        waiter.join(timeout=cleanup_time(10))
                     if writer is not None:
                         writer.join(timeout=cleanup_time(2))
                     for reader in readers:
@@ -469,22 +548,32 @@ class ValueRunner:
             "worker_started": worker_started.is_set() if fresh else READY_MARKER in output[1],
             "manifest_digest": identity(evidence["manifest"]),
         }
+        if separate_timing and not startup_timed_out and ready_ns is not None:
+            if timed_out:
+                evidence["candidate_elapsed_ns"] = candidate_budget_ns
+            elif exit_ns is not None:
+                evidence["candidate_elapsed_ns"] = max(0, exit_ns - ready_ns)
         if fresh and (
             capture_failed.is_set()
+            or (waiter is not None and waiter.is_alive())
             or (writer is not None and writer.is_alive())
             or any(reader.is_alive() for reader in readers)
         ):
             return ValueExecution(
                 "infrastructure_error", (), {**evidence, "reason": "worker_capture_incomplete"}
             )
+        if startup_timed_out:
+            return ValueExecution(
+                "infrastructure_error", (), {**evidence, "reason": "worker_startup_timeout"}
+            )
         if timed_out:
-            if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+            if fresh and not evidence["worker_started"]:
                 return ValueExecution(
                     "infrastructure_error", (), {**evidence, "reason": "worker_startup_timeout"}
                 )
             return ValueExecution("timeout", (), {**evidence, "reason": "candidate_timeout"})
         if exceeded.is_set():
-            if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+            if fresh and not evidence["worker_started"]:
                 return ValueExecution(
                     "infrastructure_error",
                     (),
@@ -502,7 +591,7 @@ class ValueRunner:
                     else "container_nonzero_before_worker",
                 },
             )
-        if self.case_execution == FRESH_CASE_CONTAINERS and not evidence["worker_started"]:
+        if fresh and not evidence["worker_started"]:
             return ValueExecution(
                 "infrastructure_error", (), {**evidence, "reason": "container_exit_before_worker"}
             )
@@ -510,6 +599,6 @@ class ValueRunner:
             values = parse_value_response(bytes(output[0]), contract, expected_count=count)
         except (ValueError, UnicodeError, RecursionError) as exc:
             return ValueExecution("candidate_error", (), {**evidence, "reason": type(exc).__name__})
-        if self.case_execution == FRESH_CASE_CONTAINERS:
+        if fresh:
             evidence["stdout_text"] = bytes(output[0]).decode("utf-8")
         return ValueExecution("returned", values, evidence)

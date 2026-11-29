@@ -29,7 +29,7 @@ from graybench.ledger import Ledger, StateError
 from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
 from graybench.protected_task_registry import revised_value_task
 from graybench.protected_value_contract import (
-    FRESH_CASE_CONTAINERS,
+    FRESH_CASE_EXECUTIONS,
     SHARED_CASE_WORKER,
     CaseExecution,
 )
@@ -384,7 +384,7 @@ class ProtectedCampaign:
 
     def _image_ready(self) -> bool:
         return (
-            self.setup.case_execution != FRESH_CASE_CONTAINERS
+            self.setup.case_execution not in FRESH_CASE_EXECUTIONS
             or self.judge.runner.local_image_ready()
         )
 

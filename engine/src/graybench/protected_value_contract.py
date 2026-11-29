@@ -13,9 +13,23 @@ from graybench.contracts import Contract, ExtractionPolicy, PublicTask
 from graybench.extraction import extract
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
-CaseExecution = Literal["shared_worker_v1", "fresh_container_per_case_v1"]
+CaseExecution = Literal[
+    "shared_worker_v1", "fresh_container_per_case_v1", "fresh_container_per_case_v2"
+]
 SHARED_CASE_WORKER = "shared_worker_v1"
 FRESH_CASE_CONTAINERS = "fresh_container_per_case_v1"
+FRESH_CASE_CONTAINERS_V2 = "fresh_container_per_case_v2"
+FRESH_CASE_EXECUTIONS = (FRESH_CASE_CONTAINERS, FRESH_CASE_CONTAINERS_V2)
+NS_PER_SECOND = 1_000_000_000
+MAX_FRESH_TIMEOUT_SECONDS = 3600
+FRESH_CANDIDATE_TIME_FLOOR_PER_CASE = 1.0
+
+
+def fresh_candidate_budgets_ns(timeout: float, case_count: int) -> tuple[int, int]:
+    """Return the per-case cap and the total candidate window in v2."""
+    per_case = max(1, round(timeout * NS_PER_SECOND))
+    floor = case_count * round(FRESH_CANDIDATE_TIME_FLOOR_PER_CASE * NS_PER_SECOND)
+    return per_case, max(per_case, floor)
 
 
 class TrustedCaseError(ValueError):

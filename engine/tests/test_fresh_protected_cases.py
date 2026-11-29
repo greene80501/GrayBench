@@ -38,6 +38,7 @@ from graybench.protected_value_runner import (
 from graybench.transport import Transport
 
 UNIFORM_COMPLETION = "def shannon_entropy_data(epsilon):\n    return [[1/16]*16]*10\n"
+SEPARATE_TIMING = "fresh_container_per_case_v2"
 
 
 @pytest.fixture
@@ -112,6 +113,66 @@ def test_fresh_case_payload_and_process_state_are_independent(authored_worker):
     assert [receipt["value_digest"] for receipt in receipts] == [identity(4), identity(6)]
     assert [receipt["value"] for receipt in receipts] == [4, 6]
     assert ValueRunner(image=IMAGE).execute(contract(), completion, calls).values == (4, 7)
+
+
+def test_separate_timing_records_only_observed_worker_time(authored_worker):
+    calls = (ValueCall(args=(3,)), ValueCall(args=(5,)))
+    runner = ValueRunner(image=IMAGE, case_execution=SEPARATE_TIMING)
+    result = runner.execute(contract(), "def answer(n):\n    return n\n", calls)
+    assert result.outcome == "returned", result.evidence
+    assert result.values == (3, 5)
+    assert result.evidence["manifest"]["startup_timeout_seconds"] == 15.0
+    assert authored_worker[1] == [entry["name"] for entry in authored_worker[0]]
+    elapsed = [case["capture"]["candidate_elapsed_ns"] for case in result.evidence["case_receipts"]]
+    assert all(type(value) is int and value >= 0 for value in elapsed)
+    assert sum(elapsed) < runner.timeout * 1_000_000_000
+
+
+@pytest.mark.usefixtures("fixture_docker_endpoint")
+def test_separate_timing_preserves_the_remaining_candidate_budget(monkeypatch):
+    runner = ValueRunner(image=IMAGE, case_execution=SEPARATE_TIMING, timeout=2)
+    budgets = []
+
+    def execute(_contract, _wire, _count, evidence, *, candidate_budget_ns, **_host_limits):
+        budgets.append(candidate_budget_ns)
+        if len(budgets) < 3:
+            elapsed_ns = (1_750_000_000, 1_000_000_000)[len(budgets) - 1]
+            return ValueExecution(
+                "returned", (3,), {**evidence, "candidate_elapsed_ns": elapsed_ns}
+            )
+        return ValueExecution(
+            "timeout",
+            (),
+            {
+                **evidence,
+                "candidate_elapsed_ns": candidate_budget_ns,
+                "reason": "candidate_timeout",
+            },
+        )
+
+    monkeypatch.setattr(runner, "_execute", execute)
+    result = runner.execute(
+        contract(), "def answer(n):\n    return n\n", tuple(ValueCall(args=(n,)) for n in (3, 5, 7))
+    )
+    assert result.outcome == "timeout"
+    assert budgets == [2_000_000_000, 1_250_000_000, 250_000_000]
+    first, second, third = result.evidence["case_receipts"]
+    assert first["value"] == second["value"] == 3
+    assert third["capture"]["reason"] == "candidate_timeout"
+
+
+def test_separate_timing_enforces_the_per_case_candidate_limit(authored_worker):
+    runner = ValueRunner(image=IMAGE, case_execution=SEPARATE_TIMING, timeout=0.25)
+    result = runner.execute(
+        contract(),
+        "import time\ndef answer(n):\n    time.sleep(2)\n    return n\n",
+        (ValueCall(args=(3,)), ValueCall(args=(5,))),
+    )
+    assert result.outcome == "timeout", result.evidence
+    (receipt,) = result.evidence["case_receipts"]
+    assert receipt["capture"]["worker_started"] is True
+    assert receipt["capture"]["reason"] == "candidate_timeout"
+    assert receipt["capture"]["candidate_elapsed_ns"] == 250_000_000
 
 
 @pytest.mark.usefixtures("fixture_docker_endpoint")
@@ -225,7 +286,8 @@ def test_ready_marker_is_classified_outside_the_retained_byte_budget(authored_wo
 @pytest.mark.parametrize(
     "extraction", ("raw_or_single_python_fence_v1", "unique_entrypoint_fence_v4")
 )
-def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extraction):
+@pytest.mark.parametrize("case_execution", (FRESH_CASE_CONTAINERS, SEPARATE_TIMING))
+def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extraction, case_execution):
     cache = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache:
         pytest.skip("Pinned source cache required")
@@ -234,13 +296,21 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extractio
     completion = UNIFORM_COMPLETION
     if extraction == "unique_entrypoint_fence_v4":
         completion = f"```python\n{completion}```\n\n```bash\npython example.py\n```\n"
-    judge = ProtectedSemanticJudge(ValueRunner(image=IMAGE, case_execution=FRESH_CASE_CONTAINERS))
+    judge = ProtectedSemanticJudge(ValueRunner(image=IMAGE, case_execution=case_execution))
     judgment = judge.evaluate(task, source, completion)
     assert judgment.outcome == "pass"
     assert judgment.evidence["manifest"]["case_input_contract"]["extraction"] == extraction
     validate_judgment_result(
         "pass", judgment.evidence, judgment.judge_digest, completion=completion
     )
+    if case_execution == SEPARATE_TIMING:
+        altered_timing = copy.deepcopy(judgment.evidence)
+        capture = altered_timing["candidate_execution"]["case_receipts"][0]["capture"]
+        capture["candidate_elapsed_ns"] = 120_000_000_000
+        with pytest.raises(ValueError, match="remaining candidate budget"):
+            validate_judgment_result(
+                "pass", altered_timing, judgment.judge_digest, completion=completion
+            )
     altered = copy.deepcopy(judgment.evidence)
     altered["candidate_execution"]["case_receipts"][0]["value"][0][0] = 0.125
     with pytest.raises(ValueError, match="case receipt"):

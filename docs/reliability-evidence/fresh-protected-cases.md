@@ -1,6 +1,6 @@
 # Fresh containers for protected value cases
 
-Select `fresh_container_per_case_v1` when freezing a protected value
+Select `fresh_container_per_case_v2` when freezing a protected value
 campaign or authored control run. The host validates the entire case set
 first. It sends the same extracted candidate code with exactly one
 call to each new container. Each call starts with fresh program state and
@@ -14,16 +14,24 @@ call digests and limits. The same public task and model request can be
 used in both conditions. Comparison tooling requires matching judge
 identities, so the conditions get separate scores.
 
-The configured judgment timeout and captured-output limit apply across
-all cases for an answer. The elapsed budget includes startup and staging
-before each call. Timeout before the worker's ready marker is an
-infrastructure outcome. Timeout after readiness is a candidate timeout.
-The host allows up to ten seconds for cleanup after the last operation
-and records an infrastructure stop when capture cannot finish. A case
-that cannot start within the remaining budget stays unscored. The
-campaign checks the exact local image before provider dispatch and
-before claiming a pending judgment. An unavailable image leaves the
-ledger unchanged. [Docker image inspect reference](https://docs.docker.com/reference/cli/docker/image/inspect/)
+The v2 clock measures wall time from the host's observation of the
+worker-ready marker to the Docker CLI exit. Each case gets up to the
+configured timeout, limited by the remaining total. The total is the
+larger of the configured timeout and one second per frozen case. This
+allows large rosters to repeat routine library initialization without
+requiring any particular implementation. The host separately allows
+up to 15 seconds for each startup and 10 seconds for cleanup. A startup
+timeout or incomplete capture is an infrastructure outcome. Timing
+receipts record the elapsed worker window, and the verifier checks each
+charge against the remaining budget. The captured-output limit still
+applies across the whole answer.
+
+The historical `fresh_container_per_case_v1` condition uses one wall
+deadline that includes startup and staging across all cases. Conditions
+and resulting scores have distinct frozen judge identities. The campaign
+checks the exact local image before provider dispatch and before claiming
+a pending judgment. An unavailable image leaves the ledger unchanged.
+[Docker image inspect reference](https://docs.docker.com/reference/cli/docker/image/inspect/)
 
 Each receipt binds the actual call in order, prepared payload digest
 and captured execution status. Successful receipts include the exact
@@ -39,8 +47,8 @@ From `engine/`, freeze a development plan or run the authored controls
 using the mode explicitly:
 
 ```sh
-uv run --locked --extra dataset graybench protected-plan MODEL.json CACHE SETUP.json --name "Fresh case pilot" --label "Entropy values" --suite normal --task normal/qiskitHumanEval/140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v1 --judge-timeout 180
-uv run --locked --extra dataset graybench protected-oracle-review CACHE REVIEW.jsonl --suite both --task 140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v1 --timeout 180
+uv run --locked --extra dataset graybench protected-plan MODEL.json CACHE SETUP.json --name "Fresh case pilot" --label "Entropy values" --suite normal --task normal/qiskitHumanEval/140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v2 --judge-timeout 180
+uv run --locked --extra dataset graybench protected-oracle-review CACHE REVIEW.jsonl --suite both --task 140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v2 --timeout 180
 ```
 
 The [authored control log](artifacts/fresh-protected-cases-2026-11-28/controls.jsonl)

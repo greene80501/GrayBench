@@ -29,7 +29,7 @@ from graybench.probability_values import (
     check_probability_vectors,
 )
 from graybench.protected_value_contract import (
-    FRESH_CASE_CONTAINERS,
+    FRESH_CASE_EXECUTIONS,
     ProtectedValueContract,
     ValueCall,
     value_check_outcome,
@@ -462,7 +462,7 @@ class ProtectedSemanticJudge:
             "runner": self.runner.manifest(task.contract),
             "release_eligible": False,
         }
-        if manifest["runner"].get("case_execution") == FRESH_CASE_CONTAINERS:
+        if manifest["runner"].get("case_execution") in FRESH_CASE_EXECUTIONS:
             manifest["case_call_digests"] = [case.call.digest for case in task.cases]
             manifest["case_input_contract"] = task.contract.model_dump(mode="json")
         module, label = {

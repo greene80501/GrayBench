@@ -10,10 +10,14 @@ import re
 
 from graybench.identity import canonical, identity
 from graybench.protected_value_contract import (
-    FRESH_CASE_CONTAINERS,
+    FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
+    FRESH_CASE_CONTAINERS_V2,
+    FRESH_CASE_EXECUTIONS,
+    MAX_FRESH_TIMEOUT_SECONDS,
     ProtectedValueContract,
     ValueCall,
     decode_value_response,
+    fresh_candidate_budgets_ns,
     validate_value,
     value_check_outcome,
     value_payload,
@@ -64,7 +68,7 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
     manifest = evidence.get("manifest")
     runner = manifest.get("runner") if type(manifest) is dict else None
     execution = evidence.get("candidate_execution")
-    if type(runner) is not dict or runner.get("case_execution") != FRESH_CASE_CONTAINERS:
+    if type(runner) is not dict or runner.get("case_execution") not in FRESH_CASE_EXECUTIONS:
         if type(execution) is dict and "case_receipts" in execution:
             raise ValueError("Undeclared fresh-case receipts")
         return
@@ -115,6 +119,17 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         raise ValueError("Fresh case receipt lacks its exact call")
     calls = tuple(ValueCall.model_validate_json(canonical(receipt["call"])) for receipt in receipts)
     prepared = value_payload(contract, completion, calls) if calls else None
+    remaining_ns = None
+    if runner["case_execution"] == FRESH_CASE_CONTAINERS_V2:
+        seconds = runner.get("timeout_seconds")
+        if (
+            type(seconds) not in {int, float}
+            or not 0 < seconds <= MAX_FRESH_TIMEOUT_SECONDS
+            or runner.get("candidate_time_floor_per_case_seconds")
+            != FRESH_CANDIDATE_TIME_FLOOR_PER_CASE
+        ):
+            raise ValueError("Invalid fresh case timing budget")
+        per_case_ns, remaining_ns = fresh_candidate_budgets_ns(seconds, len(roster))
     total = 0
     returned_digests = []
     stopped = None
@@ -137,6 +152,20 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
             raise ValueError("Invalid fresh case receipt output count")
         total += count
         status = receipt.get("outcome")
+        if remaining_ns is not None and (
+            status != "infrastructure_error" or "candidate_elapsed_ns" in capture
+        ):
+            budget_ns = min(per_case_ns, remaining_ns)
+            elapsed_ns = capture.get("candidate_elapsed_ns")
+            if (
+                type(elapsed_ns) is not int
+                or not 0 <= elapsed_ns <= budget_ns
+                or capture.get("worker_started") is not True
+                or (status == "timeout" and elapsed_ns != budget_ns)
+                or (status in ("returned", "candidate_error") and elapsed_ns >= budget_ns)
+            ):
+                raise ValueError("Fresh case receipt differs from the remaining candidate budget")
+            remaining_ns -= elapsed_ns
         if status == "returned":
             returned_digests.append(_verify_fresh_return(receipt, count, contract.result))
         elif type(status) is str and status in {
