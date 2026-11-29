@@ -25,6 +25,7 @@ BATCH_TABLES = (
     "batch_registrations",
     "batch_job_steps",
     "batch_creation_captures",
+    "batch_recovery_reads",
     "batch_input_steps",
     "batch_polls",
     "batch_result_reads",
@@ -36,6 +37,7 @@ BATCH_EVENTS = {
     "batch_creation_claimed",
     "batch_creation_accepted",
     "batch_creation_captured",
+    "batch_recovery_read",
     "batch_input_step",
     "batch_polled",
     "batch_result_read",
@@ -229,6 +231,24 @@ def inspect_batch_creation_capture(
         raise ValueError("Batch creation evidence differs from its committed claim")
     body = parse_provider_json(create.body.decode("utf-8"))
     response = _verify_batch_exchange(registration, index, "POST", create.path, body, captured)
+    return _bound_http_acceptance(
+        registration, index, claim, "POST", create.path, captured, response
+    )
+
+
+def inspect_batch_recovery(registration, index, claim, job_id, captured):
+    """Validate one authenticated read of an independently identified job."""
+    path = poll_path(registration, job_id)
+    response = verify_batch_read(registration, index, path, captured)
+    if (
+        not registration.protocol.evaluation.model.credential_env
+        or not captured.evidence["auth_header_names"]
+    ):
+        raise ValueError("Batch recovery requires the frozen credential")
+    return _bound_http_acceptance(registration, index, claim, "GET", path, captured, response)
+
+
+def _bound_http_acceptance(registration, index, claim, method, path, captured, response):
     status = captured.http_status
     if (
         status is None
@@ -238,9 +258,7 @@ def inspect_batch_creation_capture(
     ):
         return None
     try:
-        acceptance = BatchAcceptance(
-            method="POST", path=create.path, http_status=status, body=response
-        )
+        acceptance = BatchAcceptance(method=method, path=path, http_status=status, body=response)
         job_id = bound_batch_id(registration, index, claim, acceptance)
     except ValueError:
         return None
@@ -421,6 +439,7 @@ class BatchReplay:
         self.registrations = {}
         self.claims = {}
         self.creation_captures = {}
+        self.recovery_reads = {}
         self.openai_inputs = {}
         self.accepted = {}
         self.job_ids = set()
@@ -452,8 +471,7 @@ class BatchReplay:
             key = (run_id, shard.index)
             if key in self.openai_inputs and self.openai_inputs[key].conflict:
                 raise ValueError("Batch import follows conflicting uploaded input evidence")
-            creation = self.creation_captures.get(key)
-            if creation is not None and creation[1] != self.accepted.get(key):
+            if self._observed_jobs(key) != {self.accepted.get(key)}:
                 raise ValueError("Batch import follows conflicting job identities")
             terminals = [
                 (receipt, observation)
@@ -474,6 +492,13 @@ class BatchReplay:
             )
 
         return completed_batch_import(registration, map(reconciled, registration.roster.shards))
+
+    def _observed_jobs(self, key):
+        jobs = {self.accepted[key]} if key in self.accepted else set()
+        if posted := self.creation_captures.get(key):
+            jobs.add(posted[1])
+        jobs.update(receipt[1] for receipt in self.recovery_reads.get(key, ()) if receipt)
+        return jobs
 
     def _record_judgment(self, run_id, kind, row, registration):
         from graybench.batch_grading_evidence import (
@@ -587,6 +612,28 @@ class BatchReplay:
             if run_id in self.imports:
                 self.new_result_evidence.add(key)
             return
+        if kind == "batch_recovery_read":
+            if key not in self.claims:
+                raise ValueError("Batch recovery requires a prior creation claim")
+            if (
+                registration.protocol.generation.route == "openai-chat-jsonl-v1"
+                and key not in self.openai_inputs
+            ):
+                raise ValueError("OpenAI recovery requires recorded input evidence")
+            row = records["batch_recovery_reads"][0]
+            captures = self.recovery_reads.setdefault(key, [])
+            if row["ordinal"] != len(captures) + 1:
+                raise ValueError("Batch recovery ordinals disagree with event order")
+            capture = BatchRead.model_validate_json(self._artifact(row["content"]))
+            observed = inspect_batch_recovery(
+                registration, index, self.claims[key], row["searched_job_id"], capture
+            )
+            if row["observed_job_id"] != (observed[1] if observed else None):
+                raise ValueError("Recovered job ID differs from its authenticated receipt")
+            captures.append(observed)
+            if run_id in self.imports:
+                self.new_result_evidence.add(key)
+            return
         if kind == "batch_result_read":
             row = records["batch_result_reads"][0]
             terminal = self.terminal_polls.get((key, row["terminal_receipt"]))
@@ -651,6 +698,11 @@ class BatchReplay:
             raise ValueError("Batch acceptance lacks a unique prior creation claim")
         acceptance = BatchAcceptance.model_validate_json(payload)
         job_id = bound_batch_id(registration, index, self.claims[key], acceptance)
+        if self._observed_jobs(key) - {job_id}:
+            raise ValueError("Batch acceptance follows conflicting job identities")
+        if acceptance.method == "GET" and key in self.recovery_reads:
+            if (acceptance, job_id) not in self.recovery_reads[key]:
+                raise ValueError("Batch recovery acceptance lacks its authenticated receipt")
         if key in self.creation_captures:
             captured = self.creation_captures[key]
             if (acceptance.method == "POST" and captured != (acceptance, job_id)) or (

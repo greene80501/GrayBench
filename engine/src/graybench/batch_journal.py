@@ -12,6 +12,7 @@ from graybench.batch_evidence import (
     bound_batch_id,
     inspect_batch_creation_capture,
     inspect_batch_poll,
+    inspect_batch_recovery,
     poll_path,
     result_file_paths,
     verify_batch_read,
@@ -146,13 +147,14 @@ class BatchJournal:
                 job_id = bound_batch_id(registration, index, claim, acceptance)
             except ValueError as exc:
                 raise StateError(str(exc)) from exc
-            captured = self._creation_capture_row(run_id, index)
-            if captured is not None:
-                observed_id = captured["provider_job_id"]
-                if observed_id not in (None, job_id) or method == "POST":
-                    raise StateError(
-                        "Batch acceptance conflicts with its captured creation request"
-                    )
+            if (
+                self._creation_capture_row(run_id, index)
+                or self.ledger.db.execute(
+                    "SELECT 1 FROM batch_recovery_reads WHERE run_id=? AND shard_index=? LIMIT 1",
+                    (run_id, index),
+                ).fetchone()
+            ):
+                raise StateError("Batch acceptance requires its authenticated HTTP capture")
             prior = self._step(run_id, index, "accepted")
             if prior is not None:
                 if prior["content"] != acceptance.digest:
@@ -231,6 +233,33 @@ class BatchJournal:
         """Return the stored HTTP response from the original creation attempt."""
         row = self._creation_capture_row(run_id, index)
         return BatchRead.model_validate(self.ledger.blob(row["content"])) if row else None
+
+    def _observed_job_ids(self, run_id, index, accepted):
+        ids = {accepted} if accepted is not None else set()
+        posted = self._creation_capture_row(run_id, index)
+        if posted is not None and posted["provider_job_id"] is not None:
+            ids.add(posted["provider_job_id"])
+        table = self.ledger.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='batch_recovery_reads'"
+        ).fetchone()
+        if table is not None:
+            rows = self.ledger.db.execute(
+                "SELECT DISTINCT observed_job_id FROM batch_recovery_reads "
+                "WHERE run_id=? AND shard_index=? AND observed_job_id IS NOT NULL",
+                (run_id, index),
+            )
+            ids.update(row["observed_job_id"] for row in rows)
+        return ids
+
+    def _admit_observed_job(self, run_id, index, observed):
+        if observed is None or self.status(run_id, index)["state"] != "submission_unconfirmed":
+            return
+        acceptance, job_id = observed
+        prior = self.ledger.db.execute(
+            "SELECT 1 FROM batch_job_steps WHERE provider_job_id=?", (job_id,)
+        ).fetchone()
+        if prior is None:
+            self._append(run_id, index, "accepted", acceptance, job_id)
 
     def _openai_input(self, registration, index):
         progress = OpenAIInputProgress(registration, index)
@@ -335,13 +364,54 @@ class BatchJournal:
             self.ledger._event(
                 "batch_creation_captured", run_id=run_id, shard_index=index, content=content
             )
-            if observed and not self._step(run_id, index, "accepted"):
-                acceptance, job_id = observed
-                prior = self.ledger.db.execute(
-                    "SELECT 1 FROM batch_job_steps WHERE provider_job_id=?", (job_id,)
-                ).fetchone()
-                if prior is None:
-                    self._append(run_id, index, "accepted", acceptance, job_id)
+            self._admit_observed_job(run_id, index, observed)
+        return self.status(run_id, index)
+
+    def recover(self, run_id: str, index: int, job_id: str, transport: Transport) -> dict:
+        """Read and bind a known job after an uncertain create, issuing no POST."""
+        registration = self._registration(run_id)
+        request = self._transport_request(registration, index, transport)
+        try:
+            path = poll_path(registration, job_id)
+        except ValueError as exc:
+            raise StateError(str(exc)) from exc
+        current = self.status(run_id, index)
+        if current["state"] == "accepted" and current["job_id"] == job_id:
+            return current
+        if current["state"] != "submission_unconfirmed":
+            raise StateError("Batch recovery requires an unconfirmed creation claim")
+        if not transport.secret or not request.credential_header_names:
+            raise StateError("Batch recovery requires the frozen credential")
+        claimed = self._step(run_id, index, "claimed")
+        claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+        if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+            try:
+                self._openai_input(registration, index).require_verified(
+                    claim.input_file_id, claim.file_read_sha256
+                )
+            except ValueError as exc:
+                raise StateError(str(exc)) from exc
+        capture = self._exchange(request, transport, "GET", path)
+        observed = inspect_batch_recovery(registration, index, claim, job_id, capture)
+        with self.ledger.transaction():
+            ordinal = self.ledger.db.execute(
+                "SELECT COALESCE(max(ordinal),0)+1 FROM batch_recovery_reads "
+                "WHERE run_id=? AND shard_index=?",
+                (run_id, index),
+            ).fetchone()[0]
+            content = self.ledger._blob(capture.model_dump(mode="json"))
+            self.ledger.db.execute(
+                "INSERT INTO batch_recovery_reads VALUES (?,?,?,?,?,?,?)",
+                (run_id, index, ordinal, job_id, observed[1] if observed else None, content, now()),
+            )
+            self.ledger._event(
+                "batch_recovery_read",
+                run_id=run_id,
+                shard_index=index,
+                ordinal=ordinal,
+                content=content,
+            )
+            self._admit_observed_job(run_id, index, observed)
         return self.status(run_id, index)
 
     def poll(self, run_id: str, index: int, transport: Transport) -> dict:
@@ -541,11 +611,8 @@ class BatchJournal:
         if "claimed" in steps and registration.protocol.generation.route == "openai-chat-jsonl-v1":
             if self._openai_input(registration, index).conflict:
                 return {"state": "input_conflict"}
-        captured = self._creation_capture_row(run_id, index)
-        if captured is not None and captured["provider_job_id"] is not None:
-            provider_id = captured["provider_job_id"]
-            if "accepted" in steps and provider_id != steps["accepted"]:
-                return {"state": "submission_conflict"}
+        if len(self._observed_job_ids(run_id, index, steps.get("accepted"))) > 1:
+            return {"state": "submission_conflict"}
         if "accepted" in steps:
             job_id = steps["accepted"]
             return {

@@ -66,6 +66,14 @@ def event_records(db, event):
             shard_index=event["shard_index"],
             content=event["content"],
         )
+    if kind == "batch_recovery_read":
+        return one(
+            "batch_recovery_reads",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            ordinal=event["ordinal"],
+            content=event["content"],
+        )
     if kind == "batch_polled":
         return one(
             "batch_polls",

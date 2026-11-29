@@ -176,6 +176,13 @@ CREATE TABLE IF NOT EXISTS batch_creation_captures (
  provider_job_id TEXT, created_at TEXT NOT NULL,
  PRIMARY KEY(run_id, shard_index)
 );
+CREATE TABLE IF NOT EXISTS batch_recovery_reads (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ shard_index INTEGER NOT NULL CHECK(shard_index>=0), ordinal INTEGER NOT NULL CHECK(ordinal>0),
+ searched_job_id TEXT NOT NULL, observed_job_id TEXT,
+ content TEXT NOT NULL REFERENCES blobs(digest), created_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, shard_index, ordinal)
+);
 CREATE TABLE IF NOT EXISTS batch_input_steps (
  run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
  shard_index INTEGER NOT NULL CHECK(shard_index>=0), ordinal INTEGER NOT NULL CHECK(ordinal>0),
