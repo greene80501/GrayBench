@@ -17,6 +17,7 @@ from typing import Any
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
 from graybench.checkout_provenance import checkout_from_context
 from graybench.contracts import (
+    POSTDISPATCH_METADATA_POLICY,
     PREDISPATCH_METADATA_POLICY,
     Generation,
     ModelSpec,
@@ -108,6 +109,10 @@ CREATE TABLE IF NOT EXISTS post_observation_claims (
  attempt_id TEXT PRIMARY KEY REFERENCES deliveries(attempt_id),
  token_digest TEXT NOT NULL CHECK(length(token_digest)=64)
 );
+CREATE TABLE IF NOT EXISTS post_metadata_gateway_failures (
+ attempt_id TEXT PRIMARY KEY REFERENCES deliveries(attempt_id),
+ content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS post_observation_checks (
  attempt_id TEXT PRIMARY KEY REFERENCES deliveries(attempt_id),
  checked_at TEXT NOT NULL, gap_seconds REAL NOT NULL
@@ -186,6 +191,7 @@ class Ledger:
             "attempt_observations",
             "deliveries",
             "post_observation_claims",
+            "post_metadata_gateway_failures",
             "post_observation_checks",
             "generations",
             "judgments",
@@ -396,6 +402,90 @@ class Ledger:
             raise StateError("Run has no frozen execution context")
         return self.blob(row[0])
 
+    def _require_post_observation_claim(
+        self,
+        run_id: str,
+        protocol: Protocol,
+        attempt_id: str,
+        post_token: str | None,
+        *,
+        require_unused_recheck: bool = False,
+    ) -> sqlite3.Row:
+        attempt = self.db.execute(
+            "SELECT s.run_id,d.kind,d.finished_at FROM attempts a "
+            "JOIN samples s ON s.id=a.sample_id "
+            "LEFT JOIN deliveries d ON d.attempt_id=a.id WHERE a.id=?",
+            (attempt_id,),
+        ).fetchone()
+        if attempt is None or attempt["run_id"] != run_id:
+            raise StateError("Post observation belongs to a different run or attempt")
+        if protocol.schema_version not in {"3.2", "3.3"} or attempt["finished_at"] is None:
+            raise StateError("Post observation requires a delivered protocol 3.2+ attempt")
+        claim = self.db.execute(
+            "SELECT token_digest FROM post_observation_claims WHERE attempt_id=?", (attempt_id,)
+        ).fetchone()
+        if (
+            not isinstance(post_token, str)
+            or claim is None
+            or not secrets.compare_digest(
+                hashlib.sha256(post_token.encode()).hexdigest(), claim["token_digest"]
+            )
+        ):
+            raise StateError("Missing or invalid live post-observation token")
+        if self.db.execute(
+            "SELECT 1 FROM attempt_observations WHERE attempt_id=? AND phase='post'", (attempt_id,)
+        ).fetchone():
+            raise StateError("Post observation already bound")
+        if require_unused_recheck and self.db.execute(
+            "SELECT 1 FROM post_metadata_gateway_failures WHERE attempt_id=?", (attempt_id,)
+        ).fetchone():
+            raise StateError("Post metadata gateway recheck already authorized")
+        return attempt
+
+    def require_initial_post_observation(
+        self, run_id: str, attempt_id: str, post_token: str | None
+    ) -> None:
+        """A retained token cannot reopen a recheck after it was authorized."""
+        protocol = self.protocol(run_id)
+        self._require_post_observation_claim(
+            run_id, protocol, attempt_id, post_token, require_unused_recheck=True
+        )
+
+    def record_post_metadata_gateway_failure(
+        self, run_id: str, attempt_id: str, post_token: str | None, observation: dict
+    ) -> bool:
+        """Persist the failed lookup before allowing one live, read-only recheck."""
+        protocol = self.protocol(run_id)
+        self.require_protocol_serialization_stable(run_id, protocol)
+        timing = protocol.model_observation_timing
+        if (
+            protocol.postdispatch_metadata_policy != POSTDISPATCH_METADATA_POLICY
+            or timing is None
+            or observation.get("model_spec_digest") != protocol.model.digest
+            or not is_metadata_gateway_failure(protocol, observation)
+        ):
+            raise StateError("Post metadata response is ineligible for a gateway recheck")
+        reject_model_credential(protocol.model, observation, "post metadata gateway failure")
+        with self.transaction():
+            self.require_run_open(run_id)
+            attempt = self._require_post_observation_claim(
+                run_id, protocol, attempt_id, post_token, require_unused_recheck=True
+            )
+            recorded_at = now()
+            failed_at = datetime.fromisoformat(recorded_at)
+            delivered_at = datetime.fromisoformat(attempt["finished_at"])
+            deadline = delivered_at + timedelta(seconds=timing.max_post_delay_seconds)
+            if attempt["kind"] != "returned" or not delivered_at <= failed_at < deadline:
+                return False
+            content = self._blob(observation)
+            self.db.execute(
+                "INSERT INTO post_metadata_gateway_failures VALUES (?,?,?)",
+                (attempt_id, content, recorded_at),
+            )
+            self._event("post_metadata_gateway_failure", attempt_id=attempt_id, content=content)
+        # The durable write itself can consume the remaining observation window.
+        return failed_at <= datetime.fromisoformat(now()) < deadline
+
     def record_model_observation(
         self,
         run_id: str,
@@ -416,36 +506,7 @@ class Ledger:
         with self.transaction():
             self.require_run_open(run_id)
             if attempt_id is not None:
-                attempt = self.db.execute(
-                    "SELECT s.run_id,d.attempt_id AS delivered FROM attempts a "
-                    "JOIN samples s ON s.id=a.sample_id "
-                    "LEFT JOIN deliveries d ON d.attempt_id=a.id WHERE a.id=?",
-                    (attempt_id,),
-                ).fetchone()
-                if attempt is None or attempt["run_id"] != run_id:
-                    raise StateError("Post observation belongs to a different run or attempt")
-                if (
-                    self.protocol(run_id).schema_version not in {"3.2", "3.3"}
-                    or not attempt["delivered"]
-                ):
-                    raise StateError("Post observation requires a delivered protocol 3.2+ attempt")
-                claim = self.db.execute(
-                    "SELECT token_digest FROM post_observation_claims WHERE attempt_id=?",
-                    (attempt_id,),
-                ).fetchone()
-                if (
-                    not isinstance(post_token, str)
-                    or claim is None
-                    or not secrets.compare_digest(
-                        hashlib.sha256(post_token.encode()).hexdigest(), claim["token_digest"]
-                    )
-                ):
-                    raise StateError("Missing or invalid live post-observation token")
-                if self.db.execute(
-                    "SELECT 1 FROM attempt_observations WHERE attempt_id=? AND phase='post'",
-                    (attempt_id,),
-                ).fetchone():
-                    raise StateError("Post observation already bound")
+                self._require_post_observation_claim(run_id, protocol, attempt_id, post_token)
             elif post_token is not None:
                 raise StateError("Post-observation token requires an attempt")
             artifact = self._blob(observation)
@@ -541,6 +602,17 @@ class Ledger:
         if protocol.schema_version == "3.3":
             timing = protocol.model_observation_timing
             assert timing is not None
+            failure_times = {}
+            if protocol.postdispatch_metadata_policy == POSTDISPATCH_METADATA_POLICY:
+                failure_times = dict(
+                    self.db.execute(
+                        "SELECT failure.attempt_id,failure.recorded_at "
+                        "FROM post_metadata_gateway_failures failure "
+                        "JOIN attempts a ON a.id=failure.attempt_id "
+                        "JOIN samples s ON s.id=a.sample_id WHERE s.run_id=?",
+                        (run_id,),
+                    )
+                )
             for row in rows:
                 if row["abort_at"] is not None:
                     measurement = {
@@ -559,6 +631,7 @@ class Ledger:
                         timing.max_pre_age_seconds,
                     ),
                     ("delivery", row["started_at"], row["finished_at"], None),
+                    ("post_recheck", failure_times.get(row["id"]), row["post_at"], None),
                     (
                         "post",
                         row["finished_at"],
@@ -660,6 +733,15 @@ class Ledger:
         counts = {"observations": len(records)}
         if gateway_failures:
             counts["predispatch_gateway_failures"] = len(gateway_failures)
+        if protocol.postdispatch_metadata_policy == POSTDISPATCH_METADATA_POLICY:
+            count = self.db.execute(
+                "SELECT count(*) FROM post_metadata_gateway_failures failure "
+                "JOIN attempts a ON a.id=failure.attempt_id "
+                "JOIN samples s ON s.id=a.sample_id WHERE s.run_id=?",
+                (run_id,),
+            ).fetchone()[0]
+            if count:
+                counts["postdispatch_gateway_failures"] = count
         identities = [
             record["identity"] for row_id, record in records if row_id not in gateway_failures
         ]

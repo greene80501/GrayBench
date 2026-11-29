@@ -128,6 +128,7 @@ def test_changed_or_implicit_route_fails_before_judgment(model, fixture, ledger)
             "schema_version": "3.2",
             "model_observation_timing": None,
             "predispatch_metadata_policy": None,
+            "postdispatch_metadata_policy": None,
         }
     )
     with pytest.raises(ValueError, match="Mixed conditions require protocol 3.3"):

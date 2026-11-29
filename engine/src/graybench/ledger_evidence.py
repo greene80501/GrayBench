@@ -4,9 +4,10 @@ import json
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
-from graybench.contracts import Generation, PreparedRequest, Protocol
+from graybench.contracts import POSTDISPATCH_METADATA_POLICY, Generation, PreparedRequest, Protocol
 from graybench.identity import identity
 from graybench.judgment_evidence import campaign_judgment_binding
+from graybench.model_discovery import is_metadata_gateway_failure
 from graybench.model_metadata import verify_metadata_record
 from graybench.native_cohort import verified_native_cohort
 from graybench.request_evidence import request_evidence_binding
@@ -97,6 +98,12 @@ def event_records(db, event):
         return result
     if kind == "attempt_dispatch_aborted":
         return one("attempt_dispatch_aborts", attempt_id=event["attempt_id"])
+    if kind == "post_metadata_gateway_failure":
+        return one(
+            "post_metadata_gateway_failures",
+            attempt_id=event["attempt_id"],
+            content=event["content"],
+        )
     if kind == "post_observation_checked":
         return one("post_observation_checks", attempt_id=event["attempt_id"])
     if kind == "attempt_finished":
@@ -139,7 +146,12 @@ def event_records(db, event):
 
 def verify_records(db, events):
     tables = TABLES
-    for table in ("run_abandonments", "run_sentinel_events", "run_sentinel_receipts"):
+    for table in (
+        "run_abandonments",
+        "run_sentinel_events",
+        "run_sentinel_receipts",
+        "post_metadata_gateway_failures",
+    ):
         if (
             db.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
@@ -163,6 +175,7 @@ def verify_records(db, events):
         set(),
     )
     finished, latest, latest_observation = {}, {}, {}
+    post_gateway_failures = set()
     ordinals = Counter()
     samples = {row["id"]: dict(row) for row in db.execute("SELECT * FROM samples")}
     protocols, manifest_digests = {}, {}
@@ -378,6 +391,34 @@ def verify_records(db, events):
                     raise ValueError("Post binding requires protocol 3.2+")
                 post_observed.add(attempt_id)
             latest_observation[event["run_id"]] = event["observation_id"]
+        elif kind == "post_metadata_gateway_failure":
+            attempt_id = event["attempt_id"]
+            protocol = protocols[event_run]
+            timing = protocol.model_observation_timing
+            delivery = finished.get(attempt_id)
+            if (
+                protocol.postdispatch_metadata_policy != POSTDISPATCH_METADATA_POLICY
+                or timing is None
+                or delivery is None
+                or delivery["kind"] != "returned"
+                or attempt_id in post_observed
+                or attempt_id in post_gateway_failures
+            ):
+                raise ValueError("Post metadata failure is outside its authorized retry")
+            record = records["post_metadata_gateway_failures"][0]
+            failed_at = datetime.fromisoformat(record["recorded_at"])
+            gap = (failed_at - datetime.fromisoformat(delivery["finished_at"])).total_seconds()
+            content = db.execute(
+                "SELECT content FROM blobs WHERE digest=?", (record["content"],)
+            ).fetchone()
+            if not 0 <= gap < timing.max_post_delay_seconds or content is None:
+                raise ValueError("Post metadata failure lacks evidence in its frozen window")
+            observation = json.loads(content[0])
+            if observation.get("model_spec_digest") != protocol.model.digest or not (
+                is_metadata_gateway_failure(protocol, observation)
+            ):
+                raise ValueError("Post metadata failure is not a captured read-only gateway error")
+            post_gateway_failures.add(attempt_id)
         elif kind == "post_observation_checked":
             attempt_id = event["attempt_id"]
             attempt = db.execute(

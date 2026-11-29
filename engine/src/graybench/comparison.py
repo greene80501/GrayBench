@@ -64,6 +64,7 @@ def validate_plan(plan):
         "retry",
         "model_observation_timing",
         "predispatch_metadata_policy",
+        "postdispatch_metadata_policy",
         "judgment_evidence_policy",
     ):
         if getattr(plan.left, field) != getattr(plan.right, field):

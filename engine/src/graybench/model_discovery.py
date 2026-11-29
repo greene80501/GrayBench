@@ -2,6 +2,7 @@
 
 import re
 
+from graybench.contracts import POSTDISPATCH_METADATA_POLICY
 from graybench.identity import identity
 from graybench.model_metadata import declared_identity
 from graybench.providers import adapter, model_metadata_path
@@ -70,22 +71,36 @@ def observe_run(ledger, run_id, transport, *, attempt_id=None, post_token=None):
     if transport.spec != spec:
         raise ValueError("Discovery transport differs from frozen model")
     provider = adapter(spec.adapter)
-    if protocol.adapter_code_manifest is None:
-        observations = transport.discover(provider)
-    else:
-        observations = transport.discover(
-            provider,
-            expected_adapter_code_digest=identity(protocol.adapter_code_manifest),
-        )
-    return ledger.record_model_observation(
-        run_id,
-        {
+
+    def capture_observation():
+        if protocol.adapter_code_manifest is None:
+            observations = transport.discover(provider)
+        else:
+            observations = transport.discover(
+                provider,
+                expected_adapter_code_digest=identity(protocol.adapter_code_manifest),
+            )
+        return {
             "model_spec_digest": spec.digest,
             "observations": [o.model_dump(mode="json") for o in observations],
             "identity": discovery_identity(spec, observations),
-        },
-        attempt_id=attempt_id,
-        post_token=post_token,
+        }
+
+    may_recheck = (
+        attempt_id is not None
+        and protocol.postdispatch_metadata_policy == POSTDISPATCH_METADATA_POLICY
+    )
+    if may_recheck:
+        ledger.require_initial_post_observation(run_id, attempt_id, post_token)
+    record = capture_observation()
+    if (
+        may_recheck
+        and is_metadata_gateway_failure(protocol, record)
+        and ledger.record_post_metadata_gateway_failure(run_id, attempt_id, post_token, record)
+    ):
+        record = capture_observation()
+    return ledger.record_model_observation(
+        run_id, record, attempt_id=attempt_id, post_token=post_token
     )
 
 

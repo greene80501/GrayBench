@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from graybench.adapter_provenance import adapter_code_manifest
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
 from graybench.contracts import (
+    POSTDISPATCH_METADATA_POLICY,
     PREDISPATCH_METADATA_POLICY,
     Contract,
     ExtractionPolicy,
@@ -247,6 +248,9 @@ def build_setup(
         schema_version=protocol_version,
         predispatch_metadata_policy=(
             PREDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
+        ),
+        postdispatch_metadata_policy=(
+            POSTDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
         ),
         model_observation_timing=(
             model_observation_timing or ModelObservationTiming()

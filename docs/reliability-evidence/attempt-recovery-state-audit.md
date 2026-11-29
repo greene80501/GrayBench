@@ -85,12 +85,10 @@ observations. A second gateway failure stops with
 metadata before its next dispatch. The report exposes the count of preserved
 gateway failures that were outside a generation attempt.
 
-Metadata failures attached to an attempt remain identity blockers. Successful
-observations with a different identity, other HTTP responses, unverifiable
-captures and unsupported discovery operations retain their original treatment.
-The recheck policy is part of the frozen comparison contract. Generation
-delivery, one-dispatch rules, and score completeness gates keep their own
-contracts.
+Frozen plans with only the pre-dispatch policy treat metadata failures attached
+to an attempt as identity blockers. Successful observations with a different
+identity, other HTTP responses, unverifiable captures and unsupported discovery
+operations remain identity blockers.
 
 A Linux socket rehearsal returned HTTP 504, then a matching metadata response,
 one generation and matching post-dispatch metadata. The pinned Native sandbox
@@ -100,3 +98,22 @@ ledger bundle with manifest SHA-256
 The original OpenAI 504 capture also matches the new recheck conditions
 under read-only inspection. Its original protocol and stopped status remain
 part of the archived evidence.
+
+## Post-generation metadata gateway errors
+
+A Native Gemini Normal run received HTTP 503 from the model metadata endpoint
+after saving its 135th answer. The original policy stopped the run, and the
+paired comparison withheld the score. The captured failure qualifies under the
+same read-only gateway evidence rules used for pre-dispatch checks.
+
+New protocol 3.3 plans also freeze `postdispatch_metadata_policy`. For a returned
+attempt with its live post-observation token, GrayBench links and persists an
+eligible gateway failure before issuing one more GET. The final response uses
+the original attempt's timing window and must match the observed model
+identity. GrayBench checks time again after saving the first failure. A failed
+or late recheck, backwards clock movement, identity change, or missing final
+receipt still blocks scoring. This path sends no new generation request.
+
+Earlier ledgers retain their original protocol and eligibility. The added
+append-only table is optional when reading those ledgers. Paired plans must
+agree on both metadata policies.
