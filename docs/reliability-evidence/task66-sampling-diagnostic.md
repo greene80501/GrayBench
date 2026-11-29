@@ -70,8 +70,41 @@ while constructing the original assertion's message (`result.keys()` on a circui
 That is recorded as an error, not a successful oracle rejection.
 
 These are assertion-slice observations. Candidate invocation, imports, sampler,
-transpiler and job-result collection are excluded. No full native false pass,
-actual sampled counts, isolated qualification or model execution is claimed.
+transpiler and job-result collection are excluded from those observations.
+
+## Fresh-container Native replay on November 29, 2026
+
+The sealed Native Normal comparison produced different outcomes for the same
+positive reference under the same judge and runtime. The reference passed on
+one side and failed the upstream count-range assertion on the other. The
+preregistered comparison (plan SHA-256
+`84d16f92362b8e7966570f06984f70b5477dbbe9918484c944d58aebcf3a7115`)
+remains unscored.
+
+A separate diagnostic fixed 300 trials per suite before running. It reused the
+saved positive reference for each suite and alternated Normal and Hard in fresh
+containers, with the exact upstream tests and their original sampler defaults.
+It used evaluator image
+`sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac`
+with Python 3.12.14, Qiskit 2.4.2, Aer 0.17.0 and IBM Runtime 0.45.0. All
+trials used saved reference code, with zero provider requests.
+
+| Suite | Passed | Count-range assertion | Other outcomes |
+|---|---:|---:|---:|
+| Native Normal | 299 | 1 | 0 |
+| Native Hard | 299 | 1 | 0 |
+
+For each reference the observed rate was 0.33%, with a 95% Wilson interval
+of 0.06% to 1.86% under the assumption of independent trials. That interval
+covers the individual reference in this runtime. The remainder of each suite
+was outside the diagnostic.
+
+The retained `native-w-state-600-trials.tar.gz` archive contains the frozen
+plan, all 600 trial receipts and the verifier. A fresh extraction reproduced
+the verification output byte for byte. Its SHA-256 is
+`c0fe472030d83aad194a94312e1da0eee9d43692d6d5d79fe93021f5df88a353`.
+The diagnostic is separate from the comparison ledgers and leaves the original
+failed control in place.
 
 ## Consequence for the strengthened contract
 
