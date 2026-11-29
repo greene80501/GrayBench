@@ -69,3 +69,33 @@ run IDs, and protocol serialization drift. The focused regression passed
 | --- | --- |
 | Planning-fixture commitment replay | `0699a0a46b3de8d90a4c278b5fed0fb2dc2f306a6f9924b826938f675b281bc8` |
 | Focused regression JUnit | `658a7a354aafd72fb988a8ee882057e2225e07536fa4d4fe69d31d8cbc580ea8` |
+
+## External receipts for the frozen development comparisons
+
+DigiCert signed eight commitments for the Gemini–Qwen and GPT‑4o mini–Gemini
+development comparisons. Each set covers Native and strengthened Normal
+and Hard. They share the four Gemini runs. The 12 distinct ledgers had
+zero recorded attempts when the receipts were obtained and replayed.
+The requests carried SHA-256 imprints and nonces. [DigiCert timestamp service](https://knowledge.digicert.com/general-information/rfc3161-compliant-time-stamp-authority-server)
+
+All eight receipts matched their exact commitments and original request
+nonces. Verification used the published DigiCert Trusted Root G4 fingerprint
+and the matching root already present in the Windows trust store. OpenSSL
+validated the signer and issuing certificate for each receipt against the
+issuer CRLs at each signed time. A receipt from another pair failed the
+imprint check. An otherwise matching request with a new nonce failed
+the nonce check. [DigiCert root fingerprints](https://knowledge.digicert.com/general-information/digicert-trusted-root-authority-certificates)
+
+The receipts give signed UTC times and omit the signed accuracy field. The
+verifier requires a stated accuracy to calculate the latest possible signing
+time and compare it with the recorded attempt clocks. The plans remain
+development runs.
+[RFC 3161 time accuracy](https://www.rfc-editor.org/rfc/rfc3161.html#section-2.4.2)
+
+The receipts, verification reports, and CRLs are retained in the calling
+workspace under `outputs/comparison-timestamp-evidence-20261128/`.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Verification index | `35870ec26bab9434a37c51f5cdf78b25ce0d4e89db900d8607530014305756a6` |
+| Revocation and tamper checks | `31a6fdf0914185b3799e22752cdc7f37a5a3ed3a8a11fc8102382e93634234a4` |
