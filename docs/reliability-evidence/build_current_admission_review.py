@@ -1,0 +1,251 @@
+"""Prepare an unsigned admission-review packet from two frozen Protected plans."""
+
+import argparse
+import hashlib
+import json
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+from graybench.admission_bundle import verify_admission_bundle
+from graybench.campaign_setup import CampaignSetup
+from graybench.datasets import load_suite
+from graybench.identity import canonical, identity
+from graybench.mixed_task_conditions import TASK_CONDITIONS, ValueCondition, task_key
+from graybench.oracle_case_roster import SCOPE
+from graybench.protected_semantic_judge import ProtectedSemanticTask
+from graybench.provenance import source_manifest
+from graybench.qhe_population import offline_task_keys, select_offline_conditions
+from graybench.signed_admission_reviews import make_review_target
+from graybench.task_admission import (
+    AdmissionInventory,
+    admission_blockers,
+    audit_control_coverage,
+    build_pending_inventory,
+    validate_inventory,
+)
+
+ARCHIVE = Path(__file__).with_name("artifacts") / "admission-task139-current-2026-10-06"
+CONDITIONS = (
+    Path(__file__).resolve().parents[2]
+    / "engine"
+    / "examples"
+    / "qhe-protected-development-conditions.json"
+)
+SUITES = ("normal", "hard")
+
+
+def sha256(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def write_json(directory, name, value):
+    raw = canonical(value)
+    with (directory / name).open("xb") as stream:
+        stream.write(raw)
+    return {"file": name, "bytes": len(raw), "sha256": sha256(raw)}
+
+
+def plan_review(path, cache, suite, source, conditions):
+    setup = CampaignSetup.model_validate_json(path.read_bytes())
+    protocol = setup.protocol
+    if (
+        protocol.mixed_offline_suite != suite
+        or protocol.generation_code_digest != source
+        or setup.task_conditions != select_offline_conditions(conditions, suite)
+    ):
+        raise ValueError(f"Supply the current full Protected offline plan for {suite}")
+    tasks = {task_key(task): task for task in setup.tasks(cache)}
+    if tuple(tasks) != offline_task_keys(suite):
+        raise ValueError(f"Review requires all offline tasks in pinned order for {suite}")
+    judge = setup.judge()
+    review_rows, value_rows = {}, {}
+    for pinned in load_suite(suite, cache):
+        key = task_key(pinned)
+        if key not in tasks:
+            review_rows[key] = {
+                "source_task_digest": pinned.digest,
+                "source_public": pinned.public.model_dump(mode="json"),
+                "disposition": "excluded_external_service",
+            }
+            continue
+        routed = tasks[key]
+        if routed.source.digest != pinned.digest:
+            raise ValueError(f"Source ancestry changed for {key}")
+        _, manifest = judge.configuration(routed)
+        judge_digest = identity(manifest)
+        review_rows[key] = {
+            "source_task_digest": pinned.digest,
+            "source_public_digest": pinned.public.digest,
+            "source_public": pinned.public.model_dump(mode="json"),
+            "protected_public_digest": routed.public.digest,
+            "protected_public": routed.public.model_dump(mode="json"),
+            "protected_task_digest": routed.digest,
+            "judge_digest": judge_digest,
+            "condition": routed.condition.model_dump(mode="json"),
+            "disposition": "pending_independent_review",
+        }
+        if not isinstance(routed.condition, ValueCondition):
+            continue
+        if not isinstance(revision := routed.revised, ProtectedSemanticTask):
+            raise ValueError(f"Protected value task has no value contract for {key}")
+        review_rows[key]["protected_value_contract"] = revision.contract.model_dump(mode="json")
+        cases = [case.model_dump(mode="json") for case in revision.cases]
+        value_rows[key] = {
+            "source_key": key,
+            "source_task_digest": pinned.digest,
+            "public_contract_digest": revision.contract.digest,
+            "protected_judge_digest": judge_digest,
+            "judge_manifest": manifest,
+            "requirements": [],
+            "requirement_case_links": [],
+            "cases": [{**case, "digest": identity(case)} for case in cases],
+        }
+    cohort = {
+        "dataset_digest": protocol.dataset_digest,
+        "judge_digest": protocol.judge_digest,
+        "runtime_digest": protocol.runtime_digest,
+        "conditions_digest": protocol.task_conditions_digest,
+        "extraction_policy": protocol.extraction,
+        "image": setup.image,
+        "parser_image": setup.parser_image,
+    }
+    return review_rows, value_rows, cohort
+
+
+def build(cache, normal, hard, output, archive=ARCHIVE):
+    archive = Path(archive)
+    if output.exists():
+        raise FileExistsError(output)
+    source = source_manifest()["digest"]
+    conditions_bytes = CONDITIONS.read_bytes()
+    conditions = TASK_CONDITIONS.validate_json(conditions_bytes)
+    pending = build_pending_inventory(cache)
+    verified_archive = verify_admission_bundle(archive, cache)
+    archive_manifest = (archive / "manifest.json").read_bytes()
+    if sha256(archive_manifest) != verified_archive["manifest_sha256"]:
+        raise ValueError("Historical admission manifest changed during verification")
+    archived = json.loads(archive_manifest)
+    review_rows, value_rows = {}, {}
+    cohorts = {}
+    for suite, path in zip(SUITES, (normal, hard), strict=True):
+        suite_rows, suite_values, cohorts[suite] = plan_review(
+            path, cache, suite, source, conditions
+        )
+        review_rows.update(suite_rows)
+        value_rows.update(suite_values)
+    if not value_rows:
+        raise ValueError("The Protected plans have no value contracts to review")
+    cards = []
+    for card in pending.cards:
+        key = card.source_key
+        value = value_rows.get(key)
+        if value is not None:
+            card = card.model_copy(
+                update={
+                    "public_contract_digest": value["public_contract_digest"],
+                    "protected_judge_digest": value["protected_judge_digest"],
+                }
+            )
+        cards.append(card)
+        review_rows[key]["private_case_count"] = len(value["cases"]) if value else None
+        review_rows[key]["known_findings"] = card.known_findings
+        review_rows[key]["structural_admission_blockers"] = admission_blockers(card)
+    inventory = AdmissionInventory.model_validate_json(
+        pending.model_copy(update={"cards": tuple(cards)}).model_dump_json()
+    )
+    validate_inventory(inventory, cache)
+
+    with tempfile.TemporaryDirectory(prefix=".review-", dir=output.parent) as temporary:
+        staging = Path(temporary) / "packet"
+        staging.mkdir()
+        inventory_file = write_json(staging, "inventory.json", inventory.model_dump(mode="json"))
+        review_paths = []
+        for entry in archived["reviews"]:
+            raw = (archive / entry["file"]).read_bytes()
+            if len(raw) != entry["bytes"] or sha256(raw) != entry["sha256"]:
+                raise ValueError("Historical control bytes changed during verification")
+            path = staging / entry["file"]
+            with path.open("xb") as stream:
+                stream.write(raw)
+            review_paths.append(path)
+        audit = audit_control_coverage(inventory, cache, tuple(review_paths))
+        audit_file = write_json(staging, "audit.json", audit)
+        manifest = write_json(
+            staging,
+            "manifest.json",
+            {**archived, "inventory": inventory_file, "audit": audit_file},
+        )
+        coverage = write_json(
+            staging,
+            "coverage.json",
+            {
+                "engine_source_digest": source,
+                "source_pins": inventory.source_pins,
+                "cohorts": cohorts,
+                "checked_in_condition_map_sha256": sha256(conditions_bytes),
+                "historical_control_archive_sha256": verified_archive["manifest_sha256"],
+                "tasks": review_rows,
+                "publication_eligible": False,
+            },
+        )
+        private_roster = write_json(
+            staging,
+            "private-cases.json",
+            {
+                "schema_version": "1",
+                "scope": SCOPE,
+                "source_digest": source,
+                "admission_inventory_sha256": inventory_file["sha256"],
+                "coverage_sha256": coverage["sha256"],
+                "publication_eligible": False,
+                "independent_review": False,
+                "tasks": list(value_rows.values()),
+            },
+        )
+        target, checks = make_review_target(
+            staging, cache, value_rows, oracle_roster=staging / private_roster["file"]
+        )
+        verified = verify_admission_bundle(staging, cache)
+        target_file = write_json(staging, "review-target.json", target.model_dump(mode="json"))
+        if source_manifest()["digest"] != source:
+            raise ValueError("Engine source changed during review packet creation")
+        report = {
+            "source_digest": source,
+            "population": dict(Counter(row["disposition"] for row in review_rows.values())),
+            "value_cards": checks["tasks"],
+            "private_calls": sum(checks["oracle_cases_by_task"].values()),
+            "historical_controls": audit["control_count"],
+            "bound_current_source_controls": verified["inventory_source_bound_control_count"],
+            "manifest_sha256": manifest["sha256"],
+            "target_sha256": target_file["sha256"],
+            "private_cases_sha256": private_roster["sha256"],
+            "coverage_sha256": coverage["sha256"],
+            "publication_eligible": False,
+        }
+        write_json(staging, "report.json", report)
+        staging.rename(output)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for argument in ("cache", "normal", "hard", "output"):
+        parser.add_argument(argument, type=Path)
+    parser.add_argument("--check", action="store_true", help="Rebuild and compare the packet bytes")
+    args = parser.parse_args()
+    if args.check:
+        with tempfile.TemporaryDirectory(prefix=".review-", dir=args.output.parent) as temporary:
+            rebuilt = Path(temporary) / "rebuilt"
+            report = build(args.cache, args.normal, args.hard, rebuilt)
+            for file in rebuilt.iterdir():
+                if file.read_bytes() != (args.output / file.name).read_bytes():
+                    raise ValueError(f"Review packet differs from the rebuilt {file.name}")
+            report["files_verified"] = len(list(rebuilt.iterdir()))
+    else:
+        report = build(args.cache, args.normal, args.hard, args.output)
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

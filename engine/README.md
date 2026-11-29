@@ -195,6 +195,9 @@ controls that failed, and other mismatches such as timeouts.
 bind a reviewer's decision and notes to selected task cards, the saved
 admission audit and any verified private-call roster. Verification checks
 the provided OpenSSH policy and preserves the publication gate.
+The [current offline review packet](../docs/reliability-evidence/current-admission-review-packet.md)
+uses the two full Protected plans to bind their public tasks and prepare an
+unsigned private-call review target for the structured value conditions.
 Report schema 5 verifies any recorded judge manifest against its digest and
 requires a judge manifest predeclared in the log header, plus an exact
 card-bound protected judge digest, before a control can support a requirement.
