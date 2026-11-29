@@ -13,9 +13,13 @@ and [additional adapters](engine/README.md#campaigns-and-provenance).
 
 Each standard offline run covers **143 of 151 tasks** in one suite. The eight
 tasks per suite requiring external services stay in the exclusion report.
-Report each track and suite on its own. The current engine supports development
-experiments while isolated qualification and independent task admission remain
-open. [Reliability plan](docs/RELIABILITY_PLAN.md)
+In the checked-in Protected plans, the public prompt differs from Native for
+141 of the 143 offline tasks in each suite. Report each track and suite on its
+own. Within a paired comparison, GrayBench checks that both models receive the
+same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
+
+The current engine supports development experiments. Isolated qualification and
+independent task admission remain open. [Reliability plan](docs/RELIABILITY_PLAN.md)
 
 For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
 
