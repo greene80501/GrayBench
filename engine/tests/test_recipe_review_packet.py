@@ -12,13 +12,18 @@ import pytest
 
 from graybench.campaign_setup import build_setup
 from graybench.datasets import load_suite
+from graybench.fs_paths import readable_path
 from graybench.identity import canonical, identity
+from graybench.ledger import StateError
 from graybench.mixed_task_conditions import TASK_CONDITIONS, task_key
 from graybench.qhe_population import select_offline_conditions
 
 
 @pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_CACHE"), reason="Pinned cache required")
-def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypatch, capsys):
+@pytest.mark.parametrize("use_frozen_map", [False, True], ids=["example", "frozen-map"])
+def test_recipe_packet_binds_the_frozen_private_input(
+    tmp_path, model, monkeypatch, capsys, use_frozen_map
+):
     # The nested review filenames must cross MAX_PATH even with a short pytest base directory.
     if os.name == "nt" and len(str(tmp_path)) < 190:
         tmp_path /= "p" * (190 - len(str(tmp_path)))
@@ -32,6 +37,22 @@ def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypat
     spec.loader.exec_module(module)
     cache = Path(os.environ["GRAYBENCH_TEST_CACHE"])
     conditions = TASK_CONDITIONS.validate_json(module.CONDITIONS.read_bytes())
+    map_options = {}
+    map_args = []
+    if use_frozen_map:
+        frozen = {key: condition.model_dump(mode="json") for key, condition in conditions.items()}
+        for suite in ("normal", "hard"):
+            frozen[f"{suite}/qiskitHumanEval/11"]["recipe"] = "qhe11-statevector-action-graph-v2"
+            frozen[f"{suite}/qiskitHumanEval/103"]["recipe"] = (
+                "qhe103-fake-operation-catalog-graph-v2"
+            )
+        map_path = tmp_path / ("frozen-" + "conditions" * 10) / "conditions.json"
+        readable_map = readable_path(map_path)
+        readable_map.parent.mkdir()
+        readable_map.write_bytes(canonical(frozen))
+        conditions = TASK_CONDITIONS.validate_json(readable_map.read_bytes())
+        map_options = {"condition_map": map_path}
+        map_args = ["--condition-map", str(map_path)]
     paths = []
     for suite in ("normal", "hard"):
         selection = select_offline_conditions(conditions, suite)
@@ -51,7 +72,10 @@ def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypat
         paths.append(path)
 
     destination = tmp_path / "review"
-    report = module.build(cache, *paths, destination, include_recipe_oracles=True)
+    if use_frozen_map:
+        with pytest.raises(ValueError, match="current full Protected offline plan"):
+            module.build(cache, *paths, destination, include_recipe_oracles=True)
+    report = module.build(cache, *paths, destination, include_recipe_oracles=True, **map_options)
     if os.name == "posix":
         assert stat.S_IMODE(destination.stat().st_mode) == 0o700
     recipe_path = destination / "private-recipe-oracles.json"
@@ -60,6 +84,18 @@ def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypat
     coverage_bytes = (destination / "coverage.json").read_bytes()
     coverage_record = json.loads(coverage_bytes)
     coverage = coverage_record["tasks"]
+    if use_frozen_map:
+        assert (
+            coverage_record["condition_map_sha256"] == sha256(readable_map.read_bytes()).hexdigest()
+        )
+        assert coverage["hard/qiskitHumanEval/11"]["condition"] == {
+            "recipe": "qhe11-statevector-action-graph-v2"
+        }
+    else:
+        assert (
+            coverage_record["checked_in_condition_map_sha256"]
+            == sha256(module.CONDITIONS.read_bytes()).hexdigest()
+        )
     assert record["source_digest"] == coverage_record["engine_source_digest"]
     assert record["coverage_sha256"] == sha256(coverage_bytes).hexdigest()
     assert report["recipe_oracles_sha256"] == sha256(raw).hexdigest()
@@ -80,7 +116,7 @@ def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypat
         assert actual["judge_digest"] == identity(manifest) == coverage[key]["judge_digest"]
 
     legacy = tmp_path / "legacy"
-    legacy_report = module.build(cache, *paths, legacy)
+    legacy_report = module.build(cache, *paths, legacy, **map_options)
     shared_names = {file.name for file in legacy.iterdir()}
     assert {file.name for file in destination.iterdir()} == shared_names | {recipe_path.name}
     assert legacy_report == {
@@ -98,12 +134,24 @@ def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypat
         sys,
         "argv",
         [str(path) for path in (script, cache, *paths, destination)]
-        + ["--include-recipe-oracles", "--check"],
+        + ["--include-recipe-oracles", "--check"]
+        + map_args,
     )
     module.main()
     replay = json.loads(capsys.readouterr().out)
     assert replay["files_verified"] == len(shared_names) + 1
     assert replay["recipe_oracles_sha256"] == report["recipe_oracles_sha256"]
+
+    if use_frozen_map:
+        original = readable_map.read_bytes()
+        readable_map.write_bytes(original + b" ")
+        with pytest.raises(ValueError, match="differs from the rebuilt coverage.json"):
+            module.main()
+        repeated = b'{"normal/qiskitHumanEval/11":{"recipe":"qhe11-statevector-action-graph-v1"},'
+        readable_map.write_bytes(repeated + original[1:])
+        with pytest.raises(StateError, match="Duplicate JSON keys"):
+            module.main()
+        readable_map.write_bytes(original)
 
     record["tasks"]["hard/qiskitHumanEval/3"]["trusted_payload"]["test"] += "\n"
     recipe_path.write_bytes(canonical(record))

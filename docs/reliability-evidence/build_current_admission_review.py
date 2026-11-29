@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from graybench.admission_bundle import verify_admission_bundle
+from graybench.binary_comparison import load_binary_json
 from graybench.bundle_signature import read_regular_file
 from graybench.campaign_setup import CampaignSetup
 from graybench.datasets import load_suite
@@ -121,14 +122,26 @@ def plan_review(path, cache, suite, source, conditions, *, include_recipe_oracle
     return review_rows, value_rows, recipe_rows, cohort
 
 
-def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracles=False):
+def build(
+    cache,
+    normal,
+    hard,
+    output,
+    archive=ARCHIVE,
+    *,
+    include_recipe_oracles=False,
+    condition_map=None,
+):
     archive = Path(archive)
     output = readable_path(output)
     if output.exists():
         raise FileExistsError(output)
     source = source_manifest()["digest"]
-    conditions_bytes = CONDITIONS.read_bytes()
-    conditions = TASK_CONDITIONS.validate_json(conditions_bytes)
+    conditions_bytes = readable_path(condition_map or CONDITIONS).read_bytes()
+    condition_hash_field = (
+        "condition_map_sha256" if condition_map is not None else "checked_in_condition_map_sha256"
+    )
+    conditions = TASK_CONDITIONS.validate_json(canonical(load_binary_json(conditions_bytes)))
     pending = build_pending_inventory(cache)
     verified_archive = verify_admission_bundle(archive, cache)
     archive_manifest = (archive / "manifest.json").read_bytes()
@@ -193,7 +206,7 @@ def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracle
                 "engine_source_digest": source,
                 "source_pins": inventory.source_pins,
                 "cohorts": cohorts,
-                "checked_in_condition_map_sha256": sha256(conditions_bytes),
+                condition_hash_field: sha256(conditions_bytes),
                 "historical_control_archive_sha256": verified_archive["manifest_sha256"],
                 "tasks": review_rows,
                 "publication_eligible": False,
@@ -252,11 +265,18 @@ def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracle
     return report
 
 
-def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False):
+def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False, condition_map=None):
     packet = readable_path(packet)
     with tempfile.TemporaryDirectory(prefix=".review-", dir=packet.parent) as directory:
         rebuilt = Path(directory) / "rebuilt"
-        report = build(cache, normal, hard, rebuilt, include_recipe_oracles=include_recipe_oracles)
+        report = build(
+            cache,
+            normal,
+            hard,
+            rebuilt,
+            include_recipe_oracles=include_recipe_oracles,
+            condition_map=condition_map,
+        )
         files = tuple(rebuilt.iterdir())
         for file in files:
             expected = file.read_bytes()
@@ -274,14 +294,23 @@ def main():
         parser.add_argument(argument, type=Path)
     parser.add_argument("--check", action="store_true", help="Rebuild and compare the packet bytes")
     parser.add_argument(
+        "--condition-map", type=Path, help="Exact frozen Normal and Hard condition map"
+    )
+    parser.add_argument(
         "--include-recipe-oracles",
         action="store_true",
         help="Include exact private trusted payloads and judge manifests for recipe conditions",
     )
     args = parser.parse_args()
-    options = {"include_recipe_oracles": args.include_recipe_oracles}
     operation = replay_packet if args.check else build
-    report = operation(args.cache, args.normal, args.hard, args.output, **options)
+    report = operation(
+        args.cache,
+        args.normal,
+        args.hard,
+        args.output,
+        include_recipe_oracles=args.include_recipe_oracles,
+        condition_map=args.condition_map,
+    )
     print(json.dumps(report, indent=2))
 
 

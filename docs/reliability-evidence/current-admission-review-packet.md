@@ -3,7 +3,7 @@
 Build the packet from the separate Protected Normal and Hard setups in the
 [walkthrough](../../README.md#prepare-a-plan). The builder checks that each
 setup uses the current engine, the exact pinned suite, and the corresponding
-slice of the checked-in condition map. From `engine/`, choose a fresh output
+slice of the condition map. The checked-in map is the default. From `engine/`, choose a fresh output
 directory under an existing parent.
 
 ```sh
@@ -66,6 +66,12 @@ The builder replays the [archived control logs](artifacts/admission-task139-curr
 with their original source identities. All cards remain pending admission.
 The build loads pinned tasks and judge configurations without running
 candidate code or calling model providers.
+
+For a study that froze a different judge configuration, pass
+`--condition-map FROZEN_CONDITIONS.json` when building and replaying the packet.
+The file must cover both offline suites. The builder checks each plan against
+its exact slice and records the file's SHA-256 in `coverage.json`. Preserve
+that file alongside the two plans so another reviewer can reproduce the packet.
 
 ## Reproduction
 

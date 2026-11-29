@@ -19,10 +19,12 @@ NOTES_METHOD = "recipe-review-notes-v1"
 COVERAGE_LIMIT = 16 * 1024 * 1024
 
 
-def recipe_evidence(packet, cache, normal, hard, target):
+def recipe_evidence(packet, cache, normal, hard, target, *, condition_map=None):
     if target.oracle_case_roster_sha256 is not None:
         raise ValueError("Use a target selecting only recipe tasks")
-    report = replay_packet(cache, normal, hard, packet, include_recipe_oracles=True)
+    report = replay_packet(
+        cache, normal, hard, packet, include_recipe_oracles=True, condition_map=condition_map
+    )
     if report["source_digest"] != target.inventory_source_digest:
         raise ValueError("The recipe packet and review target use different engine sources")
     if report["manifest_sha256"] != target.bundle_manifest_sha256:
@@ -53,8 +55,10 @@ def recipe_evidence(packet, cache, normal, hard, target):
     }
 
 
-def verify_recipe_reviews(packet, cache, normal, hard, target, policy, reviews, *, verify_at=None):
-    evidence = recipe_evidence(packet, cache, normal, hard, target)
+def verify_recipe_reviews(
+    packet, cache, normal, hard, target, policy, reviews, *, verify_at=None, condition_map=None
+):
+    evidence = recipe_evidence(packet, cache, normal, hard, target, condition_map=condition_map)
     digests = []
     for _, notes, _ in reviews:
         raw = read_regular_file(notes, limit=MAX_NOTES_BYTES, label="Recipe review notes")
@@ -82,6 +86,9 @@ def main():
         options = commands.add_parser(command)
         for name in ("packet", "cache", "normal", "hard", "target", "output"):
             options.add_argument(name, type=Path)
+        options.add_argument(
+            "--condition-map", type=Path, help="Condition map used to build the packet"
+        )
         if command == "verify":
             options.add_argument("signers", type=Path)
             options.add_argument("--review", type=Path, nargs=3, action="append", required=True)
@@ -90,10 +97,16 @@ def main():
     target = load_review_target(args.target)
     scope = (args.packet, args.cache, args.normal, args.hard, target)
     if args.command == "notes":
-        evidence = recipe_evidence(*scope)
+        evidence = recipe_evidence(*scope, condition_map=args.condition_map)
         record = {"method": NOTES_METHOD, "evidence": evidence, "assessment": ""}
     else:
-        record = verify_recipe_reviews(*scope, args.signers, args.review, verify_at=args.verify_at)
+        record = verify_recipe_reviews(
+            *scope,
+            args.signers,
+            args.review,
+            verify_at=args.verify_at,
+            condition_map=args.condition_map,
+        )
     output = write_json(args.output.parent, args.output.name, record)
     print(json.dumps(output, indent=2))
 

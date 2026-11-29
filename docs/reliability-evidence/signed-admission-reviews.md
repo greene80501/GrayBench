@@ -80,6 +80,9 @@ the signatures over those exact note bytes. Add a separate `--review`
 argument for each reviewer. Keep the packet and assessment material under
 the authorized reviewer access policy.
 
+When the packet was built with `--condition-map FROZEN_CONDITIONS.json`, supply
+the same file to both the `notes` and `verify` commands.
+
 ## Verification
 
 The unsigned handoff includes an eight-card target and a Task 139
