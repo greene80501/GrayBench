@@ -46,7 +46,7 @@
 - [x] Submit OpenAI Chat Batch through the same creation journal after the exact uploaded input is read back. Record upload and download evidence separately. Test restart after a transient read, out-of-order output, and withholding when upload or readback is uncertain or conflicting.
 - [x] Recover an unconfirmed creation with an authenticated GET using an independently identified job ID. Keep unsuccessful reads and conflicting job identities in the ledger and verify their order and bindings during offline replay.
 - [x] Test unknown creation responses, terminal failures, partial completion, missing and duplicate item IDs, receipt size caps, exact public request payloads, and raw provider response provenance.
-- [ ] Bind model metadata observations around each provider job without inventing per-item timing or effective settings evidence.
+- [x] Require authenticated model metadata before shard creation and bind an after read to the verified terminal receipt. Retain unavailable and changed metadata in the ledger, block the score when metadata cannot be matched, and reproduce the result offline.
 
 ### 3. Import verified results and reuse grading and report gates
 

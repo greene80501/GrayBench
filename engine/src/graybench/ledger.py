@@ -183,6 +183,17 @@ CREATE TABLE IF NOT EXISTS batch_recovery_reads (
  content TEXT NOT NULL REFERENCES blobs(digest), created_at TEXT NOT NULL,
  PRIMARY KEY(run_id, shard_index, ordinal)
 );
+CREATE TABLE IF NOT EXISTS batch_model_observations (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ shard_index INTEGER NOT NULL CHECK(shard_index>=0),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ ordinal INTEGER NOT NULL CHECK(ordinal>0),
+ terminal_receipt TEXT REFERENCES blobs(digest),
+ content TEXT NOT NULL REFERENCES blobs(digest), identity_digest TEXT,
+ recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, shard_index, phase, ordinal),
+ CHECK((phase='after') = (terminal_receipt IS NOT NULL))
+);
 CREATE TABLE IF NOT EXISTS batch_input_steps (
  run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
  shard_index INTEGER NOT NULL CHECK(shard_index>=0), ordinal INTEGER NOT NULL CHECK(ordinal>0),

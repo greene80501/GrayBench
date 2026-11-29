@@ -15,6 +15,7 @@ from graybench.baseline_audit import audit_baseline, load_baseline
 from graybench.batch_campaign import BatchGrader
 from graybench.batch_controls import BatchControls, batch_score
 from graybench.batch_journal import BatchJournal
+from graybench.batch_metadata import observe_batch_model, read_batch_metadata
 from graybench.batch_plan import build_batch_roster
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
@@ -56,6 +57,7 @@ from graybench.campaign_setup import CampaignSetup, build_setup, execution_conte
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
 from graybench.comparison import ComparisonPlan, compare_runs, frozen_public_tasks, make_plan
 from graybench.contracts import (
+    BATCH_MODEL_METADATA,
     BatchGenerationCondition,
     BatchProtocol,
     ModelObservationTiming,
@@ -243,6 +245,7 @@ def _batch_arguments(commands):
         "status": "Inspect the state of each shard without a provider call",
         "control": "Run the frozen before or after judge controls",
         "prepare-input": "Upload and verify the OpenAI input file",
+        "observe": "Record provider model metadata before or after a batch job",
         "submit": "Submit an unclaimed shard once",
         "recover": "Look up an independently identified provider job",
         "poll": "Read the accepted job's current provider state",
@@ -254,7 +257,7 @@ def _batch_arguments(commands):
         action = actions.add_parser(name, help=description)
         action.add_argument("ledger", type=Path)
         action.add_argument("run_id")
-        if name in {"prepare-input", "submit", "recover", "poll"}:
+        if name in {"observe", "prepare-input", "submit", "recover", "poll"}:
             action.add_argument("shard", type=int)
         if name == "recover":
             action.add_argument("job_id")
@@ -264,6 +267,7 @@ def _batch_arguments(commands):
             action.add_argument("--max-steps", type=int)
         if name == "control":
             action.add_argument("controls", type=Path)
+        if name in {"control", "observe"}:
             action.add_argument("--phase", choices=("before", "after"), required=True)
     replay = actions.add_parser("replay", help="Verify a sealed bundle and reproduce its report")
     replay.add_argument("bundle", type=Path)
@@ -283,7 +287,10 @@ def _create_batch(args):
         if getattr(args, field) is not None
     }
     protocol = BatchProtocol(
-        evaluation=setup.protocol, generation=BatchGenerationCondition(route=route, **limits)
+        evaluation=setup.protocol,
+        generation=BatchGenerationCondition(
+            route=route, model_metadata_policy=BATCH_MODEL_METADATA, **limits
+        ),
     )
     provider = adapter(model.adapter)
     requests = {
@@ -406,6 +413,10 @@ def _run_batch_command(args):
                 }
                 if registration.protocol.generation.route == "openai-chat-jsonl-v1":
                     status["input"] = journal.input_status(args.run_id, shard.index)
+                if registration.protocol.generation.model_metadata_policy is not None:
+                    status["model_metadata"] = read_batch_metadata(
+                        journal, registration, shard.index
+                    )
                 shards.append(status)
             return {
                 "run_id": args.run_id,
@@ -417,6 +428,8 @@ def _run_batch_command(args):
         if action == "collect":
             return _collect_batch(journal, registration)
         with closing(_batch_transport(registration)) as transport:
+            if action == "observe":
+                return observe_batch_model(journal, args.run_id, args.shard, args.phase, transport)
             if action == "recover":
                 return journal.recover(args.run_id, args.shard, args.job_id, transport)
             operation = {

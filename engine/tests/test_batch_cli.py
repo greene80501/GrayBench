@@ -14,6 +14,7 @@ import httpx
 import pytest
 from test_batch_campaign import frozen_judge
 from test_batch_journal import gemini_ack
+from test_batch_metadata import gemini_metadata
 from test_batch_openai_input import FILE_PATH, JOB_PATH, OUTPUT_PATH, accepted_job, uploaded
 from test_batch_plan import ROUTES, RUN_ID
 from test_batch_poll import gemini_status
@@ -128,16 +129,17 @@ def openai_rows(items, candidates):
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
 @pytest.mark.parametrize(
-    ("route", "suite", "track", "complete"),
+    ("route", "suite", "track", "complete", "metadata_changed"),
     [
-        (ROUTES[1], "normal", "native", True),
-        (ROUTES[1], "hard", "protected", False),
-        (ROUTES[0], "hard", "protected", True),
-        (ROUTES[0], "normal", "native", False),
+        (ROUTES[1], "normal", "native", True, False),
+        (ROUTES[1], "hard", "protected", False, False),
+        (ROUTES[0], "hard", "protected", True, False),
+        (ROUTES[0], "normal", "native", False, False),
+        (ROUTES[1], "normal", "native", True, True),
     ],
 )
 def test_batch_cli_socket_to_sandbox_with_offline_replay(
-    route, suite, track, complete, tmp_path, run_cli, monkeypatch
+    route, suite, track, complete, metadata_changed, tmp_path, run_cli, monkeypatch
 ):
     provider, origin, _ = route
     gemini = provider == "gemini"
@@ -225,12 +227,21 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
         }
 
     calls = []
+    metadata_path = "/v1beta/models/test-model" if gemini else "/v1/models/test-model"
 
     def serve(method, path, headers, body):
         assert headers["x-goog-api-key" if gemini else "authorization"] == (
             SECRET if gemini else f"Bearer {SECRET}"
         )
         calls.append((method, path))
+        if method == "GET" and path == metadata_path:
+            changed = metadata_changed and calls.count(("GET", metadata_path)) > 1
+            document = (
+                gemini_metadata("different-snapshot" if changed else "fixture-snapshot")
+                if gemini
+                else {"id": "test-model", "object": "model", "owned_by": "fixture", "created": 1}
+            )
+            return canonical(document)
         if method == "POST" and path == "/v1/files" and not gemini:
             message = BytesParser(policy=default).parsebytes(
                 b"Content-Type: " + headers["Content-Type"].encode() + b"\r\n\r\n" + body
@@ -287,6 +298,10 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
                     run_cli("batch", "prepare-input", ledger_path, RUN_ID, 0)["state"]
                     == "input_verified"
                 )
+            with pytest.raises(StateError, match="before model metadata"):
+                run_cli("batch", "submit", ledger_path, RUN_ID, 0)
+            observe_args = ("batch", "observe", ledger_path, RUN_ID, 0)
+            assert run_cli(*observe_args, "--phase", "before")["before"] == "observed"
             assert (
                 run_cli("batch", "submit", ledger_path, RUN_ID, 0)["state"]
                 == "submission_unconfirmed"
@@ -296,21 +311,27 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
             )
             assert run_cli("batch", "poll", ledger_path, RUN_ID, 0)["terminal"]
             received = run_cli("batch", "collect", ledger_path, RUN_ID)
+            report_args = ("batch", "report", ledger_path, RUN_ID)
+            if complete:
+                assert received["state"] == "imported" and received["items"] == 2
+                assert run_cli("batch", "grade", ledger_path, RUN_ID, cache)["state"] == "finished"
+                assert run_cli(*controls_args, "--phase", "after")["state"] == "passed"
+                assert run_cli(*report_args)["score_blockers"] == [
+                    "provider_model_metadata_unresolved"
+                ]
+            assert run_cli(*observe_args, "--phase", "after")["state"] == (
+                "changed" if metadata_changed else "stable_observed"
+            )
     assert calls.count(("POST", create_path)) == 1
-    report_args = ("batch", "report", ledger_path, RUN_ID)
-    assert run_cli(*report_args)["pass_at_1"] is None
-    if complete:
-        assert received["state"] == "imported" and received["items"] == 2
-        assert run_cli("batch", "grade", ledger_path, RUN_ID, cache)["state"] == "finished"
-        assert run_cli(*report_args)["pass_at_1"] is None
-        assert run_cli(*controls_args, "--phase", "after")["state"] == "passed"
-    else:
+    if not complete:
         assert received["reason"] == "batch_results_incomplete"
         assert received["slot_states"]["missing"] == 1
         with pytest.raises(StateError, match="all planned judgments"):
             run_cli(*controls_args, "--phase", "after")
     score = run_cli(*report_args)
-    assert score["pass_at_1"] == (0.5 if complete else None)
+    assert score["pass_at_1"] == (0.5 if complete and not metadata_changed else None)
+    if metadata_changed:
+        assert score["score_blockers"] == ["provider_model_metadata_changed"]
     archive = tmp_path / "bundle"
     sealed = run_cli("ledger-bundle", ledger_path, archive)
     monkeypatch.delenv(ENV)

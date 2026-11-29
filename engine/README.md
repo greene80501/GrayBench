@@ -185,12 +185,16 @@ gb batch status RUN.sqlite RUN_ID
 
 Use the `run_id` returned by `batch create`. For each listed shard, run
 `batch prepare-input RUN.sqlite RUN_ID SHARD` for OpenAI to verify its uploaded
-file, then run `batch submit RUN.sqlite RUN_ID SHARD`. Read accepted jobs with
-`batch poll RUN.sqlite RUN_ID SHARD`. If a submission response is lost, use
+file. Run `batch observe RUN.sqlite RUN_ID SHARD --phase before` and confirm
+the observation succeeded before `batch submit RUN.sqlite RUN_ID SHARD`. Read
+accepted jobs with `batch poll RUN.sqlite RUN_ID SHARD`. If a submission response is lost, use
 `batch recover RUN.sqlite RUN_ID SHARD JOB_ID` with an independently identified
 job ID. The recovery command only reads the provider's job.
 
-Once the shards reach terminal states, collect and grade their verified answers.
+Once each shard reaches a terminal state, run
+`batch observe RUN.sqlite RUN_ID SHARD --phase after`. The credential must be
+able to read the provider's model metadata. Then collect and grade the verified
+answers.
 
 ```sh
 gb batch collect RUN.sqlite RUN_ID
@@ -202,8 +206,10 @@ gb batch replay BUNDLE RUN_ID --manifest-sha256 SAVED_MANIFEST_SHA256
 ```
 
 Keep the export's manifest digest outside the bundle. A run with missing
-answers, unresolved judgments, or failed controls remains unscored. A complete
-report is a development result until the comparison and publication gates pass.
+answers, unresolved judgments, failed controls, or missing or changed provider
+metadata remains unscored. Metadata observations record what the provider
+reported before creation and after the terminal response. A complete report is
+a development result until the comparison and publication gates pass.
 
 ## Oracle review
 

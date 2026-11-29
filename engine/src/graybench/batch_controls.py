@@ -3,6 +3,7 @@
 import sqlite3
 from contextlib import closing
 
+from graybench.batch_metadata import read_batch_metadata
 from graybench.batch_results import BatchImportedResults, completed_batch_import
 from graybench.campaign_sentinel import (
     SENTINEL_CHECKPOINTED,
@@ -239,6 +240,17 @@ def _score_snapshot(journal, run_id):
     blocked = [f"{phase}_controls_{state}" for phase, state in states.items() if state != "passed"]
     if protocol.analysis_digest != source_manifest()["digest"]:
         blocked.append("analysis_source_mismatch")
+    if registration.protocol.generation.model_metadata_policy is not None:
+        metadata = [
+            {"shard": shard.index, **read_batch_metadata(journal, registration, shard.index)}
+            for shard in registration.roster.shards
+        ]
+        report["provider_metadata"] = metadata
+        report["metadata_verification_scope"] = "provider_reported_metadata"
+        if any(info["state"] == "changed" for info in metadata):
+            blocked.append("provider_model_metadata_changed")
+        if any(info["state"] == "unresolved" for info in metadata):
+            blocked.append("provider_model_metadata_unresolved")
     judgments = _completed_judgments(journal, registration)
     if judgments is None:
         blocked.append("batch_judgments_incomplete_or_unresolved")

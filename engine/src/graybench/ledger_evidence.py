@@ -74,6 +74,15 @@ def event_records(db, event):
             ordinal=event["ordinal"],
             content=event["content"],
         )
+    if kind == "batch_model_observed":
+        return one(
+            "batch_model_observations",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            phase=event["phase"],
+            ordinal=event["ordinal"],
+            content=event["content"],
+        )
     if kind == "batch_polled":
         return one(
             "batch_polls",

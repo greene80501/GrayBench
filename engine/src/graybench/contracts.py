@@ -538,6 +538,7 @@ BATCH_ADAPTERS = {
 }
 DEFAULT_BATCH_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_BATCH_RECEIPT_BYTES = 64 * 1024 * 1024
+BATCH_MODEL_METADATA = "batch-model-metadata-v1"
 
 
 class BatchGenerationCondition(Contract):
@@ -551,6 +552,9 @@ class BatchGenerationCondition(Contract):
         ge=1024,
         le=MAX_BATCH_RECEIPT_BYTES,
         exclude_if=lambda value: value == DEFAULT_BATCH_RESPONSE_BYTES,
+    )
+    model_metadata_policy: Literal["batch-model-metadata-v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
     )
 
     @model_validator(mode="after")
@@ -577,6 +581,10 @@ class BatchProtocol(Contract):
             raise ValueError("Batch route requires its documented provider endpoint")
         if self.evaluation.retry.max_attempts != 1:
             raise ValueError("Batch evaluation requires one generation per sample")
+        if self.generation.model_metadata_policy and (
+            not model.credential_env or model.discovery_policy != "required"
+        ):
+            raise ValueError("Batch model metadata requires authenticated provider discovery")
         require_credential_scope_for_new_run(model, system_prompt=self.evaluation.system_prompt)
         return self
 

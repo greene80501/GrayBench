@@ -26,6 +26,7 @@ BATCH_TABLES = (
     "batch_job_steps",
     "batch_creation_captures",
     "batch_recovery_reads",
+    "batch_model_observations",
     "batch_input_steps",
     "batch_polls",
     "batch_result_reads",
@@ -39,6 +40,7 @@ BATCH_EVENTS = {
     "batch_creation_accepted",
     "batch_creation_captured",
     "batch_recovery_read",
+    "batch_model_observed",
     "batch_input_step",
     "batch_polled",
     "batch_result_read",
@@ -61,6 +63,11 @@ class BatchRegistration(Contract):
         expected = build_batch_roster(self.protocol, self.requests, run_id=self.roster.run_id)
         if self.roster != expected:
             raise ValueError("Batch registration differs from the frozen roster")
+        if self.protocol.generation.model_metadata_policy is not None:
+            from graybench.batch_metadata import batch_metadata_path
+
+            for shard in self.roster.shards:
+                batch_metadata_path(self, shard.index)
         if self.control_context is not None:
             from graybench.batch_controls import BatchControlProgress
 
@@ -449,6 +456,7 @@ class BatchReplay:
         self.claims = {}
         self.creation_captures = {}
         self.recovery_reads = {}
+        self.model_metadata = {}
         self.openai_inputs = {}
         self.accepted = {}
         self.job_ids = set()
@@ -621,6 +629,26 @@ class BatchReplay:
 
         index = event["shard_index"]
         key = (run_id, index)
+        if kind == "batch_model_observed":
+            from graybench.batch_metadata import BatchMetadataProgress
+
+            row = records["batch_model_observations"][0]
+            phase, terminal = row["phase"], row["terminal_receipt"]
+            if phase == "before" and key in self.claims:
+                raise ValueError("Before model metadata must precede batch creation")
+            if phase == "after" and (key, terminal) not in self.terminal_polls:
+                raise ValueError("After model metadata lacks a prior terminal receipt")
+            progress = self.model_metadata.get(key)
+            if progress is None:
+                progress = self.model_metadata[key] = BatchMetadataProgress(registration, index)
+            progress.read(
+                phase,
+                row["ordinal"],
+                json.loads(self._artifact(row["content"])),
+                row["identity_digest"],
+                terminal,
+            )
+            return
         if kind == "batch_input_step":
             from graybench.batch_input import OpenAIInputProgress
 
@@ -726,6 +754,10 @@ class BatchReplay:
                 raise ValueError("Batch job has a duplicate submission claim")
             if run_id in self.controls:
                 self.controls[run_id].require_before()
+            if registration.protocol.generation.model_metadata_policy is not None:
+                if key not in self.model_metadata:
+                    raise ValueError("Batch creation requires observed before model metadata")
+                self.model_metadata[key].require_before()
             claim = BatchCreationClaim.model_validate_json(payload)
             _, expected = bind_creation(
                 registration,

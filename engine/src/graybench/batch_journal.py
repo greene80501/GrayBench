@@ -107,12 +107,15 @@ class BatchJournal:
         readback = (
             sha256(verified_file_bytes).hexdigest() if verified_file_bytes is not None else None
         )
-        with self.ledger.transaction():
-            registration = self._registration(run_id)
+        from graybench.batch_metadata import batch_metadata_lock, require_batch_metadata_before
+
+        registration = self._registration(run_id)
+        with batch_metadata_lock(self.ledger, registration, index), self.ledger.transaction():
             registration.shard(index)
             if self._step(run_id, index, "claimed") is not None:
                 raise StateError("Batch creation is already claimed")
             self._require_dispatch(registration)
+            require_batch_metadata_before(self, registration, index)
             try:
                 if registration.protocol.generation.route == "openai-chat-jsonl-v1":
                     progress = self._openai_input(registration, index)

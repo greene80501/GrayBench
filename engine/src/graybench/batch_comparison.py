@@ -27,6 +27,11 @@ class BatchComparisonPlan(Contract):
     def bind_sample_groups(self) -> "BatchComparisonPlan":
         if _job_limits(self.left_generation) != _job_limits(self.right_generation):
             raise ValueError("Both models must use the same batch input limits and response limit")
+        if (
+            self.left_generation.model_metadata_policy
+            != self.right_generation.model_metadata_policy
+        ):
+            raise ValueError("Both models must use the same batch model metadata policy")
         if self.left_roster.run_id == self.right_roster.run_id:
             raise ValueError("Paired batch runs require distinct run IDs")
         if self.evaluation.request_audit is None:
