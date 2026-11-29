@@ -213,13 +213,18 @@ a development result until the comparison and publication gates pass.
 
 ### Compare matched batches
 
-Register both runs and commit the comparison before submitting either job.
+Choose two distinct 32-character lowercase hexadecimal run IDs. At registration,
+give each run the other's ID via `--peer-run-id`. This keeps both runs closed to
+dispatch until the pair is committed, even if the first write is interrupted.
 The plan checks the exact public tasks, sample groups, judge controls, host
 contract, and metadata policy. Keep the resulting plan for offline replay.
-Dispatch for a committed member stays closed until both commitments are
-durable. If the command is interrupted, rerun it with the same plan.
+If the commitment is interrupted, rerun it with the same plan.
 
 ```sh
+gb batch create LEFT_SETUP CACHE LEFT.sqlite --sentinel-plan LEFT_CONTROLS \
+  --run-id LEFT_RUN --peer-run-id RIGHT_RUN
+gb batch create RIGHT_SETUP CACHE RIGHT.sqlite --sentinel-plan RIGHT_CONTROLS \
+  --run-id RIGHT_RUN --peer-run-id LEFT_RUN
 gb batch pair-plan LEFT.sqlite LEFT_RUN RIGHT.sqlite RIGHT_RUN CACHE PAIR.json \
   --seed 52 --configuration-comparison "matched prompts and declared provider settings"
 gb batch pair-commit PAIR.json LEFT.sqlite RIGHT.sqlite CACHE

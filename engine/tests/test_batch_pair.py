@@ -55,7 +55,7 @@ CODES = (
 )
 
 
-def register_pair_side(book, run, model_name, cache, *, altered=False):
+def register_pair_side(book, run, model_name, cache, *, altered=False, peer=None):
     model = ModelSpec(
         adapter="gemini",
         model=model_name,
@@ -94,6 +94,7 @@ def register_pair_side(book, run, model_name, cache, *, altered=False):
             **execution_context(frozen),
             "sentinel_plan": plan.model_dump(mode="json"),
         },
+        peer_run_id=peer if peer is not None else (RIGHT if run == LEFT else LEFT),
     )
     return frozen, controls, tasks, roster.shards[0]
 
@@ -201,10 +202,23 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
         closing(Ledger(tmp_path / "left.sqlite")) as left,
         closing(Ledger(tmp_path / "right.sqlite")) as right,
         closing(Ledger(tmp_path / "different.sqlite")) as different,
+        closing(Ledger(tmp_path / "wrong-peer.sqlite")) as wrong_peer,
     ):
         journals = BatchJournal(left), BatchJournal(right)
         a = register_pair_side(journals[0], LEFT, "model-left", cache)
         b = register_pair_side(journals[1], RIGHT, "model-right", cache)
+        wrong = BatchJournal(wrong_peer)
+        register_pair_side(wrong, RIGHT, "model-right", cache, peer="c" * 32)
+        with pytest.raises(StateError, match="intended peer"):
+            make_batch_pair_plan(
+                journals[0],
+                LEFT,
+                wrong,
+                RIGHT,
+                a[2],
+                seed=5,
+                configuration_comparison="same declared settings",
+            )
         alternate = BatchJournal(different)
         register_pair_side(alternate, RIGHT, "model-right", cache, altered=True)
         with pytest.raises(StateError, match="control roster"):
@@ -259,6 +273,9 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
             failing.setattr(batch_metadata, "require_batch_metadata_before", lambda *args: None)
             with pytest.raises(OSError, match="interrupted second commit"):
                 commit_batch_pair(plan, *journals, tasks=a[2])
+            failing.setattr(right, "_event", original_event)
+            with pytest.raises(StateError, match="both batch pair commitments"):
+                journals[1].claim_creation(RIGHT, 0)
         assert left.verify()["events"] == 2
         assert right.verify()["events"] == 1
         assert (

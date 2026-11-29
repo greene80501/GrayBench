@@ -18,7 +18,7 @@ from graybench.ledger_bundle import verified_ledger_bundle_snapshot
 
 
 class BatchPairPlan(Contract):
-    method: Literal["guarded-batch-pair-v1"] = "guarded-batch-pair-v1"
+    method: Literal["guarded-batch-pair-v2"] = "guarded-batch-pair-v2"
     comparison: BatchComparisonPlan
     left_registration: Digest
     right_registration: Digest
@@ -62,6 +62,8 @@ def verify_pair_readiness(commitment, row_digest, value):
 
 
 def _compose_pair(left, right, tasks, **analysis):
+    if left.peer_run_id != right.roster.run_id or right.peer_run_id != left.roster.run_id:
+        raise StateError("Both batch registrations must name each other as their intended peer")
     if any(
         member.control_context is None
         or member.protocol.generation.model_metadata_policy != BATCH_MODEL_METADATA
@@ -164,10 +166,10 @@ def _readiness(journal, run_id):
 def require_batch_pair_ready(journal, registration):
     run = registration.roster.run_id
     row = _commitment_row(journal, run)
-    if row is None:
+    if row is None and registration.peer_run_id is None:
         return
     ready = _readiness(journal, run)
-    if ready is None:
+    if row is None or ready is None:
         raise StateError("Paired dispatch requires both batch pair commitments")
     commitment = verify_pair_commitment(registration, journal.ledger.blob(row["content"]))
     verify_pair_readiness(commitment, identity(dict(row)), ready)

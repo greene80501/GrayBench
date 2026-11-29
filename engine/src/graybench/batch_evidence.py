@@ -10,6 +10,7 @@ from pydantic import Field, JsonValue
 
 from graybench.batch_plan import BatchRoster, batch_payload, build_batch_roster
 from graybench.contracts import (
+    BATCH_MODEL_METADATA,
     MAX_BATCH_RECEIPT_BYTES,
     BatchProtocol,
     Contract,
@@ -62,11 +63,20 @@ class BatchRegistration(Contract):
     control_context: dict[str, JsonValue] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    peer_run_id: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{32}$", exclude_if=lambda value: value is None
+    )
 
     def verify_roster(self) -> None:
         expected = build_batch_roster(self.protocol, self.requests, run_id=self.roster.run_id)
         if self.roster != expected:
             raise ValueError("Batch registration differs from the frozen roster")
+        if self.peer_run_id is not None and (
+            self.peer_run_id == self.roster.run_id
+            or self.control_context is None
+            or self.protocol.generation.model_metadata_policy != BATCH_MODEL_METADATA
+        ):
+            raise ValueError("Paired registration requires a distinct peer and judge safeguards")
         if self.protocol.generation.model_metadata_policy is not None:
             from graybench.batch_metadata import batch_metadata_path
 
@@ -690,7 +700,9 @@ class BatchReplay:
             if progress is None:
                 if key in self.claims:
                     raise ValueError("OpenAI upload must precede the generation claim")
-                if run_id in self.pair_commitments and run_id not in self.pair_ready:
+                if (
+                    registration.peer_run_id is not None or run_id in self.pair_commitments
+                ) and run_id not in self.pair_ready:
                     raise ValueError("Paired upload requires both batch pair commitments")
                 if run_id in self.controls:
                     self.controls[run_id].require_before()
@@ -786,7 +798,9 @@ class BatchReplay:
         if kind == "batch_creation_claimed":
             if key in self.claims:
                 raise ValueError("Batch job has a duplicate submission claim")
-            if run_id in self.pair_commitments and run_id not in self.pair_ready:
+            if (
+                registration.peer_run_id is not None or run_id in self.pair_commitments
+            ) and run_id not in self.pair_ready:
                 raise ValueError("Paired creation requires both batch pair commitments")
             if run_id in self.controls:
                 self.controls[run_id].require_before()

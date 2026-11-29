@@ -37,9 +37,15 @@ class BatchJournal:
     def __init__(self, ledger: Ledger):
         self.ledger = ledger
 
-    def register(self, protocol, roster, requests, *, control_context=None) -> None:
+    def register(
+        self, protocol, roster, requests, *, control_context=None, peer_run_id=None
+    ) -> None:
         registration = BatchRegistration(
-            protocol=protocol, roster=roster, requests=requests, control_context=control_context
+            protocol=protocol,
+            roster=roster,
+            requests=requests,
+            control_context=control_context,
+            peer_run_id=peer_run_id,
         )
         registration.verify_roster()
         run_id = roster.run_id

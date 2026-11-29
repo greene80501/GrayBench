@@ -249,6 +249,7 @@ def _batch_arguments(commands):
         create.add_argument(name, type=Path)
     create.add_argument("--sentinel-plan", type=Path, required=True)
     create.add_argument("--run-id")
+    create.add_argument("--peer-run-id", help="Require a committed comparison with this peer")
     for option in ("max-items-per-job", "max-input-bytes", "max-response-bytes"):
         create.add_argument(f"--{option}", type=int)
     descriptions = {
@@ -304,6 +305,8 @@ def _batch_arguments(commands):
 
 
 def _create_batch(args):
+    if args.peer_run_id is not None and args.run_id is None:
+        raise StateError("Paired batch creation requires both predetermined run IDs")
     setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
     model = setup.protocol.model
     route = {"openai-chat": "openai-chat-jsonl-v1", "gemini": "gemini-inline-v1"}.get(model.adapter)
@@ -330,7 +333,9 @@ def _create_batch(args):
     roster = build_batch_roster(protocol, requests, run_id=run_id)
     with closing(Ledger(args.ledger)) as ledger:
         journal = BatchJournal(ledger)
-        journal.register(protocol, roster, requests, control_context=context)
+        journal.register(
+            protocol, roster, requests, control_context=context, peer_run_id=args.peer_run_id
+        )
         registration_digest = journal._registration(run_id).digest
     return {
         "run_id": roster.run_id,
