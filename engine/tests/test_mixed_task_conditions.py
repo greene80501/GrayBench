@@ -267,10 +267,11 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
     monkeypatch.setattr(sandbox, "ContainerControl", workspace_control)
     runtime_stopped = {"state": "stopped", "reason": "fixture_image_unavailable"}
     available = False
-    monkeypatch.setattr(
-        cli, "unavailable_runtime", lambda *_args: None if available else runtime_stopped
-    )
-    monkeypatch.setattr(campaign_runner, "unavailable_runtime", lambda *_args: None)
+    def preflight(*_args):
+        return None if available else runtime_stopped
+
+    monkeypatch.setattr(cli, "unavailable_runtime", preflight)
+    monkeypatch.setattr(campaign_runner, "unavailable_runtime", preflight)
 
     def invoke(command, *args):
         if command in {"campaign-step", "campaign-run", "sentinel-check"}:

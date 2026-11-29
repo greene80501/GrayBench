@@ -24,7 +24,7 @@ IMAGE = "sha256:" + "a" * 64
 
 
 @pytest.fixture
-def saved_run(model, tmp_path, monkeypatch, capsys):
+def saved_run(model, tmp_path, monkeypatch, capsys, fixture_docker_endpoint):
     cached = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cached:
         pytest.skip("Exact pinned cache required")
@@ -35,6 +35,9 @@ def saved_run(model, tmp_path, monkeypatch, capsys):
     calls = []
 
     def evaluate(judge, task, text):
+        if judge.extraction == "unique_entrypoint_fence_v3":
+            assert judge.docker.endpoint == fixture_docker_endpoint
+            assert judge.docker.config.is_dir()
         calls.append(text)
         _, manifest = judge.configuration(task)
         outcome = (

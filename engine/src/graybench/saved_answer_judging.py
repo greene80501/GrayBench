@@ -1,12 +1,12 @@
 """Evaluate an immutable set of saved generations without a model transport."""
 
 from collections import Counter
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from typing import Annotated, Literal
 
 from pydantic import Field
 
-from graybench.campaign_runner import unavailable_runtime
+from graybench.campaign_runner import bind_campaign_runtime, unavailable_runtime
 from graybench.comparison import frozen_public_tasks
 from graybench.contracts import Contract, Generation, PreparedRequest
 from graybench.evaluation_campaign import prepare_judge
@@ -211,11 +211,18 @@ def _inspect_saved_answers(plan, path, roster, read, judges):
 
 
 def run_saved_answers(plan, path, setup, tasks, cache, output, *, docker="docker"):
-    with _bind_saved_answers(plan, path, setup, tasks, cache, docker=docker) as snapshot:
-        roster, read, judges, evaluate = snapshot
+    with ExitStack() as resources:
+        runtime, blocked = docker, None
+        try:
+            runtime = bind_campaign_runtime(docker, resources)
+        except OSError:
+            blocked = {"state": "stopped", "reason": "local_docker_context_required"}
+        roster, read, judges, evaluate = resources.enter_context(
+            _bind_saved_answers(plan, path, setup, tasks, cache, docker=runtime)
+        )
         if not roster:
             return {"state": "stopped", "reason": "no_returned_answers"}
-        if blocked := unavailable_runtime(setup, docker):
+        if blocked := blocked or unavailable_runtime(setup, runtime):
             return blocked
 
         def assess(slot):

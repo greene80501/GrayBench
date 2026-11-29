@@ -15,6 +15,7 @@ from graybench.upstream import UpstreamJudge
 
 
 @pytest.mark.parametrize("drift", [False, True])
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_create_is_offline_and_step_uses_stored_context(
     tmp_path, protocol, task, monkeypatch, capsys, drift
 ):
@@ -71,7 +72,10 @@ def test_create_is_offline_and_step_uses_stored_context(
         )
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr("graybench.cli.Transport", lambda spec, **_: Transport(spec, client=client))
+    monkeypatch.setattr(
+        "graybench.campaign_runner.Transport", lambda spec, **_: Transport(spec, client=client)
+    )
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: True)
     monkeypatch.setattr(
         sys,
         "argv",

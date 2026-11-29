@@ -462,6 +462,7 @@ def test_native_cli_binds_its_pinned_reference_without_dispatch(
 @pytest.mark.parametrize("suite", ["normal", "hard"])
 @pytest.mark.parametrize("after_ok", [True, False])
 @pytest.mark.parametrize("checkpointed_phase", [False, True])
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_guarded_cli_loopback_seals_or_withholds_the_score(
     suite, after_ok, checkpointed_phase, tmp_path, monkeypatch, capsys
 ):
@@ -488,7 +489,20 @@ def test_guarded_cli_loopback_seals_or_withholds_the_score(
     def runtime(*_args):
         return None if available[0] else {"state": "stopped", "reason": "fixture_image_unavailable"}
 
-    monkeypatch.setattr(cli, "unavailable_runtime", runtime)
+    prepare = cli.prepare_sentinel
+    prepared_runtime = None
+
+    def prepare_on_runtime(*args, **kwargs):
+        nonlocal prepared_runtime
+        prepared_runtime = kwargs.get("docker")
+        return prepare(*args, **kwargs)
+
+    def sentinel_preflight(setup, docker):
+        assert docker is prepared_runtime and docker.config.is_dir()
+        return runtime(setup, docker)
+
+    monkeypatch.setattr(cli, "prepare_sentinel", prepare_on_runtime)
+    monkeypatch.setattr(cli, "unavailable_runtime", sentinel_preflight)
     monkeypatch.setattr(campaign_runner, "unavailable_runtime", runtime)
 
     def invoke(command, *args):

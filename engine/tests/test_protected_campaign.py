@@ -447,6 +447,7 @@ def test_cli_plan_and_create_are_offline(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned source cache required")
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_cli_step_restores_strict_setup_from_persisted_json(tmp_path, monkeypatch, capsys):
     frozen = setup()
     setup_path = tmp_path / "setup.json"
@@ -468,7 +469,8 @@ def test_cli_step_restores_strict_setup_from_persisted_json(tmp_path, monkeypatc
         def close(self):
             pass
 
-    monkeypatch.setattr("graybench.cli.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: True)
     monkeypatch.setattr(
         "graybench.campaign.observe_run", lambda *_args, **_kwargs: {"status": "unresolved"}
     )
@@ -483,6 +485,7 @@ def test_cli_step_restores_strict_setup_from_persisted_json(tmp_path, monkeypatc
     assert result["reason"] == "model_discovery_unresolved"
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_protected_cli_json_resume_is_covered_without_external_cache(
     synthetic_cache, tmp_path, monkeypatch, capsys
 ):
@@ -523,7 +526,8 @@ def test_protected_cli_json_resume_is_covered_without_external_cache(
         def close(self):
             pass
 
-    monkeypatch.setattr("graybench.cli.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: True)
     monkeypatch.setattr(
         "graybench.campaign.observe_run", lambda *_args, **_kwargs: {"status": "unresolved"}
     )

@@ -28,7 +28,12 @@ from graybench.budget_ladder import (
     report_budget_ladder,
 )
 from graybench.bundle_signature import BundleSignature
-from graybench.campaign_runner import run_campaign, unavailable_runtime
+from graybench.campaign_runner import (
+    bind_campaign_runtime,
+    run_campaign,
+    step_campaign,
+    unavailable_runtime,
+)
 from graybench.campaign_sentinel import (
     SENTINEL_CHECKPOINTED,
     SENTINEL_EVERY_TASK,
@@ -50,7 +55,6 @@ from graybench.contracts import (
     reject_model_credential,
 )
 from graybench.datasets import EXTERNAL_IDS, inventory, load_suite
-from graybench.evaluation_campaign import UpstreamCampaign
 from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.identity import canonical, identity
@@ -58,7 +62,7 @@ from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
 from graybench.mixed_task_conditions import TASK_CONDITIONS
 from graybench.model_discovery import observe_run
-from graybench.native_campaign import NativeCampaign, NativeCampaignSetup, build_native_setup
+from graybench.native_campaign import NativeCampaignSetup, build_native_setup
 from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
 from graybench.oracle_review import inspect_oracle_review
 from graybench.prompt_study import (
@@ -71,7 +75,6 @@ from graybench.prompt_study import (
     report_prompt_study,
 )
 from graybench.protected_campaign import (
-    ProtectedCampaign,
     ProtectedCampaignSetup,
     build_protected_setup,
     freeze_protected_cohort,
@@ -1200,7 +1203,8 @@ def main():
     elif args.command == "sentinel-check":
         if not args.ledger.is_file():
             parser.error("Ledger does not exist")
-        with closing(Ledger(args.ledger)) as ledger:
+        with ExitStack() as resources:
+            ledger = resources.enter_context(closing(Ledger(args.ledger)))
             ledger.verify()
             protocol, context = ledger.protocol(args.run_id), ledger.context(args.run_id)
             plan = plan_from_context(protocol, context)
@@ -1212,15 +1216,22 @@ def main():
                 parser.error("--max-controls requires a positive count and a checkpointed plan")
             setup, tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
             validate_host(context)
-            binding, evaluate = prepare_sentinel(setup, tasks, args.cache, docker=args.docker)
             controls = _sentinel_controls(args.controls)
-            replay = make_sentinel_plan(setup, binding, controls, method=plan.method)
-            if replay.digest != plan.digest:
-                raise StateError("Sentinel setup or controls differ from their frozen plan")
             saved = plan.method == SENTINEL_CHECKPOINTED and ledger.sentinel_status(args.run_id)[
                 args.phase
             ] in {"passed", "failed"}
-            result = None if saved else unavailable_runtime(setup, args.docker)
+            result, runtime = None, args.docker
+            if not saved:
+                try:
+                    runtime = bind_campaign_runtime(args.docker, resources)
+                except OSError:
+                    result = {"state": "stopped", "reason": "local_docker_context_required"}
+            binding, evaluate = prepare_sentinel(setup, tasks, args.cache, docker=runtime)
+            replay = make_sentinel_plan(setup, binding, controls, method=plan.method)
+            if replay.digest != plan.digest:
+                raise StateError("Sentinel setup or controls differ from their frozen plan")
+            if not saved and result is None:
+                result = unavailable_runtime(setup, runtime)
             if result is None:
                 result = run_sentinel(
                     ledger,
@@ -1279,38 +1290,18 @@ def main():
                 )
         except (OSError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
-    elif args.command == "campaign-step":
+    elif args.command in {"campaign-step", "native-step", "protected-step"}:
         if not args.ledger.is_file():
             parser.error("Ledger does not exist")
-        ledger = Ledger(args.ledger)
-        try:
-            ledger.verify()
-            context = ledger.context(args.run_id)
-            setup = CampaignSetup.model_validate_json(canonical(context["setup"]))
-            if setup.protocol != ledger.protocol(args.run_id):
-                parser.error("Stored setup does not match the run protocol")
-            validate_host(context)
-            tasks = setup.tasks(args.cache)
-            result = None
-            if setup.task_conditions is not None:
-                if blocker := ledger.sentinel_work_blocker(args.run_id):
-                    result = {"state": "stopped", "reason": blocker}
-                else:
-                    result = unavailable_runtime(setup, args.docker)
-            if result is None:
-                with closing(
-                    Transport(
-                        setup.protocol.model,
-                        timeout_seconds=setup.http_timeout,
-                        max_response_bytes=setup.response_limit,
-                    )
-                ) as transport:
-                    result = UpstreamCampaign(
-                        ledger, args.run_id, tasks, setup.judge(args.docker), transport
-                    ).step()
-            result["summary"] = ledger.summary(args.run_id)
-        finally:
-            ledger.close()
+        tracks = {
+            "campaign-step": {"upstream", "strengthened", "robustness"},
+            "native-step": {"qhe-pinned-native-v1"},
+            "protected-step": {"graybench-protected-semantic-v1"},
+        }
+        with closing(Ledger(args.ledger)) as ledger:
+            if ledger.protocol(args.run_id).track not in tracks[args.command]:
+                parser.error("Step command does not match the run's frozen track")
+            result = step_campaign(ledger, args.run_id, args.cache, docker=args.docker)
     elif args.command == "native-plan":
         if args.population == "offline_143" and args.task:
             parser.error("The offline_143 population cannot have a custom task selection")
@@ -1394,30 +1385,6 @@ def main():
             }
         finally:
             ledger.close()
-    elif args.command == "native-step":
-        if not args.ledger.is_file():
-            parser.error("Ledger does not exist")
-        ledger = Ledger(args.ledger)
-        try:
-            ledger.verify()
-            context = ledger.context(args.run_id)
-            setup = NativeCampaignSetup.model_validate_json(canonical(context["setup"]))
-            validate_host(context)
-            setup.validate_for_run(args.cache, ledger.protocol(args.run_id), docker=args.docker)
-            transport = Transport(
-                setup.protocol.model,
-                timeout_seconds=setup.http_timeout,
-                max_response_bytes=setup.response_limit,
-            )
-            try:
-                result = NativeCampaign(
-                    ledger, args.run_id, setup, args.cache, transport, docker=args.docker
-                ).step()
-                result["summary"] = ledger.summary(args.run_id)
-            finally:
-                transport.close()
-        finally:
-            ledger.close()
     elif args.command == "protected-plan":
         requested = set(args.task)
         available = {f"{args.suite}/{task_id}" for task_id in VALUE_TASKS}
@@ -1491,30 +1458,6 @@ def main():
                 "population": setup.cohort.population,
                 "publication_eligible": False,
             }
-        finally:
-            ledger.close()
-    elif args.command == "protected-step":
-        if not args.ledger.is_file():
-            parser.error("Ledger does not exist")
-        ledger = Ledger(args.ledger)
-        try:
-            ledger.verify()
-            context = ledger.context(args.run_id)
-            setup = ProtectedCampaignSetup.model_validate_json(canonical(context["setup"]))
-            validate_host(context)
-            setup.validate_for_run(args.cache, ledger.protocol(args.run_id), docker=args.docker)
-            transport = Transport(
-                setup.protocol.model,
-                timeout_seconds=setup.http_timeout,
-                max_response_bytes=setup.response_limit,
-            )
-            try:
-                result = ProtectedCampaign(
-                    ledger, args.run_id, setup, args.cache, transport, docker=args.docker
-                ).step()
-                result["summary"] = ledger.summary(args.run_id)
-            finally:
-                transport.close()
         finally:
             ledger.close()
     elif args.command == "admission-inventory":

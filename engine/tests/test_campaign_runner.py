@@ -15,17 +15,19 @@ from test_fresh_protected_cases import authored_worker as authored_worker
 from test_native_campaign import native_cache as native_cache
 from test_native_campaign import native_setup
 from test_protected_campaign import MODEL, handler
+from test_protected_campaign import synthetic_cache as synthetic_cache
 from test_protected_value_runner import IMAGE
 
 from graybench.campaign_setup import build_setup, execution_context
 from graybench.cli import main
-from graybench.contracts import RetryPolicy
+from graybench.contracts import Generation, RetryPolicy
 from graybench.datasets import JudgeTask, load_suite
 from graybench.ledger import Ledger
 from graybench.protected_campaign import build_protected_setup, freeze_protected_cohort
 from graybench.protected_task_registry import revised_value_task
 from graybench.protected_value_contract import FRESH_CASE_CONTAINERS
 from graybench.provenance import environment
+from graybench.providers import adapter
 from graybench.transport import Transport
 
 
@@ -109,6 +111,7 @@ def test_upstream_run_preflight_stops_before_transport(
         return image != missing_image
 
     monkeypatch.setattr("graybench.campaign_runner.local_image_ready", missing)
+    monkeypatch.setattr("graybench.campaign_runner.local_engine_available", lambda _: True)
     result = invoke(monkeypatch, capsys, path, run, tmp_path, "--docker", "docker-test")
     expected = [IMAGE]
     if file_recipe:
@@ -123,6 +126,205 @@ def test_upstream_run_preflight_stops_before_transport(
     assert result["missing_images"] == [missing_image] and result["steps_called"] == 0
     with closing(Ledger(path)) as ledger:
         assert ledger.verify() == before
+
+
+@pytest.mark.usefixtures("fixture_docker_endpoint")
+@pytest.mark.parametrize("command", ["campaign-step", "native-step", "protected-step"])
+def test_single_step_blocks_provider_when_docker_engine_is_down(
+    command, request, tmp_path, task, model, monkeypatch, capsys
+):
+    cache = tmp_path
+    if command == "native-step":
+        cache = request.getfixturevalue("native_cache")
+        setup = native_setup(cache)
+    elif command == "protected-step":
+        from graybench.protected_task20 import TASK20_SOURCE_DIGESTS
+
+        cache = request.getfixturevalue("synthetic_cache")
+        pinned = load_suite("normal", cache)
+        monkeypatch.setitem(TASK20_SOURCE_DIGESTS, "normal", pinned[20].digest)
+        revised = revised_value_task(pinned[20])
+        cohort = freeze_protected_cohort(
+            (revised,),
+            cache=cache,
+            suite="normal",
+            image=IMAGE,
+            label="offline preflight fixture",
+            excluded={
+                f"normal/{source.public.task_id}": "out_of_scope_development"
+                for source in pinned
+                if source is not pinned[20]
+            },
+        )
+        setup = build_protected_setup("preflight fixture", MODEL, cohort, (revised,), cache=cache)
+    else:
+        private = JudgeTask(
+            public=task,
+            canonical_solution="def answer(x): return x + 1",
+            upstream_test="def check(candidate): assert candidate(1) == 2",
+            upstream_difficulty="fixture",
+        )
+        setup = build_setup("step fixture", model, (private,), IMAGE)
+        monkeypatch.setattr(
+            "graybench.campaign_setup.load_suite",
+            lambda suite, _: (private,) if suite == "hard" else (),
+        )
+    path = tmp_path / "ledger.sqlite"
+    with closing(Ledger(path)) as ledger:
+        run = ledger.create_run(setup.protocol, execution_context(setup))
+        before = ledger.verify()
+
+    def unreachable(*_args, **_kwargs):
+        pytest.fail("Runtime preflight must precede provider transport")
+
+    monkeypatch.setattr("graybench.cli.Transport", unreachable)
+    monkeypatch.setattr("graybench.campaign_runner.Transport", unreachable)
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: False)
+    monkeypatch.setattr("graybench.campaign_runner.local_engine_available", lambda _: False)
+    monkeypatch.setattr(sys, "argv", ["graybench", command, str(path), run, str(cache)])
+    main()
+    result = json.loads(capsys.readouterr().out)
+    assert result["state"] == "stopped"
+    assert result["reason"] == "docker_engine_unavailable"
+    assert "missing_images" not in result
+    with closing(Ledger(path, readonly=True)) as ledger:
+        assert ledger.verify() == before
+
+
+def test_campaign_checks_and_judge_share_one_endpoint(tmp_path, task, model, monkeypatch, capsys):
+    private = JudgeTask(
+        public=task,
+        canonical_solution="def answer(x): return x + 1",
+        upstream_test="def check(candidate): assert candidate(1) == 2",
+        upstream_difficulty="fixture",
+    )
+    setup = build_setup("endpoint fixture", model, (private,), IMAGE)
+    path = tmp_path / "ledger.sqlite"
+    with closing(Ledger(path)) as ledger:
+        run = ledger.create_run(setup.protocol, execution_context(setup))
+    monkeypatch.setattr(
+        "graybench.campaign_setup.load_suite",
+        lambda suite, _: (private,) if suite == "hard" else (),
+    )
+    selected = ["unix:///first.sock"]
+    inspected = []
+
+    def inspect(runtime, image):
+        assert image == IMAGE and runtime.config.is_dir()
+        inspected.append(runtime)
+        return True
+
+    class Campaign:
+        def __init__(self, _ledger, _run, _tasks, judge, _transport):
+            assert judge.docker is inspected[0]
+            self.steps = iter(
+                ({"state": "dispatched", "delivery": "returned"}, {"state": "judgments_complete"})
+            )
+
+        def step(self):
+            selected[0] = "unix:///second.sock"
+            return next(self.steps)
+
+    monkeypatch.setattr(
+        "graybench.docker_runtime.local_docker_endpoint", lambda *_args, **_kwargs: selected[0]
+    )
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", inspect)
+    monkeypatch.setattr("graybench.campaign_runner.UpstreamCampaign", Campaign)
+    monkeypatch.setattr(
+        "graybench.campaign_runner.Transport",
+        lambda *_args, **_kwargs: SimpleNamespace(close=lambda: None),
+    )
+    result = invoke(monkeypatch, capsys, path, run, tmp_path)
+    assert result["steps_called"] == 2
+    assert len(inspected) == 2 and inspected[0] is inspected[1]
+    assert inspected[0].endpoint == "unix:///first.sock"
+    assert not inspected[0].config.exists()
+
+
+@pytest.mark.parametrize(
+    "returncode, body, available",
+    [(0, b'"29.7.2"\n', True), (1, b"", False), (0, b"null\n", False), (0, b"broken", False)],
+)
+def test_docker_version_probe_uses_the_bound_host(
+    tmp_path, monkeypatch, returncode, body, available
+):
+    from graybench.campaign_runner import local_engine_available
+    from graybench.docker_runtime import DockerRuntime
+
+    runtime = DockerRuntime("docker-test", "unix:///selected.sock", tmp_path)
+    monkeypatch.setenv("DOCKER_CONTEXT", "other")
+
+    def version(command, **options):
+        assert command == ["docker-test", "version", "--format", "{{json .Server.Version}}"]
+        assert options["env"]["DOCKER_HOST"] == runtime.endpoint
+        assert options["env"]["DOCKER_CONFIG"] == str(runtime.config)
+        assert "DOCKER_CONTEXT" not in options["env"]
+        return SimpleNamespace(returncode=returncode, stdout=body)
+
+    monkeypatch.setattr("graybench.campaign_runner.subprocess.run", version)
+    assert local_engine_available(runtime) is available
+
+
+@pytest.mark.usefixtures("fixture_docker_endpoint")
+@pytest.mark.parametrize("unresolved", [False, True])
+def test_manual_step_can_judge_saved_answer_with_another_delivery_unresolved(
+    tmp_path, task, model, monkeypatch, capsys, unresolved
+):
+    private = JudgeTask(
+        public=task,
+        canonical_solution="def answer(x): return x + 1",
+        upstream_test="def check(candidate): assert candidate(1) == 2",
+        upstream_difficulty="fixture",
+    )
+    setup = build_setup(
+        "pending delivery fixture", model, (private,), IMAGE, repeats=2, protocol_version="3.1"
+    )
+    path = tmp_path / "ledger.sqlite"
+    prepared = adapter(model.adapter).prepare(model, task, None)
+    with closing(Ledger(path)) as ledger:
+        run = ledger.create_run(setup.protocol, execution_context(setup))
+        first, second = ledger.samples(run)
+        attempt = ledger.begin_attempt(first["id"], prepared)
+        ledger.finish_attempt(
+            attempt,
+            "returned",
+            {},
+            200,
+            Generation(
+                text="",
+                returned_model=model.model,
+                response_id=None,
+                finish_reason="stop",
+                usage={},
+            ),
+        )
+        pending = ledger.begin_attempt(second["id"], prepared)
+        if not unresolved:
+            ledger.finish_attempt(pending, "rejected", {}, 404)
+    monkeypatch.setattr(
+        "graybench.campaign_setup.load_suite",
+        lambda suite, _: (private,) if suite == "hard" else (),
+    )
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: True)
+
+    def no_provider(*_args, **_kwargs):
+        pytest.fail("Judging a saved answer must not access the provider")
+
+    monkeypatch.setattr(
+        "graybench.campaign_runner.Transport",
+        lambda spec, **_: SimpleNamespace(
+            spec=spec, close=lambda: None, generate=no_provider, discover=no_provider
+        ),
+    )
+    bulk = invoke(monkeypatch, capsys, path, run, tmp_path)
+    assert bulk["reason"] == ("unresolved_delivery" if unresolved else "retry_exhausted")
+    assert bulk["steps_called"] == 0 and bulk["summary"]["judged_samples"] == 0
+    monkeypatch.setattr(sys, "argv", ["graybench", "campaign-step", str(path), run, str(tmp_path)])
+    main()
+    manual = json.loads(capsys.readouterr().out)
+    assert manual["state"] == "judged" and manual["outcome"] == "candidate_error"
+    assert manual["sample_id"] == first["id"]
+    assert manual["summary"]["judged_samples"] == 1
 
 
 @pytest.mark.usefixtures("fixture_docker_endpoint")

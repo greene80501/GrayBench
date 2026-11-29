@@ -442,6 +442,7 @@ def test_native_cli_plan_create_and_summary(native_cache, tmp_path, monkeypatch,
     assert report["publication_eligible"] is False
 
 
+@pytest.mark.usefixtures("fixture_docker_endpoint")
 def test_native_cli_step_restores_strict_setup_from_persisted_json(
     native_cache, tmp_path, monkeypatch, capsys
 ):
@@ -465,7 +466,8 @@ def test_native_cli_step_restores_strict_setup_from_persisted_json(
         def close(self):
             pass
 
-    monkeypatch.setattr("graybench.cli.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.Transport", NoNetwork)
+    monkeypatch.setattr("graybench.campaign_runner.local_image_ready", lambda *_: True)
     monkeypatch.setattr(
         "graybench.campaign.observe_run", lambda *_args, **_kwargs: {"status": "unresolved"}
     )

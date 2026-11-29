@@ -1,12 +1,14 @@
 """Drive the frozen campaign's existing single-step engine from its ledger."""
 
+import json
+import subprocess
 import tempfile
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 from graybench.campaign_setup import CampaignSetup, validate_host
-from graybench.docker_runtime import bind_local_docker
+from graybench.docker_runtime import DockerRuntime, bind_local_docker
 from graybench.evaluation_campaign import UpstreamCampaign
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
@@ -20,6 +22,31 @@ def local_image_ready(docker, image: str) -> bool:
     return ValueRunner(docker=docker, image=image).local_image_ready()
 
 
+def local_engine_available(runtime: DockerRuntime) -> bool:
+    try:
+        lookup = subprocess.run(
+            [runtime.executable, "version", "--format", "{{json .Server.Version}}"],
+            env=runtime.environment(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+            check=False,
+        )
+        version = json.loads(lookup.stdout) if lookup.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return False
+    return isinstance(version, str) and bool(version.strip())
+
+
+def bind_campaign_runtime(docker, resources: ExitStack) -> DockerRuntime:
+    if isinstance(docker, DockerRuntime):
+        return docker
+    directory = resources.enter_context(
+        tempfile.TemporaryDirectory(prefix="graybench-campaign-runtime-")
+    )
+    return bind_local_docker(docker, Path(directory))
+
+
 def unavailable_runtime(setup, docker):
     if isinstance(setup, CampaignSetup):
         images = [setup.image]
@@ -28,9 +55,11 @@ def unavailable_runtime(setup, docker):
     else:
         images = [setup.cohort.image]
     try:
-        with tempfile.TemporaryDirectory(prefix="graybench-docker-preflight-") as directory:
-            runtime = bind_local_docker(docker, Path(directory))
+        with ExitStack() as resources:
+            runtime = bind_campaign_runtime(docker, resources)
             missing = [image for image in images if not local_image_ready(runtime, image)]
+            if missing and not local_engine_available(runtime):
+                return {"state": "stopped", "reason": "docker_engine_unavailable"}
     except OSError:
         return {"state": "stopped", "reason": "local_docker_context_required"}
     if missing:
@@ -82,6 +111,7 @@ def run_campaign(
     *,
     docker: str = "docker",
     max_steps: int | None = None,
+    _step_only: bool = False,
 ) -> dict:
     if max_steps is not None and max_steps < 1:
         raise ValueError("--max-steps must be positive")
@@ -104,13 +134,14 @@ def run_campaign(
     }
     if summary["complete"]:
         return {**initial, "state": "complete"}
-    for reason in (
+    blockers = (
         "run_abandoned",
         "frozen_cohort_mismatch",
         "protocol_serialization_drift",
-        "infrastructure_error",
-        "unsupported",
-    ):
+    )
+    if not _step_only:
+        blockers += ("infrastructure_error", "unsupported")
+    for reason in blockers:
         if reason in summary["score_blockers"]:
             return {**initial, "state": "stopped", "reason": reason}
     if (blocker := ledger.sentinel_work_blocker(run_id)) is not None:
@@ -118,38 +149,48 @@ def run_campaign(
     if _needs_final_sentinel(summary):
         return {**initial, "state": "stopped", "reason": "sentinel_after_pending"}
     validate_host(context)
-    dispatch = [ledger.dispatch_state(sample["id"]) for sample in ledger.samples(run_id)]
-    states = {state["state"] for state in dispatch}
-    if "unresolved_delivery" in states:
-        return {**initial, "state": "stopped", "reason": "unresolved_delivery"}
-    if "exhausted" in states:
-        return {**initial, "state": "stopped", "reason": "retry_exhausted"}
-    if "deferred" in states:
-        not_before = max(state["not_before"] for state in dispatch if state["state"] == "deferred")
-        return {**initial, "state": "deferred", "not_before": not_before}
+    if not _step_only:
+        dispatch = [ledger.dispatch_state(sample["id"]) for sample in ledger.samples(run_id)]
+        states = {state["state"] for state in dispatch}
+        if "unresolved_delivery" in states:
+            return {**initial, "state": "stopped", "reason": "unresolved_delivery"}
+        if "exhausted" in states:
+            return {**initial, "state": "stopped", "reason": "retry_exhausted"}
+        if "deferred" in states:
+            not_before = max(
+                state["not_before"] for state in dispatch if state["state"] == "deferred"
+            )
+            return {**initial, "state": "deferred", "not_before": not_before}
 
-    def check_images():
-        return unavailable_runtime(setup, docker)
+    with ExitStack() as resources:
+        try:
+            runtime = bind_campaign_runtime(docker, resources)
+        except OSError:
+            return {**initial, "state": "stopped", "reason": "local_docker_context_required"}
 
-    if (stop := check_images()) is not None:
-        return {**initial, **stop}
+        def check_images():
+            return unavailable_runtime(setup, runtime)
 
-    if max_steps is None:
-        max_steps = summary["planned_samples"] * (protocol.retry.max_attempts + 1) + 1
-    with closing(
-        Transport(
-            protocol.model,
-            timeout_seconds=setup.http_timeout,
-            max_response_bytes=setup.response_limit,
+        if (stop := check_images()) is not None:
+            return {**initial, **stop}
+        if max_steps is None:
+            max_steps = summary["planned_samples"] * (protocol.retry.max_attempts + 1) + 1
+        transport = resources.enter_context(
+            closing(
+                Transport(
+                    protocol.model,
+                    timeout_seconds=setup.http_timeout,
+                    max_response_bytes=setup.response_limit,
+                )
+            )
         )
-    ) as transport:
         if isinstance(setup, NativeCampaignSetup):
-            campaign = NativeCampaign(ledger, run_id, setup, cache, transport, docker=docker)
+            campaign = NativeCampaign(ledger, run_id, setup, cache, transport, docker=runtime)
         elif isinstance(setup, ProtectedCampaignSetup):
-            campaign = ProtectedCampaign(ledger, run_id, setup, cache, transport, docker=docker)
+            campaign = ProtectedCampaign(ledger, run_id, setup, cache, transport, docker=runtime)
         else:
             campaign = UpstreamCampaign(
-                ledger, run_id, setup.tasks(cache), setup.judge(docker), transport
+                ledger, run_id, setup.tasks(cache), setup.judge(runtime), transport
             )
         result = drive_steps(campaign.step, max_steps, before_next=check_images)
 
@@ -166,6 +207,22 @@ def run_campaign(
     elif result["state"] == "finished":
         result.update(state="stopped", reason="summary_incomplete")
     return {**initial, **result, "summary": summary}
+
+
+def step_campaign(ledger: Ledger, run_id: str, cache: Path, *, docker: str = "docker") -> dict:
+    """Use a qualified runtime while allowing the single-step scheduler to advance."""
+    report = run_campaign(ledger, run_id, cache, docker=docker, max_steps=1, _step_only=True)
+    if "last_step" in report:
+        step = report["last_step"]
+    elif report["state"] == "complete":
+        step = {"state": "judgments_complete"}
+    else:
+        step = {
+            field: report[field]
+            for field in ("state", "reason", "missing_images", "not_before")
+            if field in report
+        }
+    return {**step, "summary": report["summary"]}
 
 
 def _needs_final_sentinel(summary):
