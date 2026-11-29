@@ -5,20 +5,28 @@ from hashlib import sha256
 from typing import Literal, NamedTuple
 from urllib.parse import quote
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from graybench.batch_plan import BatchRoster, batch_payload, build_batch_roster
-from graybench.contracts import BatchProtocol, Contract, PreparedRequest, reject_model_credential
-from graybench.identity import canonical
+from graybench.contracts import (
+    MAX_BATCH_RECEIPT_BYTES,
+    BatchProtocol,
+    Contract,
+    PreparedRequest,
+    reject_model_credential,
+)
+from graybench.identity import canonical, identity
+from graybench.request_evidence import CAPTURE_VERSION, client_built_headers_match
+from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
 
-BATCH_TABLES = ("batch_registrations", "batch_job_steps")
+BATCH_TABLES = ("batch_registrations", "batch_job_steps", "batch_polls")
 BATCH_EVENTS = {
     "batch_registered",
     "batch_creation_claimed",
     "batch_creation_accepted",
+    "batch_polled",
 }
-MAX_JOB_RECEIPT_BYTES = 64 * 1024 * 1024
 
 
 class BatchRegistration(Contract):
@@ -54,7 +62,7 @@ class BatchAcceptance(Contract):
     method: Literal["POST", "GET"]
     path: str
     http_status: int = Field(ge=200, lt=300)
-    body: str = Field(min_length=1, max_length=MAX_JOB_RECEIPT_BYTES)
+    body: str = Field(min_length=1, max_length=MAX_BATCH_RECEIPT_BYTES)
 
 
 def bind_creation(
@@ -117,8 +125,12 @@ def bound_batch_id(
     acceptance: BatchAcceptance,
 ) -> str:
     """Validate a direct POST acknowledgment or a recovered job GET."""
+    return _bound_batch_document(registration, index, claim, acceptance)[0]
+
+
+def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, dict]:
     raw = acceptance.body.encode("utf-8")
-    if len(raw) > MAX_JOB_RECEIPT_BYTES:
+    if len(raw) > MAX_BATCH_RECEIPT_BYTES:
         raise ValueError("Provider receipt exceeds the batch limit")
     model_spec = registration.protocol.evaluation.model
     reject_model_credential(model_spec, acceptance.body, "batch receipt")
@@ -156,7 +168,157 @@ def bound_batch_id(
     expected_path = claim.path if acceptance.method == "POST" else status_path
     if acceptance.path != expected_path:
         raise ValueError("Provider receipt path does not match the frozen batch")
-    return job_id
+    return job_id, value
+
+
+class BatchPoll(Contract):
+    http_status: int | None = Field(ge=100, le=599)
+    evidence: dict[str, JsonValue]
+
+
+class BatchPollObservation(Contract):
+    kind: Literal["observed", "transport_error", "http_error", "invalid_receipt"]
+    http_status: int | None
+    error_type: str | None = None
+    provider_state: str | None = None
+    terminal: bool = False
+    result_digest: str | None = None
+    output_file_id: str | None = None
+    error_file_id: str | None = None
+
+
+def inspect_batch_poll(
+    registration: BatchRegistration,
+    index: int,
+    claim: BatchCreationClaim,
+    job_id: str,
+    captured: BatchPoll,
+) -> BatchPollObservation:
+    """Replay the exact read and recognize a terminal result at the stored identity."""
+    evidence = captured.evidence
+    shard = registration.shard(index)
+    request = registration.requests[shard.items[0].task_key]
+    model = registration.protocol.evaluation.model
+    path = poll_path(registration, job_id)
+    expected = {
+        "request_capture_version": CAPTURE_VERSION,
+        "method": "GET",
+        "path": path,
+        "request_body": None,
+        "request_content_sha256": sha256(b"").hexdigest(),
+        "request_content_bytes": 0,
+        "auth_header_names": list(request.credential_header_names or ()),
+        "base_url": model.base_url,
+        "credential_scope_id": model.credential_scope_id,
+        "adapter_code_digest": request.adapter_code_digest,
+    }
+    if (
+        any(
+            key not in evidence or canonical(evidence[key]) != canonical(value)
+            for key, value in expected.items()
+        )
+        or request.public_headers is None
+        or not client_built_headers_match(
+            model.base_url, "GET", request.public_headers, 0, evidence
+        )
+    ):
+        raise ValueError("Batch poll HTTP evidence differs from the frozen request")
+    reject_model_credential(model, evidence, "batch poll capture")
+    error_type = evidence.get("error_type")
+    redacted = error_type == "CredentialEcho"
+    status = captured.http_status
+    raw = verify_response_capture(
+        evidence,
+        complete=evidence.get("response_body") is not None or redacted,
+        label="Batch poll",
+    )
+    if any(
+        evidence[key] is not None
+        and evidence[key] > registration.protocol.generation.max_response_bytes
+        for key in ("response_bytes", "wire_bytes")
+    ):
+        raise ValueError("Captured batch poll exceeded its frozen response limit")
+    if "error" in evidence:
+        if type(evidence["error"]) is not str or type(error_type) is not str:
+            raise ValueError("Malformed batch poll transport failure")
+        return BatchPollObservation(
+            kind="transport_error", http_status=status, error_type=error_type
+        )
+    if status is None or raw is None or "error_type" in evidence:
+        raise ValueError("Missing batch poll response or transport failure")
+    if status != 200:
+        return BatchPollObservation(kind="http_error", http_status=status)
+
+    try:
+        acceptance = BatchAcceptance(method="GET", path=path, http_status=status, body=raw)
+        returned_id, document = _bound_batch_document(registration, index, claim, acceptance)
+        if returned_id != job_id:
+            raise ValueError("Batch poll returned a different job")
+        return _observe_batch_status(registration, document)
+    except ValueError:
+        return BatchPollObservation(kind="invalid_receipt", http_status=status)
+
+
+def _observe_batch_status(registration: BatchRegistration, document: dict) -> BatchPollObservation:
+    if registration.protocol.generation.route == "gemini-inline-v1":
+        state = document["metadata"].get("state")
+        pending = ("BATCH_STATE_PENDING", "BATCH_STATE_RUNNING")
+        terminal_states = (
+            "BATCH_STATE_SUCCEEDED",
+            "BATCH_STATE_FAILED",
+            "BATCH_STATE_CANCELLED",
+            "BATCH_STATE_EXPIRED",
+        )
+        if state not in (*pending, *terminal_states):
+            raise ValueError("Unknown Gemini batch state")
+        terminal = state in terminal_states
+        if document.get("done", False) is not terminal:
+            raise ValueError("Gemini operation does not agree with its batch state")
+        result = document.get("response")
+        succeeded = state == "BATCH_STATE_SUCCEEDED"
+        result_digest = None
+        if succeeded:
+            if document.get("error") is not None or type(result) is not dict:
+                raise ValueError("Gemini success lacks inline results")
+            rows = result.get("inlinedResponses")
+            if type(rows) is dict:
+                rows = rows.get("inlinedResponses")
+            if type(rows) is not list or not all(type(row) is dict for row in rows):
+                raise ValueError("Gemini success lacks inline results")
+            result_digest = identity(sorted(identity(row) for row in rows))
+        return BatchPollObservation(
+            kind="observed",
+            http_status=200,
+            provider_state=state,
+            terminal=terminal,
+            result_digest=result_digest,
+        )
+
+    state = document.get("status")
+    pending = ("validating", "in_progress", "finalizing", "cancelling")
+    terminal_states = ("completed", "failed", "expired", "cancelled")
+    if state not in (*pending, *terminal_states):
+        raise ValueError("Unknown OpenAI batch state")
+    output, errors = document.get("output_file_id"), document.get("error_file_id")
+    for pointer in (output, errors):
+        if pointer is not None and (
+            type(pointer) is not str or not re.fullmatch(r"file-[A-Za-z0-9_-]{1,200}", pointer)
+        ):
+            raise ValueError("Invalid OpenAI batch result file ID")
+    if output == errors and output is not None:
+        raise ValueError("OpenAI output and error files have the same ID")
+    if state == "completed" and output is None and errors is None:
+        raise ValueError("OpenAI completed batch lacks result files")
+    terminal = state in terminal_states
+    return BatchPollObservation(
+        kind="observed",
+        http_status=200,
+        provider_state=state,
+        terminal=terminal,
+        result_digest=identity([output, errors]) if terminal else None,
+        output_file_id=output,
+        error_file_id=errors,
+    )
 
 
 class BatchReplay:
@@ -166,8 +328,9 @@ class BatchReplay:
         self.db = db
         self.registrations = {}
         self.claims = {}
-        self.accepted = set()
+        self.accepted = {}
         self.job_ids = set()
+        self.poll_counts = {}
 
     def _artifact(self, content):
         artifact = self.db.execute(
@@ -194,6 +357,21 @@ class BatchReplay:
         registration = self.registrations.get(run_id)
         if registration is None:
             raise ValueError("Batch step precedes roster registration")
+        if kind == "batch_polled":
+            if key not in self.accepted:
+                raise ValueError("Batch poll precedes job acceptance")
+            row = records["batch_polls"][0]
+            ordinal = self.poll_counts.get(key, 0) + 1
+            if ordinal != row["ordinal"]:
+                raise ValueError("Batch poll ordinals disagree with event order")
+            capture = BatchPoll.model_validate_json(self._artifact(row["content"]))
+            observation = inspect_batch_poll(
+                registration, index, self.claims[key], self.accepted[key], capture
+            )
+            if observation.digest != row["observation"]:
+                raise ValueError("Batch poll observation differs from recorded response")
+            self.poll_counts[key] = ordinal
+            return
         row = records["batch_job_steps"][0]
         payload = self._artifact(row["content"])
         if kind == "batch_creation_claimed":
@@ -219,5 +397,5 @@ class BatchReplay:
             raise ValueError("Batch acceptance differs from its recorded provider job")
         if job_id in self.job_ids:
             raise ValueError("Provider batch ID is bound to multiple jobs")
-        self.accepted.add(key)
+        self.accepted[key] = job_id
         self.job_ids.add(job_id)

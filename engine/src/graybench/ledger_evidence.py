@@ -51,6 +51,14 @@ def event_records(db, event):
             stage=kind.removeprefix("batch_creation_"),
             content=event["content"],
         )
+    if kind == "batch_polled":
+        return one(
+            "batch_polls",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            ordinal=event["ordinal"],
+            content=event["content"],
+        )
     if kind == "run_created":
         return one("runs", id=event["run_id"], manifest=event["manifest"])
     if kind == "run_context_recorded":

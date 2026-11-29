@@ -3,16 +3,20 @@
 from hashlib import sha256
 
 from graybench.batch_evidence import (
-    MAX_JOB_RECEIPT_BYTES,
     BatchAcceptance,
     BatchCreateRequest,
     BatchCreationClaim,
+    BatchPoll,
     BatchRegistration,
     bind_creation,
     bound_batch_id,
+    inspect_batch_poll,
     poll_path,
 )
+from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
 from graybench.ledger import Ledger, StateError, now
+from graybench.providers import adapter
+from graybench.transport import Transport, _escaped_json_contains_credential
 
 
 class BatchJournal:
@@ -107,7 +111,7 @@ class BatchJournal:
         body: bytes,
     ) -> None:
         """Bind the operation from a direct creation or read-only job response."""
-        if type(body) is not bytes or len(body) > MAX_JOB_RECEIPT_BYTES:
+        if type(body) is not bytes or len(body) > MAX_BATCH_RECEIPT_BYTES:
             raise StateError("Invalid batch acceptance body")
         try:
             acceptance = BatchAcceptance(
@@ -137,6 +141,113 @@ class BatchJournal:
                 raise StateError("Provider batch ID is already registered")
             self._append(run_id, index, "accepted", acceptance, job_id)
 
+    def poll(self, run_id: str, index: int, transport: Transport) -> dict:
+        """Perform one bounded GET on the accepted job and retain its capture."""
+        registration = self._registration(run_id)
+        current = self.status(run_id, index)
+        if current["state"] != "accepted":
+            raise StateError("Batch polling requires an accepted job ID")
+        model = registration.protocol.evaluation.model
+        if transport.spec != model:
+            raise StateError("Polling transport differs from the frozen model")
+        if transport.max_response_bytes != registration.protocol.generation.max_response_bytes:
+            raise StateError("Polling transport differs from the frozen batch response limit")
+        if current.get("terminal"):
+            return current
+
+        shard = registration.shard(index)
+        request = registration.requests[shard.items[0].task_key]
+        if (
+            request.public_headers is None
+            or request.credential_header_names is None
+            or request.adapter_code_digest is None
+        ):
+            raise StateError("Batch polling requires frozen request headers and adapter code")
+        http_status, evidence = transport._exchange(
+            "GET",
+            current["poll_path"],
+            None,
+            adapter(model.adapter),
+            request.public_headers,
+            request.credential_header_names,
+            request.adapter_code_digest,
+        )
+        raw = evidence["response_body"]
+        if raw is not None and (
+            sha256(raw.encode("utf-8")).hexdigest() != evidence.get("decoded_body_sha256")
+            or _escaped_json_contains_credential(raw, transport.secret)
+        ):
+            evidence.update(
+                response_body=None,
+                error_type="CredentialEcho",
+                error="Batch poll response contained a credential",
+            )
+        capture = BatchPoll(http_status=http_status, evidence=evidence)
+        with self.ledger.transaction():
+            claimed = self._step(run_id, index, "claimed")
+            if claimed is None:
+                raise StateError("Batch poll lacks its frozen creation claim")
+            claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+            observation = inspect_batch_poll(registration, index, claim, current["job_id"], capture)
+            ordinal = self.ledger.db.execute(
+                "SELECT COALESCE(max(ordinal),0)+1 FROM batch_polls "
+                "WHERE run_id=? AND shard_index=?",
+                (run_id, index),
+            ).fetchone()[0]
+            content = self.ledger._blob(capture.model_dump(mode="json"))
+            projection = self.ledger._blob(observation.model_dump(mode="json"))
+            self.ledger.db.execute(
+                "INSERT INTO batch_polls VALUES (?,?,?,?,?,?)",
+                (run_id, index, ordinal, content, projection, now()),
+            )
+            self.ledger._event(
+                "batch_polled", run_id=run_id, shard_index=index, ordinal=ordinal, content=content
+            )
+        return self.status(run_id, index)
+
+    def terminal_poll(self, run_id: str, index: int) -> BatchPoll:
+        """Retrieve the first compatible terminal capture for result verification."""
+        status = self.status(run_id, index)
+        receipt = status.get("terminal_receipt")
+        if not receipt:
+            raise StateError("Batch does not have a consistent terminal receipt")
+        return BatchPoll.model_validate(self.ledger.blob(receipt))
+
+    def _poll_status(self, run_id: str, index: int) -> dict:
+        # Read-only historical ledgers may predate this table.
+        table = self.ledger.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='batch_polls'"
+        ).fetchone()
+        if table is None:
+            return {}
+        rows = self.ledger.db.execute(
+            "SELECT content,observation FROM batch_polls "
+            "WHERE run_id=? AND shard_index=? ORDER BY ordinal",
+            (run_id, index),
+        ).fetchall()
+        if not rows:
+            return {}
+        latest = None
+        terminal = {}
+        for row in rows:
+            observation = self.ledger.blob(row["observation"])
+            if observation["kind"] == "observed":
+                latest = observation
+            if observation["terminal"]:
+                terminal.setdefault(row["observation"], (row["content"], observation))
+        state = {
+            "provider_state": latest["provider_state"] if latest is not None else None,
+            "terminal": bool(terminal),
+            "poll_count": len(rows),
+            "last_poll": self.ledger.blob(rows[-1]["observation"]),
+        }
+        if len(terminal) > 1:
+            state.update(provider_state=None, terminal_conflict=True)
+        elif terminal:
+            receipt, observed = next(iter(terminal.values()))
+            state.update(provider_state=observed["provider_state"], terminal_receipt=receipt)
+        return state
+
     def status(self, run_id: str, index: int) -> dict:
         registration = self._registration(run_id)
         registration.shard(index)
@@ -151,5 +262,6 @@ class BatchJournal:
                 "state": "accepted",
                 "job_id": job_id,
                 "poll_path": poll_path(registration, job_id),
+                **self._poll_status(run_id, index),
             }
         return {"state": "submission_unconfirmed" if "claimed" in steps else "ready"}

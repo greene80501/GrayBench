@@ -536,6 +536,8 @@ BATCH_ADAPTERS = {
     "openai-chat-jsonl-v1": ("openai-chat", "https://api.openai.com/v1"),
     "gemini-inline-v1": ("gemini", "https://generativelanguage.googleapis.com/v1beta"),
 }
+DEFAULT_BATCH_RESPONSE_BYTES = 16 * 1024 * 1024
+MAX_BATCH_RECEIPT_BYTES = 64 * 1024 * 1024
 
 
 class BatchGenerationCondition(Contract):
@@ -544,6 +546,12 @@ class BatchGenerationCondition(Contract):
     route: BatchRoute
     max_items_per_job: int = Field(default=250, ge=1, le=50_000)
     max_input_bytes: int = Field(default=5_000_000, ge=256, le=200_000_000)
+    max_response_bytes: int = Field(
+        default=DEFAULT_BATCH_RESPONSE_BYTES,
+        ge=1024,
+        le=MAX_BATCH_RECEIPT_BYTES,
+        exclude_if=lambda value: value == DEFAULT_BATCH_RESPONSE_BYTES,
+    )
 
     @model_validator(mode="after")
     def provider_input_limit(self) -> "BatchGenerationCondition":

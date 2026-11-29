@@ -11,8 +11,8 @@ from graybench.ledger import StateError
 from graybench.providers import adapter
 
 
-def _input_limits(condition: BatchGenerationCondition) -> tuple[int, int]:
-    return condition.max_items_per_job, condition.max_input_bytes
+def _job_limits(condition: BatchGenerationCondition) -> tuple[int, int, int]:
+    return condition.max_items_per_job, condition.max_input_bytes, condition.max_response_bytes
 
 
 class BatchComparisonPlan(Contract):
@@ -25,8 +25,8 @@ class BatchComparisonPlan(Contract):
 
     @model_validator(mode="after")
     def bind_sample_groups(self) -> "BatchComparisonPlan":
-        if _input_limits(self.left_generation) != _input_limits(self.right_generation):
-            raise ValueError("Both models must use the same batch input limits")
+        if _job_limits(self.left_generation) != _job_limits(self.right_generation):
+            raise ValueError("Both models must use the same batch input limits and response limit")
         if self.left_roster.run_id == self.right_roster.run_id:
             raise ValueError("Paired batch runs require distinct run IDs")
         if self.evaluation.request_audit is None:
@@ -78,8 +78,8 @@ def make_batch_comparison(
     """Bind existing evaluation checks to two batch generation conditions."""
     if not isinstance(left, BatchProtocol) or not isinstance(right, BatchProtocol):
         raise StateError("Batch comparison requires a batch protocol for both models")
-    if _input_limits(left.generation) != _input_limits(right.generation):
-        raise ValueError("Both models must use the same batch input limits")
+    if _job_limits(left.generation) != _job_limits(right.generation):
+        raise ValueError("Both models must use the same batch input limits and response limit")
 
     evaluation = make_plan(
         left.evaluation,

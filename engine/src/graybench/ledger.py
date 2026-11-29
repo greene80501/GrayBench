@@ -169,6 +169,15 @@ CREATE TABLE IF NOT EXISTS batch_job_steps (
  PRIMARY KEY(run_id, shard_index, stage),
  CHECK((stage='accepted') = (provider_job_id IS NOT NULL))
 );
+CREATE TABLE IF NOT EXISTS batch_polls (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ shard_index INTEGER NOT NULL CHECK(shard_index>=0),
+ ordinal INTEGER NOT NULL CHECK(ordinal>=1),
+ content TEXT NOT NULL REFERENCES blobs(digest),
+ observation TEXT NOT NULL REFERENCES blobs(digest),
+ recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, shard_index, ordinal)
+);
 """
 
 
