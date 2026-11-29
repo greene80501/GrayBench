@@ -6,9 +6,9 @@ validation as GrayBench's comparison planner. Run it from the engine revision
 that created the plan so its source and adapter checks can succeed.
 
 The records cover the original 101-task paper, the two Qwen2.5-Coder-14B-Qiskit
-rows from IBM's normal and hard table, and ScienceEval's Gemini 2.5 Pro
-result. The ScienceEval record also cites the separate public runner and pins
-its public dataset by SHA-256. [QHE paper](https://arxiv.org/html/2406.14712v1) ·
+rows from IBM's normal and hard table, and ScienceEval's Gemini 2.5 Pro and
+Qwen3-8B results. The ScienceEval records cite the separate public runner and
+pin its public dataset by SHA-256. [QHE paper](https://arxiv.org/html/2406.14712v1) ·
 [IBM table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models) ·
 [ScienceEval table](https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/README.md#-evaluation-results)
 
@@ -88,3 +88,41 @@ reports have SHA-256 values
 `2349a6242ce2bae9b67685f45ca17a693fcdcd32dd3712e3624e759b93c62e9c` and
 `811fbf11cdedd7eac8620408ecb6074422731bdc8204b41580a01f524ca8a2f9`
 for normal and hard respectively.
+
+## Qwen3 8B and Gemini development plans
+
+The [Qwen3-8B reference](baselines/scienceeval-qwen3-8b.json) records
+ScienceEval's published 23.18%. Its public
+corpus and runner are pinned separately from the table entry. The table gives
+no checkpoint, quantization, decoding configuration, per-task results, or
+run record linking that score to the public corpus. The supplied reproduction
+settings describe ScienceOne models. [ScienceEval results and settings](https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/README.md#-evaluation-results)
+
+The audit used the frozen local Ollama `qwen3:8b` setups and the pinned
+ScienceEval corpus. Every planned ID appears in the reference file, which
+also contains eight additional IDs. The table counts exact string
+differences among the 143 shared IDs.
+
+| GrayBench condition | Public prompt | Entry point | Pinned upstream test |
+| --- | ---: | ---: | ---: |
+| Native Normal | 21 | 3 | 133 |
+| Native Hard | 143 | 3 | 143 |
+| Strengthened Normal | 141 | 8 | 133 |
+| Strengthened Hard | 143 | 8 | 143 |
+
+The strengthened rows compare the configured public prompts and entry points
+with the reference corpus. Their test column compares the pinned upstream
+strings. The strengthened judge recipes are bound separately by the setup.
+
+Audits of the corresponding Gemini 3.8 Flash setups compare the same task
+conditions against ScienceEval's separate Gemini 2.5 Pro record. The original
+paper used 101 tasks. IBM reports using model-specific system prompts and
+lists a different Qwen model. The audit classifies the published percentages
+as contextual references and emits no local score delta. [QHE paper](https://arxiv.org/html/2406.14712v1) ·
+[IBM table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models)
+
+The four Qwen3-8B audits and the eight companion results are retained in the
+calling workspace under
+`outputs/gemini-qwen-development-20261128/published-baselines/`. The audits
+used the frozen plans and made zero model calls. No model answers or
+isolated judge results were available for these plans.
