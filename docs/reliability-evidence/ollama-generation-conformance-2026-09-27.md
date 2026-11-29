@@ -49,3 +49,24 @@ Exact local artifacts are retained outside the public PR in
 The ledger contains raw model output and host metadata. Its hash is a useful
 integrity reference only while separately preserved; it is not an external
 authentication of the machine or model weights.
+
+## Current-engine Native conformance, 2026-11-29
+
+Two fresh Native runs selected task 0 in each suite, using the v4
+extraction rule, `test_exception_is_failure_v1`, and one answer.
+GrayBench ran in the qualification WSL instance. A temporary stdio bridge
+connected its loopback API endpoint to the existing Windows Ollama service.
+Both pre- and post-dispatch observations reported Ollama 0.40.18 and the
+same Qwen3 8B digest recorded above.
+
+Each pair of authored controls matched its expected verdict before and after
+dispatch. Each model answer also passed the pinned Native test. The evaluator image was
+`sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac`.
+Linux and Windows both verified the private ledger bundles against their
+manifest digests. These are one-task development checks for local transport,
+sandbox execution, and evidence replay.
+
+| Suite | Ledger bundle manifest SHA-256 |
+| --- | --- |
+| Normal | `d7c7e116bba38987e99ffd0783f8074898cd4e3b32c8d645ce2e26678b3c23ef` |
+| Hard | `45d97a7bc3258c0f02c8d577cb483f2d41508bde69f789c1f7f8e4f17af9c429` |
