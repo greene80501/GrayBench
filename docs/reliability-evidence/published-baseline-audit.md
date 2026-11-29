@@ -35,6 +35,36 @@ canonical JSON and the CLI reports its SHA-256. Repeating the audit with the
 same engine source and inputs produces identical bytes. The command requires a
 new output file and performs no model calls, candidate execution or ledger writes.
 
+## Qiskit's GitHub and Hugging Face task snapshots
+
+The two Qiskit HumanEval JSON files at GitHub commit
+`555f329651209e6eb108787cff30626a03a4cadf` each contain the same 151 task IDs as
+GrayBench's corresponding pinned Hugging Face dataset. Matching offline IDs
+leaves 143 tasks per suite. The following counts compare the source strings
+for those IDs. [Qiskit GitHub dataset snapshot](https://github.com/qiskit-community/qiskit-human-eval/tree/555f329651209e6eb108787cff30626a03a4cadf/dataset)
+
+| Offline suite | Prompt differences | Entry point differences | Test differences | Reference solution differences |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 9 | 0 | 3 | 1 |
+| Hard | 12 | 0 | 3 | 1 |
+
+The tests for Tasks 37, 67 and 111 differ in parsed Python structure in both
+suites. Task 37 also has a different reference solution. GrayBench's dataset
+loader and a direct Parquet read independently produced the same difference
+sets. The audit preserves the GitHub and Hugging Face snapshots as distinct
+conditions when checking whether reported scores are comparable.
+
+The upstream dependency file and the observed GrayBench evaluator both use
+Qiskit 2.4.2, Qiskit Aer 0.17.0 and Qiskit IBM Runtime 0.45.0. The full
+dependency sets differ. The audit reports each upstream package constraint and
+the installed version observed in the isolated Python 3.12.14 image.
+[Upstream runtime requirements](https://github.com/qiskit-community/qiskit-human-eval/blob/555f329651209e6eb108787cff30626a03a4cadf/requirements.txt)
+
+The field and package audit has SHA-256
+`0633632993050299c7b3e2ba1766b2165fdbc9a1267dbb6c47307b6872c92349`.
+The separate syntax comparison has SHA-256
+`2e12c4cd27ccfbfddb4a656edae9b3b9130d25528c3aa4b746cd99dcad624485`.
+
 ## Interpret the results
 
 - `condition_checks` compares declared fields. `matches` means the compared
