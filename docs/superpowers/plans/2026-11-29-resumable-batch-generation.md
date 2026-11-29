@@ -47,8 +47,9 @@
 
 ### 3. Import verified results and reuse grading and report gates
 
-- [ ] Add `engine/src/graybench/batch_campaign.py` to advance the recorded state and import `Generation` items via a single ledger transaction. Persist both job-wide and item-level provenance. Test identical resume, conflict rejection, rollback, and missing or unexpected result rows.
-- [ ] Reuse judgment scheduling and frozen judge identity from `evaluation_campaign.py` and `campaign_runner.py`. Keep the existing grading controls and sample metrics. Add CLI plan, submit, status, retrieval and replay support in `cli.py` with the existing score withholding policies. Test two complete and incomplete loopback campaigns through real Docker, then replay their bundles without provider access.
+- [x] Admit the complete roster of verified generations in one ledger transaction. Preserve the terminal receipts, provider row digests and item identities. Verify identical resume, rollback, and rejection of incomplete or conflicting provider results.
+- [x] Run admitted generations through the frozen judges from `evaluation_campaign.py` using `engine/src/graybench/batch_campaign.py`. Pinned Docker controls for both suites and both tracks produce one pass and one fail each and replay from a sealed bundle without provider access.
+- [ ] Gate batch scores on the existing before and after controls and preserve sample metrics. Add CLI plan, submit, status, result retrieval and replay support in `cli.py`. Test complete and incomplete loopback campaigns through the CLI with real Docker, then replay their bundles without provider access.
 - [ ] Compare sealed original synchronous bundles using the old and new code. Require unchanged reports and independent replay of the batch report inputs.
 
 ### 4. Qualify real endpoints before registering a replacement

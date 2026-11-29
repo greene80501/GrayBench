@@ -188,6 +188,22 @@ CREATE TABLE IF NOT EXISTS batch_result_reads (
  recorded_at TEXT NOT NULL,
  PRIMARY KEY(run_id, shard_index, role, ordinal)
 );
+CREATE TABLE IF NOT EXISTS batch_result_imports (
+ run_id TEXT PRIMARY KEY REFERENCES batch_registrations(run_id),
+ content TEXT NOT NULL REFERENCES blobs(digest),
+ created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS batch_judgment_steps (
+ run_id TEXT NOT NULL REFERENCES batch_result_imports(run_id),
+ item_key TEXT NOT NULL,
+ stage TEXT NOT NULL CHECK(stage IN ('claimed','recorded')),
+ content TEXT NOT NULL REFERENCES blobs(digest),
+ outcome TEXT CHECK(outcome IN
+  ('pass','fail','candidate_error','timeout','unsupported','infrastructure_error')),
+ recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, item_key, stage),
+ CHECK((stage='recorded') = (outcome IS NOT NULL))
+);
 """
 
 

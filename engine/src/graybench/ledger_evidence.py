@@ -68,6 +68,16 @@ def event_records(db, event):
             ordinal=event["ordinal"],
             content=event["content"],
         )
+    if kind == "batch_results_imported":
+        return one("batch_result_imports", run_id=event["run_id"], content=event["content"])
+    if kind in {"batch_judgment_claimed", "batch_judgment_recorded"}:
+        return one(
+            "batch_judgment_steps",
+            run_id=event["run_id"],
+            item_key=event["item_key"],
+            stage=kind.removeprefix("batch_judgment_"),
+            content=event["content"],
+        )
     if kind == "run_created":
         return one("runs", id=event["run_id"], manifest=event["manifest"])
     if kind == "run_context_recorded":

@@ -15,7 +15,13 @@ from graybench.batch_evidence import (
     result_file_paths,
     verify_batch_read,
 )
-from graybench.batch_results import BatchResults, reconcile_batch
+from graybench.batch_results import (
+    BatchImportedResults,
+    BatchResults,
+    choose_result_files,
+    completed_batch_import,
+    reconcile_batch,
+)
 from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
 from graybench.ledger import Ledger, StateError, now
 from graybench.providers import adapter
@@ -244,26 +250,20 @@ class BatchJournal:
         if table is None:
             return {}, ()
         paths = result_file_paths(observation)
-        verified = {role: {} for role in paths}
         rows = self.ledger.db.execute(
             "SELECT role, content FROM batch_result_reads WHERE run_id=? AND shard_index=? "
             "AND terminal_receipt=? ORDER BY ordinal",
             (run_id, index, terminal.digest),
         )
-        for row in rows:
-            role = row["role"]
-            capture = BatchRead.model_validate(self.ledger.blob(row["content"]))
-            raw = verify_batch_read(registration, index, paths[role], capture)
-            if capture.http_status == 200 and raw is not None and "error" not in capture.evidence:
-                verified[role].setdefault(capture.evidence["decoded_body_sha256"], capture)
-        return (
-            {
-                role: next(iter(captures.values()))
-                for role, captures in verified.items()
-                if len(captures) == 1
-            },
-            tuple(role for role, captures in verified.items() if len(captures) > 1),
-        )
+
+        def captures():
+            for row in rows:
+                role = row["role"]
+                capture = BatchRead.model_validate(self.ledger.blob(row["content"]))
+                verify_batch_read(registration, index, paths[role], capture)
+                yield role, capture
+
+        return choose_result_files(paths, captures())
 
     def fetch_result_files(self, run_id: str, index: int, transport: Transport) -> BatchResults:
         """Read each missing terminal file once, retaining all HTTP outcomes."""
@@ -316,6 +316,32 @@ class BatchJournal:
         terminal, observation = self._terminal_context(run_id, index, registration)
         files, conflicts = self._result_files(run_id, index, registration, terminal, observation)
         return reconcile_batch(registration, index, terminal, observation, files, conflicts)
+
+    def import_results(self, run_id: str) -> BatchImportedResults:
+        """Seal all scheduled generations together at one committed ledger view."""
+        with self.ledger.transaction():
+            self.ledger.verify()
+            registration = self._registration(run_id)
+            try:
+                imported = completed_batch_import(
+                    registration,
+                    (self._results(run_id, shard.index) for shard in registration.roster.shards),
+                )
+            except ValueError as exc:
+                raise StateError("Batch import requires the complete frozen result roster") from exc
+            prior = self.ledger.db.execute(
+                "SELECT content FROM batch_result_imports WHERE run_id=?", (run_id,)
+            ).fetchone()
+            if prior is not None:
+                if prior["content"] != imported.digest:
+                    raise StateError("Batch import differs from the existing frozen generation set")
+                return imported
+            content = self.ledger._blob(imported.model_dump(mode="json"))
+            self.ledger.db.execute(
+                "INSERT INTO batch_result_imports VALUES (?,?,?)", (run_id, content, now())
+            )
+            self.ledger._event("batch_results_imported", run_id=run_id, content=content)
+            return imported
 
     def _poll_status(self, run_id: str, index: int) -> dict:
         # Read-only historical ledgers may predate this table.

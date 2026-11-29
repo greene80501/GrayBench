@@ -1,6 +1,7 @@
 """Reconcile saved provider results with the exact registered sample roster."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import JsonValue
@@ -52,6 +53,52 @@ class BatchResults(Contract):
             and not (self.malformed_rows or self.counts_disagree)
             and all(slot.state == "returned" for slot in self.items)
         )
+
+
+class BatchImportedResults(Contract):
+    protocol_digest: str
+    roster_digest: str
+    shards: tuple[BatchResults, ...]
+
+
+def completed_batch_import(
+    registration: BatchRegistration, results: Iterable[BatchResults]
+) -> BatchImportedResults:
+    shards = tuple(results)
+    if len(shards) != len(registration.roster.shards) or any(
+        not result.complete
+        or result.roster_digest != registration.roster.digest
+        or result.shard_index != shard.index
+        or tuple(slot.item for slot in result.items) != shard.items
+        for result, shard in zip(shards, registration.roster.shards, strict=True)
+    ):
+        raise ValueError("Batch import requires the complete frozen result roster")
+    return BatchImportedResults(
+        protocol_digest=registration.protocol.digest,
+        roster_digest=registration.roster.digest,
+        shards=shards,
+    )
+
+
+def choose_result_files(roles, reads):
+    """Select the first byte-identical successful read and disclose any conflicts."""
+    verified = {role: {} for role in roles}
+    for role, capture in reads:
+        evidence = capture.evidence
+        if (
+            capture.http_status == 200
+            and evidence["response_body"] is not None
+            and "error" not in evidence
+        ):
+            verified[role].setdefault(evidence["decoded_body_sha256"], capture)
+    return (
+        {
+            role: next(iter(captures.values()))
+            for role, captures in verified.items()
+            if len(captures) == 1
+        },
+        tuple(role for role, captures in verified.items() if len(captures) > 1),
+    )
 
 
 def _openai_jsonl(raw: str):

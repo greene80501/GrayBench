@@ -20,13 +20,23 @@ from graybench.request_evidence import CAPTURE_VERSION, client_built_headers_mat
 from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
 
-BATCH_TABLES = ("batch_registrations", "batch_job_steps", "batch_polls", "batch_result_reads")
+BATCH_TABLES = (
+    "batch_registrations",
+    "batch_job_steps",
+    "batch_polls",
+    "batch_result_reads",
+    "batch_result_imports",
+    "batch_judgment_steps",
+)
 BATCH_EVENTS = {
     "batch_registered",
     "batch_creation_claimed",
     "batch_creation_accepted",
     "batch_polled",
     "batch_result_read",
+    "batch_results_imported",
+    "batch_judgment_claimed",
+    "batch_judgment_recorded",
 }
 
 
@@ -365,6 +375,11 @@ class BatchReplay:
         self.poll_counts = {}
         self.terminal_polls = {}
         self.result_read_counts = {}
+        self.result_reads = {}
+        self.imports = {}
+        self.grading_claims = {}
+        self.graded = set()
+        self.new_result_evidence = set()
 
     def _artifact(self, content):
         artifact = self.db.execute(
@@ -373,6 +388,82 @@ class BatchReplay:
         if artifact is None:
             raise ValueError("Missing batch artifact")
         return artifact[0]
+
+    def _replay_import(self, run_id, registration):
+        from graybench.batch_results import (
+            choose_result_files,
+            completed_batch_import,
+            reconcile_batch,
+        )
+
+        def reconciled(shard):
+            key = (run_id, shard.index)
+            terminals = [
+                (receipt, observation)
+                for (scope, receipt), observation in self.terminal_polls.items()
+                if scope == key
+            ]
+            if len({observation.digest for _, observation in terminals}) != 1:
+                raise ValueError("Batch import lacks a consistent terminal response")
+            receipt, observation = terminals[0]
+            terminal = BatchRead.model_validate_json(self._artifact(receipt))
+            reads = (
+                (role, BatchRead.model_validate_json(self._artifact(content)))
+                for role, content in self.result_reads.get((key, receipt), ())
+            )
+            files, conflicts = choose_result_files(result_file_paths(observation), reads)
+            return reconcile_batch(
+                registration, shard.index, terminal, observation, files, conflicts
+            )
+
+        return completed_batch_import(registration, map(reconciled, registration.roster.shards))
+
+    def _record_judgment(self, run_id, kind, row, registration):
+        from graybench.batch_grading_evidence import (
+            BatchJudgmentClaim,
+            BatchJudgmentResult,
+            judgment_claim,
+            verify_batch_judgment,
+        )
+
+        imported = self.imports.get(run_id)
+        if imported is None:
+            raise ValueError("Batch judgment precedes the complete result import")
+        item_key = row["item_key"]
+        selected = next(
+            (
+                (shard.shard_index, slot)
+                for shard in imported.shards
+                for slot in shard.items
+                if slot.item.key == item_key
+            ),
+            None,
+        )
+        if selected is None:
+            raise ValueError("Batch judgment names an unscheduled slot")
+        index, slot = selected
+        scope = (run_id, item_key)
+        payload = self._artifact(row["content"])
+        protocol = registration.protocol.evaluation
+        if kind == "batch_judgment_claimed":
+            if scope in self.grading_claims:
+                raise ValueError("Duplicate batch judgment claim")
+            if (run_id, index) in self.new_result_evidence:
+                if self._replay_import(run_id, registration) != imported:
+                    raise ValueError("Batch judgment follows conflicting result evidence")
+            actual = BatchJudgmentClaim.model_validate_json(payload)
+            if actual != judgment_claim(protocol, imported, slot) or row["outcome"] is not None:
+                raise ValueError("Batch judgment claim differs from its admitted generation")
+            self.grading_claims[scope] = actual
+            return
+        if scope not in self.grading_claims or scope in self.graded:
+            raise ValueError("Batch verdict lacks its unique prior judgment claim")
+        result = BatchJudgmentResult.model_validate_json(payload)
+        if result.outcome != row["outcome"]:
+            raise ValueError("Batch recorded outcome differs from its judgment evidence")
+        verify_batch_judgment(protocol, slot, self.grading_claims[scope], result)
+        reject_model_credential(protocol.model, result.model_dump(mode="json"), "batch judgment")
+        self.graded.add(scope)
 
     def record(self, event, records):
         run_id = event["run_id"]
@@ -386,11 +477,24 @@ class BatchReplay:
             self.registrations[run_id] = registration
             return
 
-        index = event["shard_index"]
-        key = (run_id, index)
         registration = self.registrations.get(run_id)
         if registration is None:
             raise ValueError("Batch step precedes roster registration")
+        if kind == "batch_results_imported":
+            row = records["batch_result_imports"][0]
+            observed = self._replay_import(run_id, registration)
+            if run_id in self.imports or observed.digest != row["content"]:
+                raise ValueError(
+                    "Batch import disagrees with saved results or was already recorded"
+                )
+            self.imports[run_id] = observed
+            return
+        if kind in {"batch_judgment_claimed", "batch_judgment_recorded"}:
+            self._record_judgment(run_id, kind, records["batch_judgment_steps"][0], registration)
+            return
+
+        index = event["shard_index"]
+        key = (run_id, index)
         if kind == "batch_result_read":
             row = records["batch_result_reads"][0]
             terminal = self.terminal_polls.get((key, row["terminal_receipt"]))
@@ -405,6 +509,11 @@ class BatchReplay:
                 registration, index, result_file_paths(terminal)[row["role"]], captured
             )
             self.result_read_counts[scope] = ordinal
+            self.result_reads.setdefault((key, row["terminal_receipt"]), []).append(
+                (row["role"], row["content"])
+            )
+            if run_id in self.imports:
+                self.new_result_evidence.add(key)
             return
         if kind == "batch_polled":
             if key not in self.accepted:
@@ -422,6 +531,8 @@ class BatchReplay:
             self.poll_counts[key] = ordinal
             if observation.terminal:
                 self.terminal_polls[key, row["content"]] = observation
+                if run_id in self.imports:
+                    self.new_result_evidence.add(key)
             return
         row = records["batch_job_steps"][0]
         payload = self._artifact(row["content"])
