@@ -525,6 +525,12 @@ runner per run ID. Ledger claims prevent duplicate sample attempts, while
 concurrent step commands can advance other samples before an invocation
 sees their stop condition.
 
+Use one active evaluator job at a time for a timing-sensitive comparison,
+including the before and after reference checks. Shared host load can change
+wall-clock verdicts. Run Docker-heavy regressions separately and retain any
+failed reference phase in its ledger.
+[Timing and shared hosts](../docs/reliability-evidence/local-docker-runtime.md#timing-and-shared-hosts)
+
 `abandonment-plan` and `abandon-run` provide an explicit terminal path for
 incomplete runs after workers have stopped. They preserve the frozen snapshot
 and all original evidence, block subsequent execution and keep scores withheld.

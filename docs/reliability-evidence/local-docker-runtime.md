@@ -20,9 +20,10 @@ workspaces and does not construct container environments.
 [Docker proxy configuration](https://docs.docker.com/engine/cli/proxy/)
 
 Judge manifests record the launch policy and hash its implementation.
-Fresh-case runtime preparation shares the evaluation deadline. It
-records an infrastructure outcome with an empty receipt prefix when
-preparation fails before a worker starts.
+Fresh-case v1 shares the evaluation deadline with runtime preparation.
+Fresh-case v2 has separate infrastructure bounds for runtime preparation
+and worker startup. A preparation failure before a worker starts
+records an infrastructure outcome with an empty receipt prefix.
 
 ## Dispatch and evaluation preflight
 
@@ -62,6 +63,38 @@ unresolved or has exhausted its retries.
 | Native Normal and Hard rehearsal | `aec0397941e5d4925d4d761d859ea0395d977863061ba9993840e92c7842ba78` |
 | Protected Normal and Hard rehearsal | `08a09bb7094ce7b68c204773514c8d5498d012571e67631a975446d9971d47a5` |
 | Focused regression JUnit | `0d200ed8cde774eef2d07ac272a098fb4c0690a5bafa74caafc5334479345c5e` |
+
+## Timing and shared hosts
+
+Fresh-case v2 begins timing when the host observes the ready marker and
+ends when the Docker client exits. That interval includes payload delivery,
+candidate execution and the observed exit. The aggregate budget is the
+larger of the per-case timeout and one second per scheduled case. Docker's
+CPU quota caps consumption. Available CPU time and I/O still depend on
+other work on the evaluation host. [Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints/)
+
+On the pinned Protected Hard Task 139 judge, the same authored passing
+answer completed all 240 calls in 36.0 seconds of measured execution in
+one reference phase. In the matched phase, it completed 186 calls before
+using the 240-second aggregate budget. Both receipts bind the same answer
+bytes and judge manifest. The second phase failed its reference check and
+the paired comparison recorded zero model requests. Both ledger bundles
+verified on Windows under the same engine source.
+
+| Reference phase | Bundle manifest SHA-256 |
+| --- | --- |
+| Passed | `58e51e020c8ab58bcd2be68a7f98ec1f1a86a9030622313f98fcf664afd8681b` |
+| Timed out | `f2c537bb2336dfe357731b640f4409fa40573c813c39ad816e2e435e21ba80c7` |
+
+For a timing-sensitive comparison, schedule the paired runs on a quiet
+evaluator. Use one active GrayBench campaign or reference-check invocation
+at a time and run Docker-heavy regression tests separately. On WSL, record
+both Windows host load and Linux guest pressure with timestamps if
+investigating a timeout. Record timing and load evidence with the trial.
+Keep a failed reference phase in its original ledger. Use a separate
+diagnostic replay to investigate and a new comparison plan for a new trial.
+[WSL VM configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) ·
+[Linux pressure stall information](https://docs.kernel.org/accounting/psi.html)
 
 ## Verification
 
