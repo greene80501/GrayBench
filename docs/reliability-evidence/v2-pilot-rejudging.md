@@ -1,0 +1,66 @@
+# Rejudge archived V2 answers
+
+The replay tool reads the V2 run metadata and attempts exports. It keeps
+those files intact and writes an independent Native diagnostic. The original
+outcomes stay visible alongside new verdicts. Normal and Hard keep their own
+pinned tasks and Native tests.
+
+From `engine/`, supply the pinned task cache, both JSONL exports, and an
+immutable local evaluator image ID.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/rejudge_v2_pilot.py plan CACHE RUN.jsonl ATTEMPTS.jsonl PLAN.json --image IMAGE_ID
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/rejudge_v2_pilot.py run CACHE RUN.jsonl ATTEMPTS.jsonl PLAN.json --evidence VERDICTS.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/rejudge_v2_pilot.py verify CACHE RUN.jsonl ATTEMPTS.jsonl PLAN.json --evidence VERDICTS.jsonl
+```
+
+Planning reproduces the historical V2 dataset hash from the pinned parquet,
+verifies the declared task and sample roster, and records the exact source
+file hashes. OpenAI and Google replay slots require the captured request's
+model, system instruction and user prompt to agree with the run and pinned
+task. The original adapter's projection of the captured response must match
+the stored completion. Each slot keeps its original outcome, request and
+answer identities where available, and its replay status. The plan freezes
+the same version 4 extraction policy for all eligible archives. Its
+extraction diagnostic examines saved text without executing candidate code.
+
+API errors and unreturned slots remain distinct. The Google recovery run
+retains its own plan and identity. Older exports without a verified dataset
+pin or schedule retain only their observed rows. The replay is limited to
+the offline Native judge and its same-process test semantics.
+
+The run verifies the frozen plan and checks local Docker before starting.
+It writes a separate, exclusive verdict file. The verifier independently
+checks the event chain, frozen sample order, completion, extraction and
+judge identities, and reports per-sample verdict transitions. Keep the raw
+verdict evidence private. Native stdout, stderr, and exception details can
+contain answer or test text. The derived transition report carries only
+sample keys and outcome labels. No provider credentials or requests are
+required.
+
+## Archive coverage
+
+Ten pinned V2 exports retained all 1,288 declared slots. There are 1,001
+archived answers eligible for replay, 146 API errors, and 141 unreturned
+slots. The older Kimi export retains 151 observed rows without a current
+dataset pin or a declared schedule. It contributes zero replay slots.
+The environment-assisted runs retain their original prompt policy.
+
+All 11 plans reproduced byte for byte. Of the 1,001 eligible answers, the
+static extraction check accepted 992 and rejected nine. The loader rejected
+a source archive with changed bytes and the verifier rejected altered
+extraction metadata even after the evidence chain was recomputed.
+
+On this host, an eligible OpenAI replay stopped at Docker preflight before
+producing any verdict evidence. The access-failure archive stopped because
+it had no eligible answers. Actual historical verdict differences still
+require isolated execution. These plans and results remain development
+evidence.
+
+The focused regression passed 45 tests with two Docker-dependent skips.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `b624f586bec90c819463bd5640d12fccfb543f9fca33e3a78438789712f75703` |
+| Archive planning verification | `9828ef8aef8ea984ae2c4d4843e60c36b957462423ee181f6bee3503bbd1dd33` |
+| Focused regression JUnit | `5c71c6d231061ad68dbfb99fc5e2b45804b3f77f118374c7a93b9515ed407c20` |

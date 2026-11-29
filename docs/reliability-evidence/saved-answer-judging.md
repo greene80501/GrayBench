@@ -1,5 +1,7 @@
 # Judge saved model answers again
 
+For V2 JSONL exports, use the separate [archived pilot replay](v2-pilot-rejudging.md).
+
 Use a new development setup to test how an extraction or judge change
 affects an archived run. GrayBench reads the existing answers from
 SQLite and sends their original text to the destination judge. The
