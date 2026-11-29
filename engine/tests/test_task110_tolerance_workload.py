@@ -4,12 +4,14 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from graybench.datasets import load_suite
+from graybench.docker_runtime import prepare_readonly_bind_tree
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKLOAD = ROOT / "docs/reliability-evidence/task110_tolerance_workload.py"
@@ -61,9 +63,14 @@ def test_task110_tolerance_report_has_complete_fixed_seed_population():
 
 
 @pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_IMAGE"), reason="Pinned image required")
-def test_task110_tolerance_report_reproduces_inside_pinned_image():
+def test_task110_tolerance_report_reproduces_inside_pinned_image(tmp_path):
     image = os.environ["GRAYBENCH_TEST_IMAGE"]
     assert re.fullmatch(r"sha256:[0-9a-f]{64}", image)
+    staging = tmp_path / "workload"
+    staging.mkdir()
+    probe = staging / "probe.py"
+    shutil.copyfile(WORKLOAD, probe)
+    prepare_readonly_bind_tree(staging)
     actual = subprocess.run(
         [
             "docker",
@@ -80,7 +87,7 @@ def test_task110_tolerance_report_reproduces_inside_pinned_image():
             "--tmpfs",
             "/tmp:rw,nosuid,size=64m",
             "--mount",
-            f"type=bind,source={WORKLOAD},target=/probe.py,readonly",
+            f"type=bind,source={probe},target=/probe.py,readonly",
             "--entrypoint",
             "python",
             image,
