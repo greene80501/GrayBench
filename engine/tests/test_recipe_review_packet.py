@@ -1,0 +1,107 @@
+"""The optional Protected recipe review packet binds the actual judge configuration."""
+
+import importlib.util
+import json
+import os
+import stat
+import sys
+from hashlib import sha256
+from pathlib import Path
+
+import pytest
+
+from graybench.campaign_setup import build_setup
+from graybench.datasets import load_suite
+from graybench.identity import canonical, identity
+from graybench.mixed_task_conditions import TASK_CONDITIONS, task_key
+from graybench.qhe_population import select_offline_conditions
+
+
+@pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_CACHE"), reason="Pinned cache required")
+def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypatch, capsys):
+    script = (
+        Path(__file__).resolve().parents[2]
+        / "docs/reliability-evidence/build_current_admission_review.py"
+    )
+    spec = importlib.util.spec_from_file_location("current_admission_review", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    cache = Path(os.environ["GRAYBENCH_TEST_CACHE"])
+    conditions = TASK_CONDITIONS.validate_json(module.CONDITIONS.read_bytes())
+    paths = []
+    for suite in ("normal", "hard"):
+        selection = select_offline_conditions(conditions, suite)
+        tasks = tuple(task for task in load_suite(suite, cache) if task_key(task) in selection)
+        setup = build_setup(
+            suite,
+            model,
+            tasks,
+            "sha256:" + "1" * 64,
+            task_conditions=selection,
+            offline_suite=suite,
+            parser_image="sha256:" + "2" * 64,
+            extraction="unique_entrypoint_fence_v4",
+        )
+        path = tmp_path / f"{suite}.json"
+        path.write_text(setup.model_dump_json(), encoding="utf-8")
+        paths.append(path)
+
+    destination = tmp_path / "review"
+    report = module.build(cache, *paths, destination, include_recipe_oracles=True)
+    if os.name == "posix":
+        assert stat.S_IMODE(destination.stat().st_mode) == 0o700
+    recipe_path = destination / "private-recipe-oracles.json"
+    raw = recipe_path.read_bytes()
+    record = json.loads(raw)
+    coverage_bytes = (destination / "coverage.json").read_bytes()
+    coverage_record = json.loads(coverage_bytes)
+    coverage = coverage_record["tasks"]
+    assert record["source_digest"] == coverage_record["engine_source_digest"]
+    assert record["coverage_sha256"] == sha256(coverage_bytes).hexdigest()
+    assert report["recipe_oracles_sha256"] == sha256(raw).hexdigest()
+    assert record["publication_eligible"] is False
+    assert report["recipe_cards"] == len(record["tasks"]) == 262
+    assert set(record["tasks"]) == {
+        key
+        for key, row in coverage.items()
+        if row["disposition"] == "pending_independent_review"
+        and row["condition"]["recipe"] != "protected-value-v1"
+    }
+    hard = {task_key(task): task for task in setup.tasks(cache)}
+    for key in ("hard/qiskitHumanEval/3", "hard/qiskitHumanEval/82"):
+        payload, manifest = setup.judge().configuration(hard[key])
+        actual = record["tasks"][key]
+        assert identity(actual["trusted_payload"]) == identity(payload), key
+        assert identity(actual["judge_manifest"]) == identity(manifest), key
+        assert actual["judge_digest"] == identity(manifest) == coverage[key]["judge_digest"]
+
+    legacy = tmp_path / "legacy"
+    legacy_report = module.build(cache, *paths, legacy)
+    shared_names = {file.name for file in legacy.iterdir()}
+    assert {file.name for file in destination.iterdir()} == shared_names | {recipe_path.name}
+    assert legacy_report == {
+        key: value
+        for key, value in report.items()
+        if key not in {"recipe_cards", "recipe_oracles_sha256"}
+    }
+    for name in shared_names - {"report.json"}:
+        assert (
+            sha256((destination / name).read_bytes()).hexdigest()
+            == sha256((legacy / name).read_bytes()).hexdigest()
+        ), name
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [str(path) for path in (script, cache, *paths, destination)]
+        + ["--include-recipe-oracles", "--check"],
+    )
+    module.main()
+    replay = json.loads(capsys.readouterr().out)
+    assert replay["files_verified"] == len(shared_names) + 1
+    assert replay["recipe_oracles_sha256"] == report["recipe_oracles_sha256"]
+
+    record["tasks"]["hard/qiskitHumanEval/3"]["trusted_payload"]["test"] += "\n"
+    recipe_path.write_bytes(canonical(record))
+    with pytest.raises(ValueError, match="differs from the rebuilt private-recipe-oracles.json"):
+        module.main()

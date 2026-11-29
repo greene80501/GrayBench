@@ -46,7 +46,7 @@ def write_json(directory, name, value):
     return {"file": name, "bytes": len(raw), "sha256": sha256(raw)}
 
 
-def plan_review(path, cache, suite, source, conditions):
+def plan_review(path, cache, suite, source, conditions, *, include_recipe_oracles=False):
     setup = CampaignSetup.model_validate_json(path.read_bytes())
     protocol = setup.protocol
     if (
@@ -59,7 +59,7 @@ def plan_review(path, cache, suite, source, conditions):
     if tuple(tasks) != offline_task_keys(suite):
         raise ValueError(f"Review requires all offline tasks in pinned order for {suite}")
     judge = setup.judge()
-    review_rows, value_rows = {}, {}
+    review_rows, value_rows, recipe_rows = {}, {}, {}
     for pinned in load_suite(suite, cache):
         key = task_key(pinned)
         if key not in tasks:
@@ -72,7 +72,7 @@ def plan_review(path, cache, suite, source, conditions):
         routed = tasks[key]
         if routed.source.digest != pinned.digest:
             raise ValueError(f"Source ancestry changed for {key}")
-        _, manifest = judge.configuration(routed)
+        payload, manifest = judge.configuration(routed)
         judge_digest = identity(manifest)
         review_rows[key] = {
             "source_task_digest": pinned.digest,
@@ -86,6 +86,12 @@ def plan_review(path, cache, suite, source, conditions):
             "disposition": "pending_independent_review",
         }
         if not isinstance(routed.condition, ValueCondition):
+            if include_recipe_oracles:
+                recipe_rows[key] = {
+                    "judge_digest": judge_digest,
+                    "judge_manifest": manifest,
+                    "trusted_payload": payload,
+                }
             continue
         if not isinstance(revision := routed.revised, ProtectedSemanticTask):
             raise ValueError(f"Protected value task has no value contract for {key}")
@@ -110,10 +116,10 @@ def plan_review(path, cache, suite, source, conditions):
         "image": setup.image,
         "parser_image": setup.parser_image,
     }
-    return review_rows, value_rows, cohort
+    return review_rows, value_rows, recipe_rows, cohort
 
 
-def build(cache, normal, hard, output, archive=ARCHIVE):
+def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracles=False):
     archive = Path(archive)
     if output.exists():
         raise FileExistsError(output)
@@ -126,14 +132,15 @@ def build(cache, normal, hard, output, archive=ARCHIVE):
     if sha256(archive_manifest) != verified_archive["manifest_sha256"]:
         raise ValueError("Historical admission manifest changed during verification")
     archived = json.loads(archive_manifest)
-    review_rows, value_rows = {}, {}
+    review_rows, value_rows, recipe_rows = {}, {}, {}
     cohorts = {}
     for suite, path in zip(SUITES, (normal, hard), strict=True):
-        suite_rows, suite_values, cohorts[suite] = plan_review(
-            path, cache, suite, source, conditions
+        suite_rows, suite_values, suite_recipes, cohorts[suite] = plan_review(
+            path, cache, suite, source, conditions, include_recipe_oracles=include_recipe_oracles
         )
         review_rows.update(suite_rows)
         value_rows.update(suite_values)
+        recipe_rows.update(suite_recipes)
     if not value_rows:
         raise ValueError("The Protected plans have no value contracts to review")
     cards = []
@@ -158,7 +165,7 @@ def build(cache, normal, hard, output, archive=ARCHIVE):
 
     with tempfile.TemporaryDirectory(prefix=".review-", dir=output.parent) as temporary:
         staging = Path(temporary) / "packet"
-        staging.mkdir()
+        staging.mkdir(mode=0o700 if include_recipe_oracles else 0o777)
         inventory_file = write_json(staging, "inventory.json", inventory.model_dump(mode="json"))
         review_paths = []
         for entry in archived["reviews"]:
@@ -223,6 +230,20 @@ def build(cache, normal, hard, output, archive=ARCHIVE):
             "coverage_sha256": coverage["sha256"],
             "publication_eligible": False,
         }
+        if include_recipe_oracles:
+            recipe_oracles = write_json(
+                staging,
+                "private-recipe-oracles.json",
+                {
+                    "schema_version": "1",
+                    "source_digest": source,
+                    "coverage_sha256": coverage["sha256"],
+                    "publication_eligible": False,
+                    "tasks": recipe_rows,
+                },
+            )
+            report["recipe_cards"] = len(recipe_rows)
+            report["recipe_oracles_sha256"] = recipe_oracles["sha256"]
         write_json(staging, "report.json", report)
         staging.rename(output)
     return report
@@ -233,17 +254,23 @@ def main():
     for argument in ("cache", "normal", "hard", "output"):
         parser.add_argument(argument, type=Path)
     parser.add_argument("--check", action="store_true", help="Rebuild and compare the packet bytes")
+    parser.add_argument(
+        "--include-recipe-oracles",
+        action="store_true",
+        help="Include exact private trusted payloads and judge manifests for recipe conditions",
+    )
     args = parser.parse_args()
+    options = {"include_recipe_oracles": args.include_recipe_oracles}
     if args.check:
         with tempfile.TemporaryDirectory(prefix=".review-", dir=args.output.parent) as temporary:
             rebuilt = Path(temporary) / "rebuilt"
-            report = build(args.cache, args.normal, args.hard, rebuilt)
+            report = build(args.cache, args.normal, args.hard, rebuilt, **options)
             for file in rebuilt.iterdir():
                 if file.read_bytes() != (args.output / file.name).read_bytes():
                     raise ValueError(f"Review packet differs from the rebuilt {file.name}")
             report["files_verified"] = len(list(rebuilt.iterdir()))
     else:
-        report = build(args.cache, args.normal, args.hard, args.output)
+        report = build(args.cache, args.normal, args.hard, args.output, **options)
     print(json.dumps(report, indent=2))
 
 

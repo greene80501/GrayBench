@@ -31,6 +31,37 @@ target covers the structured value conditions. Other Protected score
 conditions have public task and judge bindings in the coverage report and
 still need their own case and control evidence.
 
+## Inspect recipe oracles
+
+Add `--include-recipe-oracles` when building a packet for reviewers who need
+to inspect the recipe-routed tasks. Use the same flag with `--check` to
+rebuild and compare that packet. Set `PRIVATE_REVIEW_DIR` to an existing
+access-controlled directory outside the checkout.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json "$PRIVATE_REVIEW_DIR/recipe-packet" --include-recipe-oracles
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json "$PRIVATE_REVIEW_DIR/recipe-packet" --include-recipe-oracles --check
+```
+
+Each entry in `private-recipe-oracles.json` contains the trusted input and
+exact judge manifest for one recipe-routed task. Its judge digest matches
+the coverage row. For the file-artifact recipe, the trusted payload is
+empty and the manifest identifies the oracle and parser runtime. Inspect
+its implementation at the bound source revision. [File-artifact judge](../../engine/src/graybench/file_judge.py)
+
+Use the file hash in `report.json` to identify the recipe artifact.
+Distribute it only to authorized reviewers. The signed target described
+above covers the structured value cases. The recipe artifact provides
+source-bound material for review, and still requires independent assessment,
+requirement-to-test mapping, and isolated controls.
+
+The Gemini and Ollama development setups reproduced all 12 files byte
+for byte. The recipe artifact binds 260 trusted test payloads and two
+file-artifact oracles. Replay rejected a change to one trusted test and
+verified the earlier 11-file packet with the default options. The focused
+regression passed 13 tests. The recipe artifact SHA-256 is
+`96ad5419178ba19fc32a7c9837a261a54c042483839bf5b540e3a4f4f33a9d08`.
+
 The builder replays the [archived control logs](artifacts/admission-task139-current-2026-10-06/README.md)
 with their original source identities. All cards remain pending admission.
 The build loads pinned tasks and judge configurations without running

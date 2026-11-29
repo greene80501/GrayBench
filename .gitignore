@@ -8,6 +8,7 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 data/
+private-recipe-oracles.json
 results/
 build/
 dist/
