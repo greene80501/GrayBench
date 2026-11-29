@@ -31,6 +31,7 @@ BATCH_TABLES = (
     "batch_result_reads",
     "batch_result_imports",
     "batch_judgment_steps",
+    "batch_control_receipts",
 )
 BATCH_EVENTS = {
     "batch_registered",
@@ -44,6 +45,7 @@ BATCH_EVENTS = {
     "batch_results_imported",
     "batch_judgment_claimed",
     "batch_judgment_recorded",
+    "batch_control_receipt",
 }
 
 
@@ -51,11 +53,18 @@ class BatchRegistration(Contract):
     protocol: BatchProtocol
     roster: BatchRoster
     requests: dict[str, PreparedRequest]
+    control_context: dict[str, JsonValue] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     def verify_roster(self) -> None:
         expected = build_batch_roster(self.protocol, self.requests, run_id=self.roster.run_id)
         if self.roster != expected:
             raise ValueError("Batch registration differs from the frozen roster")
+        if self.control_context is not None:
+            from graybench.batch_controls import BatchControlProgress
+
+            BatchControlProgress(self)
 
     def shard(self, index):
         if type(index) is not int or not 0 <= index < len(self.roster.shards):
@@ -450,6 +459,8 @@ class BatchReplay:
         self.imports = {}
         self.grading_claims = {}
         self.graded = set()
+        self.unresolved_verdicts = set()
+        self.controls = {}
         self.new_result_evidence = set()
 
     def _artifact(self, content):
@@ -546,6 +557,32 @@ class BatchReplay:
         verify_batch_judgment(protocol, slot, self.grading_claims[scope], result)
         reject_model_credential(protocol.model, result.model_dump(mode="json"), "batch judgment")
         self.graded.add(scope)
+        if result.outcome in {"unsupported", "infrastructure_error"}:
+            self.unresolved_verdicts.add(run_id)
+
+    def _record_control(self, run_id, registration, row):
+        if run_id not in self.controls:
+            raise ValueError("Batch controls lack a frozen context")
+        progress = self.controls[run_id]
+        phase, index = row["phase"], row["case_index"]
+        if phase == "before" and (
+            any(scope[0] == run_id for scope in self.claims)
+            or any(scope[0] == run_id for scope in self.openai_inputs)
+        ):
+            raise ValueError("Before controls must precede batch dispatch")
+        if (
+            phase == "after"
+            and index == 0
+            and (
+                run_id not in self.imports
+                or run_id in self.unresolved_verdicts
+                or sum(scope[0] == run_id for scope in self.graded)
+                != len(progress.protocol.task_keys) * progress.protocol.repeats
+                or self._replay_import(run_id, registration) != self.imports[run_id]
+            )
+        ):
+            raise ValueError("After controls require every planned batch judgment")
+        progress.record(phase, index, json.loads(self._artifact(row["content"])))
 
     def record(self, event, records):
         run_id = event["run_id"]
@@ -557,11 +594,18 @@ class BatchReplay:
                 raise ValueError("Invalid batch registration order or identity")
             registration.verify_roster()
             self.registrations[run_id] = registration
+            if registration.control_context is not None:
+                from graybench.batch_controls import BatchControlProgress
+
+                self.controls[run_id] = BatchControlProgress(registration)
             return
 
         registration = self.registrations.get(run_id)
         if registration is None:
             raise ValueError("Batch step precedes roster registration")
+        if kind == "batch_control_receipt":
+            self._record_control(run_id, registration, records["batch_control_receipts"][0])
+            return
         if kind == "batch_results_imported":
             row = records["batch_result_imports"][0]
             observed = self._replay_import(run_id, registration)
@@ -586,6 +630,8 @@ class BatchReplay:
             if progress is None:
                 if key in self.claims:
                     raise ValueError("OpenAI upload must precede the generation claim")
+                if run_id in self.controls:
+                    self.controls[run_id].require_before()
                 progress = self.openai_inputs[key] = OpenAIInputProgress(registration, index)
             row = records["batch_input_steps"][0]
             progress.record(
@@ -678,6 +724,8 @@ class BatchReplay:
         if kind == "batch_creation_claimed":
             if key in self.claims:
                 raise ValueError("Batch job has a duplicate submission claim")
+            if run_id in self.controls:
+                self.controls[run_id].require_before()
             claim = BatchCreationClaim.model_validate_json(payload)
             _, expected = bind_creation(
                 registration,
@@ -698,17 +746,21 @@ class BatchReplay:
             raise ValueError("Batch acceptance lacks a unique prior creation claim")
         acceptance = BatchAcceptance.model_validate_json(payload)
         job_id = bound_batch_id(registration, index, self.claims[key], acceptance)
+        guarded = run_id in self.controls
         if self._observed_jobs(key) - {job_id}:
             raise ValueError("Batch acceptance follows conflicting job identities")
-        if acceptance.method == "GET" and key in self.recovery_reads:
-            if (acceptance, job_id) not in self.recovery_reads[key]:
-                raise ValueError("Batch recovery acceptance lacks its authenticated receipt")
-        if key in self.creation_captures:
-            captured = self.creation_captures[key]
-            if (acceptance.method == "POST" and captured != (acceptance, job_id)) or (
-                captured is not None and captured[1] != job_id
-            ):
-                raise ValueError("Batch acceptance disagrees with the captured creation attempt")
+        if (
+            acceptance.method == "GET"
+            and (guarded or key in self.recovery_reads)
+            and (acceptance, job_id) not in self.recovery_reads.get(key, ())
+        ):
+            raise ValueError("Batch recovery acceptance lacks its authenticated receipt")
+        if (
+            acceptance.method == "POST"
+            and (guarded or key in self.creation_captures)
+            and self.creation_captures.get(key) != (acceptance, job_id)
+        ):
+            raise ValueError("Batch acceptance disagrees with the captured creation attempt")
         if job_id != row["provider_job_id"]:
             raise ValueError("Batch acceptance differs from its recorded provider job")
         if job_id in self.job_ids:

@@ -29,6 +29,8 @@ IMAGE = os.environ.get("GRAYBENCH_TEST_IMAGE")
 
 
 def test_import_admits_all_slots_atomically_and_replays_after_restart(ledger, tmp_path):
+    from graybench.batch_controls import batch_score
+
     journal, roster, protocol, _ = planned(ledger, ROUTES[1], repeats=2)
     shard = roster.shards[0]
     finish_gemini(
@@ -40,6 +42,7 @@ def test_import_admits_all_slots_atomically_and_replays_after_restart(ledger, tm
     imported = journal.import_results(RUN_ID)
     assert imported.roster_digest == roster.digest
     assert imported.shards[0] == journal.results(RUN_ID, 0)
+    assert batch_score(journal, RUN_ID)["score_blockers"] == ["control_plan_missing"]
     assert ledger.db.execute("SELECT count(*) FROM attempts").fetchone()[0] == 0
     assert ledger.verify()["events"] == 5
     with closing(Ledger(ledger.path)) as reopened:
@@ -182,14 +185,33 @@ def frozen_judge(suite, track, model, cache):
         repeats=2,
         evaluation_recipe="qhe0-size-domain-v1",
         extraction="unique_entrypoint_fence_v4",
+        protocol_version="3.3",
     )
 
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
-@pytest.mark.parametrize("suite", ("normal", "hard"))
-@pytest.mark.parametrize("track", ("native", "protected", "protected-value"))
-def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
+@pytest.mark.parametrize(
+    ("suite", "track", "failed_phase"),
+    [
+        pytest.param(suite, track, None, id=f"{track}-{suite}")
+        for suite in ("normal", "hard")
+        for track in ("native", "protected", "protected-value")
+    ]
+    + [
+        pytest.param("normal", "native", "before", id="failed-before"),
+        pytest.param("normal", "native", "after", id="failed-after"),
+    ],
+)
+def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, failed_phase, tmp_path):
     from graybench.batch_campaign import BatchGrader
+    from graybench.batch_controls import BatchControls, batch_score
+    from graybench.campaign_sentinel import (
+        SENTINEL_CHECKPOINTED,
+        SentinelControl,
+        make_sentinel_plan,
+        prepare_sentinel,
+    )
+    from graybench.campaign_setup import execution_context
 
     cache = Path(CACHE)
     model = ModelSpec(
@@ -211,12 +233,6 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
     roster = build_batch_roster(protocol, requests, run_id=RUN_ID)
     shard = roster.shards[0]
     journal = BatchJournal(ledger)
-    journal.register(protocol, roster, requests)
-    create = journal.claim_creation(RUN_ID, 0)
-    journal.record_acceptance(
-        RUN_ID, 0, method="POST", path=create.path, http_status=200, body=gemini_ack(shard)
-    )
-    terminal = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED"))
     candidates = (
         "from qiskit import QuantumCircuit\n"
         "def create_quantum_circuit(n_qubits):\n    return QuantumCircuit(n_qubits)\n",
@@ -227,16 +243,52 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
         from loopback_campaign_support import answer
 
         candidates = (answer(suite, True), answer(suite, False))
+    binding, _evaluate = prepare_sentinel(setup, (task,), cache)
+    expected_outcomes = ("fail", "pass") if failed_phase == "before" else ("pass", "fail")
+    controls = tuple(
+        SentinelControl(
+            case_id=expected,
+            task_key=setup.protocol.task_keys[0],
+            expected=expected,
+            completion=text,
+        )
+        for expected, text in zip(expected_outcomes, candidates, strict=True)
+    )
+    plan = make_sentinel_plan(setup, binding, controls, method=SENTINEL_CHECKPOINTED)
+    context = {**execution_context(setup), "sentinel_plan": plan.model_dump(mode="json")}
+    journal.register(protocol, roster, requests, control_context=context)
+    with pytest.raises(StateError, match="before control"):
+        journal.claim_creation(RUN_ID, 0)
+    assert batch_score(journal, RUN_ID)["pass_at_1"] is None
+    runner = BatchControls(journal, RUN_ID, setup, controls, cache)
+    assert runner.step("before")["state"] == "in_progress"
+    before = runner.step("before")
+    if failed_phase == "before":
+        assert before["state"] == "failed"
+        with pytest.raises(StateError, match="before control"):
+            journal.claim_creation(RUN_ID, 0)
+        assert "before_controls_failed" in batch_score(journal, RUN_ID)["score_blockers"]
+        assert ledger.verify()["events"] == 3
+        return
+    assert before["state"] == "passed"
+    with pytest.raises(StateError, match="all planned judgments"):
+        runner.step("after")
+    terminal = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED"))
     rows = []
     for item, candidate in zip(shard.items, candidates, strict=True):
         row = gemini_row(item.key)
         row["response"]["candidates"][0]["content"]["parts"] = [{"text": candidate}]
         rows.append(row)
     terminal["response"]["inlinedResponses"] = rows[::-1]
-    with httpx.Client(
-        transport=httpx.MockTransport(lambda _req: httpx.Response(200, content=canonical(terminal)))
-    ) as http:
-        journal.poll(RUN_ID, 0, Transport(model, client=http))
+
+    def provider(request):
+        payload = gemini_ack(shard) if request.method == "POST" else canonical(terminal)
+        return httpx.Response(200, content=payload)
+
+    with httpx.Client(transport=httpx.MockTransport(provider)) as http:
+        transport = Transport(model, client=http)
+        assert journal.submit(RUN_ID, 0, transport)["state"] == "accepted"
+        journal.poll(RUN_ID, 0, transport)
     journal.import_results(RUN_ID)
     first = BatchGrader(journal, RUN_ID, setup, cache).step()
     assert first["outcome"] == "pass"
@@ -245,12 +297,38 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
         second = resumed.step()
         assert second["outcome"] == "fail"
         assert resumed.step() == {"state": "judgments_complete"}
+    assert batch_score(journal, RUN_ID)["pass_at_1"] is None
+    if failed_phase == "after":
+
+        def unavailable(_control):
+            raise RuntimeError("fixture judge unavailable after grading")
+
+        runner.evaluate = unavailable
+    assert runner.step("after")["state"] == "in_progress"
+    with closing(Ledger(ledger.path)) as reopened:
+        resumed_journal = BatchJournal(reopened)
+        runner = BatchControls(resumed_journal, RUN_ID, setup, controls, cache)
+        after = runner.step("after")
+        score = batch_score(resumed_journal, RUN_ID)
+        if failed_phase == "after":
+            assert after["state"] == "failed"
+            assert "after_controls_failed" in score["score_blockers"]
+            assert score["pass_at_1"] is None
+        else:
+            assert after["state"] == "passed"
+            assert score["pass_at_1"] == 0.5
+            assert score["score_status"] == "development_only"
+            assert score["controls"] == {"before": "passed", "after": "passed"}
+        assert score["control_plan_digest"] == plan.digest
+        assert not score["publication_eligible"]
     assert first["item_key"] == shard.items[0].key
     assert second["item_key"] == shard.items[1].key
-    assert ledger.verify()["events"] == 9
+    assert ledger.verify()["events"] == 14
     package = tmp_path / "graded"
     exported = export_ledger_bundle(ledger.path, package)
     assert exported["batch_judgments"] == 2
+    with closing(Ledger(package / "ledger.sqlite", readonly=True)) as archived:
+        assert batch_score(BatchJournal(archived), RUN_ID) == score
     assert (
         verify_ledger_bundle(package, expected_manifest_digest=exported["manifest_sha256"])[
             "batch_judgments"

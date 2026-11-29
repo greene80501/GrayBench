@@ -8,7 +8,7 @@ from graybench.batch_grading_evidence import (
     verify_batch_judgment,
 )
 from graybench.batch_journal import BatchJournal
-from graybench.campaign_setup import CampaignSetup
+from graybench.campaign_setup import CampaignSetup, validate_host
 from graybench.contracts import reject_model_credential
 from graybench.evaluation_campaign import prepare_judge
 from graybench.judgment_evidence import POLICY
@@ -35,11 +35,18 @@ class BatchGrader:
         self.run_id = run_id
         registration = journal._registration(run_id)
         self.protocol = registration.protocol.evaluation
+        self.context = registration.control_context
         if (
             not isinstance(setup, (CampaignSetup, NativeCampaignSetup, ProtectedCampaignSetup))
             or setup.protocol != self.protocol
         ):
             raise StateError("Batch evaluator setup differs from the frozen protocol")
+        if self.context is not None:
+            from graybench.identity import canonical
+
+            if canonical(self.context["setup"]) != canonical(setup.model_dump(mode="json")):
+                raise StateError("Batch grading setup differs from frozen control context")
+            validate_host(self.context)
         if self.protocol.generation_code_digest != source_manifest()["digest"]:
             raise StateError("Batch grading requires the frozen engine source")
         if self.protocol.judgment_evidence_policy != POLICY:
@@ -67,6 +74,8 @@ class BatchGrader:
 
     def step(self) -> dict:
         """Claim and grade one response. An unresolved earlier claim stops resume."""
+        if self.context is not None:
+            validate_host(self.context)
         with self.ledger.transaction():
             steps = self.ledger.db.execute(
                 "SELECT item_key,stage,outcome FROM batch_judgment_steps WHERE run_id=?",
@@ -125,5 +134,7 @@ class BatchGrader:
             )
             verify_batch_judgment(self.protocol, slot, claim, result)
         with self.ledger.transaction():
+            if self.context is not None:
+                validate_host(self.context)
             self._append(slot.item.key, "recorded", result, outcome=result.outcome)
         return {"state": "judged", "item_key": slot.item.key, "outcome": result.outcome}

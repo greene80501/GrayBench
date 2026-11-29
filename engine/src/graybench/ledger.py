@@ -225,6 +225,13 @@ CREATE TABLE IF NOT EXISTS batch_judgment_steps (
  PRIMARY KEY(run_id, item_key, stage),
  CHECK((stage='recorded') = (outcome IS NOT NULL))
 );
+CREATE TABLE IF NOT EXISTS batch_control_receipts (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ case_index INTEGER NOT NULL CHECK(case_index>=0),
+ content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, phase, case_index)
+);
 """
 
 

@@ -93,6 +93,14 @@ def event_records(db, event):
         )
     if kind == "batch_results_imported":
         return one("batch_result_imports", run_id=event["run_id"], content=event["content"])
+    if kind == "batch_control_receipt":
+        return one(
+            "batch_control_receipts",
+            run_id=event["run_id"],
+            phase=event["phase"],
+            case_index=event["case_index"],
+            content=event["content"],
+        )
     if kind in {"batch_judgment_claimed", "batch_judgment_recorded"}:
         return one(
             "batch_judgment_steps",

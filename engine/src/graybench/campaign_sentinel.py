@@ -262,6 +262,33 @@ def prepare_sentinel(setup, tasks, cache, *, docker="docker"):
     return binding, evaluate_control
 
 
+def evaluate_sentinel_receipt(protocol, plan, evaluate, control, index):
+    case = plan.cases[index]
+    judge_digest = plan.judges[case.task_key]
+    common = {
+        "case_id": case.case_id,
+        "completion": control.completion,
+        "judge_digest": judge_digest,
+    }
+    try:
+        result = evaluate(control)
+        if result.judge_digest != judge_digest:
+            raise StateError("Sentinel used a different judge")
+        validate_judgment_result(
+            result.outcome,
+            result.evidence,
+            judge_digest,
+            completion=control.completion,
+            require_completion=True,
+        )
+        reject_model_credential(protocol.model, result.evidence, "sentinel evidence")
+        return SentinelReceipt(**common, outcome=result.outcome, evidence=result.evidence)
+    except Exception as exc:
+        return SentinelReceipt(
+            **common, outcome="infrastructure_error", error_type=type(exc).__name__
+        )
+
+
 def _append_phase(ledger, binding, mark, value):
     run, phase = binding["run_id"], binding["phase"]
     content = ledger._blob(value)
@@ -384,10 +411,13 @@ def run_sentinel(ledger, run, phase, controls, evaluate, *, max_controls=None):
         if not checkpointed and status[phase] != "pending":
             raise StateError("Sentinel phase already claimed")
         if status[phase] == "pending":
-            if phase == "before" and ledger.db.execute(
-                "SELECT 1 FROM attempts a JOIN samples s ON s.id=a.sample_id WHERE s.run_id=?",
-                (run,),
-            ).fetchone():
+            if (
+                phase == "before"
+                and ledger.db.execute(
+                    "SELECT 1 FROM attempts a JOIN samples s ON s.id=a.sample_id WHERE s.run_id=?",
+                    (run,),
+                ).fetchone()
+            ):
                 raise StateError("First sentinel must precede dispatch")
             if phase == "after":
                 count = ledger.db.execute(
@@ -405,32 +435,9 @@ def run_sentinel(ledger, run, phase, controls, evaluate, *, max_controls=None):
             _append_phase(ledger, binding, "start", binding)
 
     def evaluate_one(index):
-        control, case = controls[index], plan.cases[index]
-        judge_digest = plan.judges[case.task_key]
-        common = {
-            "case_id": case.case_id,
-            "completion": control.completion,
-            "judge_digest": judge_digest,
-        }
-        try:
-            result = evaluate(control)
-            if result.judge_digest != judge_digest:
-                raise StateError("Sentinel used a different judge")
-            validate_judgment_result(
-                result.outcome,
-                result.evidence,
-                judge_digest,
-                completion=control.completion,
-                require_completion=True,
-            )
-            reject_model_credential(protocol.model, result.evidence, "sentinel evidence")
-            receipt = SentinelReceipt(**common, outcome=result.outcome, evidence=result.evidence)
-        except Exception as exc:
-            receipt = SentinelReceipt(
-                **common, outcome="infrastructure_error", error_type=type(exc).__name__
-            )
+        receipt = evaluate_sentinel_receipt(protocol, plan, evaluate, controls[index], index)
         if checkpointed:
-            _verify_receipt(plan, case, receipt)
+            _verify_receipt(plan, plan.cases[index], receipt)
             reject_model_credential(
                 protocol.model, receipt.model_dump(mode="json"), "sentinel receipt"
             )

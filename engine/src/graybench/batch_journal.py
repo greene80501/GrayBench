@@ -36,8 +36,10 @@ class BatchJournal:
     def __init__(self, ledger: Ledger):
         self.ledger = ledger
 
-    def register(self, protocol, roster, requests) -> None:
-        registration = BatchRegistration(protocol=protocol, roster=roster, requests=requests)
+    def register(self, protocol, roster, requests, *, control_context=None) -> None:
+        registration = BatchRegistration(
+            protocol=protocol, roster=roster, requests=requests, control_context=control_context
+        )
         registration.verify_roster()
         run_id = roster.run_id
         with self.ledger.transaction():
@@ -104,6 +106,7 @@ class BatchJournal:
             registration.shard(index)
             if self._step(run_id, index, "claimed") is not None:
                 raise StateError("Batch creation is already claimed")
+            self._require_dispatch(registration)
             try:
                 if registration.protocol.generation.route == "openai-chat-jsonl-v1":
                     progress = self._openai_input(registration, index)
@@ -139,6 +142,8 @@ class BatchJournal:
         with self.ledger.transaction():
             registration = self._registration(run_id)
             registration.shard(index)
+            if registration.control_context is not None:
+                raise StateError("Guarded batch acceptance requires a captured provider request")
             claimed = self._step(run_id, index, "claimed")
             if claimed is None:
                 raise StateError("Batch acceptance requires a prior creation claim")
@@ -304,6 +309,7 @@ class BatchJournal:
             progress = self._openai_input(registration, index)
             pending_upload = not progress.steps
             if pending_upload:
+                self._require_dispatch(registration)
                 if self._step(run_id, index, "claimed") is not None:
                     raise StateError("OpenAI input must be prepared before batch creation")
                 self._record_input(run_id, index, progress, "claimed", progress.claim())
@@ -322,6 +328,11 @@ class BatchJournal:
             current = self._openai_input(registration, index)
             self._record_input(run_id, index, current, "read", capture.model_dump(mode="json"))
             return current.status()
+
+    def _require_dispatch(self, registration):
+        from graybench.batch_controls import require_batch_dispatch
+
+        require_batch_dispatch(self, registration)
 
     def submit(self, run_id: str, index: int, transport: Transport) -> dict:
         """Dispatch one authenticated batch POST and retain the receipt even on failure."""
