@@ -59,6 +59,7 @@ from graybench.task117_revision import UnitaryBasisJudge
 from graybench.task149_revision import MostCommonBitstringJudge
 from graybench.task150_revision import TRACK as TASK150_TRACK
 from graybench.task150_revision import ConditionalLoopJudge
+from graybench.transform_revisions import TRANSFORM_RECIPES, TransformJudge
 from graybench.transpilation_revisions import TRANSPILATION_RECIPES, TranspilationJudge
 from graybench.trusted_sampling_revisions import SAMPLING_RECIPES, TrustedSamplingJudge
 from graybench.uniform_batch_revisions import UNIFORM_BATCH_RECIPES, UniformBatchJudge
@@ -157,6 +158,9 @@ EvaluationRecipe = Literal[
     "qhe21-oslo-dense-bell-graph-v1",
     "qhe22-auckland-alap-schedule-graph-v1",
     "qhe25-lookahead-logical-routing-graph-v1",
+    "qhe76-hxh-wire-rewrite-graph-v1",
+    "qhe100-clifford-t-approximation-graph-v1",
+    "qhe101-kyoto-stabilizer-state-graph-v1",
     "qhe27-hadamard-append-dag-graph-v1",
     "qhe85-qasm2-export-graph-v1",
     "qhe94-qasm3-export-graph-v1",
@@ -224,6 +228,7 @@ def recipe_output_limit(recipe):
             *BACKEND_RECIPES,
             *VISUAL_RECIPES,
             *TRANSPILATION_RECIPES,
+            *TRANSFORM_RECIPES,
             *ARTIFACT_RECIPES,
             "qhe63-explicit-bases-v2",
             TASK6_TRACK,
@@ -275,6 +280,7 @@ class RevisionJudge:
             *BACKEND_RECIPES,
             *VISUAL_RECIPES,
             *TRANSPILATION_RECIPES,
+            *TRANSFORM_RECIPES,
             *ARTIFACT_RECIPES,
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
@@ -406,6 +412,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BellVisualizationJudge(recipe, **kwargs)
     elif recipe in TRANSPILATION_RECIPES:
         inner = TranspilationJudge(recipe, **kwargs)
+    elif recipe in TRANSFORM_RECIPES:
+        inner = TransformJudge(recipe, **kwargs)
     elif recipe in BITWISE_RECIPES:
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":

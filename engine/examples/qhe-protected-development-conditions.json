@@ -1,4 +1,10 @@
 {
+  "normal/qiskitHumanEval/76": {"recipe": "qhe76-hxh-wire-rewrite-graph-v1"},
+  "normal/qiskitHumanEval/100": {"recipe": "qhe100-clifford-t-approximation-graph-v1"},
+  "normal/qiskitHumanEval/101": {"recipe": "qhe101-kyoto-stabilizer-state-graph-v1"},
+  "hard/qiskitHumanEval/76": {"recipe": "qhe76-hxh-wire-rewrite-graph-v1"},
+  "hard/qiskitHumanEval/100": {"recipe": "qhe100-clifford-t-approximation-graph-v1"},
+  "hard/qiskitHumanEval/101": {"recipe": "qhe101-kyoto-stabilizer-state-graph-v1"},
   "normal/qiskitHumanEval/16": {"recipe": "qhe16-cairo-physical-compilation-graph-v1"},
   "normal/qiskitHumanEval/18": {"recipe": "qhe18-sydney-ghz-readout-graph-v1"},
   "normal/qiskitHumanEval/19": {"recipe": "qhe19-toronto-ghz-compilation-graph-v1"},
