@@ -11,6 +11,7 @@ from graybench.admission_bundle import verify_admission_bundle
 from graybench.bundle_signature import read_regular_file
 from graybench.campaign_setup import CampaignSetup
 from graybench.datasets import load_suite
+from graybench.fs_paths import readable_path
 from graybench.identity import canonical, identity
 from graybench.mixed_task_conditions import TASK_CONDITIONS, ValueCondition, task_key
 from graybench.oracle_case_roster import SCOPE
@@ -122,6 +123,7 @@ def plan_review(path, cache, suite, source, conditions, *, include_recipe_oracle
 
 def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracles=False):
     archive = Path(archive)
+    output = readable_path(output)
     if output.exists():
         raise FileExistsError(output)
     source = source_manifest()["digest"]
@@ -251,6 +253,7 @@ def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracle
 
 
 def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False):
+    packet = readable_path(packet)
     with tempfile.TemporaryDirectory(prefix=".review-", dir=packet.parent) as directory:
         rebuilt = Path(directory) / "rebuilt"
         report = build(cache, normal, hard, rebuilt, include_recipe_oracles=include_recipe_oracles)

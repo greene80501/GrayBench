@@ -19,6 +19,10 @@ from graybench.qhe_population import select_offline_conditions
 
 @pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_CACHE"), reason="Pinned cache required")
 def test_recipe_packet_binds_the_frozen_private_input(tmp_path, model, monkeypatch, capsys):
+    # The nested review filenames must cross MAX_PATH even with a short pytest base directory.
+    if os.name == "nt" and len(str(tmp_path)) < 190:
+        tmp_path /= "p" * (190 - len(str(tmp_path)))
+        tmp_path.mkdir()
     script = (
         Path(__file__).resolve().parents[2]
         / "docs/reliability-evidence/build_current_admission_review.py"
