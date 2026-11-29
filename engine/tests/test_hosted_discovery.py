@@ -1,3 +1,5 @@
+from contextlib import closing
+
 import httpx
 import pytest
 
@@ -32,6 +34,49 @@ def metadata(name):
         "owned_by": "fixture-provider",
         "extra": {"future_field": "retained"},
     }
+
+
+@pytest.mark.parametrize("cookie_method", ["GET", "POST"])
+def test_owned_hosted_transport_does_not_replay_provider_session_cookies(
+    monkeypatch, task, cookie_method
+):
+    name = "openai-chat"
+    model = hosted_spec(name)
+    provider = adapter(name)
+    seen = []
+
+    def respond(request):
+        seen.append((request.method, request.url.path))
+        assert "cookie" not in request.headers
+        headers = (
+            {"set-cookie": "session=fixture; Path=/; Secure"}
+            if request.method == cookie_method
+            else {}
+        )
+        if request.method == "GET":
+            return httpx.Response(200, json=metadata(name), headers=headers)
+        return httpx.Response(
+            200,
+            json={
+                "model": model.model,
+                "choices": [
+                    {"message": {"role": "assistant", "content": "answer"}, "finish_reason": "stop"}
+                ],
+            },
+            headers=headers,
+        )
+
+    monkeypatch.setattr(httpx, "HTTPTransport", lambda **_: httpx.MockTransport(respond))
+    with closing(Transport(model)) as transport:
+        assert transport.discover(provider)[0].status == "observed"
+        assert transport.generate(provider.prepare(model, task, None), provider).kind == "returned"
+        assert transport.discover(provider)[0].status == "observed"
+        assert not transport.client.cookies
+    assert seen == [
+        ("GET", "/v1/models/test-model"),
+        ("POST", "/v1/chat/completions"),
+        ("GET", "/v1/models/test-model"),
+    ]
 
 
 @pytest.mark.parametrize("name", ["openai-chat", "openai-responses", "gemini"])

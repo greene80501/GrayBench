@@ -9,6 +9,7 @@ from contextlib import closing
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
@@ -122,6 +123,8 @@ class Transport:
             timeout=httpx.Timeout(timeout_seconds, connect=30),
             follow_redirects=False,
             trust_env=False,
+            # Each request has frozen headers independent of earlier responses.
+            cookies=CookieJar(policy=DefaultCookiePolicy(allowed_domains=())),
             transport=httpx.HTTPTransport(retries=0),
         )
         self.owns_client = client is None
