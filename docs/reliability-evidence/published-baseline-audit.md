@@ -169,3 +169,48 @@ calling workspace under
 `outputs/gemini-qwen-development-20261128/published-baselines/`. The audits
 used the frozen plans and made zero model calls. No model answers or
 isolated judge results were available for these plans.
+
+## Quantum Vibecoding saved-answer replay
+
+The two published baseline files contain 151 Standard completions each.
+Counting the recorded verdicts gives 94 passes for Gemini 3 Flash Preview
+and 96 for Claude Opus 4.6. The files preserve completions after response
+handling. The repository's Normal runner wraps the task prompt, adds a system
+instruction, and normalizes body indentation. The historical provider request
+and evaluator image identities are unavailable in the result files.
+[Experiment](https://quantuminspire.vercel.app/blog/quantum-code-benchmark#raw-data) ·
+[Pinned result files](https://github.com/JDerekLomas/quantuminspire/tree/08396a50516dc9ed0d4a329a061a7d717c1d36e4/benchmark_results) ·
+[Pinned runner](https://github.com/JDerekLomas/quantuminspire/blob/08396a50516dc9ed0d4a329a061a7d717c1d36e4/scripts/benchmark_harness.py)
+
+Both released datasets contain the same 151 task IDs as GrayBench. Of the
+143 offline IDs per suite, 11 match the prompt, entry point, and test text
+exactly. In Normal, prompts differ for 16 IDs, entry points for one, and
+tests for 130. In Hard, the respective counts are 10, one, and 130.
+[Released Normal tasks](https://github.com/JDerekLomas/quantuminspire/blob/08396a50516dc9ed0d4a329a061a7d717c1d36e4/qiskit_humaneval.json) ·
+[Released Hard tasks](https://github.com/JDerekLomas/quantuminspire/blob/08396a50516dc9ed0d4a329a061a7d717c1d36e4/qiskit_humaneval_hard.json)
+
+The replay used both saved completions for each of the 11 exactly matching
+Normal tasks. Selection used the task fields and the offline roster. GrayBench's
+pinned Native judge executed the saved answers with the active extraction policy
+in the Qiskit 2.4.2 image. There were zero generation requests.
+
+| Saved-answer model | Published passes on the matched tasks | GrayBench Native passes | Matching verdicts |
+| --- | ---: | ---: | ---: |
+| Gemini 3 Flash Preview | 8 / 11 | 8 / 11 | 11 / 11 |
+| Claude Opus 4.6 | 7 / 11 | 9 / 11 | 9 / 11 |
+
+For the two changed verdicts, the candidate syntax tree matched the one
+assembled by the retained study runner. Task 94's published log reports a
+missing QASM importer. GrayBench's image includes `qiskit-qasm3-import`
+0.5.0. Task 138's published record reports a 60-second timeout. A separate
+GrayBench check changed only the time limit. The same answer passed with a
+60-second limit in 7.7 seconds and with a 120-second limit in 13.2 seconds.
+These observations compare saved answers on the matched tasks. Reproducing
+the full published experiment would require its historical runtime and
+unreleased request records.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Saved-answer replay plan | `9587de9c6e80753f88a79712f15a8127b1f7ac98bd397c56cb3c0ebf30907de5` |
+| Windows-verified verdict log | `59f448f30d50ddd2ca897660002af9e5f9c15709d987bd5853fa9b5a0c954d52` |
+| Timeout and image-dependency check | `7a76f2e3a01a8c64f51ca3743063e2cf38e3ee5814b94e107a4c9e7d9b512572` |
