@@ -44,6 +44,102 @@ such as a provider-disclosed template or configuration identifier.
 Volatile fields outside that selection remain in the captured metadata and
 can change between observations.
 
+## Install an adapter and plan a run
+
+For a provider with a different JSON API, put the adapter in a separate
+Python project. This example uses `GET /models/bench` for metadata and
+`POST /infer` for generation. Adapt the endpoint and response fields to the
+provider's API. The package runs in the host process with access to the
+provider credential, so install code from a source you trust.
+
+In the adapter project, save this as `pyproject.toml`.
+
+```toml
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "graybench-example-adapter"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+
+[project.entry-points."graybench.adapters"]
+example-native-adapter = "graybench_example_adapter:ExampleAdapter"
+
+[tool.hatch.build.targets.wheel]
+packages = ["graybench_example_adapter"]
+```
+
+Save the adapter class in `graybench_example_adapter/__init__.py`.
+
+```python
+from graybench.contracts import Generation
+from graybench.providers import Adapter, CapabilityError
+
+
+class ExampleAdapter(Adapter):
+    name = "example-native-adapter"
+
+    def public_headers(self, spec):
+        return {"x-model-profile": "evaluation"}
+
+    def discovery_requests(self, spec):
+        return (("GET", "/models/bench", None),)
+
+    def prepare(self, spec, task, system):
+        if system is not None:
+            raise CapabilityError("This endpoint accepts a single user prompt")
+        self.settings(spec)
+        return self.request(spec, "/infer", {"model": spec.model, "prompt": task.prompt})
+
+    def parse(self, response):
+        return Generation(
+            text=response["answer"],
+            returned_model=response["model"],
+            response_id=response.get("id"),
+            finish_reason=response.get("finish_reason"),
+            usage=response.get("usage", {}),
+        )
+```
+
+The entry point name, adapter class `name` attribute, and model specification's
+`adapter` value all use `example-native-adapter`. Save the model
+specification above as `MODEL.json` and set the actual API URL.
+The example inherits Bearer authentication. For another authentication
+scheme, define the credential header names and `auth_headers` in the
+adapter and use the same names in `metadata_identity`.
+
+From `engine/`, set `ADAPTER_DIR` to the package directory, `CACHE` to the
+pinned dataset cache, and `IMAGE` to the evaluator image ID with its
+`sha256:` prefix. Use the same package version and contents throughout
+planning, observation and generation. These commands freeze a one-task
+development plan without calling the provider.
+
+```sh
+gb() {
+  uv run --locked --extra dataset --extra qiskit --with "$ADAPTER_DIR" graybench "$@"
+}
+
+gb native-plan MODEL.json "$CACHE" SETUP.json \
+  --name external-adapter-smoke --label "External adapter smoke test" \
+  --suite hard --population custom_development \
+  --task hard/qiskitHumanEval/0 --image "$IMAGE"
+```
+
+Continue with `sentinel-plan` in the [one-task walkthrough](../../engine/README.md#one-task-ollama-run)
+and use the adapter-aware `gb` above for each command. Once you have the
+run ID, run `gb campaign-observe "$run_dir/run.sqlite" "$run_id"` to
+record the provider metadata before `campaign-run`.
+The setup records the installed entry point, distribution version, and
+package file hashes in `protocol.adapter_code_manifest`. The run checks
+the adapter against that frozen manifest. A later package change needs
+a new setup.
+[Python entry points](https://packaging.python.org/en/latest/guides/creating-and-discovering-plugins/#using-package-metadata) ·
+[uv run with additional dependencies](https://docs.astral.sh/uv/concepts/projects/run/#requesting-additional-dependencies)
+
+## Metadata checks
+
 An unavailable observation prevents dispatch. If metadata changes after an
 answer, the answer remains recorded and the run stops. Reopening that run
 preserves the stop state. Built-in discovery and previously frozen model

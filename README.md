@@ -40,6 +40,9 @@ model, provide its adapter, exact model ID, endpoint, and any declared settings
 in a model spec. Use an environment variable name for hosted credentials and
 keep the value outside the spec. [Provider configuration](engine/README.md#campaigns-and-provenance)
 
+Use the [external adapter walkthrough](docs/reliability-evidence/external-adapter-model-metadata.md#install-an-adapter-and-plan-a-run)
+for an API with its own JSON request and response format.
+
 Replace `IMAGE_ID` and `PARSER_IMAGE_ID` with the immutable local image IDs,
 including the `sha256:` prefix. The parser image is for the Protected QPY
 condition. Build and verify both images from a clean checkout using
