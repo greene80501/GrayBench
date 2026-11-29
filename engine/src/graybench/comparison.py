@@ -2,6 +2,7 @@
 
 import random
 import sys
+from math import comb, log, sqrt
 from typing import Literal
 
 from pydantic import Field
@@ -15,6 +16,8 @@ from graybench.mixed_task_conditions import RoutedTask
 from graybench.protected_semantic_judge import ProtectedSemanticTask
 from graybench.provenance import source_manifest
 
+FIXED_TASK_GENERATION = "fixed-task-independent-hoeffding-v1"
+
 
 class ComparisonPlan(Contract):
     method: Literal["paired-family-percentile-v1"] = "paired-family-percentile-v1"
@@ -26,6 +29,9 @@ class ComparisonPlan(Contract):
     confidence: float = Field(default=0.95, gt=0, lt=1, allow_inf_nan=False)
     configuration_comparison: str = Field(min_length=1)
     analysis_source: str
+    fixed_task_generation_method: Literal["fixed-task-independent-hoeffding-v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     request_audit: PairedRequestAudit | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -112,6 +118,7 @@ def make_plan(
         confidence=confidence,
         configuration_comparison=configuration_comparison,
         analysis_source=source_manifest()["digest"],
+        fixed_task_generation_method=FIXED_TASK_GENERATION if left.repeats > 1 else None,
         request_audit=audit_paired_requests(left, right, public_tasks),
     )
     validate_plan(plan)
@@ -157,6 +164,33 @@ def family_bootstrap(families, *, seed, resamples, confidence):
     }
 
 
+def fixed_task_generation_uncertainty(tasks, *, repeats, confidence):
+    """Bound the mean difference on the fixed roster under independent answer outcomes."""
+    task_count = len(tasks[0])
+    samples = task_count * repeats
+    passes = [[row["passes"] for row in indexed.values()] for indexed in tasks]
+    point = (sum(passes[0]) - sum(passes[1])) / samples
+    # Each of the 2N signed Bernoulli terms has range width 1/N.
+    margin = sqrt(log(2 / (1 - confidence)) / samples)
+    pairs = task_count * comb(repeats, 2)
+    disagreeing = {
+        side: sum(count * (repeats - count) for count in counts)
+        for side, counts in zip(("left", "right"), passes, strict=True)
+    }
+    return {
+        "method": FIXED_TASK_GENERATION,
+        "conditional_on": ["fixed_task_roster", "mutually_independent_answer_outcomes"],
+        "task_count": task_count,
+        "repeats": repeats,
+        "samples_per_model": samples,
+        "left_minus_right": point,
+        "confidence_level": confidence,
+        "interval": [max(-1, point - margin), min(1, point + margin)],
+        "within_task_repeat_pairs_per_model": pairs,
+        "disagreeing_pairs": disagreeing,
+    }
+
+
 def compare_runs(plan, left_ledger, left_run, right_ledger, right_run, *, tasks):
     validate_plan(plan)
     bound = make_plan(
@@ -170,6 +204,8 @@ def compare_runs(plan, left_ledger, left_run, right_ledger, right_run, *, tasks)
     )
     if bound.request_audit != plan.request_audit:
         raise StateError("Comparison request audit differs from the frozen requests")
+    if bound.fixed_task_generation_method != plan.fixed_task_generation_method:
+        raise StateError("Comparison generation uncertainty method differs from the frozen plan")
     if bound.digest != plan.digest:
         raise StateError("Comparison family mapping differs from the bound task records")
     reports = verified_comparison_reports(plan, left_ledger, left_run, right_ledger, right_run)
@@ -183,14 +219,25 @@ def compare_runs(plan, left_ledger, left_run, right_ledger, right_run, *, tasks)
         "uncertainty_scope": "paired family resampling conditional on observed outcomes",
         "limitations": [
             "Families are assumed exchangeable, not sampled randomly from all possible tasks.",
-            "No independent resampling of stochastic generations or universal model ranking.",
+            "Fixed-roster generation intervals assume independence across tasks and models.",
             "Percentile bootstrap coverage can be poor for small or unusual samples.",
             "No multiple-comparison correction or publication admission.",
         ],
     }
-    if not all(report["complete"] for report in reports):
+    complete = all(report["complete"] for report in reports)
+    if plan.fixed_task_generation_method is not None and (not complete or left_run == right_run):
+        result["fixed_task_generation"] = {
+            "method": plan.fixed_task_generation_method,
+            "interval": None,
+            "interval_unavailable_reason": "same_run_reused" if complete else "incomplete_cohort",
+        }
+    if not complete:
         return {**result, "status": "unscored", "comparison": None}
     tasks = [{row["task_key"]: row for row in report["per_task"]} for report in reports]
+    if plan.fixed_task_generation_method is not None and left_run != right_run:
+        result["fixed_task_generation"] = fixed_task_generation_uncertainty(
+            tasks, repeats=plan.left.repeats, confidence=plan.confidence
+        )
     families = {}
     for key, family in sorted(plan.families.items()):
         row = families.setdefault(

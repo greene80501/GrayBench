@@ -909,3 +909,46 @@ def test_completed_native_comparison_uses_judged_samples(tmp_path, monkeypatch, 
     assert report["comparison"]["interval_unavailable_reason"] == "fewer_than_two_families"
     assert report["publication_eligible"] is False
     capsys.readouterr()
+
+
+def test_repeated_tasks_report_generation_uncertainty_from_verified_ledgers(
+    tmp_path, protocol, task
+):
+    from contextlib import closing
+    from math import log, sqrt
+
+    old, tasks = setup(protocol, task)
+    left = old.left.model_copy(update={"repeats": 2})
+    right = old.right.model_copy(update={"repeats": 2})
+    plan = make_plan(left, right, tasks, seed=3, resamples=1000, configuration_comparison="Fixture")
+    assert plan.fixed_task_generation_method == "fixed-task-independent-hoeffding-v1"
+    assert "fixed_task_generation_method" not in old.model_dump(mode="json")
+
+    with (
+        closing(Ledger(tmp_path / "left.sqlite")) as left_book,
+        closing(Ledger(tmp_path / "right.sqlite")) as right_book,
+    ):
+        a = fill(left_book, left, tasks, ["pass", "fail", "pass", "pass", "fail", "fail"])
+        b = fill(right_book, right, tasks, ["fail", "fail", "pass", "fail", "fail", "fail"])
+        report = compare_runs(plan, left_book, a, right_book, b, tasks=tasks)
+        uncertainty = report["fixed_task_generation"]
+        width = sqrt(log(40) / 6)
+        assert uncertainty["samples_per_model"] == 6
+        assert uncertainty["left_minus_right"] == pytest.approx(1 / 3)
+        assert uncertainty["interval"] == pytest.approx([1 / 3 - width, 1])
+        assert uncertainty["within_task_repeat_pairs_per_model"] == 3
+        assert uncertainty["disagreeing_pairs"] == {"left": 1, "right": 1}
+        reflexive = make_plan(
+            left, left, tasks, seed=3, resamples=1000, configuration_comparison="Same run fixture"
+        )
+        reused = compare_runs(reflexive, left_book, a, left_book, a, tasks=tasks)
+        assert reused["comparison"]["left_minus_right"] == 0
+        assert reused["fixed_task_generation"]["interval"] is None
+        assert reused["fixed_task_generation"]["interval_unavailable_reason"] == "same_run_reused"
+        incomplete = right_book.create_run(right)
+        stopped = compare_runs(plan, left_book, a, right_book, incomplete, tasks=tasks)
+        assert stopped["status"] == "unscored"
+        assert stopped["fixed_task_generation"]["interval"] is None
+        stripped = plan.model_copy(update={"fixed_task_generation_method": None})
+        with pytest.raises(StateError, match="generation uncertainty method"):
+            compare_runs(stripped, left_book, a, right_book, b, tasks=tasks)

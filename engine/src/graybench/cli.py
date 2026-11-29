@@ -971,6 +971,7 @@ def main():
         result = {
             "plan_digest": plan.digest,
             "request_audit": plan.request_audit.model_dump(mode="json"),
+            "fixed_task_generation_method": plan.fixed_task_generation_method,
             "output": str(args.output),
             "publication_eligible": False,
         }

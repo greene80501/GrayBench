@@ -71,7 +71,7 @@ certainty from a collapsed interval, a p-value, or a universal ranking.
 
 This is **task-family resampling uncertainty conditional on observed generations**.
 It assumes exchangeable families; the benchmark is not a probability sample of all
-possible tasks. Independent generation variability, bootstrap multiple comparisons,
+possible tasks. The bootstrap intervals do not account for new answer variability. Multiple comparisons,
 coverage calibration and alternative interval methods remain required work. Small or unusual
 samples can have poor percentile-bootstrap coverage. Reports remain development-only.
 
@@ -80,6 +80,60 @@ The paired-index construction and percentile procedure follow the
 which also describes other commonly used interval methods. Stochastic generation
 uncertainty is a separate concern; see
 [Towards Reproducible LLM Evaluation](https://arxiv.org/abs/2410.03492).
+
+## Repeat-generation uncertainty on the fixed roster
+
+For plans with more than one scheduled answer per task and model, the
+plan freezes `fixed-task-independent-hoeffding-v1`. The
+`fixed_task_generation` report targets the difference in mean first-answer
+success on these exact tasks, over new generations from the same
+conditions. Each task receives equal weight. The existing family
+bootstrap keeps its conditional interpretation.
+
+Let `N` be the number of scheduled answers per model and `c` the confidence
+level. Each of the `2N` signed binary outcomes has range width `1/N`. The
+two-sided Hoeffding bound gives a margin of
+`sqrt(log(2 / (1 - c)) / N)` around the observed difference. Bounds are
+clipped to the possible difference range from −1 to 1.
+The guarantee requires mutually independent answer outcomes across
+tasks, repeats, and models. It treats the success probability for each
+model and task as fixed across repeated requests. [Hoeffding, Theorem 2 and corollary](https://www.cs.rpi.edu/academics/courses/spring06/random/hoefding.pdf)
+
+The report counts pass versus scored non-pass outcomes among unordered pairs of
+observed repeats within the same task. For a task with `k` passes from
+`r` repeats, `k * (r - k)` of the `r * (r - 1) / 2` pairs disagree.
+This is descriptive, including when every pair agrees. The interval
+still has nonzero width in that case. Incomplete cohorts and comparisons
+that reuse the same run withhold the fixed-roster interval.
+
+At 95% confidence and 143 tasks, the untruncated margin is about 9.3
+percentage points with three repeats per model and 5.1 with ten.
+These are consequences of the bound. Evaluations that share changing
+backend state or correlated randomness can violate its assumptions.
+Each report retains development-only status.
+
+An exact enumeration with independent Bernoulli outcomes reproduced the
+implementation over every possible aggregate difference in two synthetic
+cohorts. The 95% intervals covered the specified difference with probability
+99.22% for the balanced cohort and 99.99% for the heterogeneous cohort.
+These examples illustrate the conservatism of the bound at finite sample sizes.
+
+### Verification
+
+The CLI froze the same plans as the Python API on all four Native and
+Protected Normal and Hard fixtures. Each model had 429 scheduled answers
+across 143 pinned tasks. All eight ledgers replayed with zero attempts,
+zero provider requests, and no interval. Completed synthetic ledgers
+verified the margin, disagreement counts and withholding for a reused run.
+The focused regression passed 70 tests with two Docker-dependent skips.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `03ae706f078f9c4c08e33d0f1f60f64caff2dc5d9c740e741a917617624d5297` |
+| Native Normal and Hard rehearsal | `30ab59f859279a959003de9d8aac57724d1a15ce5ae8d8865f77764b03a01649` |
+| Protected Normal and Hard rehearsal | `67165fa6a574a27b93cbf64e44d230613601b862c5eacdf54224be4083991924` |
+| Exact coverage calculation | `b20ef71bcf742149e9e54ef1c892c8a594e85c6283a02c5afc05b9418fcb0979` |
+| Focused regression JUnit | `5a74e15d531415e9ea234d1c164cab11c480a7d80f058a902a463c747d894a9d` |
 
 Tests cover a two-family distribution with known support, unequal cluster sizes,
 sign reversal, seed/order reproducibility, degenerate intervals, family identity,
