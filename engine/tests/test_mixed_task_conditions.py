@@ -124,7 +124,11 @@ def test_changed_or_implicit_route_fails_before_judgment(model, fixture, ledger)
     with pytest.raises(StateError, match="condition map differs"):
         ledger.create_run(setup.protocol)
     incompatible = setup.protocol.model_copy(
-        update={"schema_version": "3.2", "model_observation_timing": None}
+        update={
+            "schema_version": "3.2",
+            "model_observation_timing": None,
+            "predispatch_metadata_policy": None,
+        }
     )
     with pytest.raises(ValueError, match="Mixed conditions require protocol 3.3"):
         ledger.create_run(incompatible, {"setup": setup.model_dump(mode="json")})
