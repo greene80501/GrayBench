@@ -68,3 +68,35 @@ the exact pre-closure snapshot and every original record, blocks further
 execution and keeps all scores withheld. It does not restore a lost observation,
 retry an uncertain delivery or rerun an interrupted oracle. The audit above
 remains historical evidence of its named source.
+
+## Recovering a pre-dispatch metadata lookup
+
+A Native Hard OpenAI development run recorded HTTP 504 from the model metadata
+endpoint after 182 completed generations and judgments. That lookup belongs to
+zero transport attempts. It occurred before dispatch of the next planned prompt.
+The original stop and all 182 judgments remain in the verified ledger bundle.
+
+New protocol 3.3 plans freeze `read_only_gateway_recheck_v1`. When an exact
+built-in hosted model metadata GET records HTTP 502, 503 or 504, GrayBench
+retains the failed observation and makes one immediate metadata recheck.
+Dispatch still requires the newest observed identity to match prior valid
+observations. A second gateway failure stops with
+`predispatch_metadata_unavailable`. Running the same plan again rechecks
+metadata before its next dispatch. The report exposes the count of preserved
+gateway failures that were outside a generation attempt.
+
+Metadata failures attached to an attempt remain identity blockers. Successful
+observations with a different identity, other HTTP responses, unverifiable
+captures and unsupported discovery operations retain their original treatment.
+The recheck policy is part of the frozen comparison contract. Generation
+delivery, one-dispatch rules, and score completeness gates keep their own
+contracts.
+
+A Linux socket rehearsal returned HTTP 504, then a matching metadata response,
+one generation and matching post-dispatch metadata. The pinned Native sandbox
+passed both control phases. Windows independently verified the resulting
+ledger bundle with manifest SHA-256
+`147a0ffe01e585d81552d70a510d05047f6201f87413f8f379bca56a78688734`.
+The original OpenAI 504 capture also matches the new recheck conditions
+under read-only inspection. Its original protocol and stopped status remain
+part of the archived evidence.

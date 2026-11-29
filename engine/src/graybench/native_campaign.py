@@ -8,6 +8,7 @@ from pydantic import Field
 from graybench.adapter_provenance import adapter_code_manifest
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
 from graybench.contracts import (
+    PREDISPATCH_METADATA_POLICY,
     Contract,
     ModelObservationTiming,
     ModelSpec,
@@ -188,6 +189,7 @@ def build_native_setup(
         extraction=cohort.extraction,
         retry=RetryPolicy(max_attempts=1, statuses=(), delays_seconds=()),
         model_observation_timing=model_observation_timing or ModelObservationTiming(),
+        predispatch_metadata_policy=PREDISPATCH_METADATA_POLICY,
         model=model,
         generation_code_digest=source,
         adapter_code_manifest=adapter_manifest,

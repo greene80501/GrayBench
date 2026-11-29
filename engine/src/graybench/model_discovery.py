@@ -5,6 +5,61 @@ import re
 from graybench.identity import identity
 from graybench.model_metadata import declared_identity
 from graybench.providers import adapter, model_metadata_path
+from graybench.request_evidence import CAPTURE_VERSION
+from graybench.response_evidence import verify_response_capture
+
+PREDISPATCH_METADATA_UNAVAILABLE = "predispatch_metadata_unavailable"
+
+
+def is_metadata_gateway_failure(protocol, record):
+    """Recognize an unavailable, captured, read-only built-in metadata response."""
+    spec = protocol.model
+    if spec.metadata_identity is not None or spec.adapter not in {
+        "openai-chat",
+        "openai-responses",
+        "gemini",
+    }:
+        return False
+    observations = record.get("observations")
+    unavailable = {"status": "unavailable", "reason": "required model metadata unavailable"}
+    if (
+        record.get("identity") != unavailable
+        or type(observations) is not list
+        or len(observations) != 1
+    ):
+        return False
+    (observation,) = observations
+    if type(observation) is not dict or type(observation.get("evidence")) is not dict:
+        return False
+    evidence = observation["evidence"]
+    path = model_metadata_path(spec)
+    if (
+        observation.get("name") != path
+        or observation.get("status") != "error"
+        or observation.get("value") is not None
+        or evidence.get("request_capture_version") != CAPTURE_VERSION
+        or evidence.get("method") != "GET"
+        or evidence.get("path") != path
+        or evidence.get("base_url") != spec.base_url
+        or evidence.get("credential_scope_id") != spec.credential_scope_id
+        or type(evidence.get("request_content_bytes")) is not int
+        or evidence["request_content_bytes"] != 0
+        or evidence.get("request_body") is not None
+        or type(evidence.get("http_status")) is not int
+        or evidence["http_status"] not in (502, 503, 504)
+        or "error" in evidence
+    ):
+        return False
+    adapter_manifest = protocol.adapter_code_manifest
+    if adapter_manifest is not None and evidence.get("adapter_code_digest") != identity(
+        adapter_manifest
+    ):
+        return False
+    try:
+        captured = verify_response_capture(evidence, complete=True, label="Metadata response")
+    except ValueError:
+        return False
+    return captured is not None
 
 
 def observe_run(ledger, run_id, transport, *, attempt_id=None, post_token=None):

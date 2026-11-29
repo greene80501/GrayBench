@@ -73,8 +73,9 @@ tracks. [Extraction details](docs/reliability-evidence/extraction-protocol-v4-de
    Docker. A successful check opens the dispatch gate.
 3. Record provider metadata with `campaign-observe`, then run `campaign-run`.
    Dispatch may incur API charges. Use the same ledger and run ID to continue
-   after a step limit. An uncertain provider delivery keeps the run incomplete
-   and requires explicit closeout. [Dispatch and recovery](engine/README.md#campaigns-and-provenance)
+   after a step limit or `predispatch_metadata_unavailable`. An uncertain
+   generation delivery keeps the run incomplete and requires explicit closeout.
+   [Dispatch and recovery](engine/README.md#campaigns-and-provenance)
 4. After all judgments, run `sentinel-check --phase after`. Use `summary`
    for outcomes and coverage, `verify-ledger` to verify the event chain, and
    `ledger-bundle` with `ledger-bundle-verify` to export and replay evidence.

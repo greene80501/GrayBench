@@ -9,7 +9,7 @@ from graybench.adapter_provenance import adapter_code_manifest
 from graybench.contracts import PreparedRequest
 from graybench.identity import identity
 from graybench.ledger import Ledger, StateError
-from graybench.model_discovery import observe_run
+from graybench.model_discovery import PREDISPATCH_METADATA_UNAVAILABLE, observe_run
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
 from graybench.transport import Delivery, Transport
@@ -62,14 +62,18 @@ class GenerationRunner:
                 return {"state": "stopped", "reason": "model_post_observation_missing"}
         if (
             protocol.model.metadata_identity is not None
-            and self.ledger.discovery_status(self.run_id)["status"] == "unresolved"
-        ):
+            or protocol.predispatch_metadata_policy is not None
+        ) and self.ledger.discovery_status(self.run_id)["status"] == "unresolved":
             return {"state": "stopped", "reason": "model_discovery_unresolved"}
         for sample, state in states:
             if state["state"] != "ready":
                 continue
             request = self.requests[sample["task_key"]]
             pre_observation = observe_run(self.ledger, self.run_id, self.transport)
+            if pre_observation["status"] == PREDISPATCH_METADATA_UNAVAILABLE:
+                pre_observation = observe_run(self.ledger, self.run_id, self.transport)
+            if pre_observation["status"] == PREDISPATCH_METADATA_UNAVAILABLE:
+                return {"state": "stopped", "reason": PREDISPATCH_METADATA_UNAVAILABLE}
             if pre_observation["status"] == "unresolved":
                 return {"state": "stopped", "reason": "model_discovery_unresolved"}
             # Concurrent dispatch claims and the clock are rechecked inside the transaction.

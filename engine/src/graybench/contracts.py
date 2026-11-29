@@ -357,6 +357,9 @@ class ModelObservationTiming(Contract):
     max_post_delay_seconds: float = Field(default=120.0, gt=0, le=3600, allow_inf_nan=False)
 
 
+PREDISPATCH_METADATA_POLICY = "read_only_gateway_recheck_v1"
+
+
 class Protocol(Contract):
     schema_version: Literal["3.1", "3.2", "3.3"] = "3.1"
     name: str = Field(min_length=1)
@@ -409,6 +412,9 @@ class Protocol(Contract):
     model_observation_timing: ModelObservationTiming | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    predispatch_metadata_policy: Literal["read_only_gateway_recheck_v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     model: ModelSpec
     generation_code_digest: str = Field(pattern="^[0-9a-f]{64}$")
     adapter_code_manifest: dict[str, JsonValue] | None = Field(
@@ -432,6 +438,8 @@ class Protocol(Contract):
             raise ValueError("Protocol 3.3 requires model_observation_timing")
         if self.schema_version != "3.3" and self.model_observation_timing is not None:
             raise ValueError("model_observation_timing requires protocol 3.3")
+        if self.predispatch_metadata_policy is not None and self.schema_version != "3.3":
+            raise ValueError("Predispatch metadata rechecks require protocol 3.3")
         if self.model.metadata_identity is not None:
             if self.schema_version not in {"3.2", "3.3"}:
                 raise ValueError("External metadata requires attempt-bound model observations")

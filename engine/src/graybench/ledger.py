@@ -17,6 +17,7 @@ from typing import Any
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
 from graybench.checkout_provenance import checkout_from_context
 from graybench.contracts import (
+    PREDISPATCH_METADATA_POLICY,
     Generation,
     ModelSpec,
     PreparedRequest,
@@ -27,6 +28,7 @@ from graybench.contracts import (
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import campaign_judgment_binding
 from graybench.ledger_evidence import event_records, verify_records
+from graybench.model_discovery import PREDISPATCH_METADATA_UNAVAILABLE, is_metadata_gateway_failure
 from graybench.model_metadata import verify_metadata_record
 from graybench.native_cohort import (
     native_offline_schedule_matches,
@@ -632,24 +634,47 @@ class Ledger:
 
     def discovery_status(self, run_id: str) -> dict:
         records = [
-            self.blob(row[0])
+            (row["id"], self.blob(row["content"]))
             for row in self.db.execute(
-                "SELECT content FROM model_observations WHERE run_id=? ORDER BY id", (run_id,)
+                "SELECT id,content FROM model_observations WHERE run_id=? ORDER BY id", (run_id,)
             )
         ]
         if not records:
             return {"status": "not_observed"}
-        identities = [record["identity"] for record in records]
-        if all(i["status"] == "unverified_development" for i in identities):
+        gateway_failures = set()
+        protocol = self.protocol(run_id)
+        if protocol.predispatch_metadata_policy == PREDISPATCH_METADATA_POLICY:
+            bound = {
+                row[0]
+                for row in self.db.execute(
+                    "SELECT a.observation_id FROM attempt_observations a "
+                    "JOIN model_observations m ON m.id=a.observation_id WHERE m.run_id=?",
+                    (run_id,),
+                )
+            }
+            gateway_failures = {
+                row_id
+                for row_id, record in records
+                if row_id not in bound and is_metadata_gateway_failure(protocol, record)
+            }
+        counts = {"observations": len(records)}
+        if gateway_failures:
+            counts["predispatch_gateway_failures"] = len(gateway_failures)
+        identities = [
+            record["identity"] for row_id, record in records if row_id not in gateway_failures
+        ]
+        if not gateway_failures and all(
+            i["status"] == "unverified_development" for i in identities
+        ):
             if len({i["digest"] for i in identities}) != 1:
                 return {
                     "status": "unresolved",
                     "reason": "declared identity changed",
-                    "observations": len(records),
+                    **counts,
                 }
             return {
                 "status": "unverified_development",
-                "observations": len(records),
+                **counts,
                 "digest": identities[0]["digest"],
                 "reason": identities[0]["identity"]["reason"],
             }
@@ -657,17 +682,19 @@ class Ledger:
             return {
                 "status": "unresolved",
                 "reason": "identity unavailable",
-                "observations": len(records),
+                **counts,
             }
-        if len({i["digest"] for i in identities}) != 1:
+        if len({i["digest"] for i in identities}) > 1:
             return {
                 "status": "unresolved",
                 "reason": "discovery identity changed",
-                "observations": len(records),
+                **counts,
             }
+        if records[-1][0] in gateway_failures:
+            return {"status": PREDISPATCH_METADATA_UNAVAILABLE, **counts}
         return {
             "status": "stable_observed",
-            "observations": len(records),
+            **counts,
             "digest": identities[0]["digest"],
         }
 
