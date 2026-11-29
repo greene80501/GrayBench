@@ -85,6 +85,7 @@ class Candidate:
         graph_state_limit: int | None = None,
         graph_limits=None,
         graph_batch: str = "none",
+        graph_call_exception_policy: str | None = None,
     ):
         if type(protocol) is not int or protocol not in (3, 4):
             raise ValueError("Unknown candidate protocol")
@@ -96,7 +97,11 @@ class Candidate:
             raise ValueError("Graph protocol requires session and bootstrap manifest")
         self.protocol, self.graph_session = protocol, graph_session
         from graybench.graph_limits import STANDARD_GRAPH_PROFILE, GraphLimits, transport_record
+        from graybench.graph_rpc import validate_call_exception_policy
 
+        validate_call_exception_policy(
+            graph_call_exception_policy, protocol=protocol, batch_mode=graph_batch
+        )
         if graph_batch not in ("none", "positional-batch-v1"):
             raise ValueError("Unknown graph batch mode")
         if protocol != 4 and (
@@ -177,6 +182,11 @@ class Candidate:
                         "limits": limits.record(),
                         "transport": transport,
                         **({"graph_batch": graph_batch} if graph_batch != "none" else {}),
+                        **(
+                            {"graph_call_exception_policy": graph_call_exception_policy}
+                            if graph_call_exception_policy is not None
+                            else {}
+                        ),
                     }
                 ),
                 encoding="utf-8",

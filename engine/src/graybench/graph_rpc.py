@@ -2,6 +2,8 @@
 
 from graybench.circuit_wire import WireError, fields
 
+RETURN_REQUIRED = "return-required-v1"
+
 EXCEPTIONS = {
     cls.__name__: cls
     for cls in (
@@ -16,6 +18,11 @@ EXCEPTIONS = {
         NotImplementedError,
     )
 }
+
+
+def validate_call_exception_policy(policy, *, protocol, batch_mode):
+    if policy is not None and (policy != RETURN_REQUIRED or protocol != 4 or batch_mode != "none"):
+        raise ValueError("A required return needs graph protocol 4 and individual calls")
 
 
 def exception_name(exc):

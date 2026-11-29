@@ -14,6 +14,7 @@ from graybench.providers import Ollama
 CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
 IMAGE = "sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd"
 RECIPE = "qhe108-choi-values-graph-v1"
+RETURN_REQUIRED_RECIPE = "qhe108-choi-values-graph-v2"
 
 
 def controls_module():
@@ -65,6 +66,50 @@ def test_task108_plan_freezes_all_value_condition_before_generation(model):
         assert task.upstream_test != source.upstream_test
         assert "1e-8" in task.public.prompt
         assert "adjoint" in task.public.prompt
+
+
+@pytest.mark.skipif(not CACHE, reason="Pinned source cache required")
+def test_task108_return_required_recipe_keeps_requests_and_versions_the_judge(model):
+    cache = Path(CACHE)
+    sources = tuple(load_suite(suite, cache)[108] for suite in ("normal", "hard"))
+    original = build_setup("choi-original", model, sources, IMAGE, evaluation_recipe=RECIPE)
+    changed = build_setup(
+        "choi-return-required", model, sources, IMAGE, evaluation_recipe=RETURN_REQUIRED_RECIPE
+    )
+    restored = CampaignSetup.model_validate_json(changed.model_dump_json())
+    tasks = restored.tasks(cache)
+    assert restored.protocol.request_digests == original.protocol.request_digests
+    assert restored.protocol.judge_digest != original.protocol.judge_digest
+    for task in tasks:
+        payload, manifest = restored.judge().configuration(task)
+        assert payload["graph_call_exception_policy"] == "return-required-v1"
+        assert manifest["inner"]["graph_call_exception_policy"] == "return-required-v1"
+    assert "graph_call_exception_policy" not in original.judge().configuration(tasks[0])[0]
+
+
+@pytest.mark.skipif(
+    not CACHE or not os.environ.get("GRAYBENCH_TEST_IMAGE"),
+    reason="Pinned image and cache required",
+)
+@pytest.mark.parametrize("suite", ["normal", "hard"])
+def test_task108_return_required_recipe_scores_only_invocation_exceptions(suite):
+    from graybench.task108_revision import ChoiValuesJudge, revised_task
+
+    source = load_suite(suite, Path(CACHE))[108]
+    task = revised_task(source)
+    image = os.environ["GRAYBENCH_TEST_IMAGE"]
+    judge = ChoiValuesJudge(image=image, track=RETURN_REQUIRED_RECIPE)
+    header = "" if suite == "normal" else "def initialize_adjoint_and_compose(data1, data2):\n"
+    throwing = header + "    raise AttributeError('authored control')\n"
+    assert ChoiValuesJudge(image=image).evaluate(task, throwing).outcome == "unsupported"
+    raised = judge.evaluate(task, throwing)
+    assert raised.outcome == "candidate_error"
+    assert "raised before returning" in raised.evidence["inner"]["detail"]
+    encoding = judge.evaluate(task, header + "    return object()\n")
+    assert encoding.outcome == "unsupported"
+    probes = controls_module().probes(source)
+    correct = next(probe for probe in probes if probe.expectation == "pass")
+    assert judge.evaluate(task, correct.completion).outcome == "pass"
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned source cache required")

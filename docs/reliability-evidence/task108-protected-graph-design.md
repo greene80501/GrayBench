@@ -28,6 +28,28 @@ The [implementation](../../engine/src/graybench/task108_revision.py) and [author
 
 Round trips run the complete 19-pair corpus for direct, SuperOp, and input-mutation implementations through the declared delta arenas, retaining early node IDs through the final call and checking accumulated serialized traffic against the output bound. The initial tests also exposed and repaired missing propagation of explicit limits to the worker: the host constructor now receives the frozen limits, candidate staging writes their exact record, and the worker reads it. Separate red-to-green staging tests cover that path without starting Docker; invalid type, downgrade and state/transport disagreement are rejected before staging. These checks are not observed container execution.
 
+## Required return value
+
+In a Protected Hard development run, a saved answer raised `AttributeError`
+while evaluating valid input. The version 1 bridge recorded the answer as
+`unsupported` because its closed exception format could not represent that
+exception. An isolated diagnostic reproduced the recorded result and identified
+the exception without recording its message or arguments.
+
+The version 2 recipe, `qhe108-choi-values-graph-v2`, freezes
+`return-required-v1` in the payload and judge manifest. An ordinary exception
+from the candidate call records `candidate_error`. Input decoding and output
+encoding failures remain bridge failures. The worker sends a fixed diagnostic
+for the exception without exporting the exception object. Both suites use
+the same prompts, valid inputs and Choi checks as version 1.
+
+An isolated replay of the original saved answer verified the public prompt
+and test payload byte for byte and returned a trusted `candidate_error`
+under version 2. The original run retains its `unsupported` verdict.
+Authored controls in Normal and Hard exercise an ordinary exception, a
+valid Choi return and an unencodable result. The saved-answer replay has
+SHA-256 `371da8948bb524536228864fb47074baf1407c5cb175e82e3ecc88ffe89ac664`.
+
 From `engine/`, a development plan can be frozen with:
 
 ```sh

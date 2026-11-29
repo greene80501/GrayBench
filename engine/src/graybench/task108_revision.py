@@ -2,12 +2,14 @@
 
 from graybench.datasets import JudgeTask
 from graybench.graph_limits import GraphLimits
+from graybench.graph_rpc import RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.upstream import UpstreamJudge
 
 TRACK = "qhe108-choi-values-graph-v1"
+RETURN_REQUIRED_TRACK = "qhe108-choi-values-graph-v2"
 SOURCE_DIGESTS = {
     "normal": "37f0d8dab549f91ee6960add0bfba01135fd36cd05f60f31fc62d738e47c5f9d",
     "hard": "4c80e1d2943add5b96a5ef85f32dda48d4ebddd9738b58d4bb4e2e64e5168e07",
@@ -149,7 +151,10 @@ def revised_task(task: JudgeTask) -> JudgeTask:
 
 
 class ChoiValuesJudge:
-    def __init__(self, **kwargs):
+    def __init__(self, *, track=TRACK, **kwargs):
+        if track not in (TRACK, RETURN_REQUIRED_TRACK):
+            raise ValueError("Unknown Task 108 recipe")
+        self.track = track
         if kwargs.pop("protocol", 4) != 4:
             raise ValueError("Task 108 revision requires graph protocol 4")
         if kwargs.pop("graph_transport", "delta-v1") != "delta-v1":
@@ -165,7 +170,11 @@ class ChoiValuesJudge:
         if kwargs.pop("graph_limits", limits) != limits:
             raise ValueError("Task 108 revision requires its frozen graph resource bounds")
         self.inner = UpstreamJudge(
-            protocol=4, graph_transport="delta-v1", graph_limits=limits, **kwargs
+            protocol=4,
+            graph_transport="delta-v1",
+            graph_limits=limits,
+            graph_call_exception_policy=RETURN_REQUIRED if track == RETURN_REQUIRED_TRACK else None,
+            **kwargs,
         )
 
     def revise(self, task):
@@ -176,7 +185,7 @@ class ChoiValuesJudge:
             raise ValueError("Revise task 108 before generation and judgment")
         payload, inner = self.inner.configuration(task)
         return payload, {
-            "track": TRACK,
+            "track": self.track,
             "release_eligible": False,
             "source": source_manifest(),
             "pinned_source_task_digest": SOURCE_DIGESTS[task.public.suite],

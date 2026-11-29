@@ -21,6 +21,7 @@ from graybench.docker_runtime import (
     prepare_readonly_bind_tree,
 )
 from graybench.extraction import EXTRACTION_POLICIES, extract
+from graybench.graph_rpc import validate_call_exception_policy
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment, ProtectedJudge
 from graybench.sandbox import (
@@ -65,6 +66,7 @@ class UpstreamJudge:
         graph_state_limit=None,
         graph_limits=None,
         graph_batch="none",
+        graph_call_exception_policy=None,
         trusted_observation_policy=None,
         result_policy=None,
         extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
@@ -90,6 +92,9 @@ class UpstreamJudge:
 
         if graph_batch not in ("none", "positional-batch-v1"):
             raise ValueError("Unknown graph batch mode")
+        validate_call_exception_policy(
+            graph_call_exception_policy, protocol=protocol, batch_mode=graph_batch
+        )
         if protocol != 4 and (
             graph_transport != "snapshot-v1"
             or graph_state_limit is not None
@@ -100,6 +105,7 @@ class UpstreamJudge:
         if graph_limits is not None and type(graph_limits) is not GraphLimits:
             raise ValueError("Expected an explicit GraphLimits resource contract")
         self.graph_batch = graph_batch
+        self.graph_call_exception_policy = graph_call_exception_policy
         self.graph_transport = (
             transport_record(
                 graph_transport,
@@ -146,6 +152,8 @@ class UpstreamJudge:
             payload["graph_transport"] = dict(self.graph_transport)
             if self.graph_batch != "none":
                 payload["graph_batch"] = self.graph_batch
+            if self.graph_call_exception_policy is not None:
+                payload["graph_call_exception_policy"] = self.graph_call_exception_policy
         if self.trusted_observation_policy is not None:
             payload[POLICY_FIELD] = self.trusted_observation_policy
         if self.result_policy is not None:
@@ -204,6 +212,11 @@ class UpstreamJudge:
                     "graph_bootstrap": "qiskit-public-anchors-before-user-code-v1",
                     "graph_session_policy": "random-per-attempt-v1",
                     "graph_exceptions": "basic-builtin-type-and-args-v1",
+                    **(
+                        {"graph_call_exception_policy": self.graph_call_exception_policy}
+                        if self.graph_call_exception_policy is not None
+                        else {}
+                    ),
                     "graph_limits": payload["graph_limits"],
                     "graph_transport": payload["graph_transport"],
                     "wire_output_accounting": "cumulative-per-process-including-bootstrap-v1",
@@ -455,6 +468,7 @@ class UpstreamJudge:
                         return finish("unsupported", {"detail": "call count exceeds bridge limit"})
                     try:
                         if candidate is None:
+                            exception_policy = self.graph_call_exception_policy
                             candidate = Candidate(
                                 extracted.code,
                                 public_prefix=extracted.public_prefix,
@@ -471,6 +485,11 @@ class UpstreamJudge:
                                         "graph_state_limit": self.graph_transport["state_bytes"],
                                         "graph_limits": self.graph_limits,
                                         "graph_batch": self.graph_batch,
+                                        **(
+                                            {"graph_call_exception_policy": exception_policy}
+                                            if exception_policy is not None
+                                            else {}
+                                        ),
                                     }
                                     if self.protocol == 4
                                     else {}

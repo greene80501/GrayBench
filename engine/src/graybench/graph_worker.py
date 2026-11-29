@@ -10,8 +10,10 @@ from graybench.graph_anchors import PublicAnchorRegistry
 from graybench.graph_delta import DeltaGraphArena
 from graybench.graph_limits import validate_transport
 from graybench.graph_rpc import (
+    RETURN_REQUIRED,
     exception_name,
     validate_arguments,
+    validate_call_exception_policy,
     validate_root_shapes,
     validate_roots,
 )
@@ -47,6 +49,8 @@ def main():
     batch_mode = config.get("graph_batch", "none")
     if batch_mode not in ("none", "positional-batch-v1"):
         raise WireError("Unknown graph batch mode")
+    exception_policy = config.get("graph_call_exception_policy")
+    validate_call_exception_policy(exception_policy, protocol=4, batch_mode=batch_mode)
     if transport["mode"] == "delta-v1":
         arena = DeltaGraphArena(arena, wire_limit=transport["wire_bytes"])
     namespace = {"__name__": "candidate"}
@@ -110,6 +114,10 @@ def main():
                     if request["discard_result"]:
                         result = None
                 except BaseException as exc:
+                    if exception_policy == RETURN_REQUIRED and isinstance(exc, Exception):
+                        raise RuntimeError(
+                            "Candidate call raised before returning a value"
+                        ) from None
                     phase = "encoding"
                     raised = exception_name(exc)
                     raised_args = exc.args

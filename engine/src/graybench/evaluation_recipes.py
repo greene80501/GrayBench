@@ -191,6 +191,7 @@ EvaluationRecipe = Literal[
     "qhe59-cz-cx-h-graph-v1",
     "qhe60-cy-one-cx-graph-v1",
     "qhe108-choi-values-graph-v1",
+    "qhe108-choi-values-graph-v2",
     "qhe109-equator-coverage-graph-v1",
     "qhe109-equator-coverage-values-v1",
     "qhe110-clifford-list-graph-v2",
@@ -240,6 +241,7 @@ def recipe_output_limit(recipe):
             BASIS_RECIPE,
             TASK150_TRACK,
             "qhe108-choi-values-graph-v1",
+            "qhe108-choi-values-graph-v2",
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
             "qhe116-evolution-graph-v2",
@@ -301,6 +303,7 @@ class RevisionJudge:
             CLIFFORD_LIST_RECIPE,
             "qhe50-remove-position-graph-v1",
             "qhe108-choi-values-graph-v1",
+            "qhe108-choi-values-graph-v2",
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
             "qhe116-evolution-graph-v2",
@@ -433,8 +436,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = PauliSubsystemJudge(**kwargs)
     elif recipe == "qhe66-symmetric-w-measurement-graph-v1":
         inner = WMeasurementJudge(**kwargs)
-    elif recipe == "qhe108-choi-values-graph-v1":
-        inner = ChoiValuesJudge(**kwargs)
+    elif recipe in ("qhe108-choi-values-graph-v1", "qhe108-choi-values-graph-v2"):
+        inner = ChoiValuesJudge(track=recipe, **kwargs)
     elif recipe in ("qhe117-unitary-basis-graph-v1", "qhe117-unitary-basis-graph-v2"):
         inner = UnitaryBasisJudge(track=recipe, **kwargs)
     elif recipe in ("task82-file-semantic-v1", "task82-file-semantic-v2"):
