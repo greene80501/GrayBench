@@ -36,8 +36,8 @@ keep the value outside the spec. [Provider configuration](engine/README.md#campa
 
 Replace `IMAGE_ID` and `PARSER_IMAGE_ID` with the immutable local image IDs,
 including the `sha256:` prefix. The parser image is for the Protected QPY
-condition. See the [evaluator build and package checks](engine/runtime/README.md)
-and [QPY parser recipe](docs/reliability-evidence/task82-semantic-track.md#patched-parser-development-increment-2026-09-27).
+condition. Build and verify both images from a clean checkout using
+the [evaluator and parser recipe](engine/runtime/README.md).
 Planning freezes those identities. Dispatch checks that the selected images are available.
 
 ```sh

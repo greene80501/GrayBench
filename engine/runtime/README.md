@@ -8,33 +8,58 @@ but `apt-get update` uses live Debian mirrors. A local no-cache rebuild on
 from `1.19.8-1+deb13u1` to `1.23.4-1~deb13u1`. That drift is enough to make
 the root Dockerfile an unsuitable recipe for reproducing the original runtime.
 
-`Dockerfile.pinned` is a separate reproduction recipe. It keeps the same
-digest-pinned Python base and hash-locked Python requirements, but uses Debian
-snapshot archives at `20260913T080000Z` and explicitly pins `graphviz` and
-`libgomp1`. The original Dockerfile and all historical image references remain
-unchanged. Build from the repository root:
+`Dockerfile.pinned` uses the same digest-pinned Python base and hash-locked
+Python requirements with Debian snapshot archives at `20260913T080000Z` and
+explicit `graphviz` and `libgomp1` pins. Build both Linux/amd64 targets from the
+repository root with BuildKit. The QPY parser target extends the evaluator stage and installs
+the hash-pinned Qiskit 2.5.2 wheel. Use the same builder and leave its cache
+enabled for the parser build so the image pair shares the evaluator's actual
+layers. [Docker build targets](https://docs.docker.com/build/building/multi-stage/)
 
 ```sh
-docker build --no-cache --platform linux/amd64 -f engine/runtime/Dockerfile.pinned -t graybench-evaluator:reproduced .
+docker build --load --no-cache --platform linux/amd64 --target evaluator -f engine/runtime/Dockerfile.pinned -t graybench-evaluator:reproduced .
+docker build --load --platform linux/amd64 --target qpy-parser -f engine/runtime/Dockerfile.pinned -t graybench-qpy-parser:reproduced .
 docker image inspect graybench-evaluator:reproduced --format '{{.Id}}'
-python engine/runtime/verify_runtime.py sha256:REPLACE_WITH_RUNNABLE_IMAGE_DIGEST
+docker image inspect graybench-qpy-parser:reproduced --format '{{.Id}}'
+python engine/runtime/verify_runtime.py EVALUATOR_IMAGE_ID --parser-image PARSER_IMAGE_ID
 ```
 
-For a runtime release, building this specific Dockerfile without cache and
-verifying the resulting digest is a required local gate. Pointing the verifier
-at the original image only checks the old artifact; it cannot validate the new
-recipe. The normal test suite can consume either image through
-`GRAYBENCH_TEST_IMAGE`, so record which digest the suite used.
+Replace the image placeholders with the full `sha256:` IDs from inspection.
+With no explicit target, the Dockerfile outputs the evaluator. The
+[historical parser Dockerfile](../parser/Dockerfile) is available for
+replaying the original local image pair.
 
 The verifier requires an immutable local `sha256:` image reference. It checks
 the selected Linux/amd64 image with no network access, a read-only filesystem,
 and a temporary `/tmp` mount. It fingerprints the sorted `pip freeze` and
 `dpkg-query -W` inventories with LF line endings and a final newline, compares
 counts and hashes to `package-fingerprint.json`, and runs a two-qubit Bell-state
-Qiskit smoke test. A mismatch exits 1; a Docker or probe failure exits 2. A
-match exits 0 and reports `matching_package_fingerprint`.
+Qiskit smoke test. Given a parser image, it also checks that its layer list
+extends the exact evaluator layers and that the package inventories differ
+only in the Qiskit version, from 2.4.2 to 2.5.2. An observed mismatch exits 1.
+An incomplete Docker or probe result exits 2. A match exits 0 and reports
+`matching_package_fingerprint`.
 
-On the local Docker host, a no-cache build of this recipe produced runnable
+For Docker qualification, set `GRAYBENCH_TEST_IMAGE` and
+`GRAYBENCH_TEST_PARSER_IMAGE` to the two inspected IDs. Run from `engine/`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit pytest -q tests/test_runtime_reproduction.py tests/test_runtime_parser_reproduction.py tests/test_file_judge.py
+```
+
+Save the build logs, verifier output and the image IDs alongside the test
+report. Freeze the inspected evaluator with
+`--image` and the parser with `--parser-image` in new Protected plans.
+
+The focused regression passed 15 local tests and skipped 29 Docker tests.
+BuildKit could not open the Docker Desktop Linux engine on this host, so
+the clean build and container integration still require a Docker-enabled
+reproduction. The local regression report SHA-256 is
+`b5e9f20f705fe4650ec6a62887d40d23ae9ba50d74f006a6a4d30e53d7db618f`.
+
+## Earlier single-image reproduction
+
+On the local Docker host, a no-cache build of the earlier single-target recipe produced runnable
 image digest
 `sha256:42ac1ae9115df9d72697f5d14b58215217f1ee49e2ed35b57bd4eebad03e4ba2`.
 Both that image and the original passed the committed fingerprint: 96 Python
