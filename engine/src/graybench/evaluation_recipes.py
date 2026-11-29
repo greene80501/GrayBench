@@ -158,6 +158,8 @@ EvaluationRecipe = Literal[
     "qhe21-oslo-dense-bell-graph-v1",
     "qhe22-auckland-alap-schedule-graph-v1",
     "qhe25-lookahead-logical-routing-graph-v1",
+    "qhe102-verified-backend-instruction-ranking-graph-v1",
+    "qhe104-verified-backend-qft-cost-graph-v1",
     "qhe76-hxh-wire-rewrite-graph-v1",
     "qhe100-clifford-t-approximation-graph-v1",
     "qhe101-kyoto-stabilizer-state-graph-v1",

@@ -40,8 +40,34 @@ TRANSPILATION_RECIPES = {
         "passmanager_Lookahead",
         "coupling",
     ),
+    "qhe102-verified-backend-instruction-ranking-graph-v1": (
+        102,
+        "backend_with_least_instructions",
+        "circuit=None",
+    ),
+    "qhe104-verified-backend-qft-cost-graph-v1": (
+        104,
+        "backend_with_highest_complexity",
+        "circuit=None",
+    ),
 }
 SOURCE_RECORDS = {
+    (102, "normal"): (
+        "8c4a220648300573fe89550b70109848556274132896394ff46b9f24501505a0",
+        "ad80132d1f169a34b5305d0960ffd79c2f2f389475d78e3246ae7fae1a4af995",
+    ),
+    (104, "normal"): (
+        "d8a805a98d0a1a522c6ad768a4119d2b649a865431ee5d2558cbc10f736d1313",
+        "2407677358859d90fd0c0829b6ed9fd4443ba02e8b06c767b070d7260e938ad8",
+    ),
+    (102, "hard"): (
+        "5165cf1255b02bfa42d0f1e5579bc7267119ae3c90313d492c7e5573164ff755",
+        "e7379d645c5612cffbbb561a833352150620339702411e711f74447faa88954c",
+    ),
+    (104, "hard"): (
+        "57c7dd2b17884bf96f175b1d88a7eaa97981d381f6e365f283b8eebc3aaf29b7",
+        "02fdb371d836ca798dc40977ba6684ba29b57f1426bff2fa559738ee9a70de7d",
+    ),
     (16, "normal"): (
         "c1d5bbc528fec8d87a4e445289fc7bc53063ae59a34b23aa9efd0fbec12c0d10",
         "a096171dc717b31a70e8ff596f442674f055d674b2ff98dff296a6a017838deb",
@@ -105,9 +131,23 @@ COMPILED = (
     "indices. Preserve coherent layout maps, circuit bit order and operation values."
 )
 CLIFFORD = " Any parameterized native gate must use angles in multiples of pi/2."
-COMMON = (
-    " Use Python 3.12, Qiskit 2.4.2, Qiskit IBM Runtime 0.45.0 and local computation. "
-    "Return at most 512 instructions. Use the registered Qiskit graph interface. "
+RANKING = (
+    " When supplied, circuit is a bound QuantumCircuit with two through four qubits, "
+    "no classical bits and at most 12 operations. Its gates are standard H, X, RX, RY, "
+    "RZ, CP, CX, CZ or SWAP with finite numeric parameters. The input may be empty. "
+    "Use seed_transpiler=1234 for every compilation. The second element of the return "
+    "pair is a dictionary from each of the three exact backend names to its compiled "
+    "QuantumCircuit with at most 4096 instructions per circuit. For supplied circuits, "
+    "the input-qubit mapping identifies the supplied logical qubits in order. Each "
+    "artifact must match that backend's metric from the pinned preset. Gates must be "
+    "unitary. At most nine physical wires may be active, counting "
+    "unitary gate wires, initial logical placements and wires moved by routing. "
+    "The full mapped operator is compared up to global phase at absolute tolerance "
+    "1e-9 and zero relative tolerance."
+)
+RUNTIME = " Use Python 3.12, Qiskit 2.4.2, Qiskit IBM Runtime 0.45.0 and local computation. "
+GRAPH = (
+    "Use the registered Qiskit graph interface. "
     "The graph message, state and cumulative output limits are each 16 MiB with depth "
     "128, 100,000 nodes and edges and 512 KiB each of array and matrix storage."
 )
@@ -169,6 +209,21 @@ CONTRACTS = {
         "layout and checks the entire logical operator up to global phase. Restoring "
         "the final layout to identity is optional."
     ),
+    102: (
+        "Compile a phi-plus Bell circuit by default, or use the supplied circuit, "
+        "for FakeKyiv, FakeKyoto and FakeAuckland with the level 0 preset."
+        + BELL
+        + " Return a pair (winner, circuits). winner is the exact name of any backend "
+        "with the fewest compiled instructions. Count every emitted gate once." + RANKING + COMPILED
+    ),
+    104: (
+        "Compile the supplied circuit for FakeOsaka, FakeSherbrooke and FakeBrisbane "
+        "with the level 3 preset. The default is the circuit returned by "
+        "qiskit.synthesis.qft.synth_qft_full(4, do_swaps=True, inverse=False). "
+        "Return a pair (maximum, circuits). maximum is the integer "
+        "largest total cost among the three. For each two-qubit gate add 5, for each "
+        "RZ add 1, and for each other gate add 2." + RANKING + COMPILED
+    ),
 }
 PRESET = """from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit_ibm_runtime.fake_provider import {backend}
@@ -214,7 +269,52 @@ from qiskit.transpiler.passes import LookaheadSwap
         + REF_GHZ.format(width=7)
         + "return PassManager(LookaheadSwap(CouplingMap(coupling))).run(circuit)\n"
     ),
+    102: (
+        """from qiskit import QuantumCircuit
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit_ibm_runtime.fake_provider import FakeAuckland, FakeKyiv, FakeKyoto
+
+if circuit is None:
+"""
+        + indent(REF_GHZ.format(width=2), "    ")
+        + """
+circuits = {
+    backend.name: generate_preset_pass_manager(
+        backend=backend, optimization_level=0, seed_transpiler=1234,
+    ).run(circuit)
+    for backend in (FakeKyiv(), FakeKyoto(), FakeAuckland())
 }
+winner = min(circuits, key=lambda name: len(circuits[name].data))
+return winner, circuits
+"""
+    ),
+    104: """from qiskit.synthesis.qft import synth_qft_full
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit_ibm_runtime.fake_provider import FakeBrisbane, FakeOsaka, FakeSherbrooke
+
+if circuit is None:
+    circuit = synth_qft_full(4)
+circuits = {
+    backend.name: generate_preset_pass_manager(
+        backend=backend, optimization_level=3, seed_transpiler=1234,
+    ).run(circuit)
+    for backend in (FakeOsaka(), FakeSherbrooke(), FakeBrisbane())
+}
+costs = [
+    sum(
+        5 if item.operation.num_qubits == 2 else 1 if item.operation.name == 'rz' else 2
+        for item in output.data
+    )
+    for output in circuits.values()
+]
+return max(costs), circuits
+""",
+}
+
+
+def public_contract(number):
+    instruction_limit = "" if number in (102, 104) else "Return at most 512 instructions. "
+    return CONTRACTS[number] + RUNTIME + instruction_limit + GRAPH
 
 
 def revised_task(task, recipe):
@@ -222,7 +322,7 @@ def revised_task(task, recipe):
     suite = task.public.suite
     pinned, context_digest = SOURCE_RECORDS[number, suite]
     prefix = f"def {entry}({arguments}):\n"
-    requirement = CONTRACTS[number] + COMMON
+    requirement = public_contract(number)
     reference = indent(REFERENCES[number], "    ")
     if suite == "normal":
         prompt = prefix + f'    """{requirement}"""\n'
@@ -286,7 +386,7 @@ class TranspilationJudge:
             "source_task_digest": SOURCE_RECORDS[self.number, task.public.suite][0],
             "task_digest": task.digest,
             "public_contract_digest": task.public.digest,
-            "public_contract": CONTRACTS[self.number] + COMMON,
+            "public_contract": public_contract(self.number),
             "inner": inner,
             "release_eligible": False,
         }

@@ -1,4 +1,8 @@
 {
+  "normal/qiskitHumanEval/102": {"recipe": "qhe102-verified-backend-instruction-ranking-graph-v1"},
+  "normal/qiskitHumanEval/104": {"recipe": "qhe104-verified-backend-qft-cost-graph-v1"},
+  "hard/qiskitHumanEval/102": {"recipe": "qhe102-verified-backend-instruction-ranking-graph-v1"},
+  "hard/qiskitHumanEval/104": {"recipe": "qhe104-verified-backend-qft-cost-graph-v1"},
   "normal/qiskitHumanEval/76": {"recipe": "qhe76-hxh-wire-rewrite-graph-v1"},
   "normal/qiskitHumanEval/100": {"recipe": "qhe100-clifford-t-approximation-graph-v1"},
   "normal/qiskitHumanEval/101": {"recipe": "qhe101-kyoto-stabilizer-state-graph-v1"},

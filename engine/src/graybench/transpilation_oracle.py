@@ -2,17 +2,25 @@
 
 from importlib.metadata import version
 from math import isfinite, pi
+from numbers import Integral
 
-from qiskit import QuantumCircuit
+from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit import Barrier, Delay, Gate, Measure, ParameterExpression
 from qiskit.circuit.library import CXGate, HGate, SwapGate
 from qiskit.exceptions import QiskitError
 from qiskit.quantum_info import Clifford, Operator
+from qiskit.synthesis.qft import synth_qft_full
 from qiskit.transpiler import Layout, TranspileLayout
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
 from qiskit_ibm_runtime.fake_provider import (
     FakeAuckland,
+    FakeBrisbane,
     FakeCairoV2,
+    FakeKyiv,
+    FakeKyoto,
+    FakeOsaka,
     FakeOslo,
+    FakeSherbrooke,
     FakeSydneyV2,
     FakeTorontoV2,
 )
@@ -27,15 +35,15 @@ def ghz(width):
     return qc
 
 
-def circuit_parts(circuit, width, classical):
+def circuit_parts(circuit, width, classical, *, max_operations=512):
     assert type(circuit) is QuantumCircuit, "Expected a QuantumCircuit"
     packed = circuit._data
     assert packed.num_qubits == width and packed.num_clbits == classical, (
         "Incorrect physical circuit width or classical bit count"
     )
-    assert len(packed) <= 512 and not packed.parameters and numeric(packed.global_phase), (
-        "Invalid compiled circuit size, parameters or global phase"
-    )
+    assert (
+        len(packed) <= max_operations and not packed.parameters and numeric(packed.global_phase)
+    ), "Invalid compiled circuit size, parameters or global phase"
     intrinsic = packed.copy_empty_like()
     assert circuit.qubits == intrinsic.qubits and circuit.clbits == intrinsic.clbits, (
         "Circuit public bit order differs from its native instructions"
@@ -161,7 +169,7 @@ def check_action(source, gates, initial, final, *, dense):
         for a, b in zip(initial, final, strict=True):
             if a != b:
                 active.update((a, b))
-        assert len(active) <= 9, "Cairo circuit exceeds nine active physical qubits"
+        assert len(active) <= 9, "Circuit exceeds nine active physical qubits"
     else:
         active = set(range(len(initial)))
         for operation, _ in gates:
@@ -386,12 +394,113 @@ def check_routed(candidate):
         check_action(ghz(7), gates, list(range(7)), final, dense=False)
 
 
+def ranking_input(number, case):
+    if case == 0:
+        return ghz(2) if number == 102 else synth_qft_full(4)
+    if case == 1:
+        return QuantumCircuit(2)
+    if case == 2:
+        qc = QuantumCircuit(4)
+        qc.ry(0.415, 3)
+        qc.cz(3, 0)
+        qc.cp(-0.931, 0, 2)
+        qc.cx(1, 3)
+        qc.rz(0.74, 3)
+        qc.rx(0.23, 2)
+        return qc
+    if case == 4:
+        qc = QuantumCircuit(4)
+        qc.cz(3, 1)
+        qc.cp(0.1666, 0, 3)
+        qc.cx(0, 1)
+        qc.cp(0.9831, 0, 3)
+        qc.cp(0.5620, 2, 0)
+        qc.swap(2, 3)
+        qc.cz(0, 3)
+        qc.cp(0.3454, 0, 3)
+        qc.cx(3, 1)
+        qc.cp(0.1562, 0, 1)
+        qc.cp(0.9183, 1, 3)
+        qc.cz(2, 1)
+        return qc
+    a, b = QuantumRegister(1, "a"), QuantumRegister(2, "b")
+    qc = QuantumCircuit(b, a)
+    qc.x(a[0])
+    qc.h(b[0])
+    qc.swap(b[1], a[0])
+    qc.cx(a[0], b[0])
+    qc.rz(-0.171, b[0])
+    return qc
+
+
+def circuit_metric(number, instructions):
+    if number == 102:
+        return len(instructions)
+    return sum(
+        5 if len(wires) == 2 else 1 if operation.name == "rz" else 2
+        for operation, wires, _ in instructions
+    )
+
+
+def check_ranking(candidate, number):
+    if number == 102:
+        devices = (FakeKyiv, FakeKyoto, FakeAuckland)
+        level = 0
+    else:
+        devices = (FakeOsaka, FakeSherbrooke, FakeBrisbane)
+        level = 3
+    backends = {backend.name: backend for backend in (device() for device in devices)}
+    for case in range(5):
+        source = ranking_input(number, case)
+        result = candidate() if case == 0 else candidate(ranking_input(number, case))
+        assert type(result) in (tuple, list) and len(result) == 2, (
+            "Return a pair with the result and compiled circuits"
+        )
+        claim, circuits = result
+        assert type(circuits) is dict and set(circuits) == set(backends), (
+            "Return compiled circuits for the exact three backends"
+        )
+        metrics = {}
+        for name, backend in backends.items():
+            circuit = circuits[name]
+            parts = circuit_parts(circuit, backend.num_qubits, 0, max_operations=4096)
+            assert all(isinstance(operation, Gate) for operation, _, _ in parts), (
+                "Backend rankings require unitary target gates"
+            )
+            initial, final = physical_layout(
+                circuit, source, backend.num_qubits, supplied=case != 0
+            )
+            gates = check_readout_and_gates(
+                parts, backend.target, source, final, scheduled=False, barrier_required=False
+            )
+            check_action(source, gates, initial, final, dense=True)
+            preset = generate_preset_pass_manager(
+                backend=backend, optimization_level=level, seed_transpiler=1234
+            ).run(source)
+            reference_parts = circuit_parts(preset, backend.num_qubits, 0, max_operations=4096)
+            expected = circuit_metric(number, reference_parts)
+            metrics[name] = circuit_metric(number, parts)
+            assert metrics[name] == expected, f"{name} circuit differs from pinned preset metric"
+        if number == 102:
+            assert (
+                type(claim) is str and claim in metrics and metrics[claim] == min(metrics.values())
+            ), "Claim does not name a backend with the minimum instruction count"
+        else:
+            assert (
+                isinstance(claim, Integral)
+                and type(claim) is not bool
+                and claim == max(metrics.values())
+            ), "Claim is not the maximum weighted cost"
+
+
 def check(candidate):
     if version("qiskit") != "2.4.2" or version("qiskit-ibm-runtime") != "0.45.0":
         raise RuntimeError("Expected pinned Qiskit compilation environment")
     assert callable(candidate), "Expected a benchmark entry point"
     number = TRANSPILATION_TASK  # noqa: F821 - provided by the source-bound recipe
-    if number == 25:
+    if number in (102, 104):
+        check_ranking(candidate, number)
+    elif number == 25:
         check_routed(candidate)
     elif number == 16:
         target = FakeCairoV2()
