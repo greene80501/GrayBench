@@ -4,12 +4,18 @@ import argparse
 import hashlib
 import json
 import sqlite3
+from collections import Counter
 from contextlib import ExitStack, closing
 from pathlib import Path
 from typing import get_args
+from uuid import uuid4
 
 from graybench.admission_bundle import verify_admission_bundle
 from graybench.baseline_audit import audit_baseline, load_baseline
+from graybench.batch_campaign import BatchGrader
+from graybench.batch_controls import BatchControls, batch_score
+from graybench.batch_journal import BatchJournal
+from graybench.batch_plan import build_batch_roster
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
     BinaryContrast,
@@ -30,6 +36,7 @@ from graybench.budget_ladder import (
 from graybench.bundle_signature import BundleSignature
 from graybench.campaign_runner import (
     bind_campaign_runtime,
+    drive_steps,
     run_campaign,
     step_campaign,
     unavailable_runtime,
@@ -47,8 +54,10 @@ from graybench.campaign_sentinel import (
 )
 from graybench.campaign_setup import CampaignSetup, build_setup, execution_context, validate_host
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
-from graybench.comparison import ComparisonPlan, compare_runs, make_plan
+from graybench.comparison import ComparisonPlan, compare_runs, frozen_public_tasks, make_plan
 from graybench.contracts import (
+    BatchGenerationCondition,
+    BatchProtocol,
     ModelObservationTiming,
     ModelSpec,
     Protocol,
@@ -59,7 +68,7 @@ from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
-from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
+from graybench.ledger_bundle import DATABASE, export_ledger_bundle, verify_ledger_bundle
 from graybench.mixed_task_conditions import TASK_CONDITIONS
 from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaignSetup, build_native_setup
@@ -220,9 +229,208 @@ def _binary_study_analysis(plan, run_file, cache, report=...):
         return compare_binary_study(plan, inputs, tasks=tasks)
 
 
+def _batch_arguments(commands):
+    batch = commands.add_parser("batch", help="Run and replay guarded provider batches")
+    actions = batch.add_subparsers(dest="batch_action", required=True)
+    create = actions.add_parser("create", help="Freeze the public requests and judge controls")
+    for name in ("setup", "cache", "ledger"):
+        create.add_argument(name, type=Path)
+    create.add_argument("--sentinel-plan", type=Path, required=True)
+    create.add_argument("--run-id")
+    for option in ("max-items-per-job", "max-input-bytes", "max-response-bytes"):
+        create.add_argument(f"--{option}", type=int)
+    descriptions = {
+        "status": "Inspect the state of each shard without a provider call",
+        "control": "Run the frozen before or after judge controls",
+        "prepare-input": "Upload and verify the OpenAI input file",
+        "submit": "Submit an unclaimed shard once",
+        "recover": "Look up an independently identified provider job",
+        "poll": "Read the accepted job's current provider state",
+        "collect": "Retrieve terminal outputs and import all verified results",
+        "grade": "Grade the saved results in the frozen sandbox",
+        "report": "Recompute score eligibility without a provider call",
+    }
+    for name, description in descriptions.items():
+        action = actions.add_parser(name, help=description)
+        action.add_argument("ledger", type=Path)
+        action.add_argument("run_id")
+        if name in {"prepare-input", "submit", "recover", "poll"}:
+            action.add_argument("shard", type=int)
+        if name == "recover":
+            action.add_argument("job_id")
+        if name in {"control", "grade"}:
+            action.add_argument("cache", type=Path)
+            action.add_argument("--docker", default="docker")
+            action.add_argument("--max-steps", type=int)
+        if name == "control":
+            action.add_argument("controls", type=Path)
+            action.add_argument("--phase", choices=("before", "after"), required=True)
+    replay = actions.add_parser("replay", help="Verify a sealed bundle and reproduce its report")
+    replay.add_argument("bundle", type=Path)
+    replay.add_argument("run_id")
+    replay.add_argument("--manifest-sha256", required=True)
+
+
+def _create_batch(args):
+    setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+    model = setup.protocol.model
+    route = {"openai-chat": "openai-chat-jsonl-v1", "gemini": "gemini-inline-v1"}.get(model.adapter)
+    if route is None:
+        raise StateError("Batch campaigns currently require the OpenAI Chat or Gemini adapter")
+    limits = {
+        field: getattr(args, field)
+        for field in ("max_items_per_job", "max_input_bytes", "max_response_bytes")
+        if getattr(args, field) is not None
+    }
+    protocol = BatchProtocol(
+        evaluation=setup.protocol, generation=BatchGenerationCondition(route=route, **limits)
+    )
+    provider = adapter(model.adapter)
+    requests = {
+        key: provider.prepare(model, public, setup.protocol.system_prompt)
+        for key, public in frozen_public_tasks(setup.protocol, tasks).items()
+    }
+    context = _creation_context(setup, args.sentinel_plan)
+    run_id = uuid4().hex if args.run_id is None else args.run_id
+    roster = build_batch_roster(protocol, requests, run_id=run_id)
+    with closing(Ledger(args.ledger)) as ledger:
+        journal = BatchJournal(ledger)
+        journal.register(protocol, roster, requests, control_context=context)
+        registration_digest = journal._registration(run_id).digest
+    return {
+        "run_id": roster.run_id,
+        "batch_route": route,
+        "roster_digest": roster.digest,
+        "protocol_digest": protocol.digest,
+        "registration_digest": registration_digest,
+        "shard_sizes": [len(shard.items) for shard in roster.shards],
+        "state": "registered",
+    }
+
+
+def _batch_transport(registration):
+    context = registration.control_context
+    timeout = context["setup"]["http_timeout"] if context else 600
+    return Transport(
+        registration.protocol.evaluation.model,
+        timeout_seconds=timeout,
+        max_response_bytes=registration.protocol.generation.max_response_bytes,
+    )
+
+
+def _collect_batch(journal, registration):
+    run_id = registration.roster.run_id
+    with ExitStack() as resources:
+        transport = None
+        for shard in registration.roster.shards:
+            index = shard.index
+            if "terminal_receipt" not in journal.status(run_id, index):
+                return {"state": "stopped", "reason": "terminal_result_missing", "shard": index}
+            result = journal.results(run_id, index)
+            if result.unavailable_files:
+                if transport is None:
+                    transport = resources.enter_context(closing(_batch_transport(registration)))
+                result = journal.fetch_result_files(run_id, index, transport)
+            if not result.complete:
+                return {
+                    "state": "stopped",
+                    "reason": "batch_results_incomplete",
+                    "shard": index,
+                    "provider_state": result.provider_state,
+                    "slot_states": dict(Counter(slot.state for slot in result.items)),
+                    "unavailable_files": result.unavailable_files,
+                    "conflicting_files": result.conflicting_files,
+                }
+    imported = journal.import_results(run_id)
+    return {
+        "state": "imported",
+        "import_digest": imported.digest,
+        "items": sum(len(shard.items) for shard in imported.shards),
+    }
+
+
+def _batch_judge_command(args, journal, registration):
+    context = registration.control_context
+    if context is None:
+        raise StateError("Batch controls and grading require a guarded run")
+    validate_host(context)
+    setup, _tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
+    if args.max_steps is not None and args.max_steps < 1:
+        raise StateError("Batch step limit must be positive")
+    with ExitStack() as resources:
+        try:
+            runtime = bind_campaign_runtime(args.docker, resources)
+        except OSError:
+            return {"state": "stopped", "reason": "local_docker_context_required"}
+        if unavailable := unavailable_runtime(setup, runtime):
+            return unavailable
+        if args.batch_action == "grade":
+            planned = len(setup.protocol.task_keys) * setup.protocol.repeats
+            grader = BatchGrader(journal, args.run_id, setup, args.cache, docker=runtime)
+            return drive_steps(grader.step, args.max_steps or (planned + 1))
+        controls = _sentinel_controls(args.controls)
+        runner = BatchControls(journal, args.run_id, setup, controls, args.cache, docker=runtime)
+        for _ in range(args.max_steps or len(controls)):
+            result = runner.step(args.phase)
+            if result["state"] != "in_progress":
+                return result
+        return result
+
+
+def _run_batch_command(args):
+    action = args.batch_action
+    if action == "create":
+        return _create_batch(args)
+    if action == "replay":
+        verified = verify_ledger_bundle(args.bundle, expected_manifest_digest=args.manifest_sha256)
+        with closing(Ledger(args.bundle / DATABASE, readonly=True)) as ledger:
+            report = batch_score(BatchJournal(ledger), args.run_id)
+        if report["chain_head"] != verified["chain_head"]:
+            raise StateError("Batch archive ledger changed after bundle verification")
+        return report
+    if not args.ledger.is_file():
+        raise StateError("Batch ledger must already exist")
+    with closing(Ledger(args.ledger, readonly=action in {"status", "report"})) as ledger:
+        journal = BatchJournal(ledger)
+        if action == "report":
+            return batch_score(journal, args.run_id)
+        ledger.verify()
+        registration = journal._registration(args.run_id)
+        if action == "status":
+            shards = []
+            for shard in registration.roster.shards:
+                status = {
+                    "index": shard.index,
+                    "items": len(shard.items),
+                    **journal.status(args.run_id, shard.index),
+                }
+                if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+                    status["input"] = journal.input_status(args.run_id, shard.index)
+                shards.append(status)
+            return {
+                "run_id": args.run_id,
+                "roster_digest": registration.roster.digest,
+                "shards": shards,
+            }
+        if action in {"control", "grade"}:
+            return _batch_judge_command(args, journal, registration)
+        if action == "collect":
+            return _collect_batch(journal, registration)
+        with closing(_batch_transport(registration)) as transport:
+            if action == "recover":
+                return journal.recover(args.run_id, args.shard, args.job_id, transport)
+            operation = {
+                "prepare-input": journal.prepare_input,
+                "submit": journal.submit,
+                "poll": journal.poll,
+            }[action]
+            return operation(args.run_id, args.shard, transport)
+
+
 def main():
     parser = argparse.ArgumentParser(description="GrayBench 3 replacement engine (development)")
     commands = parser.add_subparsers(dest="command", required=True)
+    _batch_arguments(commands)
     commands.add_parser("doctor", help="Record relevant runtime and source provenance")
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
@@ -685,6 +893,8 @@ def main():
     args = parser.parse_args()
     if args.command == "doctor":
         result = environment()
+    elif args.command == "batch":
+        result = _run_batch_command(args)
     elif args.command in ("abandonment-plan", "abandon-run"):
         if not args.ledger.is_file():
             raise StateError("Abandonment ledger must already exist")

@@ -27,6 +27,7 @@ from graybench.batch_results import (
     reconcile_batch,
 )
 from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
+from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError, now
 from graybench.providers import adapter
 from graybench.transport import Transport, _escaped_json_contains_credential, parse_provider_json
@@ -50,7 +51,12 @@ class BatchJournal:
             ).fetchone()
             if prior is not None:
                 if prior["content"] != registration.digest:
-                    raise StateError("Batch run ID is already bound to a different roster")
+                    previous = self._registration(run_id)
+                    excluded = {"control_context": {"environment"}}
+                    if canonical(previous.model_dump(mode="json", exclude=excluded)) != canonical(
+                        registration.model_dump(mode="json", exclude=excluded)
+                    ):
+                        raise StateError("Batch run ID is already bound to a different roster")
                 return
             content = self.ledger._blob(registration.model_dump(mode="json"))
             self.ledger.db.execute(

@@ -170,6 +170,41 @@ gb ledger-bundle-verify "$run_dir/bundle" --expected-manifest-digest "$bundle_di
 The summary reports the outcome and coverage for this one development task.
 For a larger experiment, use the [full-suite and paired-run setup](../README.md).
 
+## Run a provider batch
+
+Use an OpenAI Chat or Gemini campaign setup, its pinned dataset cache, and an
+authored pass and fail control for every task. The `gb` commands below use the
+locked engine and Qiskit dependencies from the workflow above.
+
+```sh
+gb sentinel-plan SETUP.json CACHE CONTROLS.json CONTROL_PLAN.json --checkpointed
+gb batch create SETUP.json CACHE RUN.sqlite --sentinel-plan CONTROL_PLAN.json
+gb batch control RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before
+gb batch status RUN.sqlite RUN_ID
+```
+
+Use the `run_id` returned by `batch create`. For each listed shard, run
+`batch prepare-input RUN.sqlite RUN_ID SHARD` for OpenAI to verify its uploaded
+file, then run `batch submit RUN.sqlite RUN_ID SHARD`. Read accepted jobs with
+`batch poll RUN.sqlite RUN_ID SHARD`. If a submission response is lost, use
+`batch recover RUN.sqlite RUN_ID SHARD JOB_ID` with an independently identified
+job ID. The recovery command only reads the provider's job.
+
+Once the shards reach terminal states, collect and grade their verified answers.
+
+```sh
+gb batch collect RUN.sqlite RUN_ID
+gb batch grade RUN.sqlite RUN_ID CACHE
+gb batch control RUN.sqlite RUN_ID CACHE CONTROLS.json --phase after
+gb batch report RUN.sqlite RUN_ID
+gb ledger-bundle RUN.sqlite BUNDLE
+gb batch replay BUNDLE RUN_ID --manifest-sha256 SAVED_MANIFEST_SHA256
+```
+
+Keep the export's manifest digest outside the bundle. A run with missing
+answers, unresolved judgments, or failed controls remains unscored. A complete
+report is a development result until the comparison and publication gates pass.
+
 ## Oracle review
 
 `oracle-review-inspect REVIEW.jsonl CACHE` checks a completed local authored
