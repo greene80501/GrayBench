@@ -17,7 +17,12 @@ import uuid
 from pathlib import Path
 
 from graybench.datasets import JudgeTask
-from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
+from graybench.docker_runtime import (
+    DockerRuntimeError,
+    bind_local_docker,
+    docker_runtime_manifest,
+    prepare_readonly_bind_tree,
+)
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment
 from graybench.native_assembly import native_payload
@@ -204,12 +209,9 @@ class NativeJudge:
             source_dir, result_dir = root / "source", root / "result"
             source_dir.mkdir()
             result_dir.mkdir()
-            worker = source_dir / "native_worker.py"
-            shutil.copyfile(WORKER, worker)
+            shutil.copyfile(WORKER, source_dir / "native_worker.py")
+            prepare_readonly_bind_tree(source_dir)
             if os.name == "posix":
-                # The private temporary parent remains inaccessible to other host users.
-                source_dir.chmod(0o755)
-                worker.chmod(0o644)
                 result_dir.chmod(0o733)
             command = native_command(
                 docker=runtime.executable,

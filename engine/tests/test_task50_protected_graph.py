@@ -54,8 +54,16 @@ def test_campaign_recipe_freezes_the_revised_request_before_generation(model):
     )
     restored = CampaignSetup.model_validate_json(setup.model_dump_json())
     revised = restored.tasks(Path(CACHE))
-    validate_cohort(restored.protocol, revised, restored.judge())
+    judge = restored.judge()
+    validate_cohort(restored.protocol, revised, judge)
     for source, task in zip(sources, revised, strict=True):
+        payload, manifest = judge.configuration(task)
+        transport = {
+            "mode": "delta-v1",
+            "wire_bytes": restored.output_limit,
+            "state_bytes": restored.output_limit,
+        }
+        assert payload["graph_transport"] == manifest["inner"]["graph_transport"] == transport
         key = f"{task.public.suite}/{task.public.task_id}"
         assert (
             setup.protocol.request_digests[key] == Ollama().prepare(model, task.public, None).digest

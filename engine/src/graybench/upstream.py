@@ -14,7 +14,12 @@ from pathlib import Path
 
 from graybench.contracts import ExtractionPolicy
 from graybench.datasets import JudgeTask
-from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
+from graybench.docker_runtime import (
+    DockerRuntimeError,
+    bind_local_docker,
+    docker_runtime_manifest,
+    prepare_readonly_bind_tree,
+)
 from graybench.extraction import EXTRACTION_POLICIES, extract
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment, ProtectedJudge
@@ -345,6 +350,7 @@ class UpstreamJudge:
                     )
                 if self.trusted_observation_policy in BOUND_POLICIES:
                     shutil.copyfile(source / "identity.py", staged / "graybench" / "identity.py")
+            prepare_readonly_bind_tree(staged)
             args = [
                 runtime.executable,
                 "run",

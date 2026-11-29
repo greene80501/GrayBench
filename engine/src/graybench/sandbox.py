@@ -21,7 +21,11 @@ from pathlib import Path
 from graybench.artifacts import MAX_ARTIFACT_BYTES
 from graybench.circuit_wire import WireLimitError
 from graybench.container_control import ContainerControl
-from graybench.docker_runtime import DockerRuntimeError, bind_local_docker
+from graybench.docker_runtime import (
+    DockerRuntimeError,
+    bind_local_docker,
+    prepare_readonly_bind_tree,
+)
 from graybench.value_wire import encode
 
 
@@ -198,6 +202,7 @@ class Candidate:
             Path(__file__).with_name("primitive_wire.py"), directory / "primitive_wire.py"
         )
         try:
+            prepare_readonly_bind_tree(directory)
             runtime = bind_local_docker(docker, root)
         except DockerRuntimeError as error:
             self.close()

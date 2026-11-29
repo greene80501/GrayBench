@@ -15,7 +15,12 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from graybench.docker_runtime import DockerRuntimeError, bind_local_docker, docker_runtime_manifest
+from graybench.docker_runtime import (
+    DockerRuntimeError,
+    bind_local_docker,
+    docker_runtime_manifest,
+    prepare_readonly_bind_tree,
+)
 from graybench.identity import canonical, identity
 
 JUDGE_FILES = (
@@ -107,6 +112,7 @@ class ProtectedJudge:
             (staged / "input.json").write_bytes(payload)
             for filename in JUDGE_FILES:
                 shutil.copyfile(Path(__file__).with_name(filename), staged / filename)
+            prepare_readonly_bind_tree(staged)
             args = [
                 runtime.executable,
                 "run",

@@ -97,7 +97,7 @@ class CircuitDataCodec:
             budget=budget,
         )
         phase = state["phase"]
-        if type(phase) is not float or not math.isfinite(phase) or not 0 <= phase < math.tau:
+        if type(phase) is not float or not math.isfinite(phase) or not 0 <= phase <= math.tau:
             raise WireError("CircuitData requires a canonical finite numeric phase")
 
     def allocate(self, state, index):
@@ -165,7 +165,9 @@ class CircuitDataCodec:
         return state["phase"]
 
     def apply(self, target, prepared):
-        target.global_phase = prepared
+        # Qiskit's remainder can round a tiny negative phase up to tau.
+        # Setting tau directly would normalize that observed value to zero.
+        target.global_phase = -math.ulp(math.tau) / 4 if prepared == math.tau else prepared
 
     def validate_update(self, previous, state):
         pass

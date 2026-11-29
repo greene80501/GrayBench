@@ -183,11 +183,11 @@ class RemoveInstructionJudge:
     def __init__(self, **kwargs):
         if kwargs.pop("protocol", 4) != 4:
             raise ValueError("Task 50 revision requires graph protocol 4")
-        if kwargs.pop("graph_transport", "snapshot-v1") != "snapshot-v1":
-            raise ValueError("Task 50 revision requires snapshot graph transport")
         if kwargs.pop("graph_batch", "none") != "none":
             raise ValueError("Task 50 revision requires individual calls")
-        self.inner = UpstreamJudge(protocol=4, graph_transport="snapshot-v1", **kwargs)
+        # Keep the existing bounds and send each graph change once across all 25 calls.
+        transport = kwargs.pop("graph_transport", "delta-v1")
+        self.inner = UpstreamJudge(protocol=4, graph_transport=transport, **kwargs)
 
     def revise(self, task):
         return revised_task(task)

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,6 +81,20 @@ def bind_local_docker(docker, directory: Path, *, timeout=15):
     except OSError as error:
         raise DockerRuntimeError("Could not prepare isolated Docker client config") from error
     return DockerRuntime(docker, endpoint, config)
+
+
+def prepare_readonly_bind_tree(directory: Path) -> None:
+    """Set container-readable modes below the private host staging parent."""
+    if os.name != "posix":
+        return
+    for path in (directory, *directory.rglob("*")):
+        mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            path.chmod(0o755)
+        elif stat.S_ISREG(mode):
+            path.chmod(0o644)
+        else:
+            raise DockerRuntimeError("Unexpected non-regular entry in the staged bind")
 
 
 def docker_runtime_manifest():

@@ -46,9 +46,10 @@ def restore_branch(state, resolve):
     from graybench.graph_circuit_data import CircuitDataCodec
     from graybench.graph_packed import restore_operations
 
-    data = CircuitDataCodec().allocate(state, {})
+    codec = CircuitDataCodec()
+    data = codec.allocate(state, {})
     restore_operations(data, state, resolve)
-    data.global_phase = state["phase"]
+    codec.apply(data, state["phase"])
     return QuantumCircuit._from_circuit_data(data, name="unnamed")
 
 

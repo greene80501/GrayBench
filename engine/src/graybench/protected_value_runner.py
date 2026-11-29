@@ -17,7 +17,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
-from graybench.docker_runtime import bind_local_docker, docker_runtime_manifest
+from graybench.docker_runtime import (
+    bind_local_docker,
+    docker_runtime_manifest,
+    prepare_readonly_bind_tree,
+)
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import completion_binding
 from graybench.protected_value_contract import (
@@ -345,6 +349,7 @@ class ValueRunner:
             source_dir = root / "worker"
             source_dir.mkdir()
             shutil.copyfile(WORKER, source_dir / "protected_value_worker.py")
+            prepare_readonly_bind_tree(source_dir)
             command = value_command(
                 docker=runtime.executable,
                 image=self.image,

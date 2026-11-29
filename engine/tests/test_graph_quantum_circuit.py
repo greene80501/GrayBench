@@ -1,4 +1,5 @@
 import copy
+import math
 
 import pytest
 from qiskit import QuantumCircuit, QuantumRegister
@@ -76,6 +77,21 @@ def test_packed_gates_keep_order_parameters_labels_and_unitary():
     remote.data.pop(0)
     transfer(b, a, remote)
     assert circuit.count_ops() == {"rx": 1, "cx": 1, "rz": 1}
+
+
+@pytest.mark.parametrize("inline_branch", [False, True])
+def test_qiskit_numeric_phase_rounds_to_tau_and_roundtrips_exactly(inline_branch):
+    left, right = arenas()
+    body = QuantumCircuit(1, global_phase=-math.ulp(math.tau) / 4)
+    body.x(0)
+    assert body.global_phase == math.tau
+    if inline_branch:
+        circuit = QuantumCircuit(1, 1)
+        circuit.if_test((circuit.clbits[0], 1), body, [0], [])
+        restored = transfer(left, right, circuit).data[0].operation.blocks[0]
+    else:
+        restored = transfer(left, right, body)
+    assert restored.global_phase == body.global_phase
 
 
 def test_packed_symbolic_vector_parameters_keep_vector_owner():

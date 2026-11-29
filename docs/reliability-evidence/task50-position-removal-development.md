@@ -16,13 +16,23 @@ To freeze a development campaign from `engine/`:
 uv run graybench campaign-plan model.json CACHE task50-setup.json --name task50-development --image sha256:IMAGE_DIGEST --evaluation-recipe qhe50-remove-position-graph-v1 --task normal/qiskitHumanEval/50 --task hard/qiskitHumanEval/50
 ```
 
-Once Docker is healthy, the authored control command is:
+Run the authored controls against the qualified evaluator image.
 
 ```sh
-uv run python ../docs/reliability-evidence/task50_protected_graph.py --cache CACHE --image sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd --output NEW_RESULTS.jsonl
+uv run python ../docs/reliability-evidence/task50_protected_graph.py --cache CACHE --image sha256:IMAGE_DIGEST --output NEW_RESULTS.jsonl
 ```
 
-That command reserves a new append-only control log, predeclares the judges, and inspects the recorded chain. It performs no model request. Docker control execution remains pending; local round trips do not establish container isolation, worker integrity or resource calibration. The 25 inputs are not exhaustive proof for arbitrary circuits, custom instructions or symbolic/recursive definitions. Definition normalization has a depth guard of 16; the authored inputs have shallow finite definitions. Graph output does not attest native object provenance or construction methods. Independent Qiskit task-card review, requirement-to-case admission and release qualification remain missing; `release_eligible` is false.
+That command reserves a new append-only control log, predeclares the judges, and inspects the recorded chain. It performs no model request.
+
+The rebuilt evaluator passed all 26 predeclared Docker control trials in
+the 13-test Task 50 regression. With snapshot transport, the in-place
+control exceeded the 1 MiB cumulative wire limit after 20 completed
+calls. The default transport now sends graph changes. The same control
+completed all 25 calls in both suites with 146,966 bytes of trusted call
+messages. The wire and reconstructed-state limits are 1 MiB. The
+frozen recipe manifest records the transport.
+
+The 25 inputs are not exhaustive proof for arbitrary circuits, custom instructions or symbolic/recursive definitions. Definition normalization has a depth guard of 16; the authored inputs have shallow finite definitions. Graph output does not attest native object provenance or construction methods. Independent Qiskit task-card review, requirement-to-case admission and release qualification remain missing; `release_eligible` is false.
 
 The broader cache-enabled check also exposed tests that incorrectly called October 6 logs current-source evidence. Those tests now preserve the actual records as historical and require dated builders to reject stale-source reuse. Native verifier unit tests use explicitly synthetic temporary metadata bindings with the historical worker messages as fixtures; these are not new observed executions or rescored models. Production verifiers and committed evidence bytes are unchanged.
 

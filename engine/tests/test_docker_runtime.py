@@ -1,10 +1,34 @@
 import json
+import os
+import stat
 from types import SimpleNamespace
 
 import pytest
 
 from graybench.native_judge import native_command
 from graybench.protected_value_runner import value_command
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX bind mount permissions")
+def test_readonly_bind_tree_is_accessible_beneath_a_private_host_parent(tmp_path):
+    from graybench.docker_runtime import prepare_readonly_bind_tree
+
+    private = tmp_path / "private"
+    tree = private / "worker"
+    package = tree / "package"
+    package.mkdir(parents=True)
+    for directory in (private, tree, package):
+        directory.chmod(0o700)
+    module = package / "worker.py"
+    module.write_text("pass", encoding="utf-8")
+    module.chmod(0o600)
+
+    prepare_readonly_bind_tree(tree)
+
+    assert stat.S_IMODE(private.stat().st_mode) == 0o700
+    assert stat.S_IMODE(tree.stat().st_mode) == 0o755
+    assert stat.S_IMODE(package.stat().st_mode) == 0o755
+    assert stat.S_IMODE(module.stat().st_mode) == 0o644
 
 
 def test_native_and_value_workers_never_pull_images(tmp_path):
