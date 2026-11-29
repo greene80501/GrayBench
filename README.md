@@ -17,6 +17,8 @@ Report each track and suite on its own. The current engine supports development
 experiments while isolated qualification and independent task admission remain
 open. [Reliability plan](docs/RELIABILITY_PLAN.md)
 
+For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
+
 ## Prepare a plan
 
 With uv installed, run these commands from the repository root. The inventory step downloads
@@ -70,8 +72,9 @@ tracks. [Extraction details](docs/reliability-evidence/extraction-protocol-v4-de
 2. Run `sentinel-check --phase before` against the frozen controls in local
    Docker. A successful check opens the dispatch gate.
 3. Record provider metadata with `campaign-observe`, then run `campaign-run`.
-   Dispatch may incur API charges. Resume a stopped run with the same ledger
-   and run ID. [Dispatch and recovery](engine/README.md#campaigns-and-provenance)
+   Dispatch may incur API charges. Use the same ledger and run ID to continue
+   after a step limit. An uncertain provider delivery keeps the run incomplete
+   and requires explicit closeout. [Dispatch and recovery](engine/README.md#campaigns-and-provenance)
 4. After all judgments, run `sentinel-check --phase after`. Use `summary`
    for outcomes and coverage, `verify-ledger` to verify the event chain, and
    `ledger-bundle` with `ledger-bundle-verify` to export and replay evidence.

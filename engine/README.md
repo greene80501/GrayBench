@@ -80,7 +80,7 @@ Run from this directory:
 ```sh
 uv sync --locked --extra dataset --extra qiskit
 uv run graybench doctor
-uv run graybench inventory ../data/datasets
+uv run --locked --extra dataset --extra qiskit graybench inventory ../data/datasets --download
 uv run graybench --help
 ```
 
@@ -95,6 +95,82 @@ task ancestry, known findings, external-service status, and slots for revised
 public contracts, positive and wrong-answer controls, and two independent
 reviews. An empty structural checklist is not external verification;
 `publication_eligible` remains false.
+
+## One-task Ollama run
+
+This walkthrough sends one answer request for Native Hard Task 0, then verifies its
+ledger in a separate directory. Use Bash from `engine/` after the locked install
+and dataset inventory above. The [evaluator build guide](runtime/README.md) supplies
+the image ID. The [model spec](examples/ollama-qwen3-8b.json) expects
+`qwen3:8b` on Ollama at `http://localhost:11434`. If Ollama uses a different
+endpoint, pass a local copy of the model spec with that URL to `native-plan`.
+
+```sh
+image_id=sha256:REPLACE_WITH_INSPECTED_IMAGE_ID
+cache=../data/datasets
+run_dir=$(mktemp -d)
+
+gb() {
+  uv run --locked --extra dataset --extra qiskit graybench "$@"
+}
+
+gb native-plan examples/ollama-qwen3-8b.json "$cache" "$run_dir/setup.json" \
+  --name ollama-smoke --label 'One Native Hard task' --suite hard \
+  --population custom_development --task hard/qiskitHumanEval/0 --repeats 1 \
+  --image "$image_id" --extraction unique_entrypoint_fence_v4 \
+  --exception-policy test_exception_is_failure_v1
+
+cat > "$run_dir/controls.json" <<'JSON'
+[
+  {
+    "case_id": "requested-width",
+    "task_key": "hard/qiskitHumanEval/0",
+    "expected": "pass",
+    "completion": "from qiskit import QuantumCircuit\ndef create_quantum_circuit(n_qubits):\n    return QuantumCircuit(n_qubits)\n"
+  },
+  {
+    "case_id": "zero-width",
+    "task_key": "hard/qiskitHumanEval/0",
+    "expected": "fail",
+    "completion": "from qiskit import QuantumCircuit\ndef create_quantum_circuit(n_qubits):\n    return QuantumCircuit(0)\n"
+  }
+]
+JSON
+
+gb sentinel-plan "$run_dir/setup.json" "$cache" "$run_dir/controls.json" \
+  "$run_dir/sentinels.json" --checkpointed
+gb native-create "$run_dir/setup.json" "$cache" "$run_dir/run.sqlite" \
+  --sentinel-plan "$run_dir/sentinels.json" > "$run_dir/run.json"
+run_id=$(uv run --locked --extra dataset --extra qiskit python -c \
+  'import json, sys; print(json.load(sys.stdin)["run_id"])' < "$run_dir/run.json")
+printf 'Run %s is in %s\n' "$run_id" "$run_dir"
+gb sentinel-check "$run_dir/run.sqlite" "$run_id" "$cache" "$run_dir/controls.json" --phase before
+```
+
+Continue when the first check prints `"state": "passed"`. The model receives
+the pinned task prompt. Both control answers stay on the evaluation host.
+
+```sh
+gb campaign-run "$run_dir/run.sqlite" "$run_id" "$cache"
+```
+
+When the runner reports `sentinel_after_pending`, finish the reference check.
+The bundle contains the full response, judgment and reference receipts.
+Save the digest separately so a later replay can check against the original export.
+
+```sh
+gb sentinel-check "$run_dir/run.sqlite" "$run_id" "$cache" "$run_dir/controls.json" --phase after
+gb summary "$run_dir/run.sqlite" "$run_id"
+gb ledger-bundle "$run_dir/run.sqlite" "$run_dir/bundle" > "$run_dir/export.json"
+bundle_digest=$(uv run --locked --extra dataset --extra qiskit python -c \
+  'import json, sys; print(json.load(sys.stdin)["manifest_sha256"])' < "$run_dir/export.json")
+gb ledger-bundle-verify "$run_dir/bundle" --expected-manifest-digest "$bundle_digest"
+```
+
+The summary reports the outcome and coverage for this one development task.
+For a larger experiment, use the [full-suite and paired-run setup](../README.md).
+
+## Oracle review
 
 `oracle-review-inspect REVIEW.jsonl CACHE` checks a completed local authored
 control run against the pinned task bytes. It verifies the event chain, case
