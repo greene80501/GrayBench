@@ -81,12 +81,6 @@ WRONG = [
     (104, "return 190", "pair", 1),
     (
         104,
-        ALTERNATE[104].replace("return max(recorded), compiled", "return 193, compiled"),
-        "maximum weighted cost",
-        2,
-    ),
-    (
-        104,
         ALTERNATE[104].replace("return max(recorded), compiled", "return True, compiled"),
         "maximum weighted cost",
         1,
@@ -193,3 +187,22 @@ def test_ranked_backend_mutants(pinned, number, body, reason, calls):
     with pytest.raises(AssertionError, match=reason):
         run_graph_control(task, judge, observed)
     assert len(seen) == calls
+
+
+def test_qft_cost_rejects_reusing_the_default_on_another_input(pinned):
+    _, records = pinned
+    judge = recipe_judge(RECIPES[104], image=IMAGE)
+    task = judge.revise(records[104])
+    entry = task.public.entry_point
+    correct = compile_candidate(candidate_source(entry, 104, ALTERNATE[104]), entry)
+    default_cost, _ = correct()
+    seen = []
+
+    def constant_cost(*args):
+        seen.append(args)
+        _, compiled = correct(*args)
+        return default_cost, compiled
+
+    with pytest.raises(AssertionError, match="maximum weighted cost"):
+        run_graph_control(task, judge, constant_cost)
+    assert len(seen) == 2
