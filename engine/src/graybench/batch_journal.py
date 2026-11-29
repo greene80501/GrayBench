@@ -340,7 +340,9 @@ class BatchJournal:
 
     def _require_dispatch(self, registration):
         from graybench.batch_controls import require_batch_dispatch
+        from graybench.batch_pair import require_batch_pair_ready
 
+        require_batch_pair_ready(self, registration)
         require_batch_dispatch(self, registration)
 
     def submit(self, run_id: str, index: int, transport: Transport) -> dict:

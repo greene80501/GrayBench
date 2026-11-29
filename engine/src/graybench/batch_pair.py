@@ -1,5 +1,7 @@
 """Commit a matched batch plan before dispatch and compare verified output bundles."""
 
+import re
+import sqlite3
 from contextlib import ExitStack, closing
 from datetime import datetime
 from typing import Literal
@@ -12,7 +14,7 @@ from graybench.comparison import family_bootstrap
 from graybench.contracts import BATCH_MODEL_METADATA, Contract
 from graybench.identity import identity
 from graybench.ledger import Ledger, StateError, now
-from graybench.ledger_bundle import DATABASE, verify_ledger_bundle
+from graybench.ledger_bundle import verified_ledger_bundle_snapshot
 
 
 class BatchPairPlan(Contract):
@@ -30,6 +32,12 @@ class BatchPairCommitment(Contract):
     side: Literal["left", "right"]
 
 
+class BatchPairReadiness(Contract):
+    plan_digest: Digest
+    left_commitment: Digest
+    right_commitment: Digest
+
+
 def verify_pair_commitment(registration, value):
     commitment = BatchPairCommitment.model_validate(value)
     if (
@@ -39,6 +47,18 @@ def verify_pair_commitment(registration, value):
     ):
         raise StateError("Batch pair commitment differs from its guarded registration")
     return commitment
+
+
+def verify_pair_readiness(commitment, row_digest, value):
+    ready = BatchPairReadiness.model_validate(value)
+    own = ready.left_commitment if commitment.side == "left" else ready.right_commitment
+    if (
+        ready.plan_digest != commitment.plan_digest
+        or ready.left_commitment == ready.right_commitment
+        or own != row_digest
+    ):
+        raise StateError("Batch pair readiness differs from its prior commitment")
+    return ready
 
 
 def _compose_pair(left, right, tasks, **analysis):
@@ -72,10 +92,13 @@ def _compose_pair(left, right, tasks, **analysis):
     )
 
 
-def _first_creation(journal, run_id):
+def _first_dispatch(journal, run_id):
     return journal.ledger.db.execute(
-        "SELECT MIN(recorded_at) FROM batch_job_steps WHERE stage='claimed' AND run_id=?",
-        (run_id,),
+        "SELECT MIN(at) FROM ("
+        "SELECT recorded_at AS at FROM batch_job_steps WHERE stage='claimed' AND run_id=? "
+        "UNION ALL SELECT created_at FROM batch_input_steps WHERE stage='claimed' AND run_id=?"
+        ")",
+        (run_id, run_id),
     ).fetchone()[0]
 
 
@@ -94,8 +117,8 @@ def make_batch_pair_plan(
     journals, runs = (left, right), (left_run, right_run)
     for journal, run in zip(journals, runs, strict=True):
         journal.ledger.verify()
-        if _first_creation(journal, run) is not None:
-            raise StateError("Freeze the batch pair before either run claims creation")
+        if _first_dispatch(journal, run) is not None:
+            raise StateError("Freeze the batch pair before either run claims dispatch")
     return _compose_pair(
         left._registration(left_run),
         right._registration(right_run),
@@ -127,8 +150,27 @@ def _bound_members(plan, left, right, tasks):
 
 def _commitment_row(journal, run_id):
     return journal.ledger.db.execute(
-        "SELECT content,recorded_at FROM batch_pair_commitments WHERE run_id=?", (run_id,)
+        "SELECT * FROM batch_pair_commitments WHERE run_id=?", (run_id,)
     ).fetchone()
+
+
+def _readiness(journal, run_id):
+    row = journal.ledger.db.execute(
+        "SELECT content FROM batch_pair_readiness WHERE run_id=?", (run_id,)
+    ).fetchone()
+    return journal.ledger.blob(row["content"]) if row is not None else None
+
+
+def require_batch_pair_ready(journal, registration):
+    run = registration.roster.run_id
+    row = _commitment_row(journal, run)
+    if row is None:
+        return
+    ready = _readiness(journal, run)
+    if ready is None:
+        raise StateError("Paired dispatch requires both batch pair commitments")
+    commitment = verify_pair_commitment(registration, journal.ledger.blob(row["content"]))
+    verify_pair_readiness(commitment, identity(dict(row)), ready)
 
 
 def _commitment(plan, registration, side):
@@ -145,13 +187,23 @@ def _check_commitment(plan, journal, registration, side, *, required):
         if current != _commitment(plan, registration, side):
             raise StateError("Batch run already committed to different comparison evidence")
         return row
-    if required or _first_creation(journal, run) is not None:
-        raise StateError("Batch pair requires a matched commitment before creation")
+    if required or _first_dispatch(journal, run) is not None:
+        raise StateError("Batch pair requires a matched commitment before dispatch")
     return None
 
 
 def commit_batch_pair(plan, left, right, *, tasks):
-    """Append matching commitments, allowing an interrupted write to resume idempotently."""
+    """Serialize competing plans and enable dispatch only after both commits are durable."""
+    with ExitStack() as locks:
+        for path in sorted({left.ledger.path, right.ledger.path}):
+            lock_path = path.with_name(path.name + ".batch-pair-lock")
+            db = locks.enter_context(closing(sqlite3.connect(lock_path, timeout=30)))
+            db.execute("BEGIN IMMEDIATE")
+        _commit_and_enable(plan, left, right, tasks)
+    return {"plan_digest": plan.digest, "state": "committed"}
+
+
+def _commit_and_enable(plan, left, right, tasks):
     for journal in (left, right):
         journal.ledger.verify()
     members = _bound_members(plan, left, right, tasks)
@@ -168,24 +220,50 @@ def commit_batch_pair(plan, left, right, *, tasks):
                 "INSERT INTO batch_pair_commitments VALUES (?,?,?)", (run, content, now())
             )
             ledger._event("batch_pair_committed", run_id=run, content=content)
-    return {"plan_digest": plan.digest, "state": "committed"}
+    left_commitment, right_commitment = (
+        identity(dict(_check_commitment(plan, *member, required=True))) for member in members
+    )
+    ready = BatchPairReadiness(
+        plan_digest=plan.digest, left_commitment=left_commitment, right_commitment=right_commitment
+    ).model_dump(mode="json")
+    for journal, registration, _side in members:
+        ledger, run = journal.ledger, registration.roster.run_id
+        with ledger.transaction():
+            prior = _readiness(journal, run)
+            if prior is None:
+                content = ledger._blob(ready)
+                ledger.db.execute("INSERT INTO batch_pair_readiness VALUES (?,?)", (run, content))
+                ledger._event("batch_pair_ready", run_id=run, content=content)
+            elif prior != ready:
+                raise StateError("Batch pair readiness differs from its two commitments")
 
 
-def compare_batch_bundles(plan, left_path, left_anchor, right_path, right_anchor, *, tasks):
+def compare_batch_bundles(
+    plan, left_path, left_anchor, right_path, right_anchor, *, tasks=None, load_tasks=None
+):
     """Compare the two fully bound archives from read-only snapshots."""
     paths, anchors = (left_path, right_path), (left_anchor, right_anchor)
-    verified = [
-        verify_ledger_bundle(path, expected_manifest_digest=anchor)
-        for path, anchor in zip(paths, anchors, strict=True)
-    ]
+    if any(
+        type(anchor) is not str or re.fullmatch(r"[0-9a-f]{64}", anchor) is None
+        for anchor in anchors
+    ):
+        raise ValueError("Batch comparison requires both bundle manifest external anchors")
+    if (tasks is None) == (load_tasks is None):
+        raise ValueError("Specify either the frozen tasks or a task loader")
     with ExitStack() as resources:
-        journals = []
-        for path in paths:
-            ledger = resources.enter_context(closing(Ledger(path / DATABASE, readonly=True)))
+        journals, verified = [], []
+        for path, anchor in zip(paths, anchors, strict=True):
+            database, evidence = resources.enter_context(
+                verified_ledger_bundle_snapshot(path, expected_manifest_digest=anchor)
+            )
+            ledger = resources.enter_context(closing(Ledger(database, readonly=True)))
             ledger.db.execute("BEGIN")
             journals.append(BatchJournal(ledger))
+            verified.append(evidence)
+        if load_tasks is not None:
+            tasks = load_tasks(journals[0].ledger)
         members = _bound_members(plan, *journals, tasks)
-        reports, commitments, claims, job_ids = [], [], [], set()
+        reports, rows, claims, job_ids = [], [], [], set()
         for (journal, registration, side), anchor, evidence in zip(
             members, anchors, verified, strict=True
         ):
@@ -193,9 +271,8 @@ def compare_batch_bundles(plan, left_path, left_anchor, right_path, right_anchor
             report = batch_score(journal, run)
             if report["chain_head"] != evidence["chain_head"]:
                 raise StateError("Batch bundle ledger changed after archive verification")
-            row = _check_commitment(plan, journal, registration, side, required=True)
-            commitments.append(datetime.fromisoformat(row["recorded_at"]))
-            if first := _first_creation(journal, run):
+            rows.append(_check_commitment(plan, journal, registration, side, required=True))
+            if first := _first_dispatch(journal, run):
                 claims.append(datetime.fromisoformat(first))
             jobs = {
                 (registration.protocol.generation.route, row["provider_job_id"])
@@ -209,8 +286,18 @@ def compare_batch_bundles(plan, left_path, left_anchor, right_path, right_anchor
                 raise StateError("Paired batches cannot share a provider job")
             job_ids.update(jobs)
             reports.append({**report, "side": side, "manifest_sha256": anchor})
-        if claims and max(commitments) >= min(claims):
-            raise StateError("Both batch commitments must precede the earliest creation")
+        if claims and max(datetime.fromisoformat(row["recorded_at"]) for row in rows) >= min(
+            claims
+        ):
+            raise StateError("Both batch commitments must precede the earliest dispatch")
+        readiness = BatchPairReadiness(
+            plan_digest=plan.digest,
+            left_commitment=identity(dict(rows[0])),
+            right_commitment=identity(dict(rows[1])),
+        ).model_dump(mode="json")
+        for journal, registration, _side in members:
+            if _readiness(journal, registration.roster.run_id) != readiness:
+                raise StateError("Both batch archives must attest to the same committed pair")
     return _comparison_report(plan, reports)
 
 

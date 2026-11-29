@@ -76,7 +76,11 @@ from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
-from graybench.ledger_bundle import DATABASE, export_ledger_bundle, verify_ledger_bundle
+from graybench.ledger_bundle import (
+    export_ledger_bundle,
+    verified_ledger_bundle_snapshot,
+    verify_ledger_bundle,
+)
 from graybench.mixed_task_conditions import TASK_CONDITIONS
 from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaignSetup, build_native_setup
@@ -424,15 +428,15 @@ def _batch_pair_command(args):
             canonical(load_binary_json(args.plan.read_bytes()))
         )
     if action == "compare":
-        with closing(Ledger(args.left_bundle / DATABASE, readonly=True)) as ledger:
-            tasks = _batch_pair_tasks(ledger, plan.comparison.left_roster.run_id, args.cache)
         report = compare_batch_bundles(
             plan,
             args.left_bundle,
             args.left_manifest_sha256,
             args.right_bundle,
             args.right_manifest_sha256,
-            tasks=tasks,
+            load_tasks=lambda ledger: _batch_pair_tasks(
+                ledger, plan.comparison.left_roster.run_id, args.cache
+            ),
         )
         with args.output.open("xb") as stream:
             stream.write(canonical(report))
@@ -472,12 +476,10 @@ def _run_batch_command(args):
     if action in {"pair-plan", "pair-commit", "compare"}:
         return _batch_pair_command(args)
     if action == "replay":
-        verified = verify_ledger_bundle(args.bundle, expected_manifest_digest=args.manifest_sha256)
-        with closing(Ledger(args.bundle / DATABASE, readonly=True)) as ledger:
-            report = batch_score(BatchJournal(ledger), args.run_id)
-        if report["chain_head"] != verified["chain_head"]:
-            raise StateError("Batch archive ledger changed after bundle verification")
-        return report
+        with verified_ledger_bundle_snapshot(
+            args.bundle, expected_manifest_digest=args.manifest_sha256
+        ) as (database, _verified), closing(Ledger(database, readonly=True)) as ledger:
+            return batch_score(BatchJournal(ledger), args.run_id)
     if not args.ledger.is_file():
         raise StateError("Batch ledger must already exist")
     with closing(Ledger(args.ledger, readonly=action in {"status", "report"})) as ledger:

@@ -5,7 +5,7 @@ import json
 import os
 import sqlite3
 import time
-from contextlib import closing, nullcontext
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -229,6 +229,20 @@ def verify_ledger_bundle(
     signature: BundleSignature | None = None,
 ) -> dict:
     """Verify exact package bytes and reconstruct summaries and judgments."""
+    with verified_ledger_bundle_snapshot(
+        directory, expected_manifest_digest=expected_manifest_digest, signature=signature
+    ) as (_database, result):
+        return result
+
+
+@contextmanager
+def verified_ledger_bundle_snapshot(
+    directory: Path,
+    *,
+    expected_manifest_digest: str | None = None,
+    signature: BundleSignature | None = None,
+):
+    """Yield the verified database copy for use within the verification scope."""
     _check_roster(directory)
     raw = _read_manifest(directory)
     if expected_manifest_digest is not None and (
@@ -259,16 +273,18 @@ def verify_ledger_bundle(
         expected = _read_snapshot(
             directory, database, replay=True, database_fingerprint=fingerprint
         )
-    if checkout is not None:
-        expected["analysis_checkout"] = checkout
-    if canonical(expected) != raw:
-        raise ValueError("Ledger bundle manifest differs from the verified replay")
-    if canonical(files) != canonical({name: _fingerprint(directory / name) for name in ARTIFACTS}):
-        raise ValueError("Ledger bundle file hashes differ from its manifest")
-    _check_roster(directory)
-    if _read_manifest(directory) != raw:
-        raise ValueError("Ledger bundle manifest changed during verification")
-    result = _result(expected, raw, expected_manifest_digest)
-    if authentication is not None:
-        result["signature_verification"] = authentication
-    return result
+        if checkout is not None:
+            expected["analysis_checkout"] = checkout
+        if canonical(expected) != raw:
+            raise ValueError("Ledger bundle manifest differs from the verified replay")
+        if canonical(files) != canonical(
+            {name: _fingerprint(directory / name) for name in ARTIFACTS}
+        ):
+            raise ValueError("Ledger bundle file hashes differ from its manifest")
+        _check_roster(directory)
+        if _read_manifest(directory) != raw:
+            raise ValueError("Ledger bundle manifest changed during verification")
+        result = _result(expected, raw, expected_manifest_digest)
+        if authentication is not None:
+            result["signature_verification"] = authentication
+        yield database, result

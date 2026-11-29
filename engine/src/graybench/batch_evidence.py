@@ -28,6 +28,7 @@ BATCH_TABLES = (
     "batch_recovery_reads",
     "batch_model_observations",
     "batch_pair_commitments",
+    "batch_pair_readiness",
     "batch_input_steps",
     "batch_polls",
     "batch_result_reads",
@@ -43,6 +44,7 @@ BATCH_EVENTS = {
     "batch_recovery_read",
     "batch_model_observed",
     "batch_pair_committed",
+    "batch_pair_ready",
     "batch_input_step",
     "batch_polled",
     "batch_result_read",
@@ -459,7 +461,8 @@ class BatchReplay:
         self.creation_captures = {}
         self.recovery_reads = {}
         self.model_metadata = {}
-        self.pair_commitments = set()
+        self.pair_commitments = {}
+        self.pair_ready = set()
         self.openai_inputs = {}
         self.accepted = {}
         self.job_ids = set()
@@ -617,11 +620,28 @@ class BatchReplay:
         if kind == "batch_pair_committed":
             from graybench.batch_pair import verify_pair_commitment
 
-            if run_id in self.pair_commitments or any(scope[0] == run_id for scope in self.claims):
-                raise ValueError("A batch pair commitment must be unique and precede creation")
+            if (
+                run_id in self.pair_commitments
+                or any(scope[0] == run_id for scope in self.claims)
+                or any(scope[0] == run_id for scope in self.openai_inputs)
+            ):
+                raise ValueError("A batch pair commitment must be unique and precede dispatch")
             row = records["batch_pair_commitments"][0]
-            verify_pair_commitment(registration, json.loads(self._artifact(row["content"])))
-            self.pair_commitments.add(run_id)
+            commitment = verify_pair_commitment(
+                registration, json.loads(self._artifact(row["content"]))
+            )
+            self.pair_commitments[run_id] = (commitment, identity(row))
+            return
+        if kind == "batch_pair_ready":
+            from graybench.batch_pair import verify_pair_readiness
+
+            if run_id not in self.pair_commitments or run_id in self.pair_ready:
+                raise ValueError("Batch pair readiness requires its unique prior commitment")
+            row = records["batch_pair_readiness"][0]
+            verify_pair_readiness(
+                *self.pair_commitments[run_id], json.loads(self._artifact(row["content"]))
+            )
+            self.pair_ready.add(run_id)
             return
         if kind == "batch_control_receipt":
             self._record_control(run_id, registration, records["batch_control_receipts"][0])
@@ -670,6 +690,8 @@ class BatchReplay:
             if progress is None:
                 if key in self.claims:
                     raise ValueError("OpenAI upload must precede the generation claim")
+                if run_id in self.pair_commitments and run_id not in self.pair_ready:
+                    raise ValueError("Paired upload requires both batch pair commitments")
                 if run_id in self.controls:
                     self.controls[run_id].require_before()
                 progress = self.openai_inputs[key] = OpenAIInputProgress(registration, index)
@@ -764,6 +786,8 @@ class BatchReplay:
         if kind == "batch_creation_claimed":
             if key in self.claims:
                 raise ValueError("Batch job has a duplicate submission claim")
+            if run_id in self.pair_commitments and run_id not in self.pair_ready:
+                raise ValueError("Paired creation requires both batch pair commitments")
             if run_id in self.controls:
                 self.controls[run_id].require_before()
             if registration.protocol.generation.model_metadata_policy is not None:

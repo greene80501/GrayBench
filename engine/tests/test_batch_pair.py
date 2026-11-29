@@ -2,8 +2,11 @@
 
 import json
 import os
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
+from threading import Barrier
 
 import httpx
 import pytest
@@ -34,7 +37,7 @@ from graybench.contracts import (
 )
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
-from graybench.ledger_bundle import export_ledger_bundle
+from graybench.ledger_bundle import DATABASE, export_ledger_bundle
 from graybench.providers import adapter
 from graybench.transport import Transport
 
@@ -146,6 +149,42 @@ def finish_pair_side(journal, run, side, cache, candidate):
 
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
+def test_reversed_pairs_cannot_split_the_commitments(tmp_path):
+    from graybench.batch_pair import commit_batch_pair, make_batch_pair_plan
+
+    cache = Path(CACHE)
+    paths = tmp_path / "left.sqlite", tmp_path / "right.sqlite"
+    with closing(Ledger(paths[0])) as left, closing(Ledger(paths[1])) as right:
+        a, b = BatchJournal(left), BatchJournal(right)
+        _, _, tasks, _ = register_pair_side(a, LEFT, "model-left", cache)
+        register_pair_side(b, RIGHT, "model-right", cache)
+        settings = dict(seed=5, configuration_comparison="same declared settings", resamples=1000)
+        forward = make_batch_pair_plan(a, LEFT, b, RIGHT, tasks, **settings)
+        reverse = make_batch_pair_plan(b, RIGHT, a, LEFT, tasks, **settings)
+    start = Barrier(2, timeout=10)
+
+    def commit(plan, left_path, right_path):
+        with closing(Ledger(left_path)) as left, closing(Ledger(right_path)) as right:
+            start.wait()
+            a, b = BatchJournal(left), BatchJournal(right)
+            try:
+                result = commit_batch_pair(plan, a, b, tasks=tasks)
+            except StateError as exc:
+                assert "already committed" in str(exc)
+                return None
+            assert commit_batch_pair(plan, a, b, tasks=tasks) == result
+            return result["plan_digest"]
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = pool.submit(commit, forward, *paths), pool.submit(commit, reverse, *reversed(paths))
+        results = [job.result(timeout=45) for job in jobs]
+    assert results in ([forward.digest, None], [None, reverse.digest])
+    for path in paths:
+        with closing(Ledger(path, readonly=True)) as ledger:
+            assert ledger.verify()["events"] == 3
+
+
+@pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
 def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
     tmp_path, monkeypatch, run_cli
 ):
@@ -202,10 +241,22 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
 
         def interrupted(kind, **data):
             original_event(kind, **data)
+            for path in (left.path, right.path):
+                lock_path = path.with_name(path.name + ".batch-pair-lock")
+                with closing(sqlite3.connect(lock_path, timeout=0)) as contender:
+                    with pytest.raises(sqlite3.OperationalError, match="locked"):
+                        contender.execute("BEGIN IMMEDIATE")
+            # Even after the peer's INSERT, its uncommitted row cannot authorize dispatch.
+            with pytest.raises(StateError, match="both batch pair commitments"):
+                journals[0].claim_creation(LEFT, 0)
             raise OSError("fixture interrupted second commit")
 
         with monkeypatch.context() as failing:
             failing.setattr(right, "_event", interrupted)
+            from graybench import batch_controls, batch_metadata
+
+            failing.setattr(batch_controls, "require_batch_dispatch", lambda *args: None)
+            failing.setattr(batch_metadata, "require_batch_metadata_before", lambda *args: None)
             with pytest.raises(OSError, match="interrupted second commit"):
                 commit_batch_pair(plan, *journals, tasks=a[2])
         assert left.verify()["events"] == 2
@@ -216,7 +267,7 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
         )
         same = commit_batch_pair(plan, *journals, tasks=a[2])
         assert same["plan_digest"] == plan.digest
-        assert left.verify()["events"] == right.verify()["events"] == 2
+        assert left.verify()["events"] == right.verify()["events"] == 3
         alternative = make_batch_pair_plan(
             journals[0],
             LEFT,
@@ -255,6 +306,11 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
         monkeypatch.delenv(KEY_ENV)
         with pytest.raises(ValueError, match="external anchor"):
             compare_batch_bundles(plan, left_path, "0" * 64, right_path, right_anchor, tasks=a[2])
+        for missing_left, missing_right in ((None, right_anchor), (left_anchor, None)):
+            with pytest.raises(ValueError, match="external anchor"):
+                compare_batch_bundles(
+                    plan, left_path, missing_left, right_path, missing_right, tasks=a[2]
+                )
         report_path = tmp_path / "report.json"
         report = run_cli(
             "batch",
@@ -275,9 +331,20 @@ def test_pair_replays_complete_results_but_withholds_an_incomplete_peer(
         assert report["comparison"]["interval"] is None
         assert report["fixed_task_generation"]["interval"] is None
         assert [run["pass_at_1"] for run in report["runs"]] == [1.0, 0.0]
+
+        def tasks_from_verified_copy(book):
+            assert book.path != left_path / DATABASE
+            (left_path / DATABASE).write_bytes(b"original archive changed after verification")
+            return a[2]
+
         assert (
             compare_batch_bundles(
-                plan, left_path, left_anchor, right_path, right_anchor, tasks=a[2]
+                plan,
+                left_path,
+                left_anchor,
+                right_path,
+                right_anchor,
+                load_tasks=tasks_from_verified_copy,
             )
             == report
         )
