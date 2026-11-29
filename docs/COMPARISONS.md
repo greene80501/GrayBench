@@ -11,7 +11,7 @@ Numbers below are **published results, not scores produced by this overhaul**. T
 | granite-3.3-8b-qiskit | 27.15 | 14.57 |
 | granite-3.2-8b-qiskit | 24.50 | 9.93 |
 
-[IBM's official table](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant) states these models used their respective system prompts. Matching model weights alone is insufficient: dataset revision, prompt template, runtime, decoding, token cap and task coverage must also match. IBM's table labels Qiskit versions used for **training**; do not misrepresent those as complete evaluation-environment specifications.
+[IBM's official table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models) states these models used their respective system prompts. Matching model weights alone is insufficient: dataset revision, prompt template, runtime, decoding, token cap and task coverage must also match. IBM's table labels Qiskit versions used for **training**; do not misrepresent those as complete evaluation-environment specifications.
 
 ## Original paper: a different dataset size
 
@@ -91,7 +91,7 @@ Sources accessed 2026-09-13. A broad HumanEval score advertised on a model card 
 
 ## Reproducibility recheck, 2026-09-19
 
-The [IBM table](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant)
+The [IBM table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models)
 still reports the four normal/hard pairs above and model-specific system prompts.
 Its installation examples are not complete benchmark run manifests. In particular,
 the Mistral model listing describes Qiskit 2.1 training while the table names 2.2;

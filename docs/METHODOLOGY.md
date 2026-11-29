@@ -50,7 +50,7 @@ The 2026-09-13 Docker preflight passes all 143 offline references in each suite.
 - [Normal dataset](https://huggingface.co/datasets/Qiskit/qiskit_humaneval), revision `a0066805f7a15cb48e9d0cface2210056185be6d`.
 - [Hard dataset](https://huggingface.co/datasets/Qiskit/qiskit_humaneval_hard), revision `315e167a479d5c546565d7f9f8c63a644c84cb50`.
 - [Original QHE paper, version 1](https://arxiv.org/html/2406.14712v1): 101 tasks and greedy-decoding pass@1. Those published scores are not directly comparable with a modern 151-task run.
-- [IBM Qiskit Code Assistant evaluation table](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant): reports normal/hard scores and model-specific system prompts.
+- [IBM Qiskit Code Assistant evaluation table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models): reports normal/hard scores and model-specific system prompts.
 - [Google SDK migration](https://ai.google.dev/gemini-api/docs/migrate): supported `google-genai` client.
 
 Sources accessed 2026-09-13. Published numbers are comparison references, never targets used to tune the evaluator until a model achieves them.
