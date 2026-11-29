@@ -4,7 +4,8 @@
 freezes two protocols, task families, source, resample count (default 10,000),
 confidence level (default 0.95) and a description of configuration differences.
 It uses pinned task records and regenerates public requests for each model.
-Create the plan before dispatch; file creation does not externally attest that timing.
+Create the plan before dispatch. Use the [timestamp verifier](comparison-preregistration.md)
+to bind the exact plan and both run IDs to a signed time before recorded dispatch.
 
 `compare PLAN LEFT_LEDGER LEFT_RUN RIGHT_LEDGER RIGHT_RUN CACHE OUTPUT` revalidates
 task/family identity, protocols, analysis source and both complete ledger reports.
