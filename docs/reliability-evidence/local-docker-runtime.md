@@ -64,6 +64,34 @@ unresolved or has exhausted its retries.
 | Protected Normal and Hard rehearsal | `08a09bb7094ce7b68c204773514c8d5498d012571e67631a975446d9971d47a5` |
 | Focused regression JUnit | `0d200ed8cde774eef2d07ac272a098fb4c0690a5bafa74caafc5334479345c5e` |
 
+## Resume after a local image preflight stop
+
+`frozen_judge_image_unavailable` means GrayBench could not confirm the
+frozen image. The same result can occur when image inspection times out
+while the engine still responds to the version probe. On the original
+local Docker endpoint, check that inspection returns the exact frozen ID.
+
+```sh
+docker image inspect --format '{{.Id}}' "$IMAGE_ID"
+uv run --locked --extra dataset --extra qiskit graybench campaign-run \
+  "$LEDGER" "$RUN_ID" "$CACHE"
+```
+
+Resume with the original ledger and run ID after the previous driver has
+exited and the image ID verifies. The scheduler handles a saved response
+awaiting judgment before dispatching another sample. Use `--max-steps 1`
+to inspect that step when there is a saved response pending. An uncertain
+delivery still follows the [delivery recovery policy](../../engine/README.md#campaigns-and-provenance).
+
+In two live preflight stops, Gemini Native Normal retained 127 answers
+and OpenAI Native Hard retained 174. Each had one answer awaiting judgment.
+Once the images verified, the production judgment runner evaluated those
+two saved answers locally before provider dispatch resumed. Each recovered
+sample still had one attempt and its original request and generation
+binding. Both ledgers then recorded additional work under their original
+run IDs. The recovery audit has SHA-256
+`2b13adf44eb1926e54b1baf35ba938195986872d334f484b2e00d8e7ec73cacc`.
+
 ## Timing and shared hosts
 
 Fresh-case v2 begins timing when the host observes the ready marker and
