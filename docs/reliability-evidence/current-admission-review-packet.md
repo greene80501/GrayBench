@@ -73,6 +73,14 @@ The file must cover both offline suites. The builder checks each plan against
 its exact slice and records the file's SHA-256 in `coverage.json`. Preserve
 that file alongside the two plans so another reviewer can reproduce the packet.
 
+The portable packet records hashes of the committed review tools. On Windows,
+export the recorded commit with LF line endings before checking those hashes.
+These Git options apply to the export command.
+
+```sh
+git -c core.autocrlf=false -c core.eol=lf archive --format=tar --output=graybench-review-source.tar COMMIT
+```
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
