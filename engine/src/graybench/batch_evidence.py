@@ -27,6 +27,7 @@ BATCH_TABLES = (
     "batch_creation_captures",
     "batch_recovery_reads",
     "batch_model_observations",
+    "batch_pair_commitments",
     "batch_input_steps",
     "batch_polls",
     "batch_result_reads",
@@ -41,6 +42,7 @@ BATCH_EVENTS = {
     "batch_creation_captured",
     "batch_recovery_read",
     "batch_model_observed",
+    "batch_pair_committed",
     "batch_input_step",
     "batch_polled",
     "batch_result_read",
@@ -457,6 +459,7 @@ class BatchReplay:
         self.creation_captures = {}
         self.recovery_reads = {}
         self.model_metadata = {}
+        self.pair_commitments = set()
         self.openai_inputs = {}
         self.accepted = {}
         self.job_ids = set()
@@ -611,6 +614,15 @@ class BatchReplay:
         registration = self.registrations.get(run_id)
         if registration is None:
             raise ValueError("Batch step precedes roster registration")
+        if kind == "batch_pair_committed":
+            from graybench.batch_pair import verify_pair_commitment
+
+            if run_id in self.pair_commitments or any(scope[0] == run_id for scope in self.claims):
+                raise ValueError("A batch pair commitment must be unique and precede creation")
+            row = records["batch_pair_commitments"][0]
+            verify_pair_commitment(registration, json.loads(self._artifact(row["content"])))
+            self.pair_commitments.add(run_id)
+            return
         if kind == "batch_control_receipt":
             self._record_control(run_id, registration, records["batch_control_receipts"][0])
             return

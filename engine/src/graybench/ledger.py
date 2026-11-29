@@ -194,6 +194,10 @@ CREATE TABLE IF NOT EXISTS batch_model_observations (
  PRIMARY KEY(run_id, shard_index, phase, ordinal),
  CHECK((phase='after') = (terminal_receipt IS NOT NULL))
 );
+CREATE TABLE IF NOT EXISTS batch_pair_commitments (
+ run_id TEXT PRIMARY KEY REFERENCES batch_registrations(run_id),
+ content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS batch_input_steps (
  run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
  shard_index INTEGER NOT NULL CHECK(shard_index>=0), ordinal INTEGER NOT NULL CHECK(ordinal>0),

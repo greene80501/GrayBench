@@ -211,6 +211,30 @@ metadata remains unscored. Metadata observations record what the provider
 reported before creation and after the terminal response. A complete report is
 a development result until the comparison and publication gates pass.
 
+### Compare matched batches
+
+Register both runs and commit the comparison before submitting either job.
+The plan checks the exact public tasks, sample groups, judge controls, host
+contract, and metadata policy. Keep the resulting plan for offline replay.
+
+```sh
+gb batch pair-plan LEFT.sqlite LEFT_RUN RIGHT.sqlite RIGHT_RUN CACHE PAIR.json \
+  --seed 52 --configuration-comparison "matched prompts and declared provider settings"
+gb batch pair-commit PAIR.json LEFT.sqlite RIGHT.sqlite CACHE
+```
+
+After collecting, grading, checking, and sealing both runs, use the separately
+saved bundle digests to produce the comparison.
+
+```sh
+gb batch compare PAIR.json LEFT_BUNDLE RIGHT_BUNDLE CACHE PAIRED_REPORT.json \
+  --left-manifest-sha256 LEFT_SHA256 --right-manifest-sha256 RIGHT_SHA256
+```
+
+The report withholds scores when either side is unresolved. Its family
+bootstrap describes variation across the observed task families. Publication
+also requires external timestamp evidence and independent review.
+
 ## Oracle review
 
 `oracle-review-inspect REVIEW.jsonl CACHE` checks a completed local authored

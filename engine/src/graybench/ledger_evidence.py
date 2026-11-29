@@ -43,6 +43,8 @@ def event_records(db, event):
 
     if kind == "batch_registered":
         return one("batch_registrations", run_id=event["run_id"], content=event["content"])
+    if kind == "batch_pair_committed":
+        return one("batch_pair_commitments", run_id=event["run_id"], content=event["content"])
     if kind in {"batch_creation_claimed", "batch_creation_accepted"}:
         return one(
             "batch_job_steps",

@@ -1,6 +1,7 @@
 """Verify frozen before and after judge controls and derive a development batch score."""
 
 import sqlite3
+from collections import Counter
 from contextlib import closing
 
 from graybench.batch_metadata import read_batch_metadata
@@ -256,8 +257,18 @@ def _score_snapshot(journal, run_id):
         blocked.append("batch_judgments_incomplete_or_unresolved")
     report.update(control_plan_digest=progress.plan.digest, controls=states, score_blockers=blocked)
     if not blocked:
+        passes = Counter(
+            item.task_key
+            for shard in registration.roster.shards
+            for item in shard.items
+            if judgments[item.key] == "pass"
+        )
         report.update(
             score_status="development_only",
             pass_at_1=sum(outcome == "pass" for outcome in judgments.values()) / len(judgments),
+            per_task=[
+                {"task_key": key, "passes": passes[key], "samples": protocol.repeats}
+                for key in protocol.task_keys
+            ],
         )
     return report

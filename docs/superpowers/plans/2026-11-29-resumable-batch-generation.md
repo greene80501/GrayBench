@@ -54,7 +54,7 @@
 - [x] Run admitted generations through the frozen judges from `evaluation_campaign.py` using `engine/src/graybench/batch_campaign.py`. Pinned Docker controls for both suites and both tracks produce one pass and one fail each and replay from a sealed bundle without provider access.
 - [x] Freeze the existing judge-control plan and host contract into batch registration. Checkpoint each before and after control, guard dispatch and grading, require the complete judgment roster, and derive a development score from the live ledger or the sealed archive. Exercise failed controls and a restart during verification.
 - [x] Expose registration, controls, submit, recovery, result retrieval, grading and reporting through the CLI. Exercise complete and incomplete runs over loopback HTTP with real Docker and replay their bundles without provider access.
-- [ ] Require matching provider metadata, controls and score eligibility in a prespecified paired report.
+- [x] Freeze and commit the exact paired registrations before either job starts. Replay the anchored bundles, match their controls and metadata eligibility, and derive a paired development report or withhold both scores. Verify recovery from a partial commitment and reject a replacement plan.
 - [ ] Compare sealed original synchronous bundles using the old and new code. Require unchanged reports and independent replay of the batch report inputs.
 
 ### 4. Qualify real endpoints before registering a replacement

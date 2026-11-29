@@ -16,6 +16,12 @@ from graybench.batch_campaign import BatchGrader
 from graybench.batch_controls import BatchControls, batch_score
 from graybench.batch_journal import BatchJournal
 from graybench.batch_metadata import observe_batch_model, read_batch_metadata
+from graybench.batch_pair import (
+    BatchPairPlan,
+    commit_batch_pair,
+    compare_batch_bundles,
+    make_batch_pair_plan,
+)
 from graybench.batch_plan import build_batch_roster
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
@@ -273,6 +279,24 @@ def _batch_arguments(commands):
     replay.add_argument("bundle", type=Path)
     replay.add_argument("run_id")
     replay.add_argument("--manifest-sha256", required=True)
+    pair = actions.add_parser("pair-plan", help="Freeze a matched comparison before dispatch")
+    for side in ("left", "right"):
+        pair.add_argument(f"{side}_ledger", type=Path)
+        pair.add_argument(f"{side}_run")
+    pair.add_argument("cache", type=Path)
+    pair.add_argument("output", type=Path)
+    pair.add_argument("--seed", type=int, required=True)
+    pair.add_argument("--configuration-comparison", required=True)
+    pair.add_argument("--resamples", type=int, default=10_000)
+    pair.add_argument("--confidence", type=float, default=0.95)
+    commit = actions.add_parser("pair-commit", help="Commit the frozen pair in both ledgers")
+    for name in ("plan", "left_ledger", "right_ledger", "cache"):
+        commit.add_argument(name, type=Path)
+    compare = actions.add_parser("compare", help="Compare matched, sealed batch bundles offline")
+    for name in ("plan", "left_bundle", "right_bundle", "cache", "output"):
+        compare.add_argument(name, type=Path)
+    for side in ("left", "right"):
+        compare.add_argument(f"--{side}-manifest-sha256", required=True)
 
 
 def _create_batch(args):
@@ -384,10 +408,69 @@ def _batch_judge_command(args, journal, registration):
         return result
 
 
+def _batch_pair_tasks(ledger, run_id, cache):
+    context = BatchJournal(ledger)._registration(run_id).control_context
+    if context is None:
+        raise StateError("Batch pair requires a frozen control setup")
+    _setup, tasks = _load_analysis_setup(canonical(context["setup"]), cache)
+    return tasks
+
+
+def _batch_pair_command(args):
+    action = args.batch_action
+    plan = None
+    if action != "pair-plan":
+        plan = BatchPairPlan.model_validate_json(
+            canonical(load_binary_json(args.plan.read_bytes()))
+        )
+    if action == "compare":
+        with closing(Ledger(args.left_bundle / DATABASE, readonly=True)) as ledger:
+            tasks = _batch_pair_tasks(ledger, plan.comparison.left_roster.run_id, args.cache)
+        report = compare_batch_bundles(
+            plan,
+            args.left_bundle,
+            args.left_manifest_sha256,
+            args.right_bundle,
+            args.right_manifest_sha256,
+            tasks=tasks,
+        )
+        with args.output.open("xb") as stream:
+            stream.write(canonical(report))
+        return report
+    if not args.left_ledger.is_file() or not args.right_ledger.is_file():
+        raise StateError("Both batch pair ledgers must already exist")
+    readonly = action == "pair-plan"
+    with (
+        closing(Ledger(args.left_ledger, readonly=readonly)) as left,
+        closing(Ledger(args.right_ledger, readonly=readonly)) as right,
+    ):
+        journals = BatchJournal(left), BatchJournal(right)
+        if action == "pair-commit":
+            tasks = _batch_pair_tasks(left, plan.comparison.left_roster.run_id, args.cache)
+            return commit_batch_pair(plan, *journals, tasks=tasks)
+        tasks = _batch_pair_tasks(left, args.left_run, args.cache)
+        plan = make_batch_pair_plan(
+            journals[0],
+            args.left_run,
+            journals[1],
+            args.right_run,
+            tasks,
+            seed=args.seed,
+            configuration_comparison=args.configuration_comparison,
+            resamples=args.resamples,
+            confidence=args.confidence,
+        )
+    with args.output.open("xb") as stream:
+        stream.write(canonical(plan.model_dump(mode="json")))
+    return {"state": "planned", "plan_digest": plan.digest, "output": str(args.output)}
+
+
 def _run_batch_command(args):
     action = args.batch_action
     if action == "create":
         return _create_batch(args)
+    if action in {"pair-plan", "pair-commit", "compare"}:
+        return _batch_pair_command(args)
     if action == "replay":
         verified = verify_ledger_bundle(args.bundle, expected_manifest_digest=args.manifest_sha256)
         with closing(Ledger(args.bundle / DATABASE, readonly=True)) as ledger:
