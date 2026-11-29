@@ -108,6 +108,27 @@ evidence without the live lock file. The summary shows
 the completed control count for each phase. Dispatch and scoring retain
 their existing gates until the corresponding phase passes.
 
+## Verification with local HTTP and Docker
+
+The four Normal and Hard rehearsals ran Native and Protected Value
+campaigns against the rebuilt evaluator. Each used one pinned task and
+two scripted responses from an authenticated loopback HTTP endpoint.
+Native used the Ollama adapter and Protected Value used the Gemini adapter.
+
+The initial dispatch was stopped before the first control. Each run
+resumed its checkpointed preflight, then resumed generation after saving
+the first response. The two answers were judged inside Docker. The report
+withheld the score until both final controls passed, then recorded one
+pass and one failure. The ledger bound both requests, compressed responses,
+and judgments to the run. Each exported bundle replayed in the Linux
+environment and separately on Windows without a provider connection.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `73ad75dbcc973a249f914e700e6f47c9c3451d3750b67b6f9abd251c3a5e7d39` |
+| Evaluator manifest | `0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac` |
+| Four loopback bundles | `bfd973b0e1c93cee328f2943a26876dda9e0f887829b0d4ad0dbe287e78e4427` |
+
 ## Verification
 
 Version 3 tests reopen a partial ledger, verify its bundle, and resume after

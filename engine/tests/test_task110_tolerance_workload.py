@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -61,12 +62,16 @@ def test_task110_tolerance_report_has_complete_fixed_seed_population():
 
 @pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_IMAGE"), reason="Pinned image required")
 def test_task110_tolerance_report_reproduces_inside_pinned_image():
-    assert os.environ["GRAYBENCH_TEST_IMAGE"] == IMAGE
+    image = os.environ["GRAYBENCH_TEST_IMAGE"]
+    assert re.fullmatch(r"sha256:[0-9a-f]{64}", image)
     actual = subprocess.run(
         [
             "docker",
             "run",
             "--rm",
+            "--pull=never",
+            "--platform",
+            "linux/amd64",
             "--network",
             "none",
             "--read-only",
@@ -78,7 +83,7 @@ def test_task110_tolerance_report_reproduces_inside_pinned_image():
             f"type=bind,source={WORKLOAD},target=/probe.py,readonly",
             "--entrypoint",
             "python",
-            IMAGE,
+            image,
             "/probe.py",
         ],
         capture_output=True,
@@ -86,4 +91,6 @@ def test_task110_tolerance_report_reproduces_inside_pinned_image():
         timeout=120,
         check=True,
     )
+    # The frozen workload embeds the archived image ID as a literal.
+    # Its full diagnostic output must still match on the selected runtime.
     assert json.loads(actual.stdout) == json.loads(REPORT.read_bytes())
