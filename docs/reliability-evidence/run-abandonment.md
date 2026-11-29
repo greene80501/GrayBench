@@ -73,3 +73,33 @@ The tests use fixed authored answers and synthetic metadata, not model calls.
 This workflow closes an incomplete run operationally; it does not provide
 provider-side retrieval, restore a lost observation token, rerun an interrupted
 oracle, resume the abandoned run or qualify a benchmark release.
+
+## Hosted Native Hard closeout replay, 2026-11-29
+
+The Gemini run stopped after attempt 21. HTTPX recorded a read timeout with
+no HTTP status. The frozen transport timeout was 600 seconds. The delivery
+remains ambiguous because a read timeout does not establish whether the
+provider generated an answer. The original ledger retains its 429 planned
+samples, 21 attempts and deliveries, 20 returned answers, and 20 judgments.
+
+We exported that stopped ledger and used the terminal workflow on a private
+copy at engine commit `81e886f6486619bfbba63242eba8278c1aff9550`. The replay
+confirmed that all recorded sample, attempt, delivery, generation, observation,
+and judgment rows were preserved. A subsequent `campaign-run` stopped with
+`run_abandoned` and zero steps. The frozen paired comparison reported
+`unscored`, with no comparison value, when given that copy and an OpenAI
+checkpoint. The original stopped ledger was left intact.
+
+Linux and Windows both verified these private bundle manifests against
+their recorded SHA-256 digests.
+
+| Snapshot | Manifest SHA-256 |
+| --- | --- |
+| Original stopped run | `a4ca1c858e96bb5fe599efe0e77d128ef7684c936109a8e7866513889bc717d9` |
+| Closed copy | `1a219fb304c661210fa5f3c2a0bc46332a9e5d31407680c6b71fc5c925e8b93d` |
+
+The comparison replay exposed a SQLite file-integrity regression. The previous
+`compare`, `summary` and `verify-ledger` commands opened their database
+inputs in write mode and changed the hash of a standalone bundle database.
+These commands now open inputs read-only. Their regression tests verify the
+original bundle manifests after each command.

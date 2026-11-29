@@ -987,8 +987,10 @@ def main():
             )
         if not args.left_ledger.is_file() or not args.right_ledger.is_file():
             parser.error("Comparison ledgers must already exist")
-        left, right = Ledger(args.left_ledger), Ledger(args.right_ledger)
-        try:
+        with (
+            closing(Ledger(args.left_ledger, readonly=True)) as left,
+            closing(Ledger(args.right_ledger, readonly=True)) as right,
+        ):
             if plan.left.track != "upstream":
                 setups = [
                     _comparison_setup(canonical(book.context(run)["setup"]))
@@ -1000,9 +1002,6 @@ def main():
                     _comparison_tasks(setup, args.cache)
                 tasks = _comparison_tasks(setups[0], args.cache)
             report = compare_runs(plan, left, args.left_run, right, args.right_run, tasks=tasks)
-        finally:
-            left.close()
-            right.close()
         with args.output.open("xb") as stream:
             stream.write(canonical(report))
         result = {
@@ -1600,13 +1599,10 @@ def main():
     elif args.command in {"verify-ledger", "summary"}:
         if not args.path.is_file():
             parser.error("Ledger does not exist")
-        ledger = Ledger(args.path)
-        try:
+        with closing(Ledger(args.path, readonly=True)) as ledger:
             result = (
                 ledger.verify() if args.command == "verify-ledger" else ledger.summary(args.run_id)
             )
-        finally:
-            ledger.close()
     elif args.command == "discover":
         spec = ModelSpec.model_validate_json(args.model_spec.read_bytes())
         transport = Transport(spec)

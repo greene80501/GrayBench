@@ -94,6 +94,28 @@ def test_public_cli_bundles_live_wal_state_and_replays_with_external_anchor(
     assert check["runs"] == 2 and check["judgments"] == 1
 
 
+@pytest.mark.parametrize("command", ["summary", "verify-ledger"])
+def test_inspection_preserves_bundle(populated, tmp_path, monkeypatch, capsys, command):
+    from graybench.cli import main
+
+    _, complete, _, _ = populated
+    bundle = tmp_path / "bundle"
+    frozen = export_ledger_bundle(tmp_path / "ledger.sqlite", bundle)
+    arguments = ["graybench", command, str(bundle / "ledger.sqlite")]
+    if command == "summary":
+        arguments.append(complete)
+    monkeypatch.setattr("sys.argv", arguments)
+
+    main()
+
+    result = json.loads(capsys.readouterr().out)
+    if command == "summary":
+        assert result["pass_at_1"] == 1
+    else:
+        assert result["chain_head"] == frozen["chain_head"]
+    verify_ledger_bundle(bundle, expected_manifest_digest=frozen["manifest_sha256"])
+
+
 @pytest.mark.parametrize("name", ["summaries.jsonl", "judgments.jsonl"])
 def test_rehashed_projection_still_has_to_replay_from_ledger(ledger, populated, tmp_path, name):
     bundle = tmp_path / "bundle"

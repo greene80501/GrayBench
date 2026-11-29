@@ -447,6 +447,7 @@ def test_cli_freezes_plan_and_writes_comparison_without_overwriting(
     from graybench.campaign_setup import build_setup
     from graybench.comparison import ComparisonPlan
     from graybench.identity import canonical
+    from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
 
     _, tasks = setup(protocol, task)
 
@@ -492,15 +493,18 @@ def test_cli_freezes_plan_and_writes_comparison_without_overwriting(
     finally:
         left.close()
         right.close()
+    left_bundle, right_bundle = tmp_path / "left-bundle", tmp_path / "right-bundle"
+    left_export = export_ledger_bundle(left_path, left_bundle)
+    right_export = export_ledger_bundle(right_path, right_bundle)
     monkeypatch.setattr(
         "sys.argv",
         [
             "graybench",
             "compare",
             str(plan_file),
-            str(left_path),
+            str(left_bundle / "ledger.sqlite"),
             left_run,
-            str(right_path),
+            str(right_bundle / "ledger.sqlite"),
             right_run,
             str(tmp_path),
             str(output),
@@ -512,6 +516,8 @@ def test_cli_freezes_plan_and_writes_comparison_without_overwriting(
     with pytest.raises(FileExistsError):
         cli.main()
     assert output.read_bytes() == original
+    verify_ledger_bundle(left_bundle, expected_manifest_digest=left_export["manifest_sha256"])
+    verify_ledger_bundle(right_bundle, expected_manifest_digest=right_export["manifest_sha256"])
     capsys.readouterr()
 
 
