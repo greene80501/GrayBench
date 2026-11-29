@@ -89,6 +89,7 @@ def run_payload(payload: dict) -> dict:
 def main() -> int:
     # Keep the result writer outside straightforward candidate rebinding of modules.
     serialize = json.dumps
+    chmod_result = getattr(os, "fchmod", None)
     open_result, write_result, sync_result, close_result = (
         os.open,
         os.write,
@@ -112,6 +113,9 @@ def main() -> int:
         fd = open_result(result_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
             write_result(fd, encoded)
+            # The host reader can have a different UID from the worker.
+            if chmod_result is not None:
+                chmod_result(fd, 0o644)
             sync_result(fd)
         finally:
             close_result(fd)

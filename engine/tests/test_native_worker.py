@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -55,6 +57,16 @@ def invoke(payload, tmp_path):
     )
     result = json.loads(result_file.read_text()) if result_file.exists() else None
     return process, result
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX result-file permissions")
+def test_result_is_readable_by_the_host_with_a_restrictive_candidate_umask(tmp_path):
+    original = task("hard")
+    answer = "import os\nos.umask(0o077)\nfrom math import sqrt\ndef answer(x): return sqrt(x)\n"
+    process, result = invoke(native_payload(original, answer, POLICY), tmp_path)
+    assert process.returncode == 0
+    assert result["status"] == "pass"
+    assert stat.S_IMODE((tmp_path / "result.json").stat().st_mode) == 0o644
 
 
 @pytest.mark.parametrize("suite", ["normal", "hard"])

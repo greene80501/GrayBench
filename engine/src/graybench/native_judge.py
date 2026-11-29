@@ -204,7 +204,13 @@ class NativeJudge:
             source_dir, result_dir = root / "source", root / "result"
             source_dir.mkdir()
             result_dir.mkdir()
-            shutil.copyfile(WORKER, source_dir / "native_worker.py")
+            worker = source_dir / "native_worker.py"
+            shutil.copyfile(WORKER, worker)
+            if os.name == "posix":
+                # The private temporary parent remains inaccessible to other host users.
+                source_dir.chmod(0o755)
+                worker.chmod(0o644)
+                result_dir.chmod(0o733)
             command = native_command(
                 docker=runtime.executable,
                 image=self.cohort.image,
