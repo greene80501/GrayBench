@@ -352,6 +352,24 @@ see the [adapter provenance audit](../docs/reliability-evidence/adapter-code-pro
 and `--extraction`. The default `raw_or_single_python_fence_v1` is retained.
 Use [`--task-conditions`](../docs/reliability-evidence/mixed-task-conditions.md)
 to freeze a judge and public revision for each task in a strengthened run.
+The [complete offline development map](examples/qhe-protected-development-conditions.json)
+configures all 143 offline tasks in each suite. Plan both suites before requesting
+any answers:
+
+```sh
+uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE SETUP.json \
+  --name offline-development --image sha256:IMAGE_ID --parser-image sha256:PARSER_IMAGE_ID \
+  --task-conditions examples/qhe-protected-development-conditions.json \
+  --extraction unique_entrypoint_fence_v4
+uv run --locked --extra dataset --extra qiskit graybench campaign-create SETUP.json CACHE LEDGER.sqlite
+uv run --locked graybench verify-ledger LEDGER.sqlite
+```
+
+The plan has 286 slots and records the exact requests and judges. Plan and ledger
+creation make zero model calls. Report Normal and Hard results separately.
+Release admission and Docker qualification remain pending.
+[Offline coverage evidence](../docs/reliability-evidence/local-estimation-interference-conditions.md)
+
 The separate `unique_entrypoint_fence_v2` development condition can select
 the sole Python block defining the public entry point from a multi-block
 answer; duplicate alternatives and malformed fences reject. The selected
@@ -702,10 +720,9 @@ for source, task identities, exclusions, raw outcomes and unresolved cases.
 
 - Complete SDK/interface fidelity and uniform resource calibration, including long
   repeated-call workloads. No object-history dropping to manufacture a pass.
-- Audit every public requirement with valid alternatives and meaningful mutants.
-  [Known oracle defects](../docs/ORACLE_REVIEW_FINDINGS.md) remain separate from
-  transport compatibility. Task 63's private RNG assumption and task 82's file
-  boundary need explicit conditions or revisions.
+- Qualify every public requirement with valid alternatives and meaningful mutants.
+  Use the [known upstream oracle findings](../docs/ORACLE_REVIEW_FINDINGS.md)
+  to guide review of the declared offline conditions.
 - Validate live provider capabilities, effective settings and model provenance;
   freeze assistance, budgets, sampling and recovery before a campaign.
 - Complete fresh holdout design, independent reproduction, external release

@@ -1,14 +1,15 @@
 """Trusted output checks for compiled circuits, physical schedules and SWAP routing."""
 
 from importlib.metadata import version
-from math import isfinite, pi
-from numbers import Integral
+from math import isfinite, pi, sin
+from numbers import Integral, Real
 
+import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.circuit import Barrier, Delay, Gate, Measure, ParameterExpression
-from qiskit.circuit.library import CXGate, HGate, SwapGate
+from qiskit.circuit.library import CXGate, HGate, RYGate, SwapGate, efficient_su2
 from qiskit.exceptions import QiskitError
-from qiskit.quantum_info import Clifford, Operator
+from qiskit.quantum_info import Clifford, Operator, SparsePauliOp
 from qiskit.synthesis.qft import synth_qft_full
 from qiskit.transpiler import Layout, TranspileLayout
 from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
@@ -75,8 +76,12 @@ def circuit_parts(circuit, width, classical, *, max_operations=512):
     return parts
 
 
+def numeric_value(param):
+    return param.numeric() if isinstance(param, ParameterExpression) else param
+
+
 def numeric(param):
-    value = param.numeric() if isinstance(param, ParameterExpression) else param
+    value = numeric_value(param)
     return type(value) in (int, float) and isfinite(value)
 
 
@@ -493,12 +498,189 @@ def check_ranking(candidate, number):
             ), "Claim is not the maximum weighted cost"
 
 
+def pauli_residual(observed, expected):
+    groups = {}
+    for sign, operator in ((1, observed), (-1, expected)):
+        paulis = operator.paulis
+        for x, z, phase, coefficient in zip(
+            paulis.x, paulis.z, paulis.phase, operator.coeffs, strict=True
+        ):
+            key = (x.tobytes(), z.tobytes())
+            signed = sign * (-1j) ** (int(phase) % 4) * complex(coefficient)
+            groups[key] = groups.get(key, 0j) + signed
+    return sum(abs(value) for value in groups.values())
+
+
+def check_estimator(candidate):
+    from qiskit_ibm_runtime import EstimatorOptions, EstimatorV2
+
+    if version("qiskit-aer") != "0.17.0":
+        raise RuntimeError("Expected Qiskit Aer 0.17.0 for local estimation")
+    backend = FakeAuckland()
+    template = efficient_su2(5, reps=2, entanglement="pairwise")
+    preset = generate_preset_pass_manager(
+        backend=backend, optimization_level=1, seed_transpiler=789
+    ).run(template)
+    options = EstimatorOptions(default_precision=1 / 64, simulator={"seed_simulator": 2718})
+    estimator = EstimatorV2(mode=backend, options=options)
+    for seed in (1234, 4312, 29016):
+        parameters = np.random.default_rng(seed).uniform(-pi, pi, template.num_parameters)
+        source = template.assign_parameters(parameters)
+        result = candidate() if seed == 1234 else candidate(parameters.tolist())
+        assert type(result) in (tuple, list) and len(result) == 3, (
+            "Return a triple with the bound circuit, mapped observable and expectation"
+        )
+        circuit, observable, claim = result
+        parts = circuit_parts(circuit, backend.num_qubits, 0)
+        assert all(isinstance(operation, Gate) for operation, _, _ in parts), (
+            "Estimator circuit must contain only unitary target gates"
+        )
+        initial, final = physical_layout(circuit, source, backend.num_qubits, supplied=False)
+        gates = check_readout_and_gates(
+            parts, backend.target, source, final, scheduled=False, barrier_required=False
+        )
+        check_action(source, gates, initial, final, dense=True)
+        reference = preset.assign_parameters(parameters)
+        expected_parts = circuit_parts(reference, backend.num_qubits, 0)
+        assert len(parts) == len(expected_parts) and all(
+            actual_op.name == expected_op.name
+            and actual_wires == expected_wires
+            and np.allclose(
+                [numeric_value(param) for param in actual_op.params],
+                [numeric_value(param) for param in expected_op.params],
+                atol=1e-12,
+                rtol=0,
+            )
+            for (actual_op, actual_wires, _), (expected_op, expected_wires, _) in zip(
+                parts, expected_parts, strict=True
+            )
+        ), "Estimator circuit differs from the pinned physical instruction stream"
+        expected = SparsePauliOp.from_sparse_list(
+            [("Z", [reference.layout.final_index_layout()[4]], 1.0)],
+            num_qubits=backend.num_qubits,
+        )
+        assert final[4] == reference.layout.final_index_layout()[4], (
+            "Incorrect physical placement of the observed qubit"
+        )
+        assert (
+            type(observable) is SparsePauliOp
+            and observable.num_qubits == backend.num_qubits
+            and len(observable) <= 64
+            and np.isfinite(observable.coeffs).all()
+        ), "Incorrect mapped Z observable"
+        assert pauli_residual(observable, expected) <= 1e-12, "Incorrect mapped Z observable"
+        pub = estimator.run([(reference, expected)]).result()[0]
+        target_value = pub.data.evs.item()
+        if pub.metadata.get("shots") != 4096 or not isfinite(target_value):
+            raise RuntimeError("Local estimator returned an unexpected shot count or value")
+        if type(claim) is np.ndarray and claim.ndim == 0:
+            claim = claim.item()
+        assert (
+            isinstance(claim, Real)
+            and type(claim) is not bool
+            and isfinite(claim)
+            and abs(float(claim) - target_value) <= 1e-12
+        ), "Incorrect seeded estimator expectation"
+
+
+def check_interference(candidate):
+    source = QuantumCircuit(2)
+    source.h(0)
+    source.cx(0, 1)
+    source.h(0)
+    parts = circuit_parts(candidate(), 2, 0, max_operations=64)
+    assert all(isinstance(operation, Gate) for operation, _, _ in parts), (
+        "Interferometer requires a unitary circuit"
+    )
+    gates = [(operation, wires) for operation, wires, _ in parts]
+    check_action(source, gates, [0, 1], [0, 1], dense=True)
+
+
+def zeno_probabilities(cycles, repeat_observation):
+    if not repeat_observation:
+        return (0.0, 1.0, 0.0)
+    flip = sin(pi / (2 * cycles)) ** 2
+    current_zero = all_zero = 1.0
+    for _ in range(cycles):
+        current_zero = (1 - flip) * current_zero + flip * (1 - current_zero)
+        all_zero *= 1 - flip
+    return (all_zero, current_zero - all_zero, 1 - current_zero)
+
+
+def check_repeated_observation(candidate):
+    cases = (
+        (True, 25, False),
+        (False, 25, False),
+        (True, 3, True),
+        (False, 3, True),
+        (True, 50, True),
+        (True, 2, True),
+        (False, 50, True),
+    )
+    for repeat, cycles, explicit in cases:
+        result = candidate(repeat, cycles) if explicit else candidate(repeat)
+        assert type(result) in (tuple, list) and len(result) == 2, (
+            "Return a pair with the simulated circuit and event probabilities"
+        )
+        circuit, claim = result
+        width = cycles + 1 if repeat else 1
+        operations = 2 * cycles + 1 if repeat else cycles + 1
+        assert (
+            type(circuit) is QuantumCircuit
+            and circuit.num_clbits == width
+            and len(circuit._data) == operations
+        ), "Incorrect cycle count or classical width"
+        parts = circuit_parts(circuit, 1, width, max_operations=operations)
+        angle = pi / cycles
+        index = 0
+        for i in range(cycles):
+            operation, wires, clbits = parts[index]
+            assert (
+                operation.base_class is RYGate
+                and wires == (0,)
+                and not clbits
+                and len(operation.params) == 1
+                and numeric(operation.params[0])
+                and abs(numeric_value(operation.params[0]) - angle) <= 1e-12
+            ), "Incorrect cycle rotation angle or operand"
+            index += 1
+            if repeat:
+                operation, wires, clbits = parts[index]
+                assert operation.base_class is Measure and wires == (0,) and clbits == (i,), (
+                    "Incorrect intermediate observation destination"
+                )
+                index += 1
+        operation, wires, clbits = parts[index]
+        assert operation.base_class is Measure and wires == (0,) and clbits == (width - 1,), (
+            "Incorrect terminal observation destination"
+        )
+        expected = zeno_probabilities(cycles, repeat)
+        assert (
+            (type(claim) in (tuple, list) or (type(claim) is np.ndarray and claim.ndim == 1))
+            and len(claim) == 3
+            and all(
+                isinstance(value, Real)
+                and type(value) is not bool
+                and isfinite(value)
+                and 0 <= value <= 1
+                and abs(float(value) - target) <= 1e-10
+                for value, target in zip(claim, expected, strict=True)
+            )
+        ), "Incorrect exact event probabilities"
+
+
 def check(candidate):
     if version("qiskit") != "2.4.2" or version("qiskit-ibm-runtime") != "0.45.0":
         raise RuntimeError("Expected pinned Qiskit compilation environment")
     assert callable(candidate), "Expected a benchmark entry point"
     number = TRANSPILATION_TASK  # noqa: F821 - provided by the source-bound recipe
-    if number in (102, 104):
+    if number == 35:
+        check_estimator(candidate)
+    elif number == 49:
+        check_interference(candidate)
+    elif number == 68:
+        check_repeated_observation(candidate)
+    elif number in (102, 104):
         check_ranking(candidate, number)
     elif number == 25:
         check_routed(candidate)

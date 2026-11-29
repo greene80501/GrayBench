@@ -1,4 +1,10 @@
 {
+  "normal/qiskitHumanEval/35": {"recipe": "qhe35-seeded-auckland-estimation-graph-v1"},
+  "normal/qiskitHumanEval/49": {"recipe": "qhe49-interferometer-operator-graph-v1"},
+  "normal/qiskitHumanEval/68": {"recipe": "qhe68-repeated-observation-probability-graph-v1"},
+  "hard/qiskitHumanEval/35": {"recipe": "qhe35-seeded-auckland-estimation-graph-v1"},
+  "hard/qiskitHumanEval/49": {"recipe": "qhe49-interferometer-operator-graph-v1"},
+  "hard/qiskitHumanEval/68": {"recipe": "qhe68-repeated-observation-probability-graph-v1"},
   "normal/qiskitHumanEval/102": {"recipe": "qhe102-verified-backend-instruction-ranking-graph-v1"},
   "normal/qiskitHumanEval/104": {"recipe": "qhe104-verified-backend-qft-cost-graph-v1"},
   "hard/qiskitHumanEval/102": {"recipe": "qhe102-verified-backend-instruction-ranking-graph-v1"},

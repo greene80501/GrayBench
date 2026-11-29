@@ -10,6 +10,17 @@ from graybench.seeded_count_revisions import LIMIT, LIMITS
 from graybench.upstream import UpstreamJudge
 
 TRANSPILATION_RECIPES = {
+    "qhe35-seeded-auckland-estimation-graph-v1": (
+        35,
+        "run_circuit_with_dd_trex",
+        "parameters=None",
+    ),
+    "qhe49-interferometer-operator-graph-v1": (49, "simple_elitzur_vaidman", ""),
+    "qhe68-repeated-observation-probability-graph-v1": (
+        68,
+        "zeno_elitzur_vaidman_bomb_tester",
+        "bomb_live, cycles=25",
+    ),
     "qhe16-cairo-physical-compilation-graph-v1": (
         16,
         "transpile_circuit",
@@ -52,6 +63,30 @@ TRANSPILATION_RECIPES = {
     ),
 }
 SOURCE_RECORDS = {
+    (35, "normal"): (
+        "438fdff82c503c18b071255a10e3e17323dad47f70a91a1825139ca4ecac2276",
+        "eb618a36cb4d0bf2206da3b095db2be34b01d672a99aafd5daad4e90e56fc686",
+    ),
+    (49, "normal"): (
+        "c50cc950ba967ac724d894598403df0f427b9580def9b8d1d1f08ce2f9861295",
+        "1d3828fe9f791131e743f11f1d3e1252c1362c62bc72b793c5e56606984ede96",
+    ),
+    (68, "normal"): (
+        "6f1c5233815e025af034e7a403cb31a98de361279206e13f1f4f5aab1a11fc69",
+        "c17f5ed8170ede442da2215154670fa31e38d3a6b2abc61cc83db132c54bf2a6",
+    ),
+    (35, "hard"): (
+        "8e30740e1843974f4a9dc7dd1ee6bff3299eb9c7df2f445dad3f689e915850e9",
+        "10d5c79bd1f980c02a7c268899711567c6e9e1430fa15db51c1bb077176ca5a1",
+    ),
+    (49, "hard"): (
+        "e9a99ab8866a568884becca05001e46d33aa7da0e5ad3541398e0a47620b130e",
+        "1ec64d7d93d3bdc0bcc4be7b7dbb3e6c64216b066756b7c8040acec6905abade",
+    ),
+    (68, "hard"): (
+        "219b143a83a4e2806198be933fa35c9b5bb4751c6a58464625073a79f233090e",
+        "b7358218c64f528132e73551cf1ff0ea778283ec71a37deec1f6b463f5b86a9e",
+    ),
     (102, "normal"): (
         "8c4a220648300573fe89550b70109848556274132896394ff46b9f24501505a0",
         "ad80132d1f169a34b5305d0960ffd79c2f2f389475d78e3246ae7fae1a4af995",
@@ -152,6 +187,56 @@ GRAPH = (
     "128, 100,000 nodes and edges and 512 KiB each of array and matrix storage."
 )
 CONTRACTS = {
+    35: (
+        "Use the five-qubit template from "
+        "qiskit.circuit.library.efficient_su2(5, reps=2, entanglement='pairwise'). "
+        "Compile it with the Qiskit preset for backend=FakeAuckland(), "
+        "optimization_level=1 and seed_transpiler=789. Use the backend's full Target "
+        "with neither a separate coupling map nor a basis-gates override. "
+        "Bind the 30 supplied real parameters in Qiskit ParameterVector order after "
+        "compilation. When parameters is omitted, generate them with "
+        "numpy.random.default_rng(1234).uniform(-pi, pi, 30). The supplied list uses "
+        "values in [-pi, pi]. Use the original last logical qubit, index 4, for the "
+        "coefficient-one Z observable and apply the compiled circuit layout to it. "
+        "Run the pinned local Qiskit IBM Runtime EstimatorV2 with FakeAuckland as mode, "
+        "Qiskit Aer 0.17.0, default_precision=1/64 and simulator.seed_simulator=2718. "
+        "Use one PUB with the bound circuit and mapped observable. This condition "
+        "measures the local estimator using those options. Preserve the preset's "
+        "physical gate order and operands, its gate parameter values within 1e-12, "
+        "and the final placement of the observed qubit. Return a triple with "
+        "the bound physical QuantumCircuit, equivalent mapped SparsePauliOp of up to 64 "
+        "terms, and the expectation as a real scalar or zero-dimensional NumPy array. "
+        "The sum of absolute coefficient differences after folding phases into coefficients "
+        "and grouping identical unsigned Pauli strings must be at most 1e-12. The seeded "
+        "expectation must agree within absolute tolerance 1e-12. "
+        "The operator comparison uses at most nine affected "
+        "physical wires, including the initial logical placement and any routing "
+        "moves. It compares the full logical operation up to global phase, at "
+        "absolute tolerance 1e-9." + COMPILED
+    ),
+    49: (
+        "Return the two-qubit unitary QuantumCircuit for the simulated "
+        "Elitzur-Vaidman interference circuit. Its logical action is H on qubit 0, "
+        "CX with control 0 and target 1, then H on qubit 0. Equivalent gate sequences "
+        "are accepted up to global phase across all inputs at absolute tolerance 1e-9 "
+        "and zero relative tolerance. Return at most 64 standard unitary "
+        "instructions with no classical bits and no measurements."
+    ),
+    68: (
+        "Simulate the one-qubit Elitzur-Vaidman repeated-observation circuit. "
+        "Start in zero and apply exactly cycles identical RY(pi/cycles) gates on "
+        "qubit 0, where cycles is an integer in [2,50] and defaults to 25. If bomb_live "
+        "is True, measure qubit 0 immediately after each rotation into successive "
+        "classical bits 0 through cycles-1, then measure it into bit cycles without "
+        "an intervening rotation. Use cycles+1 classical bits. If bomb_live is False, "
+        "measure only once into classical bit 0 after the final rotation. "
+        "Return a pair with the QuantumCircuit and three exact ideal probabilities in a "
+        "tuple, list or one-dimensional NumPy array. Use the order "
+        "(all-zero observations, final zero with some earlier one or "
+        "final one in the rotation-only circuit, final one with repeated observation). "
+        "The probabilities are proportions in [0,1], compared at absolute tolerance "
+        "1e-10. The RY angles are compared at absolute tolerance 1e-12."
+    ),
     16: (
         "Compile circuit for FakeCairoV2 with the optimization level 1 preset. "
         "The input is a QuantumCircuit of two through five qubits with up to three "
@@ -237,6 +322,51 @@ circuit.h(0)
 circuit.cx(0, range(1, {width}))
 """
 REFERENCES = {
+    35: """import numpy as np
+from qiskit.circuit.library import efficient_su2
+from qiskit.quantum_info import SparsePauliOp
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit_ibm_runtime import EstimatorOptions, EstimatorV2
+from qiskit_ibm_runtime.fake_provider import FakeAuckland
+
+backend = FakeAuckland()
+template = efficient_su2(5, reps=2, entanglement='pairwise')
+if parameters is None:
+    parameters = np.random.default_rng(1234).uniform(-np.pi, np.pi, template.num_parameters)
+compiled = generate_preset_pass_manager(
+    optimization_level=1, backend=backend, seed_transpiler=789,
+).run(template)
+observable = SparsePauliOp.from_list([('ZIIII', 1.0)]).apply_layout(compiled.layout)
+bound = compiled.assign_parameters(parameters)
+options = EstimatorOptions(default_precision=1/64, simulator={'seed_simulator': 2718})
+pub = EstimatorV2(mode=backend, options=options).run([(bound, observable)]).result()[0]
+return bound, observable, pub.data.evs.item()
+""",
+    49: """from qiskit import QuantumCircuit
+
+qc = QuantumCircuit(2)
+qc.h(0)
+qc.cx(0, 1)
+qc.h(0)
+return qc
+""",
+    68: """from math import pi, sin
+from qiskit import QuantumCircuit
+
+width = cycles + 1 if bomb_live else 1
+qc = QuantumCircuit(1, width)
+for i in range(cycles):
+    qc.ry(pi/cycles, 0)
+    if bomb_live:
+        qc.measure(0, i)
+qc.measure(0, width - 1)
+if not bomb_live:
+    return qc, (0.0, 1.0, 0.0)
+p = sin(pi/(2*cycles))**2
+all_zero = (1-p)**cycles
+final_zero = (1+(1-2*p)**cycles)/2
+return qc, (all_zero, final_zero-all_zero, 1-final_zero)
+""",
     16: PRESET.format(backend="FakeCairoV2", level=1, options=""),
     18: (
         "from qiskit import QuantumCircuit\n"
@@ -313,7 +443,7 @@ return max(costs), circuits
 
 
 def public_contract(number):
-    instruction_limit = "" if number in (102, 104) else "Return at most 512 instructions. "
+    instruction_limit = "" if number in (49, 68, 102, 104) else "Return at most 512 instructions. "
     return CONTRACTS[number] + RUNTIME + instruction_limit + GRAPH
 
 
