@@ -69,3 +69,24 @@ measure the extraction difference on one task.
 | --- | --- |
 | GPT-4o mini | `685d77b849e151f588677e7e28217d24f78155d1def492b27320d9213bbc4138` |
 | Gemini 3.8 Flash | `cb50114683a2c91b88bf3eb83fe1f25d933aa8590e69ee8fb429daeab8cdf897` |
+
+## Native Normal parser sensitivity
+
+A development snapshot held the exact text of 26 OpenAI and 12 Gemini
+Native Normal answers from the current paired plan. An offline replay kept
+the received answers, task text, and pinned evaluator image fixed while
+changing the extraction policy. The results describe that snapshot.
+
+| Extraction policy | Extracted Python | Answers that passed the pinned tests |
+| --- | ---: | ---: |
+| Unique entry-point fence v4 | 37 | 17 |
+| Raw or a single Python fence | 29 | 14 |
+| Literal prompt suffix | 0 | 0 |
+
+Windows reproduced every assembled source digest and verified the saved
+verdict logs. The literal-suffix condition rejected all 38 responses during
+assembly. Among the eight additional responses extracted by v4, three
+passed the pinned tests. These observations show why an external score
+comparison must account for the extraction policy used with chat responses.
+
+Windows replay verification SHA-256 `c70dc4328a0b8acb0fefd31ebc49ef1bfa8e14c3882c6fe53ef67d65f8d66bbe`.
