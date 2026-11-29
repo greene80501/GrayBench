@@ -51,6 +51,14 @@ def event_records(db, event):
             stage=kind.removeprefix("batch_creation_"),
             content=event["content"],
         )
+    if kind == "batch_input_step":
+        return one(
+            "batch_input_steps",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            ordinal=event["ordinal"],
+            content=event["content"],
+        )
     if kind == "batch_creation_captured":
         return one(
             "batch_creation_captures",

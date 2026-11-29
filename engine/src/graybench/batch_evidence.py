@@ -1,5 +1,6 @@
 """Replayable bindings from a paired batch roster to a provider job."""
 
+import json
 import re
 from hashlib import sha256
 from typing import Literal, NamedTuple
@@ -24,6 +25,7 @@ BATCH_TABLES = (
     "batch_registrations",
     "batch_job_steps",
     "batch_creation_captures",
+    "batch_input_steps",
     "batch_polls",
     "batch_result_reads",
     "batch_result_imports",
@@ -34,6 +36,7 @@ BATCH_EVENTS = {
     "batch_creation_claimed",
     "batch_creation_accepted",
     "batch_creation_captured",
+    "batch_input_step",
     "batch_polled",
     "batch_result_read",
     "batch_results_imported",
@@ -244,12 +247,18 @@ def inspect_batch_creation_capture(
     return acceptance, job_id
 
 
-def _verify_batch_exchange(registration, index, method, path, body, captured) -> str | None:
+def _verify_batch_exchange(
+    registration, index, method, path, body, captured, *, upload=None
+) -> str | None:
     evidence = captured.evidence
     shard = registration.shard(index)
     request = registration.requests[shard.items[0].task_key]
     model = registration.protocol.evaluation.model
+    public_headers = request.public_headers
     content = b"" if body is None else canonical(body)
+    if upload is not None and public_headers is not None:
+        body, content = upload.descriptor, upload.content
+        public_headers = {**public_headers, "content-type": upload.content_type}
     expected = {
         "request_capture_version": CAPTURE_VERSION,
         "method": method,
@@ -267,9 +276,9 @@ def _verify_batch_exchange(registration, index, method, path, body, captured) ->
             key not in evidence or canonical(evidence[key]) != canonical(value)
             for key, value in expected.items()
         )
-        or request.public_headers is None
+        or public_headers is None
         or not client_built_headers_match(
-            model.base_url, method, request.public_headers, len(content), evidence
+            model.base_url, method, public_headers, len(content), evidence
         )
     ):
         raise ValueError("Batch HTTP evidence differs from the frozen request")
@@ -412,6 +421,7 @@ class BatchReplay:
         self.registrations = {}
         self.claims = {}
         self.creation_captures = {}
+        self.openai_inputs = {}
         self.accepted = {}
         self.job_ids = set()
         self.poll_counts = {}
@@ -440,6 +450,8 @@ class BatchReplay:
 
         def reconciled(shard):
             key = (run_id, shard.index)
+            if key in self.openai_inputs and self.openai_inputs[key].conflict:
+                raise ValueError("Batch import follows conflicting uploaded input evidence")
             creation = self.creation_captures.get(key)
             if creation is not None and creation[1] != self.accepted.get(key):
                 raise ValueError("Batch import follows conflicting job identities")
@@ -540,10 +552,30 @@ class BatchReplay:
 
         index = event["shard_index"]
         key = (run_id, index)
+        if kind == "batch_input_step":
+            from graybench.batch_input import OpenAIInputProgress
+
+            if registration.protocol.generation.route != "openai-chat-jsonl-v1":
+                raise ValueError("OpenAI input evidence requires an OpenAI roster")
+            progress = self.openai_inputs.get(key)
+            if progress is None:
+                if key in self.claims:
+                    raise ValueError("OpenAI upload must precede the generation claim")
+                progress = self.openai_inputs[key] = OpenAIInputProgress(registration, index)
+            row = records["batch_input_steps"][0]
+            progress.record(
+                row["ordinal"], row["stage"], json.loads(self._artifact(row["content"]))
+            )
+            if run_id in self.imports:
+                self.new_result_evidence.add(key)
+            return
         if kind == "batch_creation_captured":
             if key not in self.claims or key in self.creation_captures:
                 raise ValueError("Batch creation capture lacks a unique prior claim")
             row = records["batch_creation_captures"][0]
+            if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+                if key not in self.openai_inputs:
+                    raise ValueError("OpenAI creation capture requires recorded input evidence")
             capture = BatchRead.model_validate_json(self._artifact(row["content"]))
             observed = inspect_batch_creation_capture(
                 registration, index, self.claims[key], capture
@@ -608,6 +640,10 @@ class BatchReplay:
             )
             if claim != expected or row["provider_job_id"] is not None:
                 raise ValueError("Batch creation claim differs from the frozen request")
+            if key in self.openai_inputs:
+                self.openai_inputs[key].require_verified(
+                    claim.input_file_id, claim.file_read_sha256
+                )
             self.claims[key] = claim
             return
 

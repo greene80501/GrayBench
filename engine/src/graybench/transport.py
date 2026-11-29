@@ -14,6 +14,7 @@ from http.cookiejar import CookieJar, DefaultCookiePolicy
 import httpx
 
 from graybench.adapter_provenance import adapter_code_digest
+from graybench.batch_plan import OpenAIUpload
 from graybench.contracts import Generation, ModelSpec, Observation, PreparedRequest
 from graybench.identity import (
     canonical,
@@ -194,6 +195,8 @@ class Transport:
         public_headers: dict[str, str],
         credential_header_names: tuple[str, ...],
         expected_adapter_code_digest: str | None = None,
+        *,
+        upload: OpenAIUpload | None = None,
     ) -> tuple[int | None, dict]:
         # Plugins cannot redirect credentials to another origin via a supplied absolute URL.
         if not path.startswith("/") or path.startswith("//") or "?" in path or "#" in path:
@@ -208,6 +211,19 @@ class Transport:
         body = deepcopy(body)
         public_headers = validate_frozen_public_headers(dict(public_headers))
         content = canonical(body) if body is not None else b""
+        if upload is not None:
+            if (
+                method != "POST"
+                or path != "/files"
+                or body is not None
+                or self.spec.adapter != "openai-chat"
+                or self.spec.base_url != "https://api.openai.com/v1"
+            ):
+                raise ValueError("Batch file upload requires the frozen OpenAI Files endpoint")
+            body, content = upload.descriptor, upload.content
+            public_headers["content-type"] = upload.content_type
+            if self.secret and self.secret.encode("utf-8") in content:
+                raise ValueError("Loaded credential may not enter the batch input file")
         reject_credential_value({"path": path, "body": body}, self.secret, "request path or body")
         if self.secret and any(self.secret in value for value in public_headers.values()):
             raise ValueError("Credential may not enter public request headers")

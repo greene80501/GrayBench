@@ -16,6 +16,8 @@ from graybench.batch_evidence import (
     result_file_paths,
     verify_batch_read,
 )
+from graybench.batch_input import OpenAIInputProgress
+from graybench.batch_plan import batch_payload
 from graybench.batch_results import (
     BatchImportedResults,
     BatchResults,
@@ -102,6 +104,10 @@ class BatchJournal:
             if self._step(run_id, index, "claimed") is not None:
                 raise StateError("Batch creation is already claimed")
             try:
+                if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+                    progress = self._openai_input(registration, index)
+                    if progress.steps:
+                        progress.require_verified(input_file_id, readback)
                 create, claim = bind_creation(
                     registration, index, input_file_id=input_file_id, file_read_sha256=readback
                 )
@@ -175,7 +181,9 @@ class BatchJournal:
             raise StateError("Batch transport requires frozen request headers and adapter code")
         return request
 
-    def _exchange(self, request, transport, method, path, body=None, *, json_lines=False):
+    def _exchange(
+        self, request, transport, method, path, body=None, *, json_lines=False, upload=None
+    ):
         http_status, evidence = transport._exchange(
             method,
             path,
@@ -184,6 +192,7 @@ class BatchJournal:
             request.public_headers,
             request.credential_header_names,
             request.adapter_code_digest,
+            upload=upload,
         )
         raw = evidence["response_body"]
         if raw is not None and (
@@ -223,13 +232,89 @@ class BatchJournal:
         row = self._creation_capture_row(run_id, index)
         return BatchRead.model_validate(self.ledger.blob(row["content"])) if row else None
 
-    def submit(self, run_id: str, index: int, transport: Transport) -> dict:
-        """Dispatch one authenticated Gemini POST and retain the receipt even on failure."""
+    def _openai_input(self, registration, index):
+        progress = OpenAIInputProgress(registration, index)
+        table = self.ledger.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='batch_input_steps'"
+        ).fetchone()
+        if table is not None:
+            records = self.ledger.db.execute(
+                "SELECT ordinal,stage,content FROM batch_input_steps "
+                "WHERE run_id=? AND shard_index=? ORDER BY ordinal",
+                (registration.roster.run_id, index),
+            ).fetchall()
+            for row in records:
+                progress.record(row["ordinal"], row["stage"], self.ledger.blob(row["content"]))
+        return progress
+
+    def _record_input(self, run_id, index, progress, stage, value):
+        ordinal = progress.steps + 1
+        progress.record(ordinal, stage, value)
+        content = self.ledger._blob(value)
+        self.ledger.db.execute(
+            "INSERT INTO batch_input_steps VALUES (?,?,?,?,?,?)",
+            (run_id, index, ordinal, stage, content, now()),
+        )
+        self.ledger._event(
+            "batch_input_step", run_id=run_id, shard_index=index, ordinal=ordinal, content=content
+        )
+
+    def input_status(self, run_id: str, index: int) -> dict:
         registration = self._registration(run_id)
-        if registration.protocol.generation.route != "gemini-inline-v1":
-            raise StateError("OpenAI Batch submission requires a verified provider upload")
+        if registration.protocol.generation.route != "openai-chat-jsonl-v1":
+            raise StateError("Only OpenAI Batch uses an uploaded input file")
+        return self._openai_input(registration, index).status()
+
+    def prepare_input(self, run_id: str, index: int, transport: Transport) -> dict:
+        """Upload once, then record one authenticated file readback per call as needed."""
+        registration = self._registration(run_id)
+        if registration.protocol.generation.route != "openai-chat-jsonl-v1":
+            raise StateError("Only OpenAI Batch uses an uploaded input file")
         request = self._transport_request(registration, index, transport)
-        create = self.claim_creation(run_id, index)
+        with self.ledger.transaction():
+            progress = self._openai_input(registration, index)
+            pending_upload = not progress.steps
+            if pending_upload:
+                if self._step(run_id, index, "claimed") is not None:
+                    raise StateError("OpenAI input must be prepared before batch creation")
+                self._record_input(run_id, index, progress, "claimed", progress.claim())
+        if pending_upload:
+            capture = self._exchange(request, transport, "POST", "/files", upload=progress.upload)
+            with self.ledger.transaction():
+                current = self._openai_input(registration, index)
+                self._record_input(
+                    run_id, index, current, "uploaded", capture.model_dump(mode="json")
+                )
+                progress = current
+        if progress.status()["state"] != "uploaded":
+            return progress.status()
+        capture = self._exchange(request, transport, "GET", progress.path, json_lines=True)
+        with self.ledger.transaction():
+            current = self._openai_input(registration, index)
+            self._record_input(run_id, index, current, "read", capture.model_dump(mode="json"))
+            return current.status()
+
+    def submit(self, run_id: str, index: int, transport: Transport) -> dict:
+        """Dispatch one authenticated batch POST and retain the receipt even on failure."""
+        registration = self._registration(run_id)
+        request = self._transport_request(registration, index, transport)
+        options = {}
+        if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+            progress = self._openai_input(registration, index)
+            try:
+                progress.require_verified(progress.file_id, progress.shard.input_sha256)
+            except ValueError as exc:
+                raise StateError(str(exc)) from exc
+            options = {
+                "input_file_id": progress.file_id,
+                "verified_file_bytes": batch_payload(
+                    registration.protocol,
+                    registration.roster,
+                    registration.requests,
+                    shard_index=index,
+                ),
+            }
+        create = self.claim_creation(run_id, index, **options)
         capture = self._exchange(
             request,
             transport,
@@ -453,6 +538,9 @@ class BatchJournal:
             (run_id, index),
         )
         steps = dict(rows)
+        if "claimed" in steps and registration.protocol.generation.route == "openai-chat-jsonl-v1":
+            if self._openai_input(registration, index).conflict:
+                return {"state": "input_conflict"}
         captured = self._creation_capture_row(run_id, index)
         if captured is not None and captured["provider_job_id"] is not None:
             provider_id = captured["provider_job_id"]

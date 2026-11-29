@@ -1,6 +1,7 @@
 """Freeze and replay the public requests sent as one or more provider jobs."""
 
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
 from hashlib import sha256
 from urllib.parse import quote
 
@@ -35,6 +36,44 @@ class BatchRoster(Contract):
     protocol_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     shards: tuple[BatchShard, ...] = Field(min_length=1)
+
+
+@dataclass(frozen=True)
+class OpenAIUpload:
+    content: bytes
+    content_type: str
+    descriptor: dict
+
+
+def openai_upload(protocol, roster, requests, index) -> OpenAIUpload:
+    """Render the multipart upload from registered public inputs for exact replay."""
+    if protocol.generation.route != "openai-chat-jsonl-v1":
+        raise ValueError("Only OpenAI Batch uses a file upload")
+    shard = roster.shards[index]
+    if shard.input_bytes > protocol.generation.max_response_bytes:
+        raise ValueError("Frozen input exceeds the response limit for exact file readback")
+    payload = batch_payload(protocol, roster, requests, shard_index=index)
+    filename = f"{shard.name}.jsonl"
+    boundary = f"graybench-{shard.input_sha256[:48]}"
+    delimiter = b"--" + boundary.encode("ascii")
+    if b"\r\n" + delimiter in payload or payload.startswith(delimiter):
+        raise ValueError("Multipart boundary conflicts with the frozen input")
+    content = (
+        delimiter
+        + b'\r\nContent-Disposition: form-data; name="purpose"\r\n\r\nbatch\r\n'
+        + delimiter
+        + f'\r\nContent-Disposition: form-data; name="file"; filename="{filename}"'.encode("ascii")
+        + b"\r\nContent-Type: application/jsonl\r\n\r\n"
+        + payload
+        + b"\r\n"
+        + delimiter
+        + b"--\r\n"
+    )
+    return OpenAIUpload(
+        content=content,
+        content_type=f"multipart/form-data; boundary={boundary}",
+        descriptor={"filename": filename, "purpose": "batch", "input_sha256": shard.input_sha256},
+    )
 
 
 def _provider_row(route: BatchRoute, item: BatchItem, request: PreparedRequest) -> dict:

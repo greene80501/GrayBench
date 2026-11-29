@@ -43,7 +43,8 @@
 - [x] Poll the accepted job with the frozen model and byte limit, committing the raw receipt and replayable status in the ledger. Keep transient GET failures and choose a terminal receipt only when concurrent observations agree on the results.
 - [x] Bind terminal result files and their per-item records to the saved receipt. Reconcile the exact key roster in `engine/src/graybench/batch_results.py`, preserving incomplete and contradictory results so the report can withhold a paired score.
 - [x] Send the frozen Gemini inline request once through the existing authenticated transport. Persist the full bounded capture and admit only a matching provider job. Test committed intent before dispatch, timeout, malformed and conflicting receipts, response size limits, credential redaction, and GET-only polling after reopening.
-- [ ] Submit OpenAI Chat Batch through the same creation journal after verifying the uploaded provider input. Record upload and readback separately. Add authenticated read-only recovery for unconfirmed creation with an independently identified job ID.
+- [x] Submit OpenAI Chat Batch through the same creation journal after the exact uploaded input is read back. Record upload and download evidence separately. Test restart after a transient read, out-of-order output, and withholding when upload or readback is uncertain or conflicting.
+- [ ] Add authenticated read-only recovery for unconfirmed creation with an independently identified job ID.
 - [ ] Test transport limits and provider error receipts including unknown creation responses, failed jobs, partial completion, missing item IDs, response size caps, and original response provenance. Verify task prompt equality in raw provider input.
 
 ### 3. Import verified results and reuse grading and report gates
