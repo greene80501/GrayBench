@@ -41,22 +41,24 @@ the [evaluator and parser recipe](engine/runtime/README.md).
 Planning freezes those identities. Dispatch checks that the selected images are available.
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction exact_prompt_suffix_v1
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction raw_or_single_python_fence_v1
+uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction unique_entrypoint_fence_v4 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v4 --exception-policy test_exception_is_failure_v1
 ```
 
-Native Normal uses the raw answer as the suffix of the pinned prompt in this
-condition. Native Hard accepts raw Python or one Python fence. The selection
-is frozen before model responses arrive.
+These Native plans use the same extraction rule for both suites. It accepts
+raw Python and can select the only fenced block that defines the requested
+function. A Normal answer that supplies only the function body uses the pinned
+prompt as its prefix. An exception reported by the pinned test is scored as a
+failure under these plans. The plan freezes both rules before generation.
+[Literal Native reproduction conditions](docs/reliability-evidence/native-answer-format-conditions.md)
 
 ```sh
 uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v4
 uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v4
 ```
 
-The Protected extraction policy accepts raw Python or selects the unique
-fenced block defining the public entry point. GrayBench retains the original
-response and the extraction outcome. [Extraction details](docs/reliability-evidence/extraction-protocol-v4-development.md)
+GrayBench retains the original response and the extraction outcome for both
+tracks. [Extraction details](docs/reliability-evidence/extraction-protocol-v4-development.md)
 
 ## Run and verify
 

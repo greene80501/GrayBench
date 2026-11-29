@@ -26,8 +26,8 @@ reproduction.
 
 ## Campaign selection
 
-Pass `--extraction unique_entrypoint_fence_v4` to `campaign-plan` to freeze the
-condition for a fresh campaign. The policy enters the protocol and judge
+Pass `--extraction unique_entrypoint_fence_v4` to `native-plan` or
+`campaign-plan` to freeze the condition. The policy enters the protocol and judge
 identity before generation. The default and previously recorded policies
 retain their existing behavior.
 
@@ -55,3 +55,17 @@ used the same provider-request digests and different judge digests.
 - Worker plan SHA-256 `e661aa7a447541b66f92ac69d6546bb815eeff2543df6fa683d3acf6316f945f`
 - Worker report SHA-256 `967acb230d6ebf0cf5d801146bc93970706922e4f1235e67dedd0f1aaa0b7170`
 - Engine source `fc6dbbfd20a3cd26eb58cdb19ac5f0115ff1ab8b0ffc471094a872bdc2b2719f`
+
+## Hosted Hard pilot replay
+
+GPT-4o mini and Gemini 3.8 Flash each returned one answer in the Native Hard
+pilot. The single-fence policy recorded a candidate error for each response.
+The v4 policy found one block defining the requested function in each saved
+answer, and both passed the pinned tests in the same evaluator image. The
+replay verifier accepted both verdict logs offline. These two answers
+measure the extraction difference on one task.
+
+| Replay | Verdict log SHA-256 |
+| --- | --- |
+| GPT-4o mini | `685d77b849e151f588677e7e28217d24f78155d1def492b27320d9213bbc4138` |
+| Gemini 3.8 Flash | `cb50114683a2c91b88bf3eb83fe1f25d933aa8590e69ee8fb429daeab8cdf897` |
