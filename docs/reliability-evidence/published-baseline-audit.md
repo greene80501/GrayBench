@@ -65,6 +65,19 @@ The field and package audit has SHA-256
 The separate syntax comparison has SHA-256
 `2e12c4cd27ccfbfddb4a656edae9b3b9130d25528c3aa4b746cd99dcad624485`.
 
+An isolated Native replay held the prompt, entry point, extracted answer and
+evaluator fixed while substituting each changed test. The pinned Task 37
+reference passed its pinned test and failed the GitHub test in both suites.
+The GitHub Task 37 reference passed both tests in both suites. The pinned
+references for Tasks 67 and 111 passed both versions. All nine available
+model answers were for Task 111, and each retained its recorded verdict
+under both test versions. The replay used saved answers and authored
+references, with no new model calls or changes to the campaign scores.
+The run roster, verdict log and Task 37 cross-check have SHA-256 digests
+`0c8b8177f6ab65141ffd99e6024f76086d56813e3285af697fd3b78a18a7249e`,
+`867537f8fe36ea4869b04c895567a9e12cd7f784718fbafb55c967b100faa58f` and
+`35c96473e8d03aa095db85ba82661071646bae80618e7f3b528cae40f3dbc78c`.
+
 ## Interpret the results
 
 - `condition_checks` compares declared fields. `matches` means the compared
