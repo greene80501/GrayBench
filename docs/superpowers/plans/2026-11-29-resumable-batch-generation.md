@@ -1,0 +1,55 @@
+# Resumable Batch Generation Implementation Plan
+
+> **Execution:** Use superpowers:executing-plans and superpowers:test-driven-development for the implementation. The frozen synchronous studies continue on their original checkout.
+
+**Goal** Run the same public task through supported asynchronous model APIs, reconnect to accepted jobs after a restart, and grade each verified result once.
+
+**Architecture** Add an explicit batch generation condition to new protocols. Freeze the item roster and bind one durable submission to a provider job, its terminal artifact, and the existing per-sample generation and judgment records. Reuse the existing adapters for public request preparation and response parsing, the existing judges and controls for scoring, and the existing ledger event chain and sealed bundle for replay.
+
+**Stack** Python 3.12, SQLite, HTTPX, Pydantic, pytest, existing pinned Qiskit and Docker runtimes.
+
+**Contract** [Generation and scoring contract](#generation-and-scoring-contract).
+
+## Generation and scoring contract
+
+- A separate protocol schema identifies the batch mode, provider batch route, observation policy, effective settings evidence, and artifact limits. Older protocols retain their exact serialization, fingerprints, observations, and report results. OpenAI and Gemini can be compared within a prespecified batch condition when underlying public prompts, population, replicas, judging, stopping rules, and eligibility agree. Provider account and service tier remain explicit. Provider defaults remain reported as defaults, and batch queue time stays outside model latency.
+- Each plan contains a deterministic roster mapping opaque item keys to frozen task, replicate, and prepared-request digest. Shards, byte limits, and assignment are fixed before any submission. Request construction reads public tasks only. The first eligible matched Protected Hard study contains 143 tasks and three replicas per provider, with separately declared exclusions. The transport probe is outside the study.
+- The ledger commits a unique submit intent before the create request, even across simultaneous processes. An interrupted create without a verified receipt stays ambiguous. Recovery may adopt a unique, provider-confirmed ID with an exact matching submission binding. Status polling and result downloads use only the accepted ID, with bounded read-only retries. A recovered process cannot create a second job for an existing intent. Files uploaded for OpenAI are verified before the generation create and each step has distinct evidence.
+- Job-level evidence contains raw content, safe headers, bounded receipt times, exact request and artifact hashes, and model metadata around submission and result receipt. It records provider clocks and returned item model labels separately. It does not supply fabricated item dispatch events, per-item latency, or time-bounded synchronous model observations. Source, adapter, parser, runtime, provider credential scope label, job ID, and item key all bind the imported answer.
+- Import first validates response structure, job and roster identity, model identity, and the union of returned and rejected keys. Correlate by key instead of line position. A refused or empty model response remains a returned answer. Missing, extra, duplicate, malformed, or errored items preserve raw evidence and block a complete paired score. Idempotent reimport verifies the same artifact and cannot replace a result. Retain the existing before and after grading controls. Qualification requires both original condition verification and offline artifact replay.
+- The Gemini probe returned a matching row and passed the pinned Native Normal task. OpenAI documents Chat Completions Batch support for the pinned model, but the dedicated synchronous credential's probe was rejected at file upload for missing Files write permission. The probe made no batch creation request. That credential stays in use for the ongoing sync studies. A separately scoped batch credential and a successful one-item OpenAI pilot are prerequisites for a paid paired batch study. [Gemini Batch documentation](https://aistudio.google.com/docs/batch-api) · [OpenAI Batch documentation](https://developers.openai.com/api/docs/guides/batch)
+- OpenAI lists the pinned GPT-4o mini snapshot for shutdown on January 14, 2027. A newly chosen model requires a new prespecified pair with its exact model identities. [OpenAI deprecations](https://developers.openai.com/api/docs/deprecations)
+
+## Implementation checks
+
+| Risk | Required behavior |
+|---|---|
+| Process dies after create leaves the client | Preserve intent and ambiguity. Restart performs zero creates. An exact uniquely attributable receipt can be adopted. |
+| Job returns out of order or output and error files overlap | Verify a strict single item-key mapping. Conflicts and gaps withhold comparison eligibility. |
+| Crash during import or immediately after a commit | Roll back together or resume idempotently with identical row hashes. A second artifact cannot replace a returned result. |
+| Provider metadata changes during a queued job | Preserve both observations and use the existing unresolved-model policy. Never infer stability from a job ID alone. |
+| Replay reads old synchronous ledgers or a different batch job | Historical fingerprints stay identical. Unmatched job and roster bindings fail replay. |
+
+### 1. Freeze the batch condition and exact public roster
+
+- [x] Add tests in `engine/tests/test_batch_plan.py` for 429 stable item keys, deterministic byte-bounded shard placement, repeated public request bodies with unique keys, and changed bodies or batch limits affecting the frozen identity.
+- [x] Define the batch condition in `engine/src/graybench/contracts.py`. Add `build_batch_roster(protocol, requests, *, run_id)`, `batch_payload` and the typed artifacts in `engine/src/graybench/batch_plan.py`. Validate exact task keys and prepared requests using existing contract digests.
+- [x] Bind two identical sample groups to a distinct `BatchComparisonPlan` in `engine/src/graybench/batch_comparison.py`. Reuse `comparison.py` and its public request audit, and keep the historical reader limited to synchronous plans.
+- [x] Verify the new plan tests and the existing protocol, request comparison, and bundle replay tests. The focused Windows run passed 57 tests with four skips. Offline replay of the two frozen Protected Hard rosters reproduced all 858 request bodies and identical groups of 250 and 179 per model.
+
+### 2. Record job state and implement provider request and result codecs
+
+- [ ] Add intent, acceptance, polling artifact, terminal result, and per-item bindings to `ledger.py`, `ledger_evidence.py`, and `ledger_bundle.py`. Require ledger verification to independently replay transitions from stored artifacts. Test concurrent creates, accepted restart, pending ambiguity, transient GET failures, and altered bundle records.
+- [ ] Add `engine/src/graybench/batch_providers.py` with OpenAI Chat and Gemini GenerateContent codecs. Support verified file upload and output plus error files on OpenAI, and inline requests and operation results on Gemini. Reuse the existing auth and response parsing. Loopback tests capture exact outbound requests and assert status reads never resubmit a job.
+- [ ] Test transport limits and provider error receipts including unknown creation responses, failed jobs, partial completion, missing item IDs, response size caps, and original response provenance. Verify task prompt equality in raw provider input.
+
+### 3. Import verified results and reuse grading and report gates
+
+- [ ] Add `engine/src/graybench/batch_campaign.py` to advance the recorded state and import `Generation` items via a single ledger transaction. Persist both job-wide and item-level provenance. Test identical resume, conflict rejection, rollback, and missing or unexpected result rows.
+- [ ] Reuse judgment scheduling and frozen judge identity from `evaluation_campaign.py` and `campaign_runner.py`. Keep the existing grading controls and sample metrics. Add CLI plan, submit, status, retrieval and replay support in `cli.py` with the existing score withholding policies. Test two complete and incomplete loopback campaigns through real Docker, then replay their bundles without provider access.
+- [ ] Compare sealed original synchronous bundles using the old and new code. Require unchanged reports and independent replay of the batch report inputs.
+
+### 4. Qualify real endpoints before registering a replacement
+
+- [ ] Use one new public task per provider to test the integrated path from submission through fresh-process retrieval and the pinned sandbox. Retain the existing probe and interrupted study evidence.
+- [ ] Freeze and timestamp the new matched Protected Hard plans, controls, input rosters, and limits. Run the complete pair and preserve terminal artifacts. Verify both after controls and replay on an independent host before presenting a verified result.

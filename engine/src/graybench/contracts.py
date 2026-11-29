@@ -531,6 +531,48 @@ class Protocol(Contract):
         return conditions
 
 
+BatchRoute = Literal["openai-chat-jsonl-v1", "gemini-inline-v1"]
+BATCH_ADAPTERS = {
+    "openai-chat-jsonl-v1": ("openai-chat", "https://api.openai.com/v1"),
+    "gemini-inline-v1": ("gemini", "https://generativelanguage.googleapis.com/v1beta"),
+}
+
+
+class BatchGenerationCondition(Contract):
+    """The provider route and limits used to construct exact batch inputs."""
+
+    route: BatchRoute
+    max_items_per_job: int = Field(default=250, ge=1, le=50_000)
+    max_input_bytes: int = Field(default=5_000_000, ge=256, le=200_000_000)
+
+    @model_validator(mode="after")
+    def provider_input_limit(self) -> "BatchGenerationCondition":
+        if self.route == "gemini-inline-v1" and self.max_input_bytes >= 20_000_000:
+            raise ValueError("Gemini inline input must be smaller than 20 MB")
+        return self
+
+
+class BatchProtocol(Contract):
+    """Batch generation wraps a frozen scoring setup with a distinct identity."""
+
+    schema_version: Literal["graybench-batch-v1"] = "graybench-batch-v1"
+    evaluation: Protocol
+    generation: BatchGenerationCondition
+
+    @model_validator(mode="after")
+    def bind_provider(self) -> "BatchProtocol":
+        model = self.evaluation.model
+        provider, endpoint = BATCH_ADAPTERS[self.generation.route]
+        if model.adapter != provider:
+            raise ValueError("Batch route differs from the frozen model adapter")
+        if model.base_url != endpoint:
+            raise ValueError("Batch route requires its documented provider endpoint")
+        if self.evaluation.retry.max_attempts != 1:
+            raise ValueError("Batch evaluation requires one generation per sample")
+        require_credential_scope_for_new_run(model, system_prompt=self.evaluation.system_prompt)
+        return self
+
+
 class PreparedRequest(Contract):
     """Frozen public request body, headers, credential fields, and adapter code."""
 
