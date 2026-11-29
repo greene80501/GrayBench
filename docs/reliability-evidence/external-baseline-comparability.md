@@ -100,6 +100,20 @@ for a current GrayBench normal or hard run. A matched reproduction would need
 to freeze the old dataset, full request and extraction protocol, model
 revision/endpoint, dependency environment, and raw generations.
 
+## October 2026 quantum code generation study
+
+Seefried et al. report both Qiskit HumanEval suites over 151 tasks and five
+samples per task. Table 2 reports 64.0% Standard and 40.8% Hard pass@1 for
+`gemini-3.6-flash`. Appendix A.1 describes an added Qiskit role and code-only
+response instructions. The Qiskit HumanEval output-token limit is unspecified.
+[Primary study, Table 2 and Appendix A](https://arxiv.org/html/2610.28678v1)
+
+The [Normal record](baselines/quantum-leap-gemini-3-6-flash-normal.json)
+and [Hard record](baselines/quantum-leap-gemini-3-6-flash-hard.json) support
+the same baseline audit as the earlier papers. GrayBench's current
+`gemini-3.8-flash` development plans use a different model, 143 tasks, and
+three samples per task. The reported percentages are contextual references.
+
 ## Public-release drift check
 
 The upstream repository's [first public release, `0.1.0`](https://github.com/qiskit-community/qiskit-human-eval/releases/tag/0.1.0),

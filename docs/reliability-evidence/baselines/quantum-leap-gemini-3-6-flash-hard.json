@@ -1,0 +1,24 @@
+{
+  "schema_version": "1",
+  "id": "quantum-leap-gemini-3-6-flash-hard",
+  "source_url": "https://arxiv.org/html/2610.28678v1#S4.T2",
+  "source_location": "Table 2, Gemini 3.6 Flash row, Hard column",
+  "source_accessed": "2026-11-28",
+  "model_label": "gemini-3.6-flash",
+  "score_percent": 40.8,
+  "metric_label": "pass@1",
+  "conditions": {
+    "suite": "hard",
+    "task_count": 151,
+    "repeats_per_task": 5,
+    "prompt_template": "Appendix A.1 wraps each task in Qiskit role and code-only response instructions.",
+    "effective_decoding": "Gemini API, reported temperature 0.8.",
+    "tests": "Unit-test-based correctness on Qiskit HumanEval."
+  },
+  "source_notes": [
+    {
+      "url": "https://arxiv.org/html/2610.28678v1",
+      "observation": "Section 3.4 states that pass@1 averages over five samples per task. Table 4 reports the exact model label and temperature. Its 2,048-token entry is scoped to QCoder, and the Qiskit HumanEval token limit and pinned test and runtime identities are unspecified."
+    }
+  ]
+}
