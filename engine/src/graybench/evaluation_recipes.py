@@ -142,6 +142,7 @@ EvaluationRecipe = Literal[
     "qhe119-ripple-carry-action-graph-v1",
     "qhe126-phase-fidelity-graph-v1",
     "qhe103-fake-operation-catalog-graph-v1",
+    "qhe103-fake-operation-catalog-graph-v2",
     "qhe114-directed-coupling-map-graph-v1",
     "qhe115-target-placements-graph-v1",
     "qhe124-cairo-noise-channels-graph-v1",
@@ -207,6 +208,7 @@ EvaluationRecipe = Literal[
     "qhe147-controlled-y-graph-v1",
     "qhe148-logical-routing-graph-v1",
     "qhe11-statevector-action-graph-v1",
+    "qhe11-statevector-action-graph-v2",
     "qhe12-explicit-bell-operator-values-v1",
     "qhe14-bell-sampling-request-graph-v1",
     "qhe14-bell-sampling-request-graph-v2",
@@ -251,6 +253,7 @@ def recipe_output_limit(recipe):
             MCY_RECIPE,
             ROUTING_RECIPE,
             "qhe11-statevector-action-graph-v1",
+            "qhe11-statevector-action-graph-v2",
             "qhe66-symmetric-w-measurement-graph-v1",
             "qhe14-bell-sampling-request-graph-v1",
             "qhe14-bell-sampling-request-graph-v2",
@@ -314,6 +317,7 @@ class RevisionJudge:
             MCY_RECIPE,
             ROUTING_RECIPE,
             "qhe11-statevector-action-graph-v1",
+            "qhe11-statevector-action-graph-v2",
             "qhe12-explicit-bell-operator-values-v1",
             "qhe14-bell-sampling-request-graph-v1",
             "qhe14-bell-sampling-request-graph-v2",
@@ -426,8 +430,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = BitwiseGateJudge(recipe, **kwargs)
     elif recipe == "qhe50-remove-position-graph-v1":
         inner = RemoveInstructionJudge(**kwargs)
-    elif recipe == "qhe11-statevector-action-graph-v1":
-        inner = StatevectorActionJudge(**kwargs)
+    elif recipe in ("qhe11-statevector-action-graph-v1", "qhe11-statevector-action-graph-v2"):
+        inner = StatevectorActionJudge(track=recipe, **kwargs)
     elif recipe == "qhe12-explicit-bell-operator-values-v1":
         inner = BellOperatorJudge(**kwargs)
     elif recipe in ("qhe14-bell-sampling-request-graph-v1", "qhe14-bell-sampling-request-graph-v2"):

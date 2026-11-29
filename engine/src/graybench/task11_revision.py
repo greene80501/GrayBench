@@ -1,6 +1,7 @@
 """Source-bound Task 11 state action; native provenance is not attested."""
 
 from graybench.graph_limits import GraphLimits
+from graybench.graph_rpc import RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
@@ -8,6 +9,7 @@ from graybench.task11_sources import SOURCE_RECORDS
 from graybench.upstream import UpstreamJudge
 
 TRACK = "qhe11-statevector-action-graph-v1"
+RETURN_REQUIRED_TRACK = "qhe11-statevector-action-graph-v2"
 REQUIREMENT = (
     "Given a numeric unitary Qiskit QuantumCircuit on one to five qubits with no "
     "classical bits or unbound parameters, return a Statevector representing its "
@@ -165,7 +167,10 @@ def revised_task(task):
 
 
 class StatevectorActionJudge:
-    def __init__(self, **kwargs):
+    def __init__(self, *, track=TRACK, **kwargs):
+        if track not in (TRACK, RETURN_REQUIRED_TRACK):
+            raise ValueError("Unknown Task 11 recipe")
+        self.track = track
         if kwargs.pop("protocol", 4) != 4:
             raise ValueError("Task 11 requires graph protocol 4")
         if kwargs.pop("graph_transport", "delta-v1") != "delta-v1":
@@ -176,8 +181,13 @@ class StatevectorActionJudge:
         limits = GraphLimits(message_bytes=kwargs["output_limit"], depth=128)
         if kwargs.pop("graph_limits", limits) != limits:
             raise ValueError("Task 11 requires its frozen graph bounds")
+        exception_policy = RETURN_REQUIRED if track == RETURN_REQUIRED_TRACK else None
         self.inner = UpstreamJudge(
-            protocol=4, graph_transport="delta-v1", graph_limits=limits, **kwargs
+            protocol=4,
+            graph_transport="delta-v1",
+            graph_limits=limits,
+            graph_call_exception_policy=exception_policy,
+            **kwargs,
         )
 
     def revise(self, task):
@@ -188,7 +198,7 @@ class StatevectorActionJudge:
             raise ValueError("Revise Task 11 before generation and judgment")
         payload, inner = self.inner.configuration(task)
         return payload, {
-            "track": TRACK,
+            "track": self.track,
             "source": source_manifest(),
             "source_task_digest": SOURCE_RECORDS[task.public.suite]["digest"],
             "task_digest": task.digest,
