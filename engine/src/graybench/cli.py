@@ -30,6 +30,7 @@ from graybench.budget_ladder import (
 from graybench.bundle_signature import BundleSignature
 from graybench.campaign_runner import run_campaign, unavailable_runtime
 from graybench.campaign_sentinel import (
+    SENTINEL_CHECKPOINTED,
     SENTINEL_EVERY_TASK,
     SENTINEL_SMOKE,
     SentinelControl,
@@ -549,10 +550,16 @@ def main():
     )
     for argument in ("setup", "cache", "controls", "output"):
         sentinel_plan.add_argument(argument, type=Path)
-    sentinel_plan.add_argument(
+    sentinel_methods = sentinel_plan.add_mutually_exclusive_group()
+    sentinel_methods.add_argument(
         "--require-every-task",
         action="store_true",
         help="Require distinct expected pass and fail controls for every scheduled task",
+    )
+    sentinel_methods.add_argument(
+        "--checkpointed",
+        action="store_true",
+        help="Require controls for every task and save each receipt for resuming a phase",
     )
     sentinel_check = commands.add_parser(
         "sentinel-check", help="Judge a frozen reference roster without a model request"
@@ -563,6 +570,9 @@ def main():
     sentinel_check.add_argument("controls", type=Path)
     sentinel_check.add_argument("--phase", choices=("before", "after"), required=True)
     sentinel_check.add_argument("--docker", default="docker")
+    sentinel_check.add_argument(
+        "--max-controls", type=int, help="Stop after this many new checkpointed controls"
+    )
     saved_plan = commands.add_parser(
         "saved-answer-plan", help="Freeze rejudgment of an entire archived run without a model call"
     )
@@ -1181,6 +1191,8 @@ def main():
         setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
         binding, _ = prepare_sentinel(setup, tasks, args.cache)
         method = SENTINEL_EVERY_TASK if args.require_every_task else SENTINEL_SMOKE
+        if args.checkpointed:
+            method = SENTINEL_CHECKPOINTED
         plan = make_sentinel_plan(setup, binding, _sentinel_controls(args.controls), method=method)
         with args.output.open("xb") as stream:
             stream.write(canonical(plan.model_dump(mode="json")))
@@ -1194,6 +1206,10 @@ def main():
             plan = plan_from_context(protocol, context)
             if plan is None:
                 raise StateError("Run has no frozen sentinel plan")
+            if args.max_controls is not None and (
+                args.max_controls < 1 or plan.method != SENTINEL_CHECKPOINTED
+            ):
+                parser.error("--max-controls requires a positive count and a checkpointed plan")
             setup, tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
             validate_host(context)
             binding, evaluate = prepare_sentinel(setup, tasks, args.cache, docker=args.docker)
@@ -1201,9 +1217,19 @@ def main():
             replay = make_sentinel_plan(setup, binding, controls, method=plan.method)
             if replay.digest != plan.digest:
                 raise StateError("Sentinel setup or controls differ from their frozen plan")
-            result = unavailable_runtime(setup, args.docker)
+            saved = plan.method == SENTINEL_CHECKPOINTED and ledger.sentinel_status(args.run_id)[
+                args.phase
+            ] in {"passed", "failed"}
+            result = None if saved else unavailable_runtime(setup, args.docker)
             if result is None:
-                result = run_sentinel(ledger, args.run_id, args.phase, controls, evaluate)
+                result = run_sentinel(
+                    ledger,
+                    args.run_id,
+                    args.phase,
+                    controls,
+                    evaluate,
+                    max_controls=args.max_controls,
+                )
     elif args.command == "saved-answer-plan":
         setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
         with saved_answer_snapshot(args.ledger, args.run_id, setup, tasks) as (plan, _):

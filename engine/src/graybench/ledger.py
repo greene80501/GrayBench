@@ -136,6 +136,13 @@ CREATE TABLE IF NOT EXISTS run_sentinel_events (
  recorded_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
  PRIMARY KEY(run_id, phase, mark)
 );
+CREATE TABLE IF NOT EXISTS run_sentinel_receipts (
+ run_id TEXT NOT NULL REFERENCES runs(id),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ case_index INTEGER NOT NULL CHECK(case_index>=0),
+ recorded_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
+ PRIMARY KEY(run_id, phase, case_index)
+);
 """
 
 
@@ -145,6 +152,7 @@ def now() -> str:
 
 class Ledger:
     def __init__(self, path: Path, *, readonly: bool = False):
+        self.path = path.resolve()
         if readonly:
             if not path.is_file():
                 raise FileNotFoundError(path)
@@ -178,6 +186,7 @@ class Ledger:
             "events",
             "run_abandonments",
             "run_sentinel_events",
+            "run_sentinel_receipts",
         ):
             for operation in ("UPDATE", "DELETE"):
                 self.db.execute(
@@ -213,9 +222,12 @@ class Ledger:
         if "sentinel_plan" not in context:
             return None
         from graybench.campaign_sentinel import (
-            SENTINEL_EVERY_TASK,
+            SENTINEL_CHECKPOINTED,
+            SENTINEL_SMOKE,
             SentinelBatch,
+            SentinelCheckpointReport,
             batch_passed,
+            outcomes_passed,
             plan_from_context,
         )
 
@@ -226,9 +238,17 @@ class Ledger:
             "after": "pending",
             "reports": {},
         }
-        if plan.method == SENTINEL_EVERY_TASK:
+        if plan.method != SENTINEL_SMOKE:
             status["method"] = plan.method
             status["controlled_tasks"] = len(plan.judges)
+        if plan.method == SENTINEL_CHECKPOINTED:
+            status["controls"] = len(plan.cases)
+            status["progress"] = {"before": 0, "after": 0}
+            for phase, count in self.db.execute(
+                "SELECT phase,COUNT(*) FROM run_sentinel_receipts WHERE run_id=? GROUP BY phase",
+                (run_id,),
+            ):
+                status["progress"][phase] = count
         for row in self.db.execute(
             "SELECT phase,mark,content FROM run_sentinel_events WHERE run_id=?",
             (run_id,),
@@ -238,8 +258,13 @@ class Ledger:
                 if status[phase] == "pending":
                     status[phase] = "started"
             else:
-                batch = SentinelBatch.model_validate_json(canonical(self.blob(row["content"])))
-                status[phase] = "passed" if batch_passed(plan, batch) else "failed"
+                value = canonical(self.blob(row["content"]))
+                if plan.method == SENTINEL_CHECKPOINTED:
+                    report = SentinelCheckpointReport.model_validate_json(value)
+                    passed = outcomes_passed(plan, report.outcomes)
+                else:
+                    passed = batch_passed(plan, SentinelBatch.model_validate_json(value))
+                status[phase] = "passed" if passed else "failed"
                 status["reports"][phase] = row["content"]
         return status
 

@@ -1,9 +1,13 @@
 import json
 import os
+import sqlite3
+import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event
 
 import pytest
 from loopback_campaign_support import AuthoredRunner, answer, endpoint
@@ -31,6 +35,7 @@ from graybench.run_abandonment import abandon_run, plan_abandonment
 from graybench.upstream_evidence import capture_judgment
 
 IMAGE = "sha256:" + "a" * 64
+CHECKPOINTED = "campaign-reference-sentinel-v3"
 
 
 @dataclass(frozen=True)
@@ -80,6 +85,206 @@ def result(control, manifest, outcome):
             "trusted_judgment_artifact": artifact,
         },
     )
+
+
+@pytest.fixture
+def checkpointed(ledger, guarded):
+    setup, plan, control, _, manifest = guarded
+    controls = (
+        control,
+        control.model_copy(
+            update={
+                "case_id": "known-incorrect",
+                "expected": "fail",
+                "completion": control.completion.replace("return 1", "return 2"),
+            }
+        ),
+    )
+    with pytest.raises(ValueError, match="Expected a pass and a fail control"):
+        make_sentinel_plan(setup, {"judges": plan.judges}, (control,), method=CHECKPOINTED)
+    checkpoint = make_sentinel_plan(setup, {"judges": plan.judges}, controls, method=CHECKPOINTED)
+    context = {**execution_context(setup), "sentinel_plan": checkpoint.model_dump(mode="json")}
+    return setup, controls, ledger.create_run(setup.protocol, context), manifest
+
+
+def test_checkpointed_phase_resumes_after_interruption(ledger, checkpointed, task, tmp_path):
+    setup, controls, run, manifest = checkpointed
+    seen = []
+
+    def interrupt_second(control):
+        seen.append(control.case_id)
+        if control == controls[1]:
+            raise KeyboardInterrupt
+        return result(control, manifest, control.expected)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_sentinel(ledger, run, "before", controls, interrupt_second)
+    assert seen == [control.case_id for control in controls]
+    sample = ledger.samples(run)[0]["id"]
+    request = adapter(setup.protocol.model.adapter).prepare(setup.protocol.model, task, None)
+    with pytest.raises(StateError, match="sentinel_before_started"):
+        ledger.begin_attempt(sample, request)
+    path = tmp_path / "ledger.sqlite"
+    partial = tmp_path / "partial"
+    exported = export_ledger_bundle(path, partial)
+    assert verify_ledger_bundle(partial)["manifest_sha256"] == exported["manifest_sha256"]
+    with closing(Ledger(path)) as reopened:
+        status = reopened.summary(run)["sentinels"]
+        assert status["progress"] == {"before": 1, "after": 0}
+        assert status["before"] == "started"
+        assert status["controls"] == 2
+        assert "run_sentinel_receipts" in reopened.verify()["row_bindings"]["tables"]
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            reopened.db.execute("DELETE FROM run_sentinel_receipts WHERE run_id=?", (run,))
+
+        def resume(control):
+            assert control == controls[1]
+            return result(control, manifest, control.expected)
+
+        report = run_sentinel(reopened, run, "before", controls, resume)
+        assert report["state"] == "passed"
+        assert report["outcomes"] == {control.case_id: control.expected for control in controls}
+        assert run_sentinel(reopened, run, "before", controls, resume) == report
+        assert reopened.sentinel_work_blocker(run) is None
+        assert reopened.verify()["integrity"] == "verified"
+
+
+def test_checkpointed_phase_releases_worker_lock_on_process_exit(ledger, checkpointed, tmp_path):
+    _, controls, run, manifest = checkpointed
+    path = tmp_path / "ledger.sqlite"
+    inputs = tmp_path / "inputs.json"
+    inputs.write_bytes(
+        canonical({"controls": [c.model_dump(mode="json") for c in controls], "manifest": manifest})
+    )
+    child = """
+import json, os, sys
+from pathlib import Path
+from test_campaign_sentinel import Ledger, SentinelControl, result, run_sentinel
+
+path, inputs, run = sys.argv[1:]
+data = json.loads(Path(inputs).read_bytes())
+controls = [SentinelControl.model_validate(value) for value in data["controls"]]
+
+def evaluate(control):
+    if control.expected == "fail":
+        os._exit(37)
+    return result(control, data["manifest"], control.expected)
+
+run_sentinel(Ledger(Path(path)), run, "before", controls, evaluate)
+"""
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    ended = subprocess.run(
+        [sys.executable, "-c", child, str(path), str(inputs), run],
+        env=env,
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    assert ended.returncode == 37, ended.stderr.decode(errors="replace")
+    assert ledger.summary(run)["sentinels"]["progress"]["before"] == 1
+
+    def resume(control):
+        assert control == controls[1]
+        return result(control, manifest, control.expected)
+
+    assert run_sentinel(ledger, run, "before", controls, resume)["state"] == "passed"
+    assert ledger.summary(run)["sentinels"]["progress"]["before"] == 2
+
+
+def test_checkpointed_phase_preserves_mismatch(ledger, checkpointed):
+    _, controls, run, manifest = checkpointed
+    half = run_sentinel(
+        ledger, run, "before", controls, lambda c: result(c, manifest, "fail"), max_controls=1
+    )
+    assert half["state"] == "in_progress"
+    assert half["completed_controls"] == 1
+    with pytest.raises(StateError, match="frozen control roster"):
+        run_sentinel(ledger, run, "before", controls[::-1], lambda _: pytest.fail("executed twice"))
+    report = run_sentinel(ledger, run, "before", controls, lambda c: result(c, manifest, "fail"))
+    assert report["state"] == "failed"
+    assert ledger.sentinel_work_blocker(run) == "sentinel_before_failed"
+
+
+
+def test_checkpointed_phase_rejects_reusing_a_receipt_at_the_next_index(ledger, checkpointed):
+    _, controls, run, manifest = checkpointed
+    run_sentinel(
+        ledger, run, "before", controls, lambda c: result(c, manifest, c.expected), max_controls=1
+    )
+    first = ledger.db.execute(
+        "SELECT content FROM run_sentinel_receipts WHERE run_id=? AND case_index=0", (run,)
+    ).fetchone()[0]
+    with ledger.transaction():
+        digest = ledger._blob({**ledger.blob(first), "case_index": 1})
+        ledger.db.execute(
+            "INSERT INTO run_sentinel_receipts VALUES (?,?,?,?,?)",
+            (run, "before", 1, "2026-11-28T00:00:00+00:00", digest),
+        )
+        ledger._event("sentinel_receipt", run_id=run, phase="before", case_index=1, content=digest)
+    with pytest.raises(StateError, match="Sentinel receipt differs from its frozen case"):
+        ledger.verify()
+
+
+def test_checkpointed_phase_cannot_finish_with_a_partial_roster(ledger, checkpointed):
+    _, controls, run, manifest = checkpointed
+    run_sentinel(
+        ledger, run, "before", controls, lambda c: result(c, manifest, c.expected), max_controls=1
+    )
+    start, receipt = [
+        ledger.blob(
+            ledger.db.execute(f"SELECT content FROM {table} WHERE run_id=?", (run,)).fetchone()[0]
+        )
+        for table in ("run_sentinel_events", "run_sentinel_receipts")
+    ]
+    with ledger.transaction():
+        digest = ledger._blob(
+            {**start, "receipt_digests": [identity(receipt)], "outcomes": ["pass"]}
+        )
+        ledger.db.execute(
+            "INSERT INTO run_sentinel_events VALUES (?,?,?,?,?)",
+            (run, "before", "result", "2026-11-28T00:00:00+00:00", digest),
+        )
+        ledger._event("sentinel_phase", run_id=run, phase="before", mark="result", content=digest)
+    with pytest.raises(StateError, match="lacks a receipt for every frozen control"):
+        ledger.summary(run)
+
+
+def test_checkpointed_writers_do_not_repeat_committed_controls(ledger, checkpointed, tmp_path):
+    setup, controls, run, manifest = checkpointed
+    evaluating, finish = Event(), Event()
+    seen = []
+
+    def evaluate(control):
+        seen.append(control.case_id)
+        if control == controls[0]:
+            evaluating.set()
+            assert finish.wait(timeout=40)
+        return result(control, manifest, control.expected)
+
+    path = tmp_path / "ledger.sqlite"
+
+    def check():
+        with closing(Ledger(path)) as book:
+            return run_sentinel(book, run, "before", controls, evaluate, max_controls=1)
+
+    with closing(Ledger(path)) as book, ThreadPoolExecutor(max_workers=1) as pool:
+        book.db.execute("PRAGMA busy_timeout=10")
+        worker = pool.submit(check)
+        try:
+            assert evaluating.wait(timeout=30)
+            context = ledger.context(run)
+            del context["sentinel_plan"]
+            other_run = book.create_run(setup.protocol, context)
+            assert other_run != run
+            busy = run_sentinel(book, run, "before", controls, evaluate, max_controls=1)
+            assert busy["reason"] == "sentinel_phase_busy"
+        finally:
+            finish.set()
+        assert worker.result(timeout=15)["state"] == "in_progress"
+        assert run_sentinel(book, run, "before", controls, evaluate)["state"] == "passed"
+    assert seen == [control.case_id for control in controls]
+    with closing(Ledger(path, readonly=True)) as book:
+        assert book.summary(run)["sentinels"]["before"] == "passed"
 
 
 def test_preflight_is_a_durable_gate_and_receipt(ledger, guarded, task):
@@ -256,8 +461,9 @@ def test_native_cli_binds_its_pinned_reference_without_dispatch(
 
 @pytest.mark.parametrize("suite", ["normal", "hard"])
 @pytest.mark.parametrize("after_ok", [True, False])
+@pytest.mark.parametrize("checkpointed_phase", [False, True])
 def test_guarded_cli_loopback_seals_or_withholds_the_score(
-    suite, after_ok, tmp_path, monkeypatch, capsys
+    suite, after_ok, checkpointed_phase, tmp_path, monkeypatch, capsys
 ):
     cache_text = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache_text:
@@ -323,7 +529,8 @@ def test_guarded_cli_loopback_seals_or_withholds_the_score(
         model = ModelSpec(adapter="ollama", model="fixture", base_url=url)
         setup = build_protected_setup("sentinel fixture", model, cohort, (task,), cache=cache)
         spec_path.write_bytes(canonical(setup.model_dump(mode="json")))
-        plan = invoke("sentinel-plan", spec_path, cache, control_path, plan_path)
+        flags = ("--checkpointed",) if checkpointed_phase else ()
+        plan = invoke("sentinel-plan", spec_path, cache, control_path, plan_path, *flags)
         run = invoke("protected-create", spec_path, cache, db_path, "--sentinel-plan", plan_path)[
             "run_id"
         ]
@@ -337,7 +544,16 @@ def test_guarded_cli_loopback_seals_or_withholds_the_score(
         assert invoke(*before)["reason"] == "fixture_image_unavailable"
         assert not wire
         available[0] = True
-        assert invoke(*before)["state"] == "passed"
+        if checkpointed_phase:
+            assert invoke(*before, "--max-controls", 1)["state"] == "in_progress"
+            blocked = invoke("campaign-run", db_path, run, cache)
+            assert blocked["reason"] == "sentinel_before_started"
+        completed_before = invoke(*before)
+        assert completed_before["state"] == "passed"
+        if checkpointed_phase:
+            available[0] = False
+            assert invoke(*before) == completed_before
+            available[0] = True
         assert not wire
         ordinary = invoke("campaign-run", db_path, run, cache)
         assert ordinary["reason"] == "sentinel_after_pending"
@@ -353,7 +569,12 @@ def test_guarded_cli_loopback_seals_or_withholds_the_score(
         ]
         reads = len(wire)
         runtime_ok[0] = after_ok
-        after = invoke("sentinel-check", db_path, run, cache, control_path, "--phase", "after")
+        after_command = ("sentinel-check", db_path, run, cache, control_path, "--phase", "after")
+        if checkpointed_phase:
+            assert invoke(*after_command, "--max-controls", 1)["state"] == "in_progress"
+            with closing(Ledger(db_path, readonly=True)) as book:
+                assert book.summary(run)["passes"] is None
+        after = invoke(*after_command)
         assert after["state"] == ("passed" if after_ok else "failed")
         assert len(wire) == reads
 

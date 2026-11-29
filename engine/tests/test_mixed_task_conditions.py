@@ -154,8 +154,9 @@ def test_fresh_case_policy_is_frozen_in_the_mixed_child_manifest(model, fixture)
     assert judge.configuration(graph)[1]["track"] == routes[graph_key].recipe
 
 
+@pytest.mark.parametrize("checkpointed", [False, True])
 def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
-    fixture, tmp_path, monkeypatch, capsys, fixture_docker_endpoint
+    fixture, tmp_path, monkeypatch, capsys, fixture_docker_endpoint, checkpointed
 ):
     pytest.importorskip("qiskit")
     cache, source, routes = fixture
@@ -369,7 +370,7 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
                 cache,
                 controls_path,
                 sentinel_path,
-                "--require-every-task",
+                "--checkpointed" if checkpointed else "--require-every-task",
             )["controls"]
             == 4
         )
@@ -387,6 +388,9 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         with pytest.raises(StateError, match="frozen plan"):
             invoke(*check, "before")
         controls_path.write_bytes(original_controls)
+        if checkpointed:
+            partial = invoke(*check, "before", "--max-controls", "2")
+            assert partial["state"] == "in_progress" and partial["completed_controls"] == 2
         assert invoke(*check, "before")["state"] == "passed"
         available = False
         assert invoke("campaign-step", db_path, run, cache)["reason"] == runtime_stopped["reason"]
@@ -397,6 +401,9 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         assert result["reason"] == "sentinel_after_pending", result["reason"]
         assert result["summary"]["pass_at_1"] is None
         count = len(wire)
+        if checkpointed:
+            partial = invoke(*check, "after", "--max-controls", "2")
+            assert partial["state"] == "in_progress" and partial["completed_controls"] == 2
         assert invoke(*check, "after")["state"] == "passed"
         assert len(wire) == count
         result = invoke("campaign-run", db_path, run, cache)
@@ -405,6 +412,8 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         assert summary["task_conditions"] == route_json
         assert summary["sentinels"]["controlled_tasks"] == 2
         assert summary["sentinels"]["before"] == summary["sentinels"]["after"] == "passed"
+        if checkpointed:
+            assert summary["sentinels"]["progress"] == {"before": 4, "after": 4}
         assert summary["judged_samples"] == summary["returned_samples"] == 2
         assert summary["pass_at_1"] == 0.5
         assert summary["publication_eligible"] is False

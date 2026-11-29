@@ -1,7 +1,7 @@
 """Exact relational records bound by ledger events; no database writes."""
 
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
 from graybench.contracts import Generation, PreparedRequest, Protocol
@@ -50,6 +50,14 @@ def event_records(db, event):
             run_id=event["run_id"],
             phase=event["phase"],
             mark=event["mark"],
+            content=event["content"],
+        )
+    if kind == "sentinel_receipt":
+        return one(
+            "run_sentinel_receipts",
+            run_id=event["run_id"],
+            phase=event["phase"],
+            case_index=event["case_index"],
             content=event["content"],
         )
     if kind == "model_observed":
@@ -129,24 +137,20 @@ def event_records(db, event):
 
 
 def verify_records(db, events):
-    has_abandonments = (
-        db.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='run_abandonments'"
-        ).fetchone()
-        and db.execute("SELECT 1 FROM run_abandonments LIMIT 1").fetchone()
-    )
-    tables = (*TABLES, "run_abandonments") if has_abandonments else TABLES
-    if (
-        db.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='run_sentinel_events'"
-        ).fetchone()
-        and db.execute("SELECT 1 FROM run_sentinel_events LIMIT 1").fetchone()
-    ):
-        tables = (*tables, "run_sentinel_events")
+    tables = TABLES
+    for table in ("run_abandonments", "run_sentinel_events", "run_sentinel_receipts"):
+        if (
+            db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+            ).fetchone()
+            and db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone()
+        ):
+            tables = (*tables, table)
     observed = {table: Counter() for table in tables}
     abandoned = set()
     task_conditions_frozen = set()
     sentinel_plans, sentinel_progress = {}, {}
+    checkpoint_receipts = defaultdict(list)
     started_runs, judged_by_run = set(), Counter()
     runs, attempts, returned, claimed, aborted, post_observed, post_checked = (
         set(),
@@ -183,6 +187,7 @@ def verify_records(db, events):
             "model_observed",
             "run_abandoned",
             "sentinel_phase",
+            "sentinel_receipt",
         }:
             event_run = event["run_id"]
         elif kind in {"attempt_started", "judgment_started", "judgment_recorded"}:
@@ -222,20 +227,41 @@ def verify_records(db, events):
                     sentinel_host(protocols[event_run], context),
                 )
                 sentinel_progress[event_run] = {"before": "pending", "after": "pending"}
-        elif kind == "sentinel_phase":
-            from graybench.campaign_sentinel import batch_passed, verified_batch
+        elif kind in {"sentinel_phase", "sentinel_receipt"}:
+            from graybench.campaign_sentinel import (
+                SENTINEL_CHECKPOINTED,
+                batch_passed,
+                checkpoint_report,
+                outcomes_passed,
+                phase_binding,
+                verified_batch,
+                verified_checkpoint_receipt,
+            )
 
             if event_run not in runs or event_run not in sentinel_plans:
                 raise ValueError("Sentinel phase lacks a frozen campaign plan")
             plan, host_digest = sentinel_plans[event_run]
             status = sentinel_progress[event_run]
-            phase, mark = event["phase"], event["mark"]
+            phase = event["phase"]
+            binding = phase_binding(plan, event_run, phase, host_digest)
             value = json.loads(
                 db.execute(
                     "SELECT content FROM blobs WHERE digest=?", (event["content"],)
                 ).fetchone()[0]
             )
-            if mark == "start":
+            if kind == "sentinel_receipt":
+                prefix = checkpoint_receipts[event_run, phase]
+                index = event["case_index"]
+                if (
+                    plan.method != SENTINEL_CHECKPOINTED
+                    or status[phase] != "started"
+                    or type(index) is not int
+                    or index != len(prefix)
+                ):
+                    raise ValueError("Sentinel receipt is outside its ordered, claimed phase")
+                step = verified_checkpoint_receipt(plan, binding, index, value)
+                prefix.append((event["content"], step.receipt.outcome))
+            elif event["mark"] == "start":
                 protocol = protocols[event_run]
                 if (
                     status[phase] != "pending"
@@ -248,21 +274,22 @@ def verify_records(db, events):
                             != len(protocol.task_keys) * protocol.repeats
                         )
                     )
-                    or value
-                    != {
-                        "run_id": event_run,
-                        "phase": phase,
-                        "plan_digest": plan.digest,
-                        "host_contract_digest": host_digest,
-                    }
+                    or value != binding
                 ):
                     raise ValueError("Sentinel phase claim violates its frozen execution order")
                 status[phase] = "started"
             else:
                 if status[phase] != "started":
                     raise ValueError("Sentinel receipts lack a prior durable phase claim")
-                batch = verified_batch(plan, event_run, phase, value, host_digest)
-                status[phase] = "passed" if batch_passed(plan, batch) else "failed"
+                if plan.method == SENTINEL_CHECKPOINTED:
+                    report = checkpoint_report(plan, binding, checkpoint_receipts[event_run, phase])
+                    if value != report.model_dump(mode="json"):
+                        raise ValueError("Sentinel result differs from the ordered receipts")
+                    passed = outcomes_passed(plan, report.outcomes)
+                else:
+                    batch = verified_batch(plan, event_run, phase, value, host_digest)
+                    passed = batch_passed(plan, batch)
+                status[phase] = "passed" if passed else "failed"
         elif kind == "run_abandoned":
             from graybench.run_abandonment import AbandonmentRecord
 
@@ -495,6 +522,12 @@ def verify_records(db, events):
                 )
         for table, rows in records.items():
             observed[table].update(identity(row) for row in rows)
+    for (run, phase), receipts in checkpoint_receipts.items():
+        if (
+            len(receipts) == len(sentinel_plans[run][0].cases)
+            and sentinel_progress[run][phase] == "started"
+        ):
+            raise ValueError("Sentinel phase has a complete receipt roster without a result")
     for table in tables:
         expected = Counter(identity(dict(row)) for row in db.execute(f"SELECT * FROM {table}"))
         if observed[table] != expected:

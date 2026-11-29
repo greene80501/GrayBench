@@ -82,7 +82,66 @@ reconstruct the plan with that method and the same ordered controls.
 The run summary reports the method and controlled-task count. The default
 version 1 smoke-check method retains its existing plan format.
 
+## Resume a large reference check
+
+Use `--checkpointed` to freeze a version 3 plan with the same per-task
+requirements. Each control commits its own receipt in the frozen order.
+The last receipt and the phase result commit together. Replay verifies
+every receipt against its frozen case and reconstructs the phase result.
+
+```sh
+graybench sentinel-plan SETUP.json CACHE CONTROLS.json SENTINELS.json --checkpointed
+graybench campaign-create SETUP.json CACHE RUN.sqlite --sentinel-plan SENTINELS.json
+graybench sentinel-check RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before --max-controls 20
+graybench sentinel-check RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before
+```
+
+After a stop, run `sentinel-check` with the same phase, control file, setup
+and host. It picks up at the first control without a committed receipt.
+A recorded failure stays in the phase result. A completed phase on an
+open run returns its saved result, even if the Docker
+runtime is currently unavailable. Concurrent checks on the same ledger
+report `sentinel_phase_busy` while a checker holds its `.sentinel-lock`
+file next to the ledger. Keep the file in place while checks are running.
+The lock releases when the checker exits, and bundles carry the ledger
+evidence without the live lock file. The summary shows
+the completed control count for each phase. Dispatch and scoring retain
+their existing gates until the corresponding phase passes.
+
 ## Verification
+
+Version 3 tests reopen a partial ledger, verify its bundle, and resume after
+both a Python interruption and abrupt process exit. They also check that a
+second checker can identify a busy phase without blocking another ledger
+write. Replay rejects receipts copied from another case and a result that
+claims a complete phase with only a partial roster. Normal and Hard CLI
+fixtures check the dispatch and score gates with both passing and failing
+final phases. The fixture model responses come from a local test server.
+Two additional Normal and Hard runs split each phase into two invocations
+and ran both production judge workers as allowlisted local subprocesses.
+Each suite completed four controls per phase, and both bundles replayed.
+The focused regression passed 131 tests. The separate worker run passed
+all four Normal and Hard cases across versions 2 and 3.
+
+Twelve archived ledgers replayed with identical chain heads, row bindings,
+guard states and receipt digests under both engine versions. They contain
+eight version 1 fixture runs, two completed version 2 fixture runs, and
+two pending version 2 full-suite plans.
+The archived replay evidence has SHA-256
+`5a39f2d9d10af2eab3975e9acc213bcf47b026d8d8127a16167b6bca20a59967`.
+
+Both version 3 offline plans froze 286 controls for 143 tasks per suite.
+All 286 request paths and bodies matched the prior plans. In each suite,
+131 judge manifests changed only in their engine-source fingerprint.
+The other judge manifests matched exactly. The runtime preflight stopped
+on the unavailable frozen Docker image, before any control receipt or
+provider transport was created. Both ledgers verified with the first
+phase pending and zero generation attempts.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `11970aba1e25077ad7515db800632854c39b0548a86de645a7f04cf3c73293c5` |
+| Version 3 full-plan rehearsal | `601abe01b4f15d3bcf3dbef087dddf6a337bf9245f2c66e618f27b01f4fc84f4` |
 
 The version 2 planning fixtures froze 286 controls for each 143-task
 offline suite and rejected incomplete and duplicate controls. Both
