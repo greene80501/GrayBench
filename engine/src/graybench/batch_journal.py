@@ -6,13 +6,16 @@ from graybench.batch_evidence import (
     BatchAcceptance,
     BatchCreateRequest,
     BatchCreationClaim,
-    BatchPoll,
+    BatchRead,
     BatchRegistration,
     bind_creation,
     bound_batch_id,
     inspect_batch_poll,
     poll_path,
+    result_file_paths,
+    verify_batch_read,
 )
+from graybench.batch_results import BatchResults, reconcile_batch
 from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
 from graybench.ledger import Ledger, StateError, now
 from graybench.providers import adapter
@@ -141,19 +144,12 @@ class BatchJournal:
                 raise StateError("Provider batch ID is already registered")
             self._append(run_id, index, "accepted", acceptance, job_id)
 
-    def poll(self, run_id: str, index: int, transport: Transport) -> dict:
-        """Perform one bounded GET on the accepted job and retain its capture."""
-        registration = self._registration(run_id)
-        current = self.status(run_id, index)
-        if current["state"] != "accepted":
-            raise StateError("Batch polling requires an accepted job ID")
+    def _read(self, registration, index, path, transport, *, json_lines=False) -> BatchRead:
         model = registration.protocol.evaluation.model
         if transport.spec != model:
-            raise StateError("Polling transport differs from the frozen model")
+            raise StateError("Batch transport differs from the frozen model")
         if transport.max_response_bytes != registration.protocol.generation.max_response_bytes:
-            raise StateError("Polling transport differs from the frozen batch response limit")
-        if current.get("terminal"):
-            return current
+            raise StateError("Batch transport differs from the frozen batch response limit")
 
         shard = registration.shard(index)
         request = registration.requests[shard.items[0].task_key]
@@ -162,10 +158,10 @@ class BatchJournal:
             or request.credential_header_names is None
             or request.adapter_code_digest is None
         ):
-            raise StateError("Batch polling requires frozen request headers and adapter code")
+            raise StateError("Batch reads require frozen request headers and adapter code")
         http_status, evidence = transport._exchange(
             "GET",
-            current["poll_path"],
+            path,
             None,
             adapter(model.adapter),
             request.public_headers,
@@ -175,14 +171,30 @@ class BatchJournal:
         raw = evidence["response_body"]
         if raw is not None and (
             sha256(raw.encode("utf-8")).hexdigest() != evidence.get("decoded_body_sha256")
-            or _escaped_json_contains_credential(raw, transport.secret)
+            or (
+                transport.secret
+                and any(
+                    _escaped_json_contains_credential(line, transport.secret)
+                    for line in (raw.split("\n") if json_lines else (raw,))
+                )
+            )
         ):
             evidence.update(
                 response_body=None,
                 error_type="CredentialEcho",
-                error="Batch poll response contained a credential",
+                error="Batch read response contained a credential",
             )
-        capture = BatchPoll(http_status=http_status, evidence=evidence)
+        return BatchRead(http_status=http_status, evidence=evidence)
+
+    def poll(self, run_id: str, index: int, transport: Transport) -> dict:
+        """Perform one bounded GET on the accepted job and retain its capture."""
+        registration = self._registration(run_id)
+        current = self.status(run_id, index)
+        if current["state"] != "accepted":
+            raise StateError("Batch polling requires an accepted job ID")
+        if current.get("terminal"):
+            return current
+        capture = self._read(registration, index, current["poll_path"], transport)
         with self.ledger.transaction():
             claimed = self._step(run_id, index, "claimed")
             if claimed is None:
@@ -205,13 +217,105 @@ class BatchJournal:
             )
         return self.status(run_id, index)
 
-    def terminal_poll(self, run_id: str, index: int) -> BatchPoll:
+    def terminal_poll(self, run_id: str, index: int) -> BatchRead:
         """Retrieve the first compatible terminal capture for result verification."""
         status = self.status(run_id, index)
         receipt = status.get("terminal_receipt")
         if not receipt:
             raise StateError("Batch does not have a consistent terminal receipt")
-        return BatchPoll.model_validate(self.ledger.blob(receipt))
+        return BatchRead.model_validate(self.ledger.blob(receipt))
+
+    def _terminal_context(self, run_id, index, registration):
+        status = self.status(run_id, index)
+        terminal = self.terminal_poll(run_id, index)
+        claimed = self._step(run_id, index, "claimed")
+        if claimed is None:
+            raise StateError("Batch terminal response lacks a creation claim")
+        claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+        observed = inspect_batch_poll(registration, index, claim, status["job_id"], terminal)
+        if observed.kind != "observed" or not observed.terminal:
+            raise StateError("Invalid batch terminal response")
+        return terminal, observed
+
+    def _result_files(self, run_id, index, registration, terminal, observation):
+        table = self.ledger.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='batch_result_reads'"
+        ).fetchone()
+        if table is None:
+            return {}, ()
+        paths = result_file_paths(observation)
+        verified = {role: {} for role in paths}
+        rows = self.ledger.db.execute(
+            "SELECT role, content FROM batch_result_reads WHERE run_id=? AND shard_index=? "
+            "AND terminal_receipt=? ORDER BY ordinal",
+            (run_id, index, terminal.digest),
+        )
+        for row in rows:
+            role = row["role"]
+            capture = BatchRead.model_validate(self.ledger.blob(row["content"]))
+            raw = verify_batch_read(registration, index, paths[role], capture)
+            if capture.http_status == 200 and raw is not None and "error" not in capture.evidence:
+                verified[role].setdefault(capture.evidence["decoded_body_sha256"], capture)
+        return (
+            {
+                role: next(iter(captures.values()))
+                for role, captures in verified.items()
+                if len(captures) == 1
+            },
+            tuple(role for role, captures in verified.items() if len(captures) > 1),
+        )
+
+    def fetch_result_files(self, run_id: str, index: int, transport: Transport) -> BatchResults:
+        """Read each missing terminal file once, retaining all HTTP outcomes."""
+        registration = self._registration(run_id)
+        terminal, observation = self._terminal_context(run_id, index, registration)
+        available, conflicts = self._result_files(
+            run_id, index, registration, terminal, observation
+        )
+        for role, path in result_file_paths(observation).items():
+            if role in available or role in conflicts:
+                continue
+            capture = self._read(registration, index, path, transport, json_lines=True)
+            verify_batch_read(registration, index, path, capture)
+            with self.ledger.transaction():
+                ordinal = self.ledger.db.execute(
+                    "SELECT COALESCE(max(ordinal),0)+1 FROM batch_result_reads "
+                    "WHERE run_id=? AND shard_index=? AND role=?",
+                    (run_id, index, role),
+                ).fetchone()[0]
+                content = self.ledger._blob(capture.model_dump(mode="json"))
+                self.ledger.db.execute(
+                    "INSERT INTO batch_result_reads VALUES (?,?,?,?,?,?,?)",
+                    (run_id, index, role, ordinal, terminal.digest, content, now()),
+                )
+                self.ledger._event(
+                    "batch_result_read",
+                    run_id=run_id,
+                    shard_index=index,
+                    role=role,
+                    ordinal=ordinal,
+                    content=content,
+                )
+        return self.results(run_id, index)
+
+    def results(self, run_id: str, index: int) -> BatchResults:
+        """Reconcile captured responses without network access or judging code."""
+        if self.ledger.db.in_transaction:
+            return self._results(run_id, index)
+        self.ledger.db.execute("BEGIN")
+        try:
+            result = self._results(run_id, index)
+            self.ledger.db.execute("COMMIT")
+            return result
+        except BaseException:
+            self.ledger.db.execute("ROLLBACK")
+            raise
+
+    def _results(self, run_id, index):
+        registration = self._registration(run_id)
+        terminal, observation = self._terminal_context(run_id, index, registration)
+        files, conflicts = self._result_files(run_id, index, registration, terminal, observation)
+        return reconcile_batch(registration, index, terminal, observation, files, conflicts)
 
     def _poll_status(self, run_id: str, index: int) -> dict:
         # Read-only historical ledgers may predate this table.

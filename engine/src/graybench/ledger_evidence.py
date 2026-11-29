@@ -59,6 +59,15 @@ def event_records(db, event):
             ordinal=event["ordinal"],
             content=event["content"],
         )
+    if kind == "batch_result_read":
+        return one(
+            "batch_result_reads",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            role=event["role"],
+            ordinal=event["ordinal"],
+            content=event["content"],
+        )
     if kind == "run_created":
         return one("runs", id=event["run_id"], manifest=event["manifest"])
     if kind == "run_context_recorded":

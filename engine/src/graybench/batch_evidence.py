@@ -20,12 +20,13 @@ from graybench.request_evidence import CAPTURE_VERSION, client_built_headers_mat
 from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
 
-BATCH_TABLES = ("batch_registrations", "batch_job_steps", "batch_polls")
+BATCH_TABLES = ("batch_registrations", "batch_job_steps", "batch_polls", "batch_result_reads")
 BATCH_EVENTS = {
     "batch_registered",
     "batch_creation_claimed",
     "batch_creation_accepted",
     "batch_polled",
+    "batch_result_read",
 }
 
 
@@ -171,7 +172,7 @@ def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, 
     return job_id, value
 
 
-class BatchPoll(Contract):
+class BatchRead(Contract):
     http_status: int | None = Field(ge=100, le=599)
     evidence: dict[str, JsonValue]
 
@@ -187,19 +188,17 @@ class BatchPollObservation(Contract):
     error_file_id: str | None = None
 
 
-def inspect_batch_poll(
+def verify_batch_read(
     registration: BatchRegistration,
     index: int,
-    claim: BatchCreationClaim,
-    job_id: str,
-    captured: BatchPoll,
-) -> BatchPollObservation:
-    """Replay the exact read and recognize a terminal result at the stored identity."""
+    path: str,
+    captured: BatchRead,
+) -> str | None:
+    """Check the HTTP binding and return a complete decoded response if captured."""
     evidence = captured.evidence
     shard = registration.shard(index)
     request = registration.requests[shard.items[0].task_key]
     model = registration.protocol.evaluation.model
-    path = poll_path(registration, job_id)
     expected = {
         "request_capture_version": CAPTURE_VERSION,
         "method": "GET",
@@ -222,30 +221,45 @@ def inspect_batch_poll(
             model.base_url, "GET", request.public_headers, 0, evidence
         )
     ):
-        raise ValueError("Batch poll HTTP evidence differs from the frozen request")
-    reject_model_credential(model, evidence, "batch poll capture")
+        raise ValueError("Batch read HTTP evidence differs from the frozen request")
+    reject_model_credential(model, evidence, "batch read capture")
     error_type = evidence.get("error_type")
     redacted = error_type == "CredentialEcho"
     status = captured.http_status
     raw = verify_response_capture(
         evidence,
         complete=evidence.get("response_body") is not None or redacted,
-        label="Batch poll",
+        label="Batch read",
     )
     if any(
         evidence[key] is not None
         and evidence[key] > registration.protocol.generation.max_response_bytes
         for key in ("response_bytes", "wire_bytes")
     ):
-        raise ValueError("Captured batch poll exceeded its frozen response limit")
+        raise ValueError("Captured batch read exceeded its frozen response limit")
     if "error" in evidence:
         if type(evidence["error"]) is not str or type(error_type) is not str:
-            raise ValueError("Malformed batch poll transport failure")
+            raise ValueError("Malformed batch read transport failure")
+    elif status is None or raw is None or "error_type" in evidence:
+        raise ValueError("Missing batch read response or transport failure")
+    return raw
+
+
+def inspect_batch_poll(
+    registration: BatchRegistration,
+    index: int,
+    claim: BatchCreationClaim,
+    job_id: str,
+    captured: BatchRead,
+) -> BatchPollObservation:
+    """Replay the exact read and recognize a terminal result at the stored identity."""
+    path = poll_path(registration, job_id)
+    raw = verify_batch_read(registration, index, path, captured)
+    status = captured.http_status
+    if "error" in captured.evidence:
         return BatchPollObservation(
-            kind="transport_error", http_status=status, error_type=error_type
+            kind="transport_error", http_status=status, error_type=captured.evidence["error_type"]
         )
-    if status is None or raw is None or "error_type" in evidence:
-        raise ValueError("Missing batch poll response or transport failure")
     if status != 200:
         return BatchPollObservation(kind="http_error", http_status=status)
 
@@ -257,6 +271,31 @@ def inspect_batch_poll(
         return _observe_batch_status(registration, document)
     except ValueError:
         return BatchPollObservation(kind="invalid_receipt", http_status=status)
+
+
+def gemini_inline_rows(document: dict) -> list[dict]:
+    result = document.get("response")
+    if document.get("error") is not None or type(result) is not dict:
+        raise ValueError("Gemini success lacks inline results")
+    rows = result.get("inlinedResponses")
+    if type(rows) is dict:
+        rows = rows.get("inlinedResponses")
+    if type(rows) is not list or not all(type(row) is dict for row in rows):
+        raise ValueError("Gemini success lacks inline results")
+    return rows
+
+
+def result_file_paths(observation: BatchPollObservation) -> dict[str, str]:
+    if not observation.terminal:
+        raise ValueError("Batch result files require a terminal observation")
+    return {
+        role: f"/files/{file_id}/content"
+        for role, file_id in (
+            ("output", observation.output_file_id),
+            ("error", observation.error_file_id),
+        )
+        if file_id is not None
+    }
 
 
 def _observe_batch_status(registration: BatchRegistration, document: dict) -> BatchPollObservation:
@@ -274,18 +313,11 @@ def _observe_batch_status(registration: BatchRegistration, document: dict) -> Ba
         terminal = state in terminal_states
         if document.get("done", False) is not terminal:
             raise ValueError("Gemini operation does not agree with its batch state")
-        result = document.get("response")
-        succeeded = state == "BATCH_STATE_SUCCEEDED"
-        result_digest = None
-        if succeeded:
-            if document.get("error") is not None or type(result) is not dict:
-                raise ValueError("Gemini success lacks inline results")
-            rows = result.get("inlinedResponses")
-            if type(rows) is dict:
-                rows = rows.get("inlinedResponses")
-            if type(rows) is not list or not all(type(row) is dict for row in rows):
-                raise ValueError("Gemini success lacks inline results")
-            result_digest = identity(sorted(identity(row) for row in rows))
+        result_digest = (
+            identity(sorted(identity(row) for row in gemini_inline_rows(document)))
+            if state == "BATCH_STATE_SUCCEEDED"
+            else None
+        )
         return BatchPollObservation(
             kind="observed",
             http_status=200,
@@ -331,6 +363,8 @@ class BatchReplay:
         self.accepted = {}
         self.job_ids = set()
         self.poll_counts = {}
+        self.terminal_polls = {}
+        self.result_read_counts = {}
 
     def _artifact(self, content):
         artifact = self.db.execute(
@@ -357,6 +391,21 @@ class BatchReplay:
         registration = self.registrations.get(run_id)
         if registration is None:
             raise ValueError("Batch step precedes roster registration")
+        if kind == "batch_result_read":
+            row = records["batch_result_reads"][0]
+            terminal = self.terminal_polls.get((key, row["terminal_receipt"]))
+            if terminal is None or row["role"] not in result_file_paths(terminal):
+                raise ValueError("Batch result read lacks a bound terminal file")
+            scope = (key, row["role"])
+            ordinal = self.result_read_counts.get(scope, 0) + 1
+            if ordinal != row["ordinal"]:
+                raise ValueError("Batch result file ordinals disagree with event order")
+            captured = BatchRead.model_validate_json(self._artifact(row["content"]))
+            verify_batch_read(
+                registration, index, result_file_paths(terminal)[row["role"]], captured
+            )
+            self.result_read_counts[scope] = ordinal
+            return
         if kind == "batch_polled":
             if key not in self.accepted:
                 raise ValueError("Batch poll precedes job acceptance")
@@ -364,13 +413,15 @@ class BatchReplay:
             ordinal = self.poll_counts.get(key, 0) + 1
             if ordinal != row["ordinal"]:
                 raise ValueError("Batch poll ordinals disagree with event order")
-            capture = BatchPoll.model_validate_json(self._artifact(row["content"]))
+            capture = BatchRead.model_validate_json(self._artifact(row["content"]))
             observation = inspect_batch_poll(
                 registration, index, self.claims[key], self.accepted[key], capture
             )
             if observation.digest != row["observation"]:
                 raise ValueError("Batch poll observation differs from recorded response")
             self.poll_counts[key] = ordinal
+            if observation.terminal:
+                self.terminal_polls[key, row["content"]] = observation
             return
         row = records["batch_job_steps"][0]
         payload = self._artifact(row["content"])

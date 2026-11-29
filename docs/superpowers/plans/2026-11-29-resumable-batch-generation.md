@@ -41,8 +41,8 @@
 
 - [x] Register exact batch inputs in the ledger. Commit a unique creation claim before returning the create request. Bind a direct acknowledgment or exact recovery response to its roster, and replay its raw bytes and event order from the sealed bundle. Exercise concurrent claims, unknown delivery, recovery in a fresh interpreter, and altered records.
 - [x] Poll the accepted job with the frozen model and byte limit, committing the raw receipt and replayable status in the ledger. Keep transient GET failures and choose a terminal receipt only when concurrent observations agree on the results.
-- [ ] Bind terminal result files and their per-item records to the saved receipt. Reconcile the exact key roster, preserving incomplete and contradictory results so the report can withhold a paired score.
-- [ ] Add `engine/src/graybench/batch_providers.py` with OpenAI Chat and Gemini GenerateContent codecs. Support verified file upload and output plus error files on OpenAI, and inline requests and operation results on Gemini. Reuse the existing auth and response parsing. Loopback tests capture exact outbound requests and assert status reads never resubmit a job.
+- [x] Bind terminal result files and their per-item records to the saved receipt. Reconcile the exact key roster in `engine/src/graybench/batch_results.py`, preserving incomplete and contradictory results so the report can withhold a paired score.
+- [ ] Add a provider submission driver for OpenAI Chat and Gemini GenerateContent. Verify uploaded OpenAI input files before claiming creation, then commit the exact request before the single outbound creation call. Reuse existing authentication and response capture. Transport tests capture exact outbound requests and assert status reads never resubmit a job.
 - [ ] Test transport limits and provider error receipts including unknown creation responses, failed jobs, partial completion, missing item IDs, response size caps, and original response provenance. Verify task prompt equality in raw provider input.
 
 ### 3. Import verified results and reuse grading and report gates

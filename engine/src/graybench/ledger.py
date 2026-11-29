@@ -178,6 +178,16 @@ CREATE TABLE IF NOT EXISTS batch_polls (
  recorded_at TEXT NOT NULL,
  PRIMARY KEY(run_id, shard_index, ordinal)
 );
+CREATE TABLE IF NOT EXISTS batch_result_reads (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ shard_index INTEGER NOT NULL CHECK(shard_index>=0),
+ role TEXT NOT NULL CHECK(role IN ('output','error')),
+ ordinal INTEGER NOT NULL CHECK(ordinal>=1),
+ terminal_receipt TEXT NOT NULL REFERENCES blobs(digest),
+ content TEXT NOT NULL REFERENCES blobs(digest),
+ recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, shard_index, role, ordinal)
+);
 """
 
 
