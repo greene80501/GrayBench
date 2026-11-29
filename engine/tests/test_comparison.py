@@ -486,8 +486,14 @@ def test_native_compare_rejects_altered_stored_context(tmp_path, monkeypatch, ca
     try:
         changed = execution_context(frozen)
         changed["setup"]["cohort"]["label"] = "altered after plan"
+        with monkeypatch.context() as earlier_engine:
+            # A previously written ledger can contain a context accepted before binding.
+            earlier_engine.setattr("graybench.ledger.verified_native_cohort", lambda *_: None)
+            altered_run = books[0].create_run(frozen.protocol, changed)
+        with pytest.raises(StateError, match="Native protocol and cohort identities differ"):
+            books[0].verify()
         runs = (
-            books[0].create_run(frozen.protocol, changed),
+            altered_run,
             books[1].create_run(frozen.protocol, execution_context(frozen)),
         )
     finally:

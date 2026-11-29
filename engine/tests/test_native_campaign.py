@@ -28,6 +28,7 @@ from graybench.native_campaign import NativeCampaign, NativeCampaignSetup, build
 from graybench.native_cohort import freeze_native_cohort
 from graybench.provenance import source_manifest
 from graybench.providers import Ollama
+from graybench.qhe_population import offline_task_keys
 from graybench.transport import Transport
 
 MODEL = ModelSpec(adapter="ollama", model="fixture", base_url="http://localhost:11434")
@@ -182,6 +183,10 @@ def test_native_setup_is_single_suite_and_development_only(native_cache, ledger)
     assert report["suite"] == "normal"
     assert report["population"] == "custom_development"
     assert report["native_cohort_digest"] == setup.cohort.digest
+    assert report["native_cohort_evidence"] == "missing"
+    assert report["dataset_pin"] is None
+    assert report["excluded"] is None
+    assert report["scheduled_tasks"] == 2
     assert report["planned_samples"] == 2
     assert report["pass_at_1"] is None
     assert report["publication_eligible"] is False
@@ -192,6 +197,90 @@ def test_new_native_run_rejects_hand_edited_retry_policy(native_cache, ledger):
     edited = setup.protocol.model_copy(update={"retry": RetryPolicy()})
     with pytest.raises(StateError, match="single dispatch"):
         ledger.create_run(edited)
+
+
+def test_native_offline_label_cannot_be_used_for_a_smaller_schedule(native_cache, ledger):
+    setup = native_setup(native_cache)
+    protocol = setup.protocol.model_copy(update={"native_population": "offline_143"})
+    with pytest.raises(ValueError, match="exact 143 tasks"):
+        ledger.create_run(protocol)
+    assert ledger.verify()["events"] == 0
+
+
+def test_new_native_offline_run_requires_retained_cohort(native_cache, ledger):
+    setup = native_setup(native_cache)
+    keys = offline_task_keys("normal")
+    protocol = setup.protocol.model_copy(
+        update={
+            "native_population": "offline_143",
+            "task_keys": keys,
+            "request_digests": {key: "1" * 64 for key in keys},
+        }
+    )
+    with pytest.raises(StateError, match="Native offline runs require the frozen cohort"):
+        ledger.create_run(protocol)
+    assert ledger.verify()["events"] == 0
+
+
+def test_native_creation_rejects_an_unbound_exclusion(native_cache, ledger):
+    setup = native_setup(native_cache)
+    context = {"setup": setup.model_dump(mode="json")}
+    omitted = next(iter(setup.cohort.excluded))
+    context["setup"]["cohort"]["excluded"][omitted] = "wrong reason"
+    with pytest.raises(StateError, match="Native protocol and cohort identities differ"):
+        ledger.create_run(setup.protocol, context)
+    assert ledger.verify()["events"] == 0
+
+
+def test_new_native_run_rejects_an_invented_dataset_pin(native_cache, ledger):
+    setup = native_setup(native_cache)
+    cohort = setup.cohort.model_copy(
+        update={"dataset_pin": {**setup.cohort.dataset_pin, "revision": "0" * 40}}
+    )
+    protocol = setup.protocol.model_copy(update={"native_cohort_digest": cohort.digest})
+    edited = setup.model_copy(update={"cohort": cohort, "protocol": protocol})
+    with pytest.raises(StateError, match="Native dataset pin differs"):
+        ledger.create_run(protocol, {"setup": edited.model_dump(mode="json")})
+    assert ledger.verify()["events"] == 0
+
+
+def test_new_native_offline_run_rejects_other_task_bytes(native_cache, ledger):
+    source, excluded = selected(native_cache, "normal", "offline_143")
+    cohort = freeze_native_cohort(
+        source,
+        cache=native_cache,
+        suite="normal",
+        population="offline_143",
+        image=IMAGE,
+        extraction="exact_prompt_suffix_v1",
+        label="offline fixture",
+        excluded=excluded,
+    )
+    setup = build_native_setup("offline fixture", MODEL, cohort, source, cache=native_cache)
+    with pytest.raises(StateError, match="Native offline source tasks differ"):
+        ledger.create_run(setup.protocol, {"setup": setup.model_dump(mode="json")})
+    assert ledger.verify()["events"] == 0
+
+
+def test_mislabeled_legacy_native_offline_scope_remains_inspectable(native_cache, ledger):
+    native = native_setup(native_cache).protocol
+    old = native.model_copy(update={"native_population": "offline_143"})
+    run = "legacy"
+    with ledger.transaction():
+        manifest = ledger._blob(old.model_dump(mode="json"))
+        ledger.db.execute(
+            "INSERT INTO runs VALUES (?,?,?)", (run, manifest, "2026-11-28T00:00:00+00:00")
+        )
+        ledger.db.executemany(
+            "INSERT INTO samples VALUES (?,?,?,?)",
+            [(identity([run, key, 0]), run, key, 0) for key in old.task_keys],
+        )
+        ledger._event("run_created", run_id=run, manifest=manifest)
+    summary = ledger.summary(run)
+    assert summary["scheduled_tasks"] == summary["denominator"] == 2
+    assert summary["native_cohort_evidence"] == "missing"
+    assert "native_offline_schedule_mismatch" in summary["score_blockers"]
+    assert summary["pass_at_1"] is None
 
 
 @pytest.mark.parametrize(
@@ -320,12 +409,14 @@ def test_native_cli_plan_create_and_summary(native_cache, tmp_path, monkeypatch,
             "custom_development",
             "--task",
             "normal/qiskitHumanEval/0",
+            "--repeats",
+            "3",
             "--image",
             IMAGE,
         ],
     )
     main()
-    assert json.loads(capsys.readouterr().out)["planned_samples"] == 1
+    assert json.loads(capsys.readouterr().out)["planned_samples"] == 3
     monkeypatch.setattr(
         sys,
         "argv",
@@ -334,10 +425,20 @@ def test_native_cli_plan_create_and_summary(native_cache, tmp_path, monkeypatch,
     main()
     run = json.loads(capsys.readouterr().out)
     assert run["suite"] == "normal"
+
+    def no_cache(*_):
+        pytest.fail("Summary tried to load the source cache")
+
+    monkeypatch.setattr("graybench.native_cohort.load_suite", no_cache)
     monkeypatch.setattr(sys, "argv", ["graybench", "summary", str(ledger_path), run["run_id"]])
     main()
     report = json.loads(capsys.readouterr().out)
-    assert report["denominator"] == 1
+    assert report["denominator"] == report["planned_samples"] == 3
+    frozen = NativeCampaignSetup.model_validate_json(setup_path.read_bytes())
+    assert report["scheduled_tasks"] == 1
+    assert report["native_cohort_evidence"] == "bound"
+    assert report["dataset_pin"] == frozen.cohort.dataset_pin
+    assert report["excluded"] == frozen.cohort.excluded
     assert report["publication_eligible"] is False
 
 

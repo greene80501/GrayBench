@@ -21,7 +21,12 @@ from graybench.evaluation_campaign import UpstreamCampaign, cohort_identities, v
 from graybench.identity import identity
 from graybench.judgment_evidence import POLICY
 from graybench.ledger import StateError
-from graybench.native_cohort import NativeCohort, task_key, validate_native_cohort
+from graybench.native_cohort import (
+    NativeCohort,
+    task_key,
+    validate_native_binding,
+    validate_native_cohort,
+)
 from graybench.native_judge import NativeJudge
 from graybench.provenance import source_manifest
 from graybench.providers import adapter, prepared_discovery
@@ -88,21 +93,10 @@ class NativeCampaignSetup(Contract):
         )
         if self.protocol != run_protocol:
             raise StateError("Stored native setup differs from run protocol")
-        if (
-            self.protocol.track != self.cohort.track
-            or self.protocol.native_cohort_digest != self.cohort.digest
-            or self.protocol.native_suite != self.cohort.suite
-            or self.protocol.native_population != self.cohort.population
-            or self.protocol.task_keys != self.cohort.task_keys
-            or self.protocol.extraction != self.cohort.extraction
-            or self.protocol.native_exception_policy
-            != (
-                None
-                if self.cohort.exception_policy == "conservative_unattributed_v1"
-                else self.cohort.exception_policy
-            )
-        ):
-            raise StateError("Native protocol and cohort identities differ")
+        try:
+            validate_native_binding(self.protocol, self.cohort)
+        except ValueError as exc:
+            raise StateError(str(exc)) from exc
         if (
             self.protocol.adapter_code_manifest is not None
             and adapter_code_manifest(adapter(self.protocol.model.adapter))

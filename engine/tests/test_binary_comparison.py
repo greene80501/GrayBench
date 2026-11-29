@@ -465,7 +465,10 @@ def test_binary_cli_uses_frozen_track_context_and_withholds_incomplete_results(
     bad["setup"]["cohort"]["label"] = "tampered"
     book = Ledger(tmp_path / "a.sqlite")
     try:
-        bad_run = book.create_run(frozen.protocol, bad)
+        with monkeypatch.context() as earlier_engine:
+            if track == "native":
+                earlier_engine.setattr("graybench.ledger.verified_native_cohort", lambda *_: None)
+            bad_run = book.create_run(frozen.protocol, bad)
     finally:
         book.close()
     raw = json.loads(inputs_path.read_bytes())

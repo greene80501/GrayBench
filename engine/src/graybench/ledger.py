@@ -28,6 +28,11 @@ from graybench.identity import canonical, identity
 from graybench.judgment_evidence import campaign_judgment_binding
 from graybench.ledger_evidence import event_records, verify_records
 from graybench.model_metadata import verify_metadata_record
+from graybench.native_cohort import (
+    native_offline_schedule_matches,
+    validate_native_creation_pin,
+    verified_native_cohort,
+)
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
 from graybench.qhe_population import describe_offline_population
@@ -329,15 +334,23 @@ class Ledger:
             protocol.model.metadata_identity is not None
             or protocol.task_conditions_digest is not None
             or protocol.mixed_offline_suite is not None
+            or protocol.track == "qhe-pinned-native-v1"
         ):
             protocol = Protocol.model_validate_json(protocol.model_dump_json())
         if protocol.model.capability_profile is not None:
             ModelSpec.model_validate_json(protocol.model.model_dump_json())
+        if not native_offline_schedule_matches(protocol):
+            raise StateError("Native offline scope requires the exact 143 tasks in pinned order")
         setup = context.get("setup") if type(context) is dict else None
         try:
             protocol.verified_task_conditions(setup)
+            native_cohort = verified_native_cohort(protocol, setup, protocol.digest)
+            if native_cohort is not None:
+                validate_native_creation_pin(native_cohort)
         except ValueError as exc:
             raise StateError(str(exc)) from exc
+        if protocol.native_population == "offline_143" and native_cohort is None:
+            raise StateError("New Native offline runs require the frozen cohort")
         probe_status = _probe_artifact_status(protocol, setup)
         if probe_status not in {"no_probe_claims", "verified_local_records"}:
             raise StateError("Capability probe artifacts are missing or invalid")
@@ -1120,6 +1133,8 @@ class Ledger:
             blockers.append("analysis_source_mismatch")
         if observed != expected or len(rows) != len(expected):
             blockers.append("frozen_cohort_mismatch")
+        if not native_offline_schedule_matches(protocol):
+            blockers.append("native_offline_schedule_mismatch")
         if any(r["content"] is None for r in rows):
             blockers.append("missing_generations")
         if counts["unjudged"]:
@@ -1175,6 +1190,9 @@ class Ledger:
         checkout = checkout_from_context(context, protocol.generation_code_digest)
         recipe = declared_setup.get("evaluation_recipe") if type(declared_setup) is dict else None
         task_conditions = protocol.verified_task_conditions(declared_setup)
+        native_cohort = verified_native_cohort(
+            protocol, declared_setup, recorded_protocol_digest
+        )
         capability = protocol.model.capability_profile
         probe_status = _probe_artifact_status(protocol, declared_setup)
         return {
@@ -1199,6 +1217,9 @@ class Ledger:
                     "suite": protocol.native_suite,
                     "population": protocol.native_population,
                     "native_cohort_digest": protocol.native_cohort_digest,
+                    "native_cohort_evidence": "bound" if native_cohort else "missing",
+                    "dataset_pin": native_cohort.dataset_pin if native_cohort else None,
+                    "excluded": native_cohort.excluded if native_cohort else None,
                     "native_exception_policy": protocol.native_exception_policy
                     or "conservative_unattributed_v1",
                     "denominator": len(expected),
@@ -1217,6 +1238,7 @@ class Ledger:
                 if protocol.track == "graybench-protected-semantic-v1"
                 else {}
             ),
+            "scheduled_tasks": len(protocol.task_keys),
             "planned_samples": len(expected),
             **({"run_abandonment": abandonment} if abandonment is not None else {}),
             **({"sentinels": sentinels} if sentinels is not None else {}),

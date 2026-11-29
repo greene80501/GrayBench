@@ -6,10 +6,12 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from graybench.contracts import Contract, ExtractionPolicy, NativeExceptionPolicy
-from graybench.datasets import EXTERNAL_IDS, PINS, JudgeTask, load_suite
+from graybench.contracts import Contract, ExtractionPolicy, NativeExceptionPolicy, Protocol
+from graybench.datasets import PINS, JudgeTask, load_suite
 from graybench.extraction import EXTRACTION_POLICIES
+from graybench.identity import canonical, identity
 from graybench.provenance import source_manifest
+from graybench.qhe_population import OFFLINE_SOURCE_DIGESTS, offline_exclusions, offline_task_keys
 
 Suite = Literal["normal", "hard"]
 Population = Literal["offline_143", "custom_development"]
@@ -78,11 +80,9 @@ class NativeCohort(Contract):
         if any(not reason.strip() for reason in self.excluded.values()):
             raise ValueError("Native exclusions require explicit reasons")
         if self.population == "offline_143":
-            external = {f"{self.suite}/qiskitHumanEval/{number}" for number in EXTERNAL_IDS}
             if (
-                len(self.task_keys) != 143
-                or set(self.excluded) != external
-                or any(reason != "external_service" for reason in self.excluded.values())
+                self.task_keys != offline_task_keys(self.suite)
+                or self.excluded != offline_exclusions(self.suite)
             ):
                 raise ValueError("Offline cohort must be the exact 143-task pinned subset")
         if set(self.dataset_pin) != {"repo", "revision", "sha256"} or any(
@@ -90,6 +90,54 @@ class NativeCohort(Contract):
         ):
             raise ValueError("Native dataset pin is incomplete")
         return self
+
+
+def validate_native_binding(protocol: Protocol, cohort: NativeCohort) -> None:
+    if (
+        protocol.track != cohort.track
+        or protocol.native_cohort_digest != cohort.digest
+        or protocol.native_suite != cohort.suite
+        or protocol.native_population != cohort.population
+        or protocol.task_keys != cohort.task_keys
+        or protocol.extraction != cohort.extraction
+        or (protocol.native_exception_policy or "conservative_unattributed_v1")
+        != cohort.exception_policy
+        or protocol.dataset_digest != identity(cohort.task_digests)
+        or protocol.runtime_digest != cohort.image.removeprefix("sha256:")
+        or protocol.generation_code_digest != cohort.source_digest
+    ):
+        raise ValueError("Native protocol and cohort identities differ")
+
+
+def native_offline_schedule_matches(protocol: Protocol) -> bool:
+    return protocol.native_population != "offline_143" or protocol.task_keys == offline_task_keys(
+        protocol.native_suite
+    )
+
+
+def validate_native_creation_pin(cohort: NativeCohort) -> None:
+    if cohort.dataset_pin != PINS[cohort.suite]:
+        raise ValueError("Native dataset pin differs from the active pinned release")
+    if cohort.population == "offline_143" and (
+        identity(cohort.task_digests) != OFFLINE_SOURCE_DIGESTS[cohort.suite]
+    ):
+        raise ValueError("Native offline source tasks differ from the active pinned release")
+
+
+def verified_native_cohort(
+    protocol: Protocol, setup: dict | None, recorded_protocol_digest: str
+) -> NativeCohort | None:
+    """Validate a retained cohort without requiring the original cache or worker."""
+    if protocol.track != "qhe-pinned-native-v1" or setup is None:
+        return None
+    if type(setup) is not dict or identity(setup.get("protocol")) != recorded_protocol_digest:
+        raise ValueError("Native setup protocol differs from the stored run")
+    cohort_record = setup.get("cohort")
+    if identity(cohort_record) != protocol.native_cohort_digest:
+        raise ValueError("Native protocol and cohort identities differ")
+    cohort = NativeCohort.model_validate_json(canonical(cohort_record))
+    validate_native_binding(protocol, cohort)
+    return cohort
 
 
 def validate_native_cohort(

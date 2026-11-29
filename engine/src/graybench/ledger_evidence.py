@@ -8,6 +8,7 @@ from graybench.contracts import Generation, PreparedRequest, Protocol
 from graybench.identity import identity
 from graybench.judgment_evidence import campaign_judgment_binding
 from graybench.model_metadata import verify_metadata_record
+from graybench.native_cohort import verified_native_cohort
 from graybench.request_evidence import request_evidence_binding
 
 TABLES = (
@@ -164,12 +165,12 @@ def verify_records(db, events):
     finished, latest, latest_observation = {}, {}, {}
     ordinals = Counter()
     samples = {row["id"]: dict(row) for row in db.execute("SELECT * FROM samples")}
-    protocols = {
-        row["id"]: Protocol.model_validate_json(row["content"])
-        for row in db.execute(
-            "SELECT r.id,b.content FROM runs r JOIN blobs b ON r.manifest=b.digest"
-        )
-    }
+    protocols, manifest_digests = {}, {}
+    for row in db.execute(
+        "SELECT r.id,r.manifest,b.content FROM runs r JOIN blobs b ON r.manifest=b.digest"
+    ):
+        protocols[row["id"]] = Protocol.model_validate_json(row["content"])
+        manifest_digests[row["id"]] = row["manifest"]
     all_claims = {
         (row["sample_id"], row["judge_digest"])
         for row in db.execute("SELECT * FROM judgment_claims")
@@ -217,6 +218,13 @@ def verify_records(db, events):
                 if event_run in runs:
                     raise ValueError("Task conditions must be frozen at run creation")
                 task_conditions_frozen.add(event_run)
+            if (
+                verified_native_cohort(
+                    protocols[event_run], setup, manifest_digests[event_run]
+                ) is not None
+                and event_run in runs
+            ):
+                raise ValueError("Native cohort must be frozen at run creation")
             if "sentinel_plan" in context:
                 from graybench.campaign_sentinel import plan_from_context, sentinel_host
 
