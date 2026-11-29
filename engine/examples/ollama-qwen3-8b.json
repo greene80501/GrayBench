@@ -1,0 +1,5 @@
+{
+  "adapter": "ollama",
+  "model": "qwen3:8b",
+  "base_url": "http://localhost:11434"
+}

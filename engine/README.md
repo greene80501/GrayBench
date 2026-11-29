@@ -67,6 +67,14 @@ verdict transitions.
 
 ## Start here
 
+The [repository walkthrough](../README.md) covers both tracks and suites.
+A fresh locked install on Python 3.12.14 downloaded and verified all 302 pinned
+records and created four 143-task development ledgers. Each ledger verified
+with 286 frozen controls and zero attempts, responses, judgments, or control
+receipts. Docker preflight stopped before control execution. The local
+verification report SHA-256 is
+`61c6e8c99aa4aaa9028c9893e00a2d31038d7c71b041df79df3c70223dfa5e80`.
+
 Run from this directory:
 
 ```sh
@@ -219,7 +227,7 @@ Each run uses its selected condition. See
 
 To freeze the checked-in development selection, supply a model specification,
 the pinned dataset cache, and the two local judge image digests. This plans
-129 normal and 129 hard tasks with zero model requests.
+all 143 offline tasks in one suite with zero model requests.
 [Development condition map](examples/qhe-protected-development-conditions.json).
 The [circuit synthesis conditions](../docs/reliability-evidence/circuit-synthesis-conditions.md)
 explain the revised checks for preparation, ordered evolution, arithmetic and fidelity.
@@ -232,7 +240,7 @@ explain the projected chart, Bell observable and calibration checks.
 uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE SETUP.json \
   --name qhe-protected-development --image sha256:IMAGE_ID --parser-image sha256:PARSER_IMAGE_ID \
   --task-conditions examples/qhe-protected-development-conditions.json \
-  --extraction unique_entrypoint_fence_v4
+  --offline-suite normal --extraction unique_entrypoint_fence_v4
 ```
 
 The [task-50 circuit editing condition](../docs/reliability-evidence/task50-position-removal-development.md)
