@@ -40,14 +40,17 @@ from graybench.transport import Transport
 
 UNIFORM_COMPLETION = "def shannon_entropy_data(epsilon):\n    return [[1/16]*16]*10\n"
 SEPARATE_TIMING = "fresh_container_per_case_v2"
+STARTUP_RECOVERY = "fresh_container_per_case_v3"
 
 
 @pytest.fixture
-def authored_worker(monkeypatch, fixture_docker_endpoint):
+def authored_worker(monkeypatch, fixture_docker_endpoint, request):
     """Use the real staged worker under local processes for trusted fixtures."""
     launches = []
     cleanups = []
     popen = subprocess.Popen
+    startup_failures, cleanup_result = getattr(request, "param", (0, "removed"))
+    first_cleanup_observed = False
 
     def launch(command, **kwargs):
         env = kwargs["env"]
@@ -62,15 +65,28 @@ def authored_worker(monkeypatch, fixture_docker_endpoint):
         entry = {"name": name, "command": command, "config": config}
         launches.append(entry)
         worker_args = command[command.index("/worker/protected_value_worker.py") + 1 :]
-        process = popen(
-            [sys.executable, "-u", str(source / "protected_value_worker.py"), *worker_args],
-            **kwargs,
-        )
+        worker = [sys.executable, "-u", str(source / "protected_value_worker.py"), *worker_args]
+        startup_failure = len(launches) <= startup_failures
+        if startup_failure and cleanup_result == "output_kill":
+            worker = [
+                sys.executable,
+                "-c",
+                "import sys, time; sys.stderr.write('x' * 8192); sys.stderr.flush(); time.sleep(5)",
+            ]
+        elif startup_failure:
+            worker = [sys.executable, "-c", "raise SystemExit(1)"]
+        process = popen(worker, **kwargs)
+        if startup_failure and cleanup_result == "late_client_exit":
+            poll = process.poll
+            process.poll = lambda: poll() if first_cleanup_observed else None
+            process.kill = lambda: None
         original = process.stdin
         stderr = process.stderr
 
         class CaptureReady:
             def read1(self, size):
+                if startup_failure and cleanup_result != "output_kill":
+                    raise OSError("fixture lost the first worker capture")
                 chunk = stderr.read1(size)
                 if READY_MARKER.rstrip() in chunk:
                     entry["marker_observed"] = True
@@ -96,11 +112,20 @@ def authored_worker(monkeypatch, fixture_docker_endpoint):
         return process
 
     def cleanup(command, **kwargs):
-        assert command[1:3] == ["rm", "--force"]
+        nonlocal first_cleanup_observed
         assert kwargs["env"]["DOCKER_HOST"] == fixture_docker_endpoint
         assert Path(kwargs["env"]["DOCKER_CONFIG"]) == launches[-1]["config"]
+        if command[1:3] == ["container", "ls"]:
+            assert f"name=^/{launches[-1]['name']}$" in command
+            names = b"" if cleanup_result == "absent" else launches[-1]["name"].encode()
+            return SimpleNamespace(returncode=0, stdout=names)
+        assert command[1:3] == ["rm", "--force"]
         cleanups.append(command[3])
-        return SimpleNamespace(returncode=0)
+        first_cleanup_observed = True
+        if cleanup_result == "timeout":
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+        removed = cleanup_result in ("removed", "late_client_exit", "output_kill")
+        return SimpleNamespace(returncode=0 if removed else 1)
 
     monkeypatch.setattr("graybench.protected_value_runner.subprocess.Popen", launch)
     monkeypatch.setattr("graybench.protected_value_runner.subprocess.run", cleanup)
@@ -145,6 +170,135 @@ def test_separate_timing_records_only_observed_worker_time(authored_worker):
     elapsed = [case["capture"]["candidate_elapsed_ns"] for case in result.evidence["case_receipts"]]
     assert all(type(value) is int and value >= 0 for value in elapsed)
     assert sum(elapsed) < runner.timeout * 1_000_000_000
+
+
+@pytest.mark.parametrize(
+    ("authored_worker", "cleanup_result"),
+    [((1, "removed"), "removed"), ((1, "absent"), "absent")],
+    indirect=["authored_worker"],
+)
+def test_startup_recovery_keeps_a_single_payload_release(authored_worker, cleanup_result):
+    launches, cleanups = authored_worker
+    runner = ValueRunner(image=IMAGE, case_execution=STARTUP_RECOVERY)
+    outcome = runner.execute(contract(), "def answer(n): return n", (ValueCall(args=(3,)),))
+    assert outcome.outcome == "returned"
+    assert outcome.values == (3,)
+    assert len(launches) == 2
+    first, second = launches
+    assert first["name"] != second["name"]
+    assert cleanups == [first["name"], second["name"]]
+    assert "payload" not in first
+    assert second["released_after_marker"]
+    capture = outcome.evidence["case_receipts"][0]["capture"]
+    initial = capture["startup_recheck"]
+    assert initial["worker_name"] == first["name"]
+    assert initial["payload_writer_started"] is False
+    assert initial["worker_cleanup"] == cleanup_result
+    assert initial["client_exited_before_cleanup"] is True
+    assert initial["reason"] == "worker_capture_incomplete"
+    assert initial["payload_sha256"] == capture["payload_sha256"]
+    assert capture["worker_name"] == second["name"]
+
+
+@pytest.mark.parametrize(
+    ("authored_worker", "attempts"),
+    [((1, "unverified"), 1), ((2, "removed"), 2), ((1, "late_client_exit"), 1)],
+    indirect=["authored_worker"],
+)
+def test_startup_recovery_stops_after_unverified_cleanup_or_one_recheck(authored_worker, attempts):
+    launches, _ = authored_worker
+    runner = ValueRunner(image=IMAGE, case_execution=STARTUP_RECOVERY)
+    result = runner.execute(contract(), "def answer(n): return n", (ValueCall(args=(3,)),))
+    assert result.outcome == "infrastructure_error"
+    assert len(launches) == attempts
+    assert all("payload" not in worker for worker in launches)
+    capture = result.evidence["case_receipts"][0]["capture"]
+    assert ("startup_recheck" in capture) == (attempts == 2)
+
+
+@pytest.mark.parametrize(
+    ("authored_worker", "body", "outcome"),
+    [
+        ((0, "removed"), "raise ValueError(n)", "candidate_error"),
+        ((0, "timeout"), "return n", "infrastructure_error"),
+    ],
+    indirect=["authored_worker"],
+)
+def test_startup_recovery_preserves_outcome_after_handoff(authored_worker, body, outcome):
+    launches, _ = authored_worker
+    runner = ValueRunner(image=IMAGE, case_execution=STARTUP_RECOVERY)
+    result = runner.execute(contract(), f"def answer(n): {body}", (ValueCall(args=(3,)),))
+    assert result.outcome == outcome
+    assert len(launches) == 1
+    assert launches[0]["released_after_marker"]
+    capture = result.evidence["case_receipts"][0]["capture"]
+    assert capture["payload_writer_started"] is True
+    assert "startup_recheck" not in capture
+
+
+@pytest.mark.parametrize("authored_worker", [(1, "output_kill")], indirect=True)
+def test_worker_reader_records_host_kill_on_startup_output_overflow(authored_worker):
+    launches, _ = authored_worker
+    runner = ValueRunner(image=IMAGE, case_execution=STARTUP_RECOVERY, output_limit=1024)
+    result = runner.execute(contract(), "def answer(n): return n", (ValueCall(args=(3,)),))
+    assert result.outcome == "infrastructure_error"
+    assert len(launches) == 1
+    assert "payload" not in launches[0]
+    capture = result.evidence["case_receipts"][0]["capture"]
+    assert capture["output_truncated"] is True
+    assert capture["client_killed_by_host"] is True
+
+
+@pytest.mark.usefixtures("fixture_docker_endpoint")
+def test_middle_case_startup_recheck_keeps_prefix_and_remaining_budgets(monkeypatch):
+    runner = ValueRunner(image=IMAGE, case_execution=STARTUP_RECOVERY, timeout=2, output_limit=1024)
+    launches = []
+
+    def execute(_contract, wire, _count, evidence, *, output_limit, candidate_budget_ns, **_other):
+        argument = json.loads(wire)["calls"][0]["args"][0]
+        launches.append((argument, output_limit, candidate_budget_ns))
+        if len(launches) == 2:
+            return ValueExecution(
+                "infrastructure_error",
+                (),
+                {
+                    **evidence,
+                    "reason": "worker_startup_timeout",
+                    "client_exited_before_cleanup": True,
+                    "client_killed_by_host": True,
+                    "payload_writer_started": False,
+                    "worker_started": False,
+                    "worker_cleanup": "removed",
+                    "exit_code": -9,
+                    "output_bytes": 200,
+                    "output_truncated": False,
+                    "stdout_sha256": "0" * 64,
+                    "stderr_sha256": "1" * 64,
+                    "stderr_excerpt": "startup fixture",
+                },
+            )
+        spent_ns, output_bytes = {3: (1_250_000_000, 100), 5: (600_000_000, 150), 7: (0, 50)}[
+            argument
+        ]
+        return ValueExecution(
+            "returned",
+            (argument,),
+            {**evidence, "output_bytes": output_bytes, "candidate_elapsed_ns": spent_ns},
+        )
+
+    monkeypatch.setattr(runner, "_execute", execute)
+    calls = tuple(ValueCall(args=(value,)) for value in (3, 5, 7))
+    result = runner.execute(contract(), "def answer(n): return n", calls)
+    assert result.values == (3, 5, 7)
+    assert launches == [
+        (3, 1024, 2_000_000_000),
+        (5, 924, 1_750_000_000),
+        (5, 924, 1_750_000_000),
+        (7, 774, 1_150_000_000),
+    ]
+    receipts = result.evidence["case_receipts"]
+    assert [receipt["call_digest"] for receipt in receipts] == [call.digest for call in calls]
+    assert [i for i, row in enumerate(receipts) if "startup_recheck" in row["capture"]] == [1]
 
 
 @pytest.mark.usefixtures("fixture_docker_endpoint")
@@ -345,7 +499,15 @@ def test_ready_marker_is_classified_outside_the_retained_byte_budget(authored_wo
 @pytest.mark.parametrize(
     "extraction", ("raw_or_single_python_fence_v1", "unique_entrypoint_fence_v4")
 )
-@pytest.mark.parametrize("case_execution", (FRESH_CASE_CONTAINERS, SEPARATE_TIMING))
+@pytest.mark.parametrize(
+    ("case_execution", "authored_worker"),
+    [
+        (FRESH_CASE_CONTAINERS, (0, "removed")),
+        (SEPARATE_TIMING, (0, "removed")),
+        (STARTUP_RECOVERY, (1, "removed")),
+    ],
+    indirect=["authored_worker"],
+)
 def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extraction, case_execution):
     cache = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache:
@@ -367,7 +529,7 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extractio
     run = partial["candidate_execution"]
     run["case_receipts"] = run["case_receipts"][:1]
     run.update(execution_outcome="infrastructure_error", reason="aggregate_deadline_between_cases")
-    if case_execution == SEPARATE_TIMING:
+    if case_execution in (SEPARATE_TIMING, STARTUP_RECOVERY):
         with pytest.raises(ValueError, match="receipt stop reason"):
             validate_judgment_result(
                 "infrastructure_error", partial, judgment.judge_digest, completion=completion
@@ -383,6 +545,23 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extractio
         validate_judgment_result(
             "infrastructure_error", partial, judgment.judge_digest, completion=completion
         )
+    if case_execution == STARTUP_RECOVERY:
+        for field, value in (
+            ("payload_writer_started", True),
+            ("worker_cleanup", "unverified"),
+            ("payload_sha256", "0" * 64),
+            ("candidate_elapsed_ns", 1),
+            ("client_exited_before_cleanup", False),
+            ("stdout_sha256", "bad"),
+            ("stderr_excerpt", 4),
+        ):
+            altered_retry = copy.deepcopy(judgment.evidence)
+            first = altered_retry["candidate_execution"]["case_receipts"][0]["capture"]
+            first["startup_recheck"][field] = value
+            with pytest.raises(ValueError, match="unreleased worker startup capture"):
+                validate_judgment_result(
+                    "pass", altered_retry, judgment.judge_digest, completion=completion
+                )
     altered = copy.deepcopy(judgment.evidence)
     altered["candidate_execution"]["case_receipts"][0]["value"][0][0] = 0.125
     with pytest.raises(ValueError, match="case receipt"):

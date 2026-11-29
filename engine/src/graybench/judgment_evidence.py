@@ -11,13 +11,16 @@ import re
 from graybench.identity import canonical, identity
 from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
-    FRESH_CASE_CONTAINERS_V2,
+    FRESH_CASE_CONTAINERS_V3,
     FRESH_CASE_EXECUTIONS,
     MAX_FRESH_TIMEOUT_SECONDS,
+    SEPARATE_TIMING_CASE_EXECUTIONS,
+    WORKER_NAME,
     ProtectedValueContract,
     ValueCall,
     decode_value_response,
     fresh_candidate_budgets_ns,
+    retryable_startup_capture,
     validate_value,
     value_check_outcome,
     value_payload,
@@ -120,7 +123,13 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
     calls = tuple(ValueCall.model_validate_json(canonical(receipt["call"])) for receipt in receipts)
     prepared = value_payload(contract, completion, calls) if calls else None
     remaining_ns = None
-    if runner["case_execution"] == FRESH_CASE_CONTAINERS_V2:
+    separate_timing = runner["case_execution"] in SEPARATE_TIMING_CASE_EXECUTIONS
+    recover_startup = runner["case_execution"] == FRESH_CASE_CONTAINERS_V3
+    if recover_startup and (
+        type(runner.get("startup_recheck_limit")) is not int or runner["startup_recheck_limit"] != 1
+    ):
+        raise ValueError("Invalid fresh case startup recheck policy")
+    if separate_timing:
         seconds = runner.get("timeout_seconds")
         if (
             type(seconds) not in {int, float}
@@ -130,8 +139,12 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         ):
             raise ValueError("Invalid fresh case timing budget")
         per_case_ns, remaining_ns = fresh_candidate_budgets_ns(seconds, len(roster))
+    limit = runner.get("output_limit")
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("Invalid fresh case output budget")
     total = 0
     returned_digests = []
+    worker_names = set()
     stopped = None
     for expected, receipt in zip(roster, receipts, strict=False):
         if (
@@ -147,11 +160,39 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         payload = canonical({**prepared, "calls": [receipt["call"]]})
         if hashlib.sha256(payload).hexdigest() != capture["payload_sha256"]:
             raise ValueError("Fresh case receipt differs from its prepared payload")
+        if recover_startup:
+            name = capture.get("worker_name")
+            if type(name) is not str or WORKER_NAME.fullmatch(name) is None or name in worker_names:
+                raise ValueError("Fresh case receipt lacks a distinct worker name")
+            worker_names.add(name)
+        if "startup_recheck" in capture:
+            first = capture["startup_recheck"]
+            if (
+                not recover_startup
+                or type(first) is not dict
+                or "startup_recheck" in first
+                or not retryable_startup_capture(first)
+                or first.get("payload_sha256") != capture["payload_sha256"]
+                or first["worker_name"] in worker_names
+                or type(first.get("output_bytes")) is not int
+                or not 0 <= first["output_bytes"] <= limit - total
+            ):
+                raise ValueError("Invalid unreleased worker startup capture")
+            worker_names.add(first["worker_name"])
         count = capture.get("output_bytes", 0)
         if type(count) is not int or count < 0:
             raise ValueError("Invalid fresh case receipt output count")
         total += count
         status = receipt.get("outcome")
+        if (
+            recover_startup
+            and (
+                status in ("returned", "candidate_error", "timeout")
+                or "candidate_elapsed_ns" in capture
+            )
+            and capture.get("payload_writer_started") is not True
+        ):
+            raise ValueError("Fresh worker receipt lacks its payload handoff")
         if remaining_ns is not None and (
             status != "infrastructure_error" or "candidate_elapsed_ns" in capture
         ):
@@ -182,8 +223,7 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
             stopped = status
         else:
             raise ValueError("Invalid fresh case receipt outcome")
-    limit = runner.get("output_limit")
-    if type(limit) is not int or limit <= 0 or total > limit:
+    if total > limit:
         raise ValueError("Fresh case receipts exceed the frozen output budget")
     execution_outcome = execution.get("execution_outcome")
     if execution_outcome == "returned":
@@ -213,10 +253,7 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         if stopped is not None:
             valid_stop = reason == "case_execution_stopped"
         elif reason == "aggregate_deadline_between_cases":
-            valid_stop = (
-                runner["case_execution"] != FRESH_CASE_CONTAINERS_V2
-                and execution_outcome == "infrastructure_error"
-            )
+            valid_stop = not separate_timing and execution_outcome == "infrastructure_error"
         elif reason == "aggregate_output_limit":
             valid_stop = total == limit and execution_outcome == "candidate_error"
         elif reason in {

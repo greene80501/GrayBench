@@ -1,6 +1,6 @@
 # Fresh containers for protected value cases
 
-Select `fresh_container_per_case_v2` when freezing a protected value
+Select `fresh_container_per_case_v3` when freezing a protected value
 campaign or authored control run. The host validates the entire case set
 first. It sends the same extracted candidate code with exactly one
 call to each new container. Each call starts with fresh program state and
@@ -14,7 +14,7 @@ call digests and limits. The same public task and model request can be
 used in both conditions. Comparison tooling requires matching judge
 identities, so the conditions get separate scores.
 
-The v2 clock measures wall time from the host's observation of the
+The v2 and v3 clocks measure wall time from the host's observation of the
 worker-ready marker to the Docker CLI exit. The host releases the answer
 and its call only after observing the marker. An exit before input delivery
 is an infrastructure outcome. Each case gets up to the configured timeout,
@@ -27,6 +27,15 @@ timeout or incomplete capture is an infrastructure outcome. Timing
 receipts record the elapsed worker window, and the verifier checks each
 charge against the remaining budget. The captured-output limit still
 applies across the whole answer.
+
+V3 can replace one worker that fails to start before the host begins writing
+the candidate payload. The Docker client must exit before the daemon
+acknowledges removal or confirms the exact name is absent. If the host killed
+the client, it requires a removal acknowledgment. The receipt retains both
+launches and their distinct worker names. The first launch does not consume
+candidate time or output budget, and the replacement uses the same prepared
+bytes and remaining limits. A failure after payload handoff keeps its original
+outcome.
 
 The historical `fresh_container_per_case_v1` condition uses one wall
 deadline that includes startup and staging across all cases. Conditions
@@ -49,12 +58,12 @@ From `engine/`, freeze a development plan or run the authored controls
 using the mode explicitly:
 
 ```sh
-uv run --locked --extra dataset graybench protected-plan MODEL.json CACHE SETUP.json --name "Fresh case pilot" --label "Entropy values" --suite normal --task normal/qiskitHumanEval/140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v2 --judge-timeout 180
-uv run --locked --extra dataset graybench protected-oracle-review CACHE REVIEW.jsonl --suite both --task 140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v2 --timeout 180
+uv run --locked --extra dataset graybench protected-plan MODEL.json CACHE SETUP.json --name "Fresh case pilot" --label "Entropy values" --suite normal --task normal/qiskitHumanEval/140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v3 --judge-timeout 180
+uv run --locked --extra dataset graybench protected-oracle-review CACHE REVIEW.jsonl --suite both --task 140 --image sha256:IMAGE_DIGEST --case-execution fresh_container_per_case_v3 --timeout 180
 ```
 
 The [authored control log](artifacts/fresh-protected-cases-2026-11-28/controls.jsonl)
-uses 92 separately launched local worker processes, each with a single
+uses v2 and 92 separately launched local worker processes, each with a single
 call payload and a distinct requested container name. All 22 control
 outcomes matched across normal and hard. Two simulated provider campaigns
 created with the production planning commands saved and replayed four

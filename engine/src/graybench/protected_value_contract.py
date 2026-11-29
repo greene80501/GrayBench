@@ -14,22 +14,62 @@ from graybench.extraction import extract
 
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 CaseExecution = Literal[
-    "shared_worker_v1", "fresh_container_per_case_v1", "fresh_container_per_case_v2"
+    "shared_worker_v1",
+    "fresh_container_per_case_v1",
+    "fresh_container_per_case_v2",
+    "fresh_container_per_case_v3",
 ]
 SHARED_CASE_WORKER = "shared_worker_v1"
 FRESH_CASE_CONTAINERS = "fresh_container_per_case_v1"
 FRESH_CASE_CONTAINERS_V2 = "fresh_container_per_case_v2"
-FRESH_CASE_EXECUTIONS = (FRESH_CASE_CONTAINERS, FRESH_CASE_CONTAINERS_V2)
+FRESH_CASE_CONTAINERS_V3 = "fresh_container_per_case_v3"
+SEPARATE_TIMING_CASE_EXECUTIONS = (FRESH_CASE_CONTAINERS_V2, FRESH_CASE_CONTAINERS_V3)
+FRESH_CASE_EXECUTIONS = (FRESH_CASE_CONTAINERS, *SEPARATE_TIMING_CASE_EXECUTIONS)
+WORKER_NAME = re.compile(r"graybench-protected-value-[0-9a-f]{32}\Z")
 NS_PER_SECOND = 1_000_000_000
 MAX_FRESH_TIMEOUT_SECONDS = 3600
 FRESH_CANDIDATE_TIME_FLOOR_PER_CASE = 1.0
 
 
 def fresh_candidate_budgets_ns(timeout: float, case_count: int) -> tuple[int, int]:
-    """Return the per-case cap and the total candidate window in v2."""
+    """Return the per-case cap and total window for separately timed cases."""
     per_case = max(1, round(timeout * NS_PER_SECOND))
     floor = case_count * round(FRESH_CANDIDATE_TIME_FLOOR_PER_CASE * NS_PER_SECOND)
     return per_case, max(per_case, floor)
+
+
+def retryable_startup_capture(capture: dict) -> bool:
+    """A host startup failure with no candidate write and verified teardown."""
+    return (
+        capture.get("reason") in (
+            "worker_capture_incomplete",
+            "worker_startup_timeout",
+            "worker_payload_not_delivered",
+        )
+        and capture.get("payload_writer_started") is False
+        and capture.get("client_exited_before_cleanup") is True
+        and type(capture.get("exit_code")) is int
+        and type(capture.get("client_killed_by_host")) is bool
+        and (
+            capture.get("worker_cleanup") == "removed"
+            or (
+                capture.get("worker_cleanup") == "absent"
+                and not capture["client_killed_by_host"]
+                and capture["exit_code"] >= 0
+            )
+        )
+        and "candidate_elapsed_ns" not in capture
+        and type(capture.get("worker_started")) is bool
+        and type(capture.get("output_truncated")) is bool
+        and type(capture.get("stderr_excerpt")) is str
+        and len(capture["stderr_excerpt"]) <= 4096
+        and all(
+            type(capture.get(field)) is str and HEX.fullmatch(capture[field]) is not None
+            for field in ("stdout_sha256", "stderr_sha256")
+        )
+        and type(capture.get("worker_name")) is str
+        and WORKER_NAME.fullmatch(capture["worker_name"]) is not None
+    )
 
 
 class TrustedCaseError(ValueError):

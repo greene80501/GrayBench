@@ -26,10 +26,11 @@ from graybench.identity import canonical, identity
 from graybench.judgment_evidence import completion_binding
 from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
-    FRESH_CASE_CONTAINERS_V2,
+    FRESH_CASE_CONTAINERS_V3,
     FRESH_CASE_EXECUTIONS,
     MAX_FRESH_TIMEOUT_SECONDS,
     NS_PER_SECOND,
+    SEPARATE_TIMING_CASE_EXECUTIONS,
     SHARED_CASE_WORKER,
     CaseExecution,
     ProtectedValueContract,
@@ -37,6 +38,7 @@ from graybench.protected_value_contract import (
     ValueCall,
     decode_value_response,
     fresh_candidate_budgets_ns,
+    retryable_startup_capture,
     validate_value,
 )
 from graybench.protected_value_contract import (
@@ -139,7 +141,10 @@ class ValueRunner:
             re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None
             or not math.isfinite(timeout)
             or timeout <= 0
-            or (case_execution == FRESH_CASE_CONTAINERS_V2 and timeout > MAX_FRESH_TIMEOUT_SECONDS)
+            or (
+                case_execution in SEPARATE_TIMING_CASE_EXECUTIONS
+                and timeout > MAX_FRESH_TIMEOUT_SECONDS
+            )
             or type(output_limit) is not int
             or not 1024 <= output_limit <= 16 * 1024**2
             or type(memory_bytes) is not int
@@ -192,7 +197,12 @@ class ValueRunner:
                     "candidate_time_floor_per_case_seconds": FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
                     "payload_release_policy": "after_observed_ready_v1",
                 }
-                if self.case_execution == FRESH_CASE_CONTAINERS_V2
+                if self.case_execution in SEPARATE_TIMING_CASE_EXECUTIONS
+                else {}
+            ),
+            **(
+                {"startup_recheck_limit": 1}
+                if self.case_execution == FRESH_CASE_CONTAINERS_V3
                 else {}
             ),
         }
@@ -249,7 +259,7 @@ class ValueRunner:
         if payload_bytes > MAX_PAYLOAD_BYTES:
             return rejected("candidate_error", "payload_limit")
         if fresh:
-            separate_timing = self.case_execution == FRESH_CASE_CONTAINERS_V2
+            separate_timing = self.case_execution in SEPARATE_TIMING_CASE_EXECUTIONS
             setup_time = FRESH_STARTUP_TIMEOUT if separate_timing else self.timeout
             deadline = time.monotonic() + setup_time
             try:
@@ -290,18 +300,12 @@ class ValueRunner:
             evidence["execution_outcome"] = outcome
             return ValueExecution(outcome, tuple(values) if outcome == "returned" else (), evidence)
 
-        for call in calls:
-            if deadline is not None and time.monotonic() >= deadline:
-                return finish("infrastructure_error", "aggregate_deadline_between_cases")
-            if remaining <= 0:
-                return finish("candidate_error", "aggregate_output_limit")
-            wire = canonical({**payload, "calls": [call]})
-            capture = {
-                "manifest": evidence["manifest"],
-                "payload_sha256": hashlib.sha256(wire).hexdigest(),
-            }
+        def execute_case(wire, capture):
+            if self.case_execution == FRESH_CASE_CONTAINERS_V3:
+                name = "graybench-protected-value-" + uuid.uuid4().hex
+                capture = {**capture, "worker_name": name}
             try:
-                executed = self._execute(
+                return self._execute(
                     contract,
                     wire,
                     1,
@@ -316,11 +320,35 @@ class ValueRunner:
                     ),
                 )
             except (OSError, subprocess.TimeoutExpired) as exc:
-                executed = ValueExecution(
+                return ValueExecution(
                     "infrastructure_error",
                     (),
                     {**capture, "reason": "case_host_error", "error_type": type(exc).__name__},
                 )
+
+        for call in calls:
+            if deadline is not None and time.monotonic() >= deadline:
+                return finish("infrastructure_error", "aggregate_deadline_between_cases")
+            if remaining <= 0:
+                return finish("candidate_error", "aggregate_output_limit")
+            wire = canonical({**payload, "calls": [call]})
+            capture = {
+                "manifest": evidence["manifest"],
+                "payload_sha256": hashlib.sha256(wire).hexdigest(),
+            }
+            executed = execute_case(wire, capture)
+            startup_failure = None
+            if (
+                self.case_execution == FRESH_CASE_CONTAINERS_V3
+                and executed.outcome == "infrastructure_error"
+                and retryable_startup_capture(executed.evidence)
+            ):
+                startup_failure = {
+                    key: value
+                    for key, value in executed.evidence.items()
+                    if key not in {"manifest", "manifest_digest"}
+                }
+                executed = execute_case(wire, capture)
             receipt = {
                 "call": call,
                 "call_digest": identity(call),
@@ -331,6 +359,8 @@ class ValueRunner:
                     if key not in {"manifest", "manifest_digest"}
                 },
             }
+            if startup_failure is not None:
+                receipt["capture"]["startup_recheck"] = startup_failure
             if executed.outcome == "returned":
                 value = executed.values[0]
                 receipt.update(value=value, value_digest=identity(value))
@@ -358,7 +388,15 @@ class ValueRunner:
             output_limit = self.output_limit
         fresh = self.case_execution in FRESH_CASE_EXECUTIONS
         separate_timing = candidate_budget_ns is not None
-        name = "graybench-protected-value-" + uuid.uuid4().hex
+        recover_startup = self.case_execution == FRESH_CASE_CONTAINERS_V3
+        name = evidence.get("worker_name") if recover_startup else None
+        if name is None:
+            name = "graybench-protected-value-" + uuid.uuid4().hex
+        worker_cleanup = "unverified"
+        client_exited_before_cleanup = False
+        client_killed_by_host = False
+        if recover_startup:
+            evidence = {**evidence, "worker_name": name}
         output = [bytearray(), bytearray()]
         total = [0]
         lock = threading.Lock()
@@ -421,7 +459,7 @@ class ValueRunner:
             )
 
             def drain(stream, buffer, is_stderr):
-                nonlocal ready_ns
+                nonlocal client_killed_by_host, ready_ns
                 marker_tail = b"\n"
                 marker_prefix = b"\n" + READY_MARKER.rstrip(b"\n")
                 read = getattr(stream, "read1", stream.read) if fresh else stream.read
@@ -442,6 +480,7 @@ class ValueRunner:
                         if overflow:
                             exceeded.set()
                             if process.poll() is None:
+                                client_killed_by_host = True
                                 process.kill()
                             if (
                                 separate_timing
@@ -549,6 +588,7 @@ class ValueRunner:
 
                 try:
                     if process is not None and process.poll() is None:
+                        client_killed_by_host = True
                         process.kill()
                         if waiter is None:
                             process.wait(timeout=cleanup_time(10))
@@ -562,7 +602,9 @@ class ValueRunner:
                         reader.join(timeout=cleanup_time(2))
                 finally:
                     try:
-                        subprocess.run(
+                        if recover_startup and process is not None:
+                            client_exited_before_cleanup = type(process.poll()) is int
+                        removed = subprocess.run(
                             [runtime.executable, "rm", "--force", name],
                             stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL,
@@ -570,6 +612,33 @@ class ValueRunner:
                             check=False,
                             env=docker_env,
                         )
+                        if recover_startup and writer is None and client_exited_before_cleanup:
+                            if removed.returncode == 0:
+                                worker_cleanup = "removed"
+                            elif (
+                                not client_killed_by_host
+                                and process.returncode >= 0
+                                and cleanup_time(15) > 0
+                            ):
+                                listed = subprocess.run(
+                                    [
+                                        runtime.executable,
+                                        "container",
+                                        "ls",
+                                        "--all",
+                                        "--filter",
+                                        f"name=^/{name}$",
+                                        "--format",
+                                        "{{.Names}}",
+                                    ],
+                                    stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL,
+                                    timeout=cleanup_time(15),
+                                    check=False,
+                                    env=docker_env,
+                                )
+                                if listed.returncode == 0 and not listed.stdout.strip():
+                                    worker_cleanup = "absent"
                     except (OSError, subprocess.TimeoutExpired):
                         if fresh:
                             capture_failed.set()
@@ -584,6 +653,11 @@ class ValueRunner:
             "worker_started": worker_started.is_set() if fresh else READY_MARKER in output[1],
             "manifest_digest": identity(evidence["manifest"]),
         }
+        if recover_startup:
+            evidence["payload_writer_started"] = writer is not None
+            evidence["worker_cleanup"] = worker_cleanup
+            evidence["client_exited_before_cleanup"] = client_exited_before_cleanup
+            evidence["client_killed_by_host"] = client_killed_by_host
         if (
             separate_timing
             and not startup_timed_out
