@@ -16,8 +16,8 @@ ROUTES = (
 RUN_ID = "a" * 32
 
 
-def frozen_inputs(provider, base_url, *, tasks=143, repeats=3):
-    model = ModelSpec(adapter=provider, base_url=base_url, model="test-model")
+def frozen_inputs(provider, base_url, *, tasks=143, repeats=3, **model_fields):
+    model = ModelSpec(adapter=provider, base_url=base_url, model="test-model", **model_fields)
     requests = {}
     for number in range(tasks):
         task = PublicTask(
@@ -47,7 +47,7 @@ def frozen_inputs(provider, base_url, *, tasks=143, repeats=3):
     return protocol, requests
 
 
-def batch_contract(protocol, route, *, max_items=250, max_input_bytes=5_000_000):
+def batch_contract(protocol, route, *, max_items=250, max_input_bytes=5_000_000, **limits):
     module = import_module("graybench.contracts")
     return module.BatchProtocol(
         evaluation=protocol,
@@ -55,6 +55,7 @@ def batch_contract(protocol, route, *, max_items=250, max_input_bytes=5_000_000)
             route=route,
             max_items_per_job=max_items,
             max_input_bytes=max_input_bytes,
+            **limits,
         ),
     )
 

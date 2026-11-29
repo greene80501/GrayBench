@@ -10,6 +10,7 @@ from graybench.batch_evidence import (
     BatchRegistration,
     bind_creation,
     bound_batch_id,
+    inspect_batch_creation_capture,
     inspect_batch_poll,
     poll_path,
     result_file_paths,
@@ -25,7 +26,7 @@ from graybench.batch_results import (
 from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
 from graybench.ledger import Ledger, StateError, now
 from graybench.providers import adapter
-from graybench.transport import Transport, _escaped_json_contains_credential
+from graybench.transport import Transport, _escaped_json_contains_credential, parse_provider_json
 
 
 class BatchJournal:
@@ -139,6 +140,13 @@ class BatchJournal:
                 job_id = bound_batch_id(registration, index, claim, acceptance)
             except ValueError as exc:
                 raise StateError(str(exc)) from exc
+            captured = self._creation_capture_row(run_id, index)
+            if captured is not None:
+                observed_id = captured["provider_job_id"]
+                if observed_id not in (None, job_id) or method == "POST":
+                    raise StateError(
+                        "Batch acceptance conflicts with its captured creation request"
+                    )
             prior = self._step(run_id, index, "accepted")
             if prior is not None:
                 if prior["content"] != acceptance.digest:
@@ -150,7 +158,7 @@ class BatchJournal:
                 raise StateError("Provider batch ID is already registered")
             self._append(run_id, index, "accepted", acceptance, job_id)
 
-    def _read(self, registration, index, path, transport, *, json_lines=False) -> BatchRead:
+    def _transport_request(self, registration, index, transport):
         model = registration.protocol.evaluation.model
         if transport.spec != model:
             raise StateError("Batch transport differs from the frozen model")
@@ -164,12 +172,15 @@ class BatchJournal:
             or request.credential_header_names is None
             or request.adapter_code_digest is None
         ):
-            raise StateError("Batch reads require frozen request headers and adapter code")
+            raise StateError("Batch transport requires frozen request headers and adapter code")
+        return request
+
+    def _exchange(self, request, transport, method, path, body=None, *, json_lines=False):
         http_status, evidence = transport._exchange(
-            "GET",
+            method,
             path,
-            None,
-            adapter(model.adapter),
+            body,
+            adapter(transport.spec.adapter),
             request.public_headers,
             request.credential_header_names,
             request.adapter_code_digest,
@@ -188,9 +199,65 @@ class BatchJournal:
             evidence.update(
                 response_body=None,
                 error_type="CredentialEcho",
-                error="Batch read response contained a credential",
+                error="Batch response contained a credential",
             )
         return BatchRead(http_status=http_status, evidence=evidence)
+
+    def _read(self, registration, index, path, transport, *, json_lines=False) -> BatchRead:
+        request = self._transport_request(registration, index, transport)
+        return self._exchange(request, transport, "GET", path, json_lines=json_lines)
+
+    def _creation_capture_row(self, run_id, index):
+        table = self.ledger.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='batch_creation_captures'"
+        ).fetchone()
+        if table is None:
+            return None
+        return self.ledger.db.execute(
+            "SELECT * FROM batch_creation_captures WHERE run_id=? AND shard_index=?",
+            (run_id, index),
+        ).fetchone()
+
+    def creation_capture(self, run_id: str, index: int) -> BatchRead | None:
+        """Return the stored HTTP response from the original creation attempt."""
+        row = self._creation_capture_row(run_id, index)
+        return BatchRead.model_validate(self.ledger.blob(row["content"])) if row else None
+
+    def submit(self, run_id: str, index: int, transport: Transport) -> dict:
+        """Dispatch one authenticated Gemini POST and retain the receipt even on failure."""
+        registration = self._registration(run_id)
+        if registration.protocol.generation.route != "gemini-inline-v1":
+            raise StateError("OpenAI Batch submission requires a verified provider upload")
+        request = self._transport_request(registration, index, transport)
+        create = self.claim_creation(run_id, index)
+        capture = self._exchange(
+            request,
+            transport,
+            "POST",
+            create.path,
+            parse_provider_json(create.body.decode("utf-8")),
+        )
+        with self.ledger.transaction():
+            claimed = self._step(run_id, index, "claimed")
+            claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+            observed = inspect_batch_creation_capture(registration, index, claim, capture)
+            job_id = observed[1] if observed else None
+            content = self.ledger._blob(capture.model_dump(mode="json"))
+            self.ledger.db.execute(
+                "INSERT INTO batch_creation_captures VALUES (?,?,?,?,?)",
+                (run_id, index, content, job_id, now()),
+            )
+            self.ledger._event(
+                "batch_creation_captured", run_id=run_id, shard_index=index, content=content
+            )
+            if observed and not self._step(run_id, index, "accepted"):
+                acceptance, job_id = observed
+                prior = self.ledger.db.execute(
+                    "SELECT 1 FROM batch_job_steps WHERE provider_job_id=?", (job_id,)
+                ).fetchone()
+                if prior is None:
+                    self._append(run_id, index, "accepted", acceptance, job_id)
+        return self.status(run_id, index)
 
     def poll(self, run_id: str, index: int, transport: Transport) -> dict:
         """Perform one bounded GET on the accepted job and retain its capture."""
@@ -386,6 +453,11 @@ class BatchJournal:
             (run_id, index),
         )
         steps = dict(rows)
+        captured = self._creation_capture_row(run_id, index)
+        if captured is not None and captured["provider_job_id"] is not None:
+            provider_id = captured["provider_job_id"]
+            if "accepted" in steps and provider_id != steps["accepted"]:
+                return {"state": "submission_conflict"}
         if "accepted" in steps:
             job_id = steps["accepted"]
             return {

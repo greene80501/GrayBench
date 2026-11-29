@@ -23,6 +23,7 @@ from graybench.transport import parse_provider_json
 BATCH_TABLES = (
     "batch_registrations",
     "batch_job_steps",
+    "batch_creation_captures",
     "batch_polls",
     "batch_result_reads",
     "batch_result_imports",
@@ -32,6 +33,7 @@ BATCH_EVENTS = {
     "batch_registered",
     "batch_creation_claimed",
     "batch_creation_accepted",
+    "batch_creation_captured",
     "batch_polled",
     "batch_result_read",
     "batch_results_imported",
@@ -205,17 +207,56 @@ def verify_batch_read(
     captured: BatchRead,
 ) -> str | None:
     """Check the HTTP binding and return a complete decoded response if captured."""
+    return _verify_batch_exchange(registration, index, "GET", path, None, captured)
+
+
+def inspect_batch_creation_capture(
+    registration: BatchRegistration,
+    index: int,
+    claim: BatchCreationClaim,
+    captured: BatchRead,
+) -> tuple[BatchAcceptance, str] | None:
+    create, expected = bind_creation(
+        registration,
+        index,
+        input_file_id=claim.input_file_id,
+        file_read_sha256=claim.file_read_sha256,
+    )
+    if claim != expected:
+        raise ValueError("Batch creation evidence differs from its committed claim")
+    body = parse_provider_json(create.body.decode("utf-8"))
+    response = _verify_batch_exchange(registration, index, "POST", create.path, body, captured)
+    status = captured.http_status
+    if (
+        status is None
+        or not 200 <= status < 300
+        or response is None
+        or "error" in captured.evidence
+    ):
+        return None
+    try:
+        acceptance = BatchAcceptance(
+            method="POST", path=create.path, http_status=status, body=response
+        )
+        job_id = bound_batch_id(registration, index, claim, acceptance)
+    except ValueError:
+        return None
+    return acceptance, job_id
+
+
+def _verify_batch_exchange(registration, index, method, path, body, captured) -> str | None:
     evidence = captured.evidence
     shard = registration.shard(index)
     request = registration.requests[shard.items[0].task_key]
     model = registration.protocol.evaluation.model
+    content = b"" if body is None else canonical(body)
     expected = {
         "request_capture_version": CAPTURE_VERSION,
-        "method": "GET",
+        "method": method,
         "path": path,
-        "request_body": None,
-        "request_content_sha256": sha256(b"").hexdigest(),
-        "request_content_bytes": 0,
+        "request_body": body,
+        "request_content_sha256": sha256(content).hexdigest(),
+        "request_content_bytes": len(content),
         "auth_header_names": list(request.credential_header_names or ()),
         "base_url": model.base_url,
         "credential_scope_id": model.credential_scope_id,
@@ -228,30 +269,30 @@ def verify_batch_read(
         )
         or request.public_headers is None
         or not client_built_headers_match(
-            model.base_url, "GET", request.public_headers, 0, evidence
+            model.base_url, method, request.public_headers, len(content), evidence
         )
     ):
-        raise ValueError("Batch read HTTP evidence differs from the frozen request")
-    reject_model_credential(model, evidence, "batch read capture")
+        raise ValueError("Batch HTTP evidence differs from the frozen request")
+    reject_model_credential(model, evidence, "batch HTTP capture")
     error_type = evidence.get("error_type")
     redacted = error_type == "CredentialEcho"
     status = captured.http_status
     raw = verify_response_capture(
         evidence,
         complete=evidence.get("response_body") is not None or redacted,
-        label="Batch read",
+        label="Batch HTTP capture",
     )
     if any(
         evidence[key] is not None
         and evidence[key] > registration.protocol.generation.max_response_bytes
         for key in ("response_bytes", "wire_bytes")
     ):
-        raise ValueError("Captured batch read exceeded its frozen response limit")
+        raise ValueError("Captured batch response exceeded its frozen response limit")
     if "error" in evidence:
         if type(evidence["error"]) is not str or type(error_type) is not str:
-            raise ValueError("Malformed batch read transport failure")
+            raise ValueError("Malformed batch transport failure")
     elif status is None or raw is None or "error_type" in evidence:
-        raise ValueError("Missing batch read response or transport failure")
+        raise ValueError("Missing batch response or transport failure")
     return raw
 
 
@@ -370,6 +411,7 @@ class BatchReplay:
         self.db = db
         self.registrations = {}
         self.claims = {}
+        self.creation_captures = {}
         self.accepted = {}
         self.job_ids = set()
         self.poll_counts = {}
@@ -398,6 +440,9 @@ class BatchReplay:
 
         def reconciled(shard):
             key = (run_id, shard.index)
+            creation = self.creation_captures.get(key)
+            if creation is not None and creation[1] != self.accepted.get(key):
+                raise ValueError("Batch import follows conflicting job identities")
             terminals = [
                 (receipt, observation)
                 for (scope, receipt), observation in self.terminal_polls.items()
@@ -495,6 +540,21 @@ class BatchReplay:
 
         index = event["shard_index"]
         key = (run_id, index)
+        if kind == "batch_creation_captured":
+            if key not in self.claims or key in self.creation_captures:
+                raise ValueError("Batch creation capture lacks a unique prior claim")
+            row = records["batch_creation_captures"][0]
+            capture = BatchRead.model_validate_json(self._artifact(row["content"]))
+            observed = inspect_batch_creation_capture(
+                registration, index, self.claims[key], capture
+            )
+            job_id = observed[1] if observed else None
+            if job_id != row["provider_job_id"]:
+                raise ValueError("Batch captured job ID differs from the HTTP receipt")
+            self.creation_captures[key] = observed
+            if run_id in self.imports:
+                self.new_result_evidence.add(key)
+            return
         if kind == "batch_result_read":
             row = records["batch_result_reads"][0]
             terminal = self.terminal_polls.get((key, row["terminal_receipt"]))
@@ -555,6 +615,12 @@ class BatchReplay:
             raise ValueError("Batch acceptance lacks a unique prior creation claim")
         acceptance = BatchAcceptance.model_validate_json(payload)
         job_id = bound_batch_id(registration, index, self.claims[key], acceptance)
+        if key in self.creation_captures:
+            captured = self.creation_captures[key]
+            if (acceptance.method == "POST" and captured != (acceptance, job_id)) or (
+                captured is not None and captured[1] != job_id
+            ):
+                raise ValueError("Batch acceptance disagrees with the captured creation attempt")
         if job_id != row["provider_job_id"]:
             raise ValueError("Batch acceptance differs from its recorded provider job")
         if job_id in self.job_ids:
