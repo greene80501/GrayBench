@@ -767,6 +767,7 @@ def main():
             stream.write(canonical(plan.model_dump(mode="json")))
         result = {
             "plan_digest": plan.digest,
+            "request_audit": plan.request_audit.model_dump(mode="json"),
             "output": str(args.output),
             "publication_eligible": False,
         }
@@ -969,6 +970,7 @@ def main():
             stream.write(canonical(plan.model_dump(mode="json")))
         result = {
             "plan_digest": plan.digest,
+            "request_audit": plan.request_audit.model_dump(mode="json"),
             "output": str(args.output),
             "publication_eligible": False,
         }

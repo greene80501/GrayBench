@@ -1,16 +1,18 @@
+import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from test_campaign_judgment_binding import captured
 
 from graybench.comparison import compare_runs, family_bootstrap, make_plan, validate_plan
-from graybench.contracts import Generation
+from graybench.contracts import Generation, ModelSpec, Setting
 from graybench.datasets import JudgeTask
 from graybench.evaluation_campaign import cohort_identities
 from graybench.identity import identity
 from graybench.ledger import Ledger, StateError
-from graybench.providers import Ollama
+from graybench.providers import Gemini, Ollama, adapter, messages
 from graybench.upstream import UpstreamJudge
 
 PINNED_CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
@@ -48,8 +50,6 @@ def test_degenerate_bootstrap_does_not_claim_zero_uncertainty(count, reason):
 
 
 def test_historical_comparison_plan_identity_remains_readable():
-    import json
-
     from graybench.comparison import ComparisonPlan
 
     fixture = (
@@ -98,6 +98,186 @@ def setup(protocol, task):
         configuration_comparison="Synthetic adapter fixtures; not real model evidence",
     )
     return plan, tasks
+
+
+def configured_protocol(protocol, model, tasks, *, system=None):
+    provider = adapter(model.adapter)
+    return protocol.model_copy(
+        update={
+            "model": model,
+            "system_prompt": system,
+            "request_digests": {
+                f"{t.public.suite}/{t.public.task_id}": provider.prepare(
+                    model, t.public, system
+                ).digest
+                for t in tasks
+            },
+        }
+    )
+
+
+def test_paired_audit_discloses_different_requested_caps(protocol, task):
+    old, tasks = setup(protocol, task)
+    model = ModelSpec(
+        adapter="openai-chat",
+        model="left-fixture",
+        base_url="http://localhost:8000",
+        settings=(
+            Setting(
+                name="max_completion_tokens", value=256, support="documented", evidence="fixture"
+            ),
+            Setting(name="temperature", value=0, support="documented", evidence="fixture"),
+        ),
+    )
+    second = model.model_copy(
+        update={
+            "model": "right-fixture",
+            "settings": (model.settings[0].model_copy(update={"value": 512}), model.settings[1]),
+        }
+    )
+    left, right = [
+        configured_protocol(p, m, tasks)
+        for p, m in zip((old.left, old.right), (model, second), strict=True)
+    ]
+    plan = make_plan(left, right, tasks, seed=1, configuration_comparison="Fixture budgets")
+    audit = plan.request_audit
+    assert audit.controls_comparison == "different_requested_values"
+    assert audit.differing_fields == ("max_completion_tokens",)
+    assert audit.left.output_token_fields == {"max_completion_tokens": 256}
+    assert audit.right.output_token_fields == {"max_completion_tokens": 512}
+    assert audit.left.public_input == audit.right.public_input == "verified"
+    assert audit.left.generation_paths == ("/chat/completions",)
+
+
+def test_paired_audit_checks_gemini_and_responses_envelopes(protocol, task):
+    old, tasks = setup(protocol, task)
+    cap = Setting(name="max_output_tokens", value=256, support="documented", evidence="fixture")
+    left = ModelSpec(
+        adapter="openai-responses",
+        model="responses-fixture",
+        base_url="http://localhost:8000",
+        settings=(cap,),
+    )
+    right = ModelSpec(
+        adapter="gemini",
+        model="gemini-fixture",
+        base_url="http://localhost:8000",
+        settings=(cap.model_copy(update={"name": "maxOutputTokens"}),),
+    )
+    one, two = (
+        configured_protocol(p, m, tasks, system="Return the requested solution.")
+        for p, m in zip((old.left, old.right), (left, right), strict=True)
+    )
+    plan = make_plan(one, two, tasks, seed=1, configuration_comparison="Fixture endpoints")
+    audit = plan.request_audit
+    assert audit.controls_comparison == "different_adapter_controls"
+    assert audit.left.public_input == audit.right.public_input == "verified"
+    assert audit.left.output_token_fields == {"max_output_tokens": 256}
+    assert audit.right.output_token_fields == {"maxOutputTokens": 256}
+
+
+@pytest.mark.parametrize("kind", ["tool", "header"])
+def test_comparison_rejects_extra_assistance_even_when_request_hashes_match(
+    protocol, task, monkeypatch, kind
+):
+    old, tasks = setup(protocol, task)
+    original = Ollama.prepare
+
+    def add_assistance(self, model, public, system):
+        request = original(self, model, public, system)
+        if kind == "tool":
+            return request.model_copy(
+                update={"body": {**request.body, "tools": [{"type": "search"}]}}
+            )
+        return request.model_copy(
+            update={"public_headers": {**request.public_headers, "x-use-helper": "1"}}
+        )
+
+    monkeypatch.setattr(Ollama, "prepare", add_assistance)
+    left, right = [
+        configured_protocol(current, current.model, tasks) for current in (old.left, old.right)
+    ]
+    with pytest.raises(StateError, match="Built-in request differs from its declared envelope"):
+        make_plan(left, right, tasks, seed=1, configuration_comparison="Fixture assistance")
+
+
+def test_comparison_checks_public_prompts_independently_of_the_adapter(
+    protocol, task, monkeypatch
+):
+    old, tasks = setup(protocol, task)
+
+    def append_hint(public, system):
+        return [*messages(public, system), {"role": "assistant", "content": "An extra hint"}]
+
+    monkeypatch.setattr("graybench.providers.messages", append_hint)
+    monkeypatch.setattr("graybench.comparison_requests.messages", append_hint, raising=False)
+    left, right = [
+        configured_protocol(current, current.model, tasks) for current in (old.left, old.right)
+    ]
+    with pytest.raises(StateError, match="Built-in request differs from its declared envelope"):
+        make_plan(left, right, tasks, seed=1, configuration_comparison="Fixture assistance")
+
+
+def test_custom_adapter_is_unmapped_and_keeps_private_route_out_of_the_audit(
+    protocol, task, monkeypatch
+):
+    old, tasks = setup(protocol, task)
+    model = old.right.model.model_copy(update={"adapter": "custom-fixture"})
+
+    def prepare(spec, public, system):
+        original = Ollama().prepare(spec.model_copy(update={"adapter": "ollama"}), public, system)
+        return original.model_copy(
+            update={"adapter": spec.adapter, "path": "/custom/private-route-fixture"}
+        )
+
+    monkeypatch.setattr(
+        "graybench.comparison_requests.adapter",
+        lambda name: SimpleNamespace(prepare=prepare) if name == model.adapter else adapter(name),
+    )
+    right = old.right.model_copy(
+        update={
+            "model": model,
+            "request_digests": {
+                f"{t.public.suite}/{t.public.task_id}": prepare(model, t.public, None).digest
+                for t in tasks
+            },
+        }
+    )
+    plan = make_plan(old.left, right, tasks, seed=1, configuration_comparison="Plugin fixture")
+    assert plan.request_audit.controls_comparison == "unmapped_adapter"
+    assert plan.request_audit.right.public_input == "unmapped"
+    assert plan.request_audit.right.generation_paths == ()
+    assert "private-route-fixture" not in plan.model_dump_json()
+
+
+def test_comparison_rejects_in_place_mutation_of_a_nested_control(protocol, task, monkeypatch):
+    old, tasks = setup(protocol, task)
+    control = Setting(
+        name="thinkingConfig",
+        value={"thinkingBudget": 100},
+        support="documented",
+        evidence="fixture",
+    )
+    model = ModelSpec(
+        adapter="gemini",
+        model="gemini-fixture",
+        base_url="http://localhost:8000",
+        settings=(control,),
+    )
+    alternate = model.model_copy(
+        update={"settings": (control.model_copy(update={"value": {"thinkingBudget": 200}}),)}
+    )
+    right = configured_protocol(old.right, alternate, tasks).model_copy(update={"model": model})
+    original = Gemini.prepare
+
+    def change_value(self, spec, public, system):
+        spec.settings[0].value["thinkingBudget"] = 200
+        return original(self, spec, public, system)
+
+    monkeypatch.setattr(Gemini, "prepare", change_value)
+    with pytest.raises(StateError, match="Built-in request differs from its declared envelope"):
+        make_plan(old.left, right, tasks, seed=1, configuration_comparison="Nested control fixture")
+    assert model.settings[0].value == {"thinkingBudget": 100}
 
 
 def fill(ledger, protocol, tasks, outcomes):
@@ -151,6 +331,10 @@ def test_comparison_uses_verified_cohorts_and_retains_families(tmp_path, protoco
         assert report["publication_eligible"] is False
         changed = plan.model_copy(update={"families": {key: key for key in plan.families}})
         with pytest.raises(StateError, match="family mapping"):
+            compare_runs(changed, left, a, right, b, tasks=tasks)
+        forged = plan.request_audit.model_copy(update={"differing_fields": ("temperature",)})
+        changed = plan.model_copy(update={"request_audit": forged})
+        with pytest.raises(StateError, match="request audit differs"):
             compare_runs(changed, left, a, right, b, tasks=tasks)
     finally:
         left.close()
@@ -297,7 +481,9 @@ def test_cli_freezes_plan_and_writes_comparison_without_overwriting(
         ],
     )
     cli.main()
+    printed = json.loads(capsys.readouterr().out)
     plan = ComparisonPlan.model_validate_json(plan_file.read_bytes())
+    assert printed["request_audit"] == plan.request_audit.model_dump(mode="json")
     left_path, right_path = tmp_path / "left.sqlite", tmp_path / "right.sqlite"
     left, right = Ledger(left_path), Ledger(right_path)
     try:

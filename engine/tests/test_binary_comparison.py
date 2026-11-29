@@ -98,6 +98,7 @@ def binary_fixture(protocol, task):
 
 def test_repeats_and_changed_family_binding_are_rejected(protocol, task):
     plan, tasks = binary_fixture(protocol, task)
+    assert plan.request_audit.controls_comparison == "no_requested_controls"
     for changed in (
         plan.model_copy(
             update={
@@ -109,6 +110,14 @@ def test_repeats_and_changed_family_binding_are_rejected(protocol, task):
     ):
         with pytest.raises(ValueError, match="one"):
             api().validate_binary_plan(changed)
+
+
+def test_binary_study_rejects_a_current_plan_with_its_request_audit_removed(protocol, task):
+    plan, _ = binary_fixture(protocol, task)
+    stripped = plan.model_copy(update={"request_audit": None})
+    contrast = api().BinaryContrast(contrast_id="stripped", plan=stripped)
+    with pytest.raises(ValueError, match="frozen request audit"):
+        api().make_binary_study([contrast], purpose="Missing audit fixture")
 
 
 def test_real_ledger_pair_counts_and_complete_study_use_every_planned_contrast(
@@ -290,7 +299,7 @@ def test_cli_binary_study_freeze_replay_verify_and_refuse_partial_inputs(
     pair_path, study_path, report_path = (
         tmp_path / name for name in ("pair.json", "study.json", "report.json")
     )
-    invoke(
+    printed = invoke(
         "binary-comparison-plan",
         tmp_path / "a.json",
         tmp_path / "b.json",
@@ -302,6 +311,7 @@ def test_cli_binary_study_freeze_replay_verify_and_refuse_partial_inputs(
         "Artificial independent fixture families",
     )
     pair = api().BinaryComparisonPlan.model_validate_json(pair_path.read_bytes())
+    assert printed["request_audit"] == pair.request_audit.model_dump(mode="json")
     definitions = tmp_path / "contrasts.json"
     definitions.write_bytes(canonical({"ab": "pair.json"}))
     invoke("binary-study-plan", definitions, study_path, "--purpose", "Synthetic end-to-end replay")

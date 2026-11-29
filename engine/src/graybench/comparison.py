@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from graybench.comparison_requests import PairedRequestAudit, audit_paired_requests
 from graybench.contracts import Contract, Protocol
 from graybench.datasets import JudgeTask
 from graybench.identity import identity
@@ -13,7 +14,6 @@ from graybench.ledger import StateError
 from graybench.mixed_task_conditions import RoutedTask
 from graybench.protected_semantic_judge import ProtectedSemanticTask
 from graybench.provenance import source_manifest
-from graybench.providers import adapter
 
 
 class ComparisonPlan(Contract):
@@ -26,6 +26,9 @@ class ComparisonPlan(Contract):
     confidence: float = Field(default=0.95, gt=0, lt=1, allow_inf_nan=False)
     configuration_comparison: str = Field(min_length=1)
     analysis_source: str
+    request_audit: PairedRequestAudit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def validate_plan(plan):
@@ -100,13 +103,6 @@ def make_plan(
     left, right, tasks, *, seed, configuration_comparison, resamples=10000, confidence=0.95
 ):
     public_tasks = frozen_public_tasks(left, tasks)
-    for protocol in (left, right):
-        provider = adapter(protocol.model.adapter)
-        for key, public in public_tasks.items():
-            if provider.prepare(
-                protocol.model, public, protocol.system_prompt
-            ).digest != protocol.request_digests.get(key):
-                raise StateError("Comparison request does not match the public task")
     plan = ComparisonPlan(
         left=left,
         right=right,
@@ -116,6 +112,7 @@ def make_plan(
         confidence=confidence,
         configuration_comparison=configuration_comparison,
         analysis_source=source_manifest()["digest"],
+        request_audit=audit_paired_requests(left, right, public_tasks),
     )
     validate_plan(plan)
     return plan
@@ -171,6 +168,8 @@ def compare_runs(plan, left_ledger, left_run, right_ledger, right_run, *, tasks)
         confidence=plan.confidence,
         configuration_comparison=plan.configuration_comparison,
     )
+    if bound.request_audit != plan.request_audit:
+        raise StateError("Comparison request audit differs from the frozen requests")
     if bound.digest != plan.digest:
         raise StateError("Comparison family mapping differs from the bound task records")
     reports = verified_comparison_reports(plan, left_ledger, left_run, right_ledger, right_run)

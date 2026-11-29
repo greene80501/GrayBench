@@ -13,6 +13,51 @@ Different task sets, repeats, system prompts, extraction, retry policy, evaluati
 track, judge, runtime or code identity are rejected. Effective equivalence of model
 settings requires separate calibration and is explicitly not certified.
 
+## Auditing the prepared requests
+
+Both paired analysis formats freeze a `request_audit` before dispatch.
+For the built-in adapters, the audit reconstructs the expected route,
+public user message, declared system prompt, requested controls and
+header fields independently of the preparation code. Every prepared
+request must match the expected envelope and its frozen digest.
+An added message, tool or header invalidates the comparison plan.
+
+The plan records each side's adapter, paths for known envelopes,
+requested values and raw output-token fields. On one adapter, it
+identifies changed or omitted fields. Unset controls are left to the
+provider defaults. Across adapters, the audit shows the original fields
+and values for inspection. Token accounting and effective settings
+require separate provider evidence.
+
+Registered adapters can participate with their envelopes marked
+`unmapped`. Their prepared request digests remain bound. The audit
+records their declared settings and public header roster digest.
+Both report commands reconstruct the frozen audit before evaluating
+scores. Historical plans retain their serialized format.
+
+## Pinned offline rehearsal
+
+The audit replayed on all four 143-task Native and Protected plans.
+The Native fixtures used OpenAI Chat and Gemini. Both requested 512
+through their respective cap fields, and the audit retained both
+field names. The Protected fixtures used two Ollama specifications
+and flagged `num_predict` changing from 256 to 512.
+
+The family and binary plans retained the same request audit in each
+rehearsal. All eight ledgers verified with zero attempts. Comparison
+replay returned `unscored` for each pair. The focused regression passed
+138 tests. Two judged comparisons were skipped because they require
+the pinned Docker environment.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `b624f586bec90c819463bd5640d12fccfb543f9fca33e3a78438789712f75703` |
+| Native Normal and Hard rehearsal | `c639798cc5a3fb45905da3da4d8f98459883c391ced89670835c7a5932f81f2d` |
+| Protected Normal and Hard rehearsal | `c25e5a597064cc1d387ae4b47785a62090d902612f1003c9c90c24b4fd427903` |
+| Focused regression JUnit report | `ecf337cff476851a764801aebb6d438ea367f6afcd12082cd9c6cfd138048323` |
+
+## Effect and uncertainty
+
 The estimate is left minus right mean single-attempt success. Whole families are
 sampled with replacement using the same indices for both models. Normal/hard
 variants and observed repeats remain together. Summed pass differences are divided

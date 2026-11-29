@@ -265,17 +265,26 @@ def test_track_metric_cli_validates_context_and_retains_incomplete_cohort(
     book = Ledger(book_path)
     try:
         run = book.create_run(frozen.protocol, execution_context(frozen))
-        changed = execution_context(frozen)
-        changed["setup"]["cohort"]["label"] = "changed after freezing"
-        bad = book.create_run(frozen.protocol, changed)
     finally:
         book.close()
     result = invoke("metrics", plan_path, book_path, run, cache, report_path)
     assert result["status"] == "unscored"
     assert result["metrics"] is None
     assert invoke("metrics-verify", plan_path, book_path, run, cache, report_path)["verified"]
+
+    bad_path = tmp_path / "changed-context.sqlite"
+    book = Ledger(bad_path)
+    try:
+        changed = execution_context(frozen)
+        changed["setup"]["cohort"]["label"] = "changed after freezing"
+        with monkeypatch.context() as earlier_engine:
+            if track == "native":
+                earlier_engine.setattr("graybench.ledger.verified_native_cohort", lambda *_: None)
+            bad = book.create_run(frozen.protocol, changed)
+    finally:
+        book.close()
     with pytest.raises(ValueError, match="cohort|setup"):
-        invoke("metrics", plan_path, book_path, bad, cache, tmp_path / "bad.json")
+        invoke("metrics", plan_path, bad_path, bad, cache, tmp_path / "bad.json")
     assert not (tmp_path / "bad.json").exists()
 
 

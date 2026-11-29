@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field
 
 from graybench.comparison import make_plan, validate_plan, verified_comparison_reports
+from graybench.comparison_requests import PairedRequestAudit
 from graybench.contracts import Contract, Protocol
 from graybench.identity import canonical
 from graybench.ledger import StateError
@@ -39,6 +40,9 @@ class BinaryComparisonPlan(Contract):
     configuration_comparison: str = Field(min_length=1)
     independence_basis: str = Field(min_length=1)
     analysis_source: str = Field(pattern=r"^[0-9a-f]{64}$")
+    request_audit: PairedRequestAudit | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class BinaryContrast(Contract):
@@ -108,6 +112,8 @@ def validate_binary_plan(plan):
     # Revalidate frozen objects too: model_copy deliberately bypasses Pydantic validation.
     plan = BinaryComparisonPlan.model_validate_json(canonical(plan.model_dump(mode="json")))
     validate_plan(plan)
+    if plan.request_audit is None:
+        raise StateError("Current binary comparisons require a frozen request audit")
     if plan.left.repeats != 1:
         raise StateError("Exact binary analysis requires one sample per task")
     if len(set(plan.families.values())) != len(plan.families):
@@ -132,6 +138,7 @@ def make_binary_plan(left, right, tasks, *, configuration_comparison, independen
         configuration_comparison=configuration_comparison,
         independence_basis=independence_basis,
         analysis_source=bound.analysis_source,
+        request_audit=bound.request_audit,
     )
     validate_binary_plan(plan)
     return plan
@@ -173,6 +180,8 @@ def compare_binary_runs(plan, left_ledger, left_run, right_ledger, right_run, *,
         configuration_comparison=plan.configuration_comparison,
         independence_basis=plan.independence_basis,
     )
+    if bound.request_audit != plan.request_audit:
+        raise StateError("Binary comparison request audit differs from the frozen requests")
     if bound.digest != plan.digest:
         raise StateError("Binary comparison family mapping differs from bound task records")
     reports = verified_comparison_reports(plan, left_ledger, left_run, right_ledger, right_run)

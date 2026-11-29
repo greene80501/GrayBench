@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from graybench.comparison import frozen_public_tasks
+from graybench.comparison_requests import CAP_PATHS
 from graybench.condition_evidence import (
     bound_host_digest,
     replay_model_observations,
@@ -17,15 +18,6 @@ from graybench.ledger import StateError
 from graybench.provenance import source_manifest
 from graybench.providers import adapter
 
-CAP_PATHS = {
-    "openai-chat": {
-        "max_completion_tokens": ("max_completion_tokens",),
-        "max_tokens": ("max_tokens",),
-    },
-    "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
-    "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
-    "ollama": {"num_predict": ("options", "num_predict")},
-}
 FINISH_CLASSES = (
     "reported_limit",
     "ordinary_stop",
