@@ -14,7 +14,14 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 COPY requirements.lock /tmp/requirements.lock
-RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock
+COPY engine/runtime/build-requirements.lock /tmp/build-requirements.lock
+# pylatexenc has only a source distribution. Keep its build backend out of the runtime.
+RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: \
+        --no-deps --target /tmp/graybench-build -r /tmp/build-requirements.lock \
+    && PYTHONPATH=/tmp/graybench-build python -m pip install --no-cache-dir \
+        --require-hashes --only-binary=:all: --no-binary=pylatexenc \
+        --no-build-isolation --check-build-dependencies -r /tmp/requirements.lock \
+    && rm -rf /tmp/graybench-build
 
 WORKDIR /work
 USER 65534:65534
