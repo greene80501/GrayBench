@@ -56,6 +56,14 @@ For Docker qualification, set `GRAYBENCH_TEST_IMAGE` and
 uv run --locked --extra dataset --extra qiskit pytest -q tests/test_runtime_reproduction.py tests/test_runtime_parser_reproduction.py tests/test_file_judge.py
 ```
 
+For the full engine regression, set `GRAYBENCH_TEST_CACHE` to the directory
+containing both cached pinned suites. The `qualification` group locks the
+test host's OpenQASM parser, drawing, Aer and local fake-backend dependencies.
+
+```sh
+uv run --locked --extra dataset --extra qiskit --group qualification pytest -q
+```
+
 Save the build logs, verifier output and the image IDs alongside the test
 report. Freeze the inspected evaluator with
 `--image` and the parser with `--parser-image` in new Protected plans.
