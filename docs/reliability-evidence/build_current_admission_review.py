@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 from graybench.admission_bundle import verify_admission_bundle
+from graybench.bundle_signature import read_regular_file
 from graybench.campaign_setup import CampaignSetup
 from graybench.datasets import load_suite
 from graybench.identity import canonical, identity
@@ -249,6 +250,21 @@ def build(cache, normal, hard, output, archive=ARCHIVE, *, include_recipe_oracle
     return report
 
 
+def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False):
+    with tempfile.TemporaryDirectory(prefix=".review-", dir=packet.parent) as directory:
+        rebuilt = Path(directory) / "rebuilt"
+        report = build(cache, normal, hard, rebuilt, include_recipe_oracles=include_recipe_oracles)
+        files = tuple(rebuilt.iterdir())
+        for file in files:
+            expected = file.read_bytes()
+            mismatch = f"Review packet differs from the rebuilt {file.name}"
+            actual = read_regular_file(packet / file.name, limit=len(expected), label=mismatch)
+            if actual != expected:
+                raise ValueError(mismatch)
+        report["files_verified"] = len(files)
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("cache", "normal", "hard", "output"):
@@ -261,16 +277,8 @@ def main():
     )
     args = parser.parse_args()
     options = {"include_recipe_oracles": args.include_recipe_oracles}
-    if args.check:
-        with tempfile.TemporaryDirectory(prefix=".review-", dir=args.output.parent) as temporary:
-            rebuilt = Path(temporary) / "rebuilt"
-            report = build(args.cache, args.normal, args.hard, rebuilt, **options)
-            for file in rebuilt.iterdir():
-                if file.read_bytes() != (args.output / file.name).read_bytes():
-                    raise ValueError(f"Review packet differs from the rebuilt {file.name}")
-            report["files_verified"] = len(list(rebuilt.iterdir()))
-    else:
-        report = build(args.cache, args.normal, args.hard, args.output, **options)
+    operation = replay_packet if args.check else build
+    report = operation(args.cache, args.normal, args.hard, args.output, **options)
     print(json.dumps(report, indent=2))
 
 

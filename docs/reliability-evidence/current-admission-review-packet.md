@@ -50,10 +50,10 @@ empty and the manifest identifies the oracle and parser runtime. Inspect
 its implementation at the bound source revision. [File-artifact judge](../../engine/src/graybench/file_judge.py)
 
 Use the file hash in `report.json` to identify the recipe artifact.
-Distribute it only to authorized reviewers. The signed target described
-above covers the structured value cases. The recipe artifact provides
-source-bound material for review, and still requires independent assessment,
-requirement-to-test mapping, and isolated controls.
+Distribute it only to authorized reviewers. The
+[signed recipe procedure](signed-admission-reviews.md#assess-recipe-tasks)
+binds this artifact in each reviewer’s assessment. Requirement-to-test
+mapping and isolated controls remain part of qualification.
 
 The Gemini and Ollama development setups reproduced all 12 files byte
 for byte. The recipe artifact binds 260 trusted test payloads and two
