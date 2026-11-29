@@ -41,10 +41,10 @@ checks that value against a separately versioned public value task. Its
 candidate returned a native Qiskit object. A candidate that fabricates a
 semantically valid value has answered that value task. The adverse probes above
 still disqualify the older `upstream-proxy-v1` and graph bridge from a
-cheat-resistant native-object claim. The value track currently covers only
-explicitly revised task families 2, 20 and 62, and its task cards remain
-pending independent admission. Neither boundary can be renamed into a
-certified score for all pinned Qiskit HumanEval tasks.
+cheat-resistant native-object claim. At the time of this diagnostic, the value
+track covered explicitly revised task families 2, 20 and 62. The later frozen
+study has a separate review of its full roster and its judgment boundaries.
+[Frozen Protected comparison](paired-comparisons.md#judgment-boundaries-in-the-frozen-protected-comparison)
 
 ## Protocol-4 graph transport
 

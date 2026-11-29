@@ -36,6 +36,33 @@ records their declared settings and public header roster digest.
 Both report commands reconstruct the frozen audit before evaluating
 scores. Historical plans retain their serialized format.
 
+## Judgment boundaries in the frozen Protected comparison
+
+The current Protected Normal and Hard review packet binds all 286 judge
+manifests to their task and condition identities. Each offline suite has the
+same distribution of worker interfaces.
+
+| Candidate output checked by the trusted judge | Tasks per suite |
+| --- | ---: |
+| Graph delta representation | 115 |
+| Structured proxy result | 15 |
+| Explicit value contract | 12 |
+| File artifact checked through the isolated parser | 1 |
+
+Graph and proxy scores describe correctness of the submitted representations
+under their declared contracts. The host validates the data and owns the
+verdict. The candidate process owns its encoding. A claim about the origin of
+a native Qiskit object would require additional evidence. [Execution conditions](../../engine/README.md#execution-conditions)
+
+Both frozen Task 2 conditions use a numeric amplitude contract. The six
+expected failures in the Linux regression exercise older Task 2 encoder
+configurations. They remain relevant to the limits of graph and proxy
+transport. Independent admission of the frozen task conditions remains open.
+
+The per-task route audit checked each judge digest against coverage SHA-256
+`4fbe3787f1d803676f4ff7b3485b6690039e065f0ce4e0c54d32fa50ade1a217`.
+[Reproduce the frozen review packet](current-admission-review-packet.md)
+
 ## Pinned offline rehearsal
 
 The audit replayed on all four 143-task Native and Protected plans.
