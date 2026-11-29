@@ -3,22 +3,36 @@
 import json
 import os
 import runpy
+import sqlite3
 import subprocess
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 import pytest
-from graybench.fs_paths import executable_on_absolute_path
-from graybench.identity import canonical
-from graybench.ledger import Ledger
+from test_batch_pair import (
+    CACHE,
+    CODES,
+    IMAGE,
+    KEY_ENV,
+    LEFT,
+    RIGHT,
+    finish_pair_side,
+    register_pair_side,
+)
 from test_binary_comparison import binary_fixture
 from test_comparison import setup
 from test_protocol_identity import archived_run
 
+from graybench.fs_paths import executable_on_absolute_path
+from graybench.identity import canonical
+from graybench.ledger import Ledger
+from graybench.ledger_bundle import export_ledger_bundle
 from graybench.providers import Ollama
 
 SCRIPT = Path(__file__).parents[2] / "docs/reliability-evidence/verify_comparison_timestamp.py"
+BATCH_SCRIPT = SCRIPT.with_name("verify_batch_comparison_timestamp.py")
 
 
 @pytest.fixture(scope="module")
@@ -201,3 +215,205 @@ def test_timestamp_commitment_requires_distinct_runs(tmp_path, protocol, task):
             module["freeze_preregistration"](
                 canonical(same_protocol.model_dump(mode="json")), path, run, path, run
             )
+
+
+@pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
+def test_batch_timestamp_binds_plan_archives_and_first_dispatch(authority, tmp_path, monkeypatch):
+    from graybench.batch_journal import BatchJournal
+    from graybench.batch_pair import commit_batch_pair, make_batch_pair_plan
+
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    module = runpy.run_path(str(BATCH_SCRIPT))
+    cache = Path(CACHE)
+    verify = partial(module["verify_batch_preregistration"], cache=cache)
+    directory, run, executable = authority
+    (directory / "crl-index").write_bytes(b"")
+    (directory / "crl.cnf").write_text(
+        "[ca]\ndefault_ca = local\n[local]\n"
+        "database = crl-index\nprivate_key = root.key\ncertificate = root.pem\n"
+        "default_md = sha256\ndefault_crl_days = 2\n",
+        encoding="ascii",
+    )
+    run("ca", "-config", "crl.cnf", "-gencrl", "-out", "root.crl")
+    trusted = (directory / "root.pem").read_bytes() + (directory / "root.crl").read_bytes()
+    monkeypatch.setenv(KEY_ENV, "fixture-key-for-local-tsa")
+    with (
+        closing(Ledger(tmp_path / "left.sqlite")) as left,
+        closing(Ledger(tmp_path / "right.sqlite")) as right,
+    ):
+        a, b = BatchJournal(left), BatchJournal(right)
+        side = register_pair_side(a, LEFT, "model-left", cache)
+        register_pair_side(b, RIGHT, "model-right", cache)
+        plan = make_batch_pair_plan(
+            a, LEFT, b, RIGHT, side[2], seed=5, configuration_comparison="declared settings"
+        )
+        commit_batch_pair(plan, a, b, tasks=side[2])
+        frozen = canonical(plan.model_dump(mode="json"))
+        (directory / "batch-plan.json").write_bytes(frozen)
+        for name in ("batch", "alternate"):
+            run(
+                "ts",
+                "-query",
+                "-data",
+                "batch-plan.json",
+                "-sha256",
+                "-cert",
+                "-out",
+                f"{name}.tsq",
+            )
+        run("ts", "-reply", "-config", "tsa.cnf", "-queryfile", "batch.tsq", "-out", "batch.tsr")
+        receipt = (directory / "batch.tsr").read_bytes()
+        query = (directory / "batch.tsq").read_bytes()
+        left_path, right_path = tmp_path / "left-bundle", tmp_path / "right-bundle"
+        left_hash = export_ledger_bundle(left.path, left_path)["manifest_sha256"]
+        right_hash = export_ledger_bundle(right.path, right_path)["manifest_sha256"]
+        checked = verify(
+            frozen,
+            receipt,
+            query,
+            trusted,
+            executable,
+            left_path,
+            left_hash,
+            right_path,
+            right_hash,
+        )
+        assert checked["ordering"] == "no_recorded_dispatches"
+        assert checked["timestamp"]["query_sha256"]
+        assert checked["timestamp"]["nonce_and_revocation_verified"]
+        assert not checked["publication_eligible"]
+        assert checked["plan_digest"] == plan.digest
+        roots_only = (directory / "root.pem").read_bytes()
+        with pytest.raises(ValueError, match="certificate or imprint"):
+            verify(
+                frozen,
+                receipt,
+                query,
+                roots_only,
+                executable,
+                left_path,
+                left_hash,
+                right_path,
+                right_hash,
+            )
+        run(
+            "ts",
+            "-query",
+            "-data",
+            "batch-plan.json",
+            "-sha256",
+            "-no_nonce",
+            "-cert",
+            "-out",
+            "nonce-free.tsq",
+        )
+        with pytest.raises(ValueError, match="must contain a nonce"):
+            verify(
+                frozen,
+                receipt,
+                (directory / "nonce-free.tsq").read_bytes(),
+                trusted,
+                executable,
+                left_path,
+                left_hash,
+                right_path,
+                right_hash,
+            )
+        with pytest.raises(ValueError, match="nonce"):
+            verify(
+                frozen,
+                receipt,
+                (directory / "alternate.tsq").read_bytes(),
+                trusted,
+                executable,
+                left_path,
+                left_hash,
+                right_path,
+                right_hash,
+            )
+        with pytest.raises(ValueError, match="external anchor"):
+            verify(
+                frozen, receipt, query, trusted, executable, left_path, None, right_path, right_hash
+            )
+        invalid = canonical(
+            plan.model_copy(update={"host_contract": "0" * 64}).model_dump(mode="json")
+        )
+        (directory / "wrong-host-plan.json").write_bytes(invalid)
+        run(
+            "ts",
+            "-query",
+            "-data",
+            "wrong-host-plan.json",
+            "-sha256",
+            "-cert",
+            "-out",
+            "wrong-host.tsq",
+        )
+        run(
+            "ts",
+            "-reply",
+            "-config",
+            "tsa.cnf",
+            "-queryfile",
+            "wrong-host.tsq",
+            "-out",
+            "wrong-host.tsr",
+        )
+        with pytest.raises(ValueError, match="frozen registrations and analysis"):
+            verify(
+                invalid,
+                (directory / "wrong-host.tsr").read_bytes(),
+                (directory / "wrong-host.tsq").read_bytes(),
+                trusted,
+                executable,
+                left_path,
+                left_hash,
+                right_path,
+                right_hash,
+            )
+        stamp = datetime.fromisoformat(checked["timestamp"]["signed_utc_time"])
+        dispatch = (stamp + timedelta(seconds=2)).isoformat()
+        monkeypatch.setattr("graybench.batch_journal.now", lambda: dispatch)
+        finish_pair_side(a, LEFT, side, cache, CODES[0])
+        left_path = tmp_path / "dispatched-bundle"
+        left_hash = export_ledger_bundle(left.path, left_path)["manifest_sha256"]
+        verified = verify(
+            frozen,
+            receipt,
+            query,
+            trusted,
+            executable,
+            left_path,
+            left_hash,
+            right_path,
+            right_hash,
+        )
+        assert verified["ordering"] == "timestamp_bound_before_recorded_dispatches"
+        assert verified["runs"][0]["first_recorded_dispatch_utc"] == dispatch
+        assert verified["runs"][1]["first_recorded_dispatch_utc"] is None
+
+
+def test_batch_dispatch_order_includes_file_uploads(monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    first_dispatch = runpy.run_path(str(BATCH_SCRIPT))["first_recorded_dispatch"]
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.executescript(
+            "CREATE TABLE batch_job_steps (run_id TEXT, stage TEXT, recorded_at TEXT);"
+            "CREATE TABLE batch_input_steps (run_id TEXT, stage TEXT, created_at TEXT);"
+        )
+        assert first_dispatch(db, LEFT) is None
+        db.execute(
+            "INSERT INTO batch_job_steps VALUES (?, 'claimed', '2026-11-29T13:05:00+00:00')",
+            (LEFT,),
+        )
+        db.execute(
+            "INSERT INTO batch_input_steps VALUES (?, 'claimed', '2026-11-29T14:00:00+02:00')",
+            (LEFT,),
+        )
+        assert first_dispatch(db, LEFT) == datetime(2026, 11, 29, 12, tzinfo=UTC)
+        db.execute(
+            "INSERT INTO batch_job_steps VALUES (?, 'claimed', '2026-11-29T15:05:00')",
+            (LEFT,),
+        )
+        with pytest.raises(ValueError, match="timezone-aware"):
+            first_dispatch(db, LEFT)

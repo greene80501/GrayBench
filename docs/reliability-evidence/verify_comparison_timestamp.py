@@ -80,7 +80,7 @@ def describe_timestamp(text):
     return signed, accuracy, value("Policy OID")
 
 
-def verify_timestamp(committed_bytes, receipt, trusted_ca, executable):
+def verify_timestamp(committed_bytes, receipt, trusted_ca, executable, *, query=None):
     executable_path = Path(executable)
     if not executable_path.is_absolute() or not executable_path.is_file():
         raise ValueError("OpenSSL must be an absolute executable path")
@@ -94,6 +94,7 @@ def verify_timestamp(committed_bytes, receipt, trusted_ca, executable):
             name: value
             for name, value in os.environ.items()
             if not name.upper().startswith("OPENSSL_")
+            and name.upper() not in {"SSL_CERT_FILE", "SSL_CERT_DIR"}
         }
         environment.update(LC_ALL="C", OPENSSL_CONF=str(scratch / "empty.cnf"))
 
@@ -115,19 +116,40 @@ def verify_timestamp(committed_bytes, receipt, trusted_ca, executable):
         if decoded.returncode != 0:
             raise ValueError("OpenSSL could not read the timestamp response")
         signed, accuracy, policy = describe_timestamp(decoded.stdout.decode("utf-8"))
-        result = run(
+        verification = (
             "-verify",
             "-in",
             "receipt.tsr",
-            "-digest",
-            imprint,
             "-CAfile",
             "trusted.pem",
             "-attime",
             str(int(signed.replace(microsecond=0).timestamp())),
         )
+        if query is not None:
+            verification += ("-crl_check_all",)
+        result = run(*verification, "-digest", imprint)
         if result.returncode != 0:
             raise ValueError("Timestamp certificate or imprint did not verify")
+        query_evidence = {}
+        if query is not None:
+            (scratch / "query.tsq").write_bytes(query)
+            decoded_query = run("-query", "-in", "query.tsq", "-text")
+            fields, separator, _extension_text = decoded_query.stdout.partition(b"\nExtensions:")
+            nonce = [line for line in fields.splitlines() if line.startswith(b"Nonce:")]
+            if (
+                decoded_query.returncode != 0
+                or not separator
+                or len(nonce) != 1
+                or not re.fullmatch(rb"Nonce: 0x[0-9a-fA-F]+", nonce[0])
+            ):
+                raise ValueError("Timestamp query must contain a nonce")
+            result = run(*verification, "-queryfile", "query.tsq")
+            if result.returncode != 0:
+                raise ValueError("Timestamp query imprint or nonce did not verify")
+            query_evidence = {
+                "query_sha256": sha256(query),
+                "nonce_and_revocation_verified": True,
+            }
     return {
         "scheme": "rfc3161-sha256",
         "imprint_sha256": imprint,
@@ -136,6 +158,7 @@ def verify_timestamp(committed_bytes, receipt, trusted_ca, executable):
         "signed_utc_time": signed.isoformat(),
         "accuracy_microseconds": accuracy,
         "policy": policy,
+        **query_evidence,
     }
 
 
@@ -232,28 +255,34 @@ def verify_preregistration(
         ),
         default=None,
     )
-    signed = datetime.fromisoformat(stamp["signed_utc_time"])
-    accuracy = stamp["accuracy_microseconds"]
-    latest = signed + timedelta(microseconds=accuracy) if accuracy is not None else None
-    if first is None:
-        ordering = "no_recorded_attempts"
-    elif signed >= first:
-        ordering = "signed_time_at_or_after_recorded_attempt"
-    elif latest is None:
-        ordering = "timestamp_accuracy_unspecified"
-    elif latest >= first:
-        ordering = "timestamp_accuracy_overlaps_recorded_attempt"
-    else:
-        ordering = "timestamp_bound_before_recorded_attempts"
     return {
         "method": "comparison-timestamp-verification-v1",
         "plan_digest": plan.digest,
         "timestamp": stamp,
-        "latest_utc_within_timestamp_accuracy": latest.isoformat() if latest is not None else None,
+        **timestamp_ordering(stamp, first, event="attempt", plural="attempts"),
         "runs": runs,
-        "ordering": ordering,
         "ordering_basis": "trusted timestamp compared against verified ledger clock records",
         "publication_eligible": False,
+    }
+
+
+def timestamp_ordering(stamp, first, *, event, plural):
+    signed = datetime.fromisoformat(stamp["signed_utc_time"])
+    accuracy = stamp["accuracy_microseconds"]
+    latest = signed + timedelta(microseconds=accuracy) if accuracy is not None else None
+    if first is None:
+        ordering = f"no_recorded_{plural}"
+    elif signed >= first:
+        ordering = f"signed_time_at_or_after_recorded_{event}"
+    elif latest is None:
+        ordering = "timestamp_accuracy_unspecified"
+    elif latest >= first:
+        ordering = f"timestamp_accuracy_overlaps_recorded_{event}"
+    else:
+        ordering = f"timestamp_bound_before_recorded_{plural}"
+    return {
+        "latest_utc_within_timestamp_accuracy": latest.isoformat() if latest is not None else None,
+        "ordering": ordering,
     }
 
 

@@ -243,6 +243,25 @@ The report withholds scores when either side is unresolved. Its family
 bootstrap describes variation across the observed task families. Publication
 also requires external timestamp evidence and independent review.
 
+For a signed plan, keep the original timestamp query and response. Use the
+engine source recorded in the bundles and the pinned dataset cache. Obtain
+the authority's trust roots, certificate revocation lists, and the two
+manifest digests independently of the sealed bundles.
+
+```sh
+uv run --locked python ../docs/reliability-evidence/verify_batch_comparison_timestamp.py \
+  PAIR.json LEFT_BUNDLE RIGHT_BUNDLE CACHE --query PAIR.tsq --receipt PAIR.tsr \
+  --trusted-ca TSA_TRUST_AND_CRLS.pem \
+  --left-manifest-sha256 LEFT_SHA256 --right-manifest-sha256 RIGHT_SHA256
+```
+
+This checks the signature, plan imprint, query nonce, and revocation status
+at the signed time. It rebuilds the plan from the pinned tasks and sealed
+registrations, matches it to the ledger commitments, and reports the ordering
+against the earliest recorded upload or job creation claim.
+An authority that omits timestamp accuracy leaves the ordering bound
+unspecified. The verifier does not certify a score for publication.
+
 ## Oracle review
 
 `oracle-review-inspect REVIEW.jsonl CACHE` checks a completed local authored
