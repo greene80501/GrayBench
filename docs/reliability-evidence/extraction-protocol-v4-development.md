@@ -90,3 +90,29 @@ passed the pinned tests. These observations show why an external score
 comparison must account for the extraction policy used with chat responses.
 
 Windows replay verification SHA-256 `c70dc4328a0b8acb0fefd31ebc49ef1bfa8e14c3882c6fe53ef67d65f8d66bbe`.
+
+## Formatting effects in a larger Native checkpoint
+
+An append-only checkpoint of the current Native runs held 459 returned
+answers across both suites, with 458 saved judgments. The audit verified
+the request binding and reproduced the recorded extraction for every saved
+judgment. It applied the other extraction policies to the same answer text
+and compiled the resulting source without executing it.
+
+| Suite and model | Returned | Compiled with single fence | Compiled with v4 | Additional compilable answers on paired task-repeats |
+| --- | ---: | ---: | ---: | ---: |
+| Normal, GPT-4o mini | 164 | 140 | 163 | 19 of 107 |
+| Normal, Gemini 3.8 Flash | 107 | 98 | 105 | 7 of 107 |
+| Hard, GPT-4o mini | 127 | 91 | 125 | 15 of 61 |
+| Hard, Gemini 3.8 Flash | 61 | 57 | 59 | 2 of 61 |
+
+The paired column uses only task and repeat combinations with a response from
+both models in the checkpoint. All 66 additional compilable answers across
+the full checkpoint used the unique entry-point block selection. V3 and v4
+selected identical code on all 459 responses. The literal prompt-suffix policy
+produced zero compilable programs from the 271 Normal chat responses.
+
+These counts describe answer formatting and compilation before the correctness
+test. The audit executed zero candidate programs and made zero model requests.
+Linux and Windows produced identical audit bytes with SHA-256
+`27323d76fc9511456d607cdc7f0a873fdf69d616542c365bb2fff1088cbc0a74`.
