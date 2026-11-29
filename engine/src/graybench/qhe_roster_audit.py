@@ -16,7 +16,12 @@ from graybench.mixed_task_conditions import (
 )
 from graybench.native_cohort import IMAGE_DIGEST
 from graybench.provenance import source_manifest
-from graybench.qhe_population import QheSuite, describe_offline_population, offline_task_keys
+from graybench.qhe_population import (
+    QheSuite,
+    describe_offline_population,
+    offline_task_keys,
+    select_offline_conditions,
+)
 
 
 def audit_offline_roster(
@@ -32,6 +37,7 @@ def audit_offline_roster(
     pinned = load_suite(suite, cache)
     scope = describe_offline_population(suite)
     expected = set(offline_task_keys(suite))
+    conditions = select_offline_conditions(conditions, suite)
     if conditions.keys() - expected:
         raise StateError("Task conditions include keys outside the requested offline suite")
     if not IMAGE_DIGEST.fullmatch(image) or (

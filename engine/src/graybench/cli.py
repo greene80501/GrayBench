@@ -80,7 +80,7 @@ from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
 from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.provenance import environment, source_manifest
 from graybench.providers import adapter
-from graybench.qhe_population import describe_offline_population
+from graybench.qhe_population import describe_offline_population, select_offline_conditions
 from graybench.qhe_roster_audit import audit_offline_roster
 from graybench.reference_scan import (
     inspect_reference_scan,
@@ -1082,6 +1082,8 @@ def main():
             if args.evaluation_recipe is not None or version not in (None, "3.3"):
                 parser.error("Explicit task conditions require protocol 3.3 and no global recipe")
             task_conditions = _read_task_conditions(args.task_conditions)
+            if args.offline_suite is not None:
+                task_conditions = select_offline_conditions(task_conditions, args.offline_suite)
             version = "3.3"
         if version != "3.3" and (
             args.max_pre_observation_age is not None or args.max_post_observation_delay is not None

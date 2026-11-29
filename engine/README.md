@@ -353,20 +353,23 @@ and `--extraction`. The default `raw_or_single_python_fence_v1` is retained.
 Use [`--task-conditions`](../docs/reliability-evidence/mixed-task-conditions.md)
 to freeze a judge and public revision for each task in a strengthened run.
 The [complete offline development map](examples/qhe-protected-development-conditions.json)
-configures all 143 offline tasks in each suite. Plan both suites before requesting
-any answers:
+configures all 143 offline tasks in each suite. Use the same map to plan and
+verify each suite separately before requesting any answers.
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE SETUP.json \
-  --name offline-development --image sha256:IMAGE_ID --parser-image sha256:PARSER_IMAGE_ID \
-  --task-conditions examples/qhe-protected-development-conditions.json \
-  --extraction unique_entrypoint_fence_v4
-uv run --locked --extra dataset --extra qiskit graybench campaign-create SETUP.json CACHE LEDGER.sqlite
-uv run --locked graybench verify-ledger LEDGER.sqlite
+for suite in normal hard; do
+  uv run --locked --extra dataset --extra qiskit graybench campaign-plan MODEL.json CACHE "$suite-setup.json" \
+    --name "$suite-offline" --image sha256:IMAGE_ID --parser-image sha256:PARSER_IMAGE_ID \
+    --task-conditions examples/qhe-protected-development-conditions.json \
+    --offline-suite "$suite" --extraction unique_entrypoint_fence_v4
+  uv run --locked --extra dataset --extra qiskit graybench campaign-create "$suite-setup.json" CACHE "$suite.sqlite"
+  uv run --locked graybench verify-ledger "$suite.sqlite"
+done
 ```
 
-The plan has 286 slots and records the exact requests and judges. Plan and ledger
-creation make zero model calls. Report Normal and Hard results separately.
+Each ledger starts with 143 slots and records that suite's exact requests and
+judges. Plan and ledger creation make zero model calls. Report Normal and Hard
+results separately.
 Release admission and Docker qualification remain pending.
 [Offline coverage evidence](../docs/reliability-evidence/local-estimation-interference-conditions.md)
 

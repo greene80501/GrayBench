@@ -28,6 +28,14 @@ def offline_task_keys(suite: QheSuite) -> tuple[str, ...]:
     return tuple(f"{suite}/qiskitHumanEval/{n}" for n in range(151) if n not in EXTERNAL_IDS)
 
 
+def select_offline_conditions(conditions, suite: QheSuite):
+    """Scope a complete two-suite map while leaving other maps for strict validation."""
+    shared = set(offline_task_keys("normal")) | set(offline_task_keys("hard"))
+    if conditions.keys() == shared:
+        return {key: conditions[key] for key in offline_task_keys(suite)}
+    return conditions
+
+
 def offline_exclusions(suite: QheSuite) -> dict[str, str]:
     return {f"{suite}/qiskitHumanEval/{n}": "external_service" for n in sorted(EXTERNAL_IDS)}
 

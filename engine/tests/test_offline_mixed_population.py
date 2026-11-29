@@ -121,7 +121,10 @@ def test_cli_binds_whole_offline_scope_and_rejects_cross_scope_comparison(
         for name in ("model.json", "map.json", "audit.json", "setup.json", "ledger.sqlite")
     )
     model_path.write_bytes(canonical(model.model_dump(mode="json")))
-    map_path.write_bytes(canonical(conditions))
+    other_suite = "hard" if suite == "normal" else "normal"
+    other_keys = offline_task_keys(other_suite)
+    shared = {**conditions, **dict.fromkeys(other_keys, generic.model_dump(mode="json"))}
+    map_path.write_bytes(canonical(shared))
 
     def invoke(command, *args):
         monkeypatch.setattr(sys, "argv", ["graybench", command, *map(str, args)])
@@ -161,7 +164,6 @@ def test_cli_binds_whole_offline_scope_and_rejects_cross_scope_comparison(
         invoke("campaign-plan", *arguments)
     assert not setup_path.exists()
     external = next(iter(offline_exclusions(suite)))
-    other_suite = "hard" if suite == "normal" else "normal"
     for replacement in (external, f"{other_suite}/qiskitHumanEval/0"):
         edited = {key: conditions[key] for key in expected[1:]}
         edited[replacement] = generic.model_dump(mode="json")
@@ -169,7 +171,15 @@ def test_cli_binds_whole_offline_scope_and_rejects_cross_scope_comparison(
         with pytest.raises((SystemExit, StateError)):
             invoke("campaign-plan", *arguments)
         assert not setup_path.exists()
-    map_path.write_bytes(canonical(conditions))
+    for invalid in (
+        {**shared, external: generic.model_dump(mode="json")},
+        {key: value for key, value in shared.items() if key != other_keys[-1]},
+    ):
+        map_path.write_bytes(canonical(invalid))
+        with pytest.raises((SystemExit, StateError)):
+            invoke("campaign-plan", *arguments)
+        assert not setup_path.exists()
+    map_path.write_bytes(canonical(shared))
     plan = invoke("campaign-plan", *arguments)
     assert plan["population"] == "offline_143"
     setup = CampaignSetup.model_validate_json(setup_path.read_bytes())
