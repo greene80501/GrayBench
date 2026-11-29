@@ -39,7 +39,8 @@
 
 ### 2. Record job state and implement provider request and result codecs
 
-- [ ] Add intent, acceptance, polling artifact, terminal result, and per-item bindings to `ledger.py`, `ledger_evidence.py`, and `ledger_bundle.py`. Require ledger verification to independently replay transitions from stored artifacts. Test concurrent creates, accepted restart, pending ambiguity, transient GET failures, and altered bundle records.
+- [x] Register exact batch inputs in the ledger. Commit a unique creation claim before returning the create request. Bind a direct acknowledgment or exact recovery response to its roster, and replay its raw bytes and event order from the sealed bundle. Exercise concurrent claims, unknown delivery, recovery in a fresh interpreter, and altered records.
+- [ ] Extend the batch ledger with authenticated poll receipts, terminal result artifacts, and per-item bindings. Preserve transient GET failures and check the correspondence between a terminal receipt and downloaded output.
 - [ ] Add `engine/src/graybench/batch_providers.py` with OpenAI Chat and Gemini GenerateContent codecs. Support verified file upload and output plus error files on OpenAI, and inline requests and operation results on Gemini. Reuse the existing auth and response parsing. Loopback tests capture exact outbound requests and assert status reads never resubmit a job.
 - [ ] Test transport limits and provider error receipts including unknown creation responses, failed jobs, partial completion, missing item IDs, response size caps, and original response provenance. Verify task prompt equality in raw provider input.
 

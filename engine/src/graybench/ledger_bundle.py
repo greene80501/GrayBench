@@ -138,6 +138,11 @@ def _read_snapshot(directory, database, *, replay, database_fingerprint=None):
         judgments, judgments_fingerprint = _project(
             directory / JUDGMENTS, _judgments(ledger), replay=replay
         )
+        batch_rosters = (
+            ledger.db.execute("SELECT count(*) FROM batch_registrations").fetchone()[0]
+            if "batch_registrations" in integrity["row_bindings"]["tables"]
+            else 0
+        )
     if source_manifest()["digest"] != source:
         raise StateError("Engine source changed during ledger bundle analysis")
     return {
@@ -146,6 +151,7 @@ def _read_snapshot(directory, database, *, replay, database_fingerprint=None):
         "analysis_source_digest": source,
         "runs": runs,
         "judgments": judgments,
+        **({"batch_rosters": batch_rosters} if batch_rosters else {}),
         "ledger_integrity": integrity,
         "files": {
             DATABASE: database_fingerprint,
@@ -168,6 +174,7 @@ def _result(manifest, raw, anchor):
         "chain_head": manifest["ledger_integrity"]["chain_head"],
         "runs": manifest["runs"],
         "judgments": manifest["judgments"],
+        **({"batch_rosters": manifest["batch_rosters"]} if "batch_rosters" in manifest else {}),
         "integrity": "verified",
         "external_anchor": "matched_manifest_digest" if anchor is not None else "not_checked",
     }

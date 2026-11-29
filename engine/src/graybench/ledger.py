@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from graybench.batch_evidence import BATCH_TABLES
 from graybench.capability_probe import CapabilityProbe, verify_probe_bundle
 from graybench.checkout_provenance import checkout_from_context
 from graybench.contracts import (
@@ -155,6 +156,19 @@ CREATE TABLE IF NOT EXISTS run_sentinel_receipts (
  recorded_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
  PRIMARY KEY(run_id, phase, case_index)
 );
+CREATE TABLE IF NOT EXISTS batch_registrations (
+ run_id TEXT PRIMARY KEY, content TEXT NOT NULL REFERENCES blobs(digest), created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS batch_job_steps (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ shard_index INTEGER NOT NULL CHECK(shard_index>=0),
+ stage TEXT NOT NULL CHECK(stage IN ('claimed','accepted')),
+ content TEXT NOT NULL REFERENCES blobs(digest),
+ provider_job_id TEXT UNIQUE,
+ recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, shard_index, stage),
+ CHECK((stage='accepted') = (provider_job_id IS NOT NULL))
+);
 """
 
 
@@ -200,6 +214,7 @@ class Ledger:
             "run_abandonments",
             "run_sentinel_events",
             "run_sentinel_receipts",
+            *BATCH_TABLES,
         ):
             for operation in ("UPDATE", "DELETE"):
                 self.db.execute(
@@ -379,6 +394,10 @@ class Ledger:
             raise StateError("New dual-track runs require a frozen single dispatch policy")
         run_id = uuid.uuid4().hex
         with self.transaction():
+            if self.db.execute(
+                "SELECT 1 FROM batch_registrations WHERE run_id=?", (run_id,)
+            ).fetchone():
+                raise StateError("Synchronous run cannot reuse a batch run ID")
             manifest = self._blob(protocol.model_dump(mode="json"))
             self.db.execute("INSERT INTO runs VALUES (?,?,?)", (run_id, manifest, now()))
             if context is not None:

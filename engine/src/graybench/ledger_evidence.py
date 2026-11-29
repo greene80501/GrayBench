@@ -4,6 +4,7 @@ import json
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
+from graybench.batch_evidence import BATCH_EVENTS, BATCH_TABLES, BatchReplay
 from graybench.contracts import POSTDISPATCH_METADATA_POLICY, Generation, PreparedRequest, Protocol
 from graybench.identity import identity
 from graybench.judgment_evidence import campaign_judgment_binding
@@ -40,6 +41,16 @@ def event_records(db, event):
             raise ValueError("Event does not identify exactly one " + table + " record")
         return {table: [dict(rows[0])]}
 
+    if kind == "batch_registered":
+        return one("batch_registrations", run_id=event["run_id"], content=event["content"])
+    if kind in {"batch_creation_claimed", "batch_creation_accepted"}:
+        return one(
+            "batch_job_steps",
+            run_id=event["run_id"],
+            shard_index=event["shard_index"],
+            stage=kind.removeprefix("batch_creation_"),
+            content=event["content"],
+        )
     if kind == "run_created":
         return one("runs", id=event["run_id"], manifest=event["manifest"])
     if kind == "run_context_recorded":
@@ -151,6 +162,7 @@ def verify_records(db, events):
         "run_sentinel_events",
         "run_sentinel_receipts",
         "post_metadata_gateway_failures",
+        *BATCH_TABLES,
     ):
         if (
             db.execute(
@@ -188,13 +200,21 @@ def verify_records(db, events):
         (row["sample_id"], row["judge_digest"])
         for row in db.execute("SELECT * FROM judgment_claims")
     }
+    batch_replay = BatchReplay(db)
     for offset, event in enumerate(events):
         if "records" not in event:
             raise ValueError("Legacy event lacks exact row bindings; use its original engine")
         records = event_records(db, event)
         if records != event["records"]:
             raise ValueError("Event row binding mismatch")
+        for table, rows in records.items():
+            observed[table].update(identity(row) for row in rows)
         kind = event["kind"]
+        if kind in BATCH_EVENTS:
+            if event["run_id"] in protocols:
+                raise ValueError("Batch event reuses a synchronous run ID")
+            batch_replay.record(event, records)
+            continue
         if kind in {
             "run_created",
             "run_context_recorded",
@@ -569,8 +589,6 @@ def verify_records(db, events):
                     json.loads(evidence["content"]),
                     completion=Generation.model_validate_json(generation_blob["content"]).text,
                 )
-        for table, rows in records.items():
-            observed[table].update(identity(row) for row in rows)
     for (run, phase), receipts in checkpoint_receipts.items():
         if (
             len(receipts) == len(sentinel_plans[run][0].cases)
