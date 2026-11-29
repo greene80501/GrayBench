@@ -11,7 +11,15 @@ import sys
 READY_MARKER = "graybench-protected-value-worker-ready-v1"
 
 
+def announce_ready():
+    sys.stderr.write(READY_MARKER + "\n")
+    sys.stderr.flush()
+
+
 def main():
+    ready_before_payload = sys.argv[1:] == ["--ready-before-payload"]
+    if ready_before_payload:
+        announce_ready()
     payload = json.load(sys.stdin)
     if (
         set(payload) != {"protocol", "entry_point", "code", "calls"}
@@ -21,8 +29,8 @@ def main():
     channel = sys.stdout
     # Host uses this pre-candidate marker to distinguish worker execution from
     # Docker launch errors when the process exits without a JSON answer.
-    sys.stderr.write(READY_MARKER + "\n")
-    sys.stderr.flush()
+    if not ready_before_payload:
+        announce_ready()
     safe_dumps = json.dumps
     namespace = {"__name__": "candidate"}
     try:

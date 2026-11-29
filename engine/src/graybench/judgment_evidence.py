@@ -213,7 +213,10 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         if stopped is not None:
             valid_stop = reason == "case_execution_stopped"
         elif reason == "aggregate_deadline_between_cases":
-            valid_stop = execution_outcome == "infrastructure_error"
+            valid_stop = (
+                runner["case_execution"] != FRESH_CASE_CONTAINERS_V2
+                and execution_outcome == "infrastructure_error"
+            )
         elif reason == "aggregate_output_limit":
             valid_stop = total == limit and execution_outcome == "candidate_error"
         elif reason in {

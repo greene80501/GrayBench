@@ -76,6 +76,7 @@ def value_command(
     pids_limit: int,
     tmpfs_bytes: int,
     name: str,
+    ready_before_payload: bool = False,
 ) -> list[str]:
     return [
         docker,
@@ -116,6 +117,7 @@ def value_command(
         "python",
         "-u",
         "/worker/protected_value_worker.py",
+        *(["--ready-before-payload"] if ready_before_payload else []),
     ]
 
 
@@ -188,6 +190,7 @@ class ValueRunner:
                 {
                     "startup_timeout_seconds": FRESH_STARTUP_TIMEOUT,
                     "candidate_time_floor_per_case_seconds": FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
+                    "payload_release_policy": "after_observed_ready_v1",
                 }
                 if self.case_execution == FRESH_CASE_CONTAINERS_V2
                 else {}
@@ -362,6 +365,7 @@ class ValueRunner:
         exceeded = threading.Event()
         worker_started = threading.Event()
         capture_failed = threading.Event()
+        payload_sent = threading.Event()
         process = None
         readers = []
         writer = None
@@ -369,6 +373,7 @@ class ValueRunner:
         timed_out = False
         startup_timed_out = False
         ready_ns = exit_ns = None
+        candidate_deadline = None
         ready_or_exited = threading.Event()
         exited = threading.Event()
         if separate_timing:
@@ -412,6 +417,7 @@ class ValueRunner:
                 pids_limit=self.pids_limit,
                 tmpfs_bytes=self.tmpfs_bytes,
                 name=name,
+                ready_before_payload=separate_timing,
             )
 
             def drain(stream, buffer, is_stderr):
@@ -421,13 +427,12 @@ class ValueRunner:
                 read = getattr(stream, "read1", stream.read) if fresh else stream.read
                 try:
                     while chunk := read(8192):
+                        marker_found = False
                         if fresh and is_stderr and not worker_started.is_set():
                             sample = marker_tail + chunk
                             if marker_prefix + b"\n" in sample or marker_prefix + b"\r\n" in sample:
                                 worker_started.set()
-                                if separate_timing:
-                                    ready_ns = time.monotonic_ns()
-                                    ready_or_exited.set()
+                                marker_found = True
                             marker_tail = sample[-(len(marker_prefix) + 1) :]
                         with lock:
                             remaining = max(0, output_limit - total[0])
@@ -438,8 +443,16 @@ class ValueRunner:
                             exceeded.set()
                             if process.poll() is None:
                                 process.kill()
-                            if not fresh or not is_stderr or worker_started.is_set():
+                            if (
+                                separate_timing
+                                or not fresh
+                                or not is_stderr
+                                or worker_started.is_set()
+                            ):
                                 return
+                        elif separate_timing and marker_found:
+                            ready_ns = time.monotonic_ns()
+                            ready_or_exited.set()
                 except (OSError, ValueError):
                     capture_failed.set()
                 finally:
@@ -447,12 +460,19 @@ class ValueRunner:
 
             def send():
                 try:
-                    process.stdin.write(wire)
-                    process.stdin.flush()
-                except (BrokenPipeError, OSError):
+                    try:
+                        if candidate_deadline is not None and (
+                            exceeded.is_set() or time.monotonic_ns() >= candidate_deadline
+                        ):
+                            return
+                        process.stdin.write(wire)
+                        process.stdin.flush()
+                    finally:
+                        process.stdin.close()
+                except OSError:
                     pass
-                finally:
-                    process.stdin.close()
+                else:
+                    payload_sent.set()
 
             if separate_timing and not remaining_seconds(startup_deadline):
                 return ValueExecution(
@@ -480,25 +500,39 @@ class ValueRunner:
                 ]
                 for reader in readers:
                     reader.start()
-                writer = threading.Thread(target=send, daemon=True)
-                writer.start()
+                observed_ready = None
                 if separate_timing:
                     waiter = threading.Thread(target=wait_for_exit, daemon=True)
                     waiter.start()
                     ready_or_exited.wait(timeout=remaining_seconds(startup_deadline))
                     observed_ready = ready_ns
-                    if observed_ready is not None and observed_ready < startup_deadline:
-                        expires = observed_ready + candidate_budget_ns
-                        exited.wait(timeout=remaining_seconds(expires))
+                # The separately timed worker cannot parse or run the answer until the host
+                # releases its input after observing readiness. An early exit cannot run code.
+                if not separate_timing or (
+                    observed_ready is not None
+                    and observed_ready < startup_deadline
+                    and not exited.is_set()
+                    and not exceeded.is_set()
+                ):
+                    if separate_timing:
+                        candidate_deadline = observed_ready + candidate_budget_ns
+                    writer = threading.Thread(target=send, daemon=True)
+                    writer.start()
+                    if separate_timing:
+                        exited.wait(timeout=remaining_seconds(candidate_deadline))
                         observed_exit = exit_ns
-                        timed_out = observed_exit is None or observed_exit >= expires
+                        timed_out = observed_exit is None or observed_exit >= candidate_deadline
                     else:
-                        startup_timed_out = exit_ns is None or exit_ns >= startup_deadline
+                        timeout = (
+                            self.timeout
+                            if deadline is None
+                            else max(0, deadline - time.monotonic())
+                        )
+                        process.wait(timeout=timeout)
                 else:
-                    timeout = (
-                        self.timeout if deadline is None else max(0, deadline - time.monotonic())
-                    )
-                    process.wait(timeout=timeout)
+                    startup_timed_out = (
+                        observed_ready is not None and observed_ready >= startup_deadline
+                    ) or (exit_ns is None or exit_ns >= startup_deadline)
             except subprocess.TimeoutExpired:
                 timed_out = True
             except OSError as exc:
@@ -522,6 +556,8 @@ class ValueRunner:
                         waiter.join(timeout=cleanup_time(10))
                     if writer is not None:
                         writer.join(timeout=cleanup_time(2))
+                    elif process is not None:
+                        process.stdin.close()
                     for reader in readers:
                         reader.join(timeout=cleanup_time(2))
                 finally:
@@ -548,11 +584,16 @@ class ValueRunner:
             "worker_started": worker_started.is_set() if fresh else READY_MARKER in output[1],
             "manifest_digest": identity(evidence["manifest"]),
         }
-        if separate_timing and not startup_timed_out and ready_ns is not None:
+        if (
+            separate_timing
+            and not startup_timed_out
+            and ready_ns is not None
+            and payload_sent.is_set()
+        ):
             if timed_out:
                 evidence["candidate_elapsed_ns"] = candidate_budget_ns
-            elif exit_ns is not None:
-                evidence["candidate_elapsed_ns"] = max(0, exit_ns - ready_ns)
+            elif exit_ns is not None and exit_ns >= ready_ns:
+                evidence["candidate_elapsed_ns"] = exit_ns - ready_ns
         if fresh and (
             capture_failed.is_set()
             or (waiter is not None and waiter.is_alive())
@@ -566,6 +607,13 @@ class ValueRunner:
             return ValueExecution(
                 "infrastructure_error", (), {**evidence, "reason": "worker_startup_timeout"}
             )
+        if separate_timing and "candidate_elapsed_ns" not in evidence:
+            reason = (
+                "worker_startup_output_limit"
+                if exceeded.is_set()
+                else "worker_payload_not_delivered"
+            )
+            return ValueExecution("infrastructure_error", (), {**evidence, "reason": reason})
         if timed_out:
             if fresh and not evidence["worker_started"]:
                 return ValueExecution(

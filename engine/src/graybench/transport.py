@@ -102,6 +102,12 @@ def _decode_entity(raw: bytes, encoding: str, limit: int) -> bytes:
 
 
 class Transport:
+    """Send frozen requests using an owned or caller-configured HTTPX client.
+
+    Caller-owned clients retain their configuration. A supplied client must avoid
+    adding undeclared state to requests, including cookies from earlier responses.
+    """
+
     def __init__(
         self,
         spec: ModelSpec,

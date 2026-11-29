@@ -79,6 +79,28 @@ def test_owned_hosted_transport_does_not_replay_provider_session_cookies(
     ]
 
 
+def test_injected_client_cookie_cannot_enter_the_frozen_request(task):
+    model = hosted_spec("openai-chat")
+    provider = adapter(model.adapter)
+    seen = []
+
+    def respond(request):
+        seen.append(request.method)
+        return httpx.Response(
+            200,
+            json=metadata(model.adapter),
+            headers={"set-cookie": "session=fixture; Path=/; Secure"},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        transport = Transport(model, client)
+        assert transport.discover(provider)[0].status == "observed"
+        assert client.cookies.get("session") == "fixture"
+        with pytest.raises(ValueError, match="undeclared request header"):
+            transport.generate(provider.prepare(model, task, None), provider)
+    assert seen == ["GET"]
+
+
 @pytest.mark.parametrize("name", ["openai-chat", "openai-responses", "gemini"])
 @pytest.mark.parametrize("change", ["metadata_drift", "unavailable"])
 def test_hosted_baseline_blocks_dispatch_after_metadata_changes(

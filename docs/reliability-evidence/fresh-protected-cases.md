@@ -15,8 +15,10 @@ used in both conditions. Comparison tooling requires matching judge
 identities, so the conditions get separate scores.
 
 The v2 clock measures wall time from the host's observation of the
-worker-ready marker to the Docker CLI exit. Each case gets up to the
-configured timeout, limited by the remaining total. The total is the
+worker-ready marker to the Docker CLI exit. The host releases the answer
+and its call only after observing the marker. An exit before input delivery
+is an infrastructure outcome. Each case gets up to the configured timeout,
+limited by the remaining total. The total is the
 larger of the configured timeout and one second per frozen case. This
 allows large rosters to repeat routine library initialization without
 requiring any particular implementation. The host separately allows

@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -60,11 +61,27 @@ def authored_worker(monkeypatch, fixture_docker_endpoint):
         assert list(source.iterdir()) == [source / "protected_value_worker.py"]
         entry = {"name": name, "command": command, "config": config}
         launches.append(entry)
-        process = popen([sys.executable, "-u", str(source / "protected_value_worker.py")], **kwargs)
+        worker_args = command[command.index("/worker/protected_value_worker.py") + 1 :]
+        process = popen(
+            [sys.executable, "-u", str(source / "protected_value_worker.py"), *worker_args],
+            **kwargs,
+        )
         original = process.stdin
+        stderr = process.stderr
+
+        class CaptureReady:
+            def read1(self, size):
+                chunk = stderr.read1(size)
+                if READY_MARKER.rstrip() in chunk:
+                    entry["marker_observed"] = True
+                return chunk
+
+            read = stderr.read
+            close = stderr.close
 
         class CaptureInput:
             def write(self, raw):
+                entry["released_after_marker"] = entry.get("marker_observed", False)
                 entry["payload"] = json.loads(raw)
                 return original.write(raw)
 
@@ -75,6 +92,7 @@ def authored_worker(monkeypatch, fixture_docker_endpoint):
                 original.close()
 
         process.stdin = CaptureInput()
+        process.stderr = CaptureReady()
         return process
 
     def cleanup(command, **kwargs):
@@ -123,6 +141,7 @@ def test_separate_timing_records_only_observed_worker_time(authored_worker):
     assert result.values == (3, 5)
     assert result.evidence["manifest"]["startup_timeout_seconds"] == 15.0
     assert authored_worker[1] == [entry["name"] for entry in authored_worker[0]]
+    assert all(entry["released_after_marker"] for entry in authored_worker[0])
     elapsed = [case["capture"]["candidate_elapsed_ns"] for case in result.evidence["case_receipts"]]
     assert all(type(value) is int and value >= 0 for value in elapsed)
     assert sum(elapsed) < runner.timeout * 1_000_000_000
@@ -173,6 +192,46 @@ def test_separate_timing_enforces_the_per_case_candidate_limit(authored_worker):
     assert receipt["capture"]["worker_started"] is True
     assert receipt["capture"]["reason"] == "candidate_timeout"
     assert receipt["capture"]["candidate_elapsed_ns"] == 250_000_000
+
+
+def test_separate_timing_does_not_release_after_its_deadline(authored_worker, monkeypatch):
+    def writer_scheduled_late():
+        ticks = time.monotonic_ns()
+        if threading.current_thread().name.endswith("(send)"):
+            ticks += 60_000_000_000
+        return ticks
+
+    monkeypatch.setattr(
+        "graybench.protected_value_runner.time",
+        SimpleNamespace(monotonic=time.monotonic, monotonic_ns=writer_scheduled_late),
+    )
+    runner = ValueRunner(image=IMAGE, timeout=10, case_execution=SEPARATE_TIMING)
+    result = runner.execute(contract(), "def answer(n):\n    return n\n", (ValueCall(args=(3,)),))
+    assert result.outcome == "infrastructure_error", result.evidence
+    (launched,) = authored_worker[0]
+    assert "payload" not in launched
+    (receipt,) = result.evidence["case_receipts"]
+    assert receipt["capture"]["reason"] == "worker_payload_not_delivered"
+    assert "candidate_elapsed_ns" not in receipt["capture"]
+
+
+def test_separate_timing_does_not_charge_startup_output_as_candidate_output(authored_worker):
+    spec = contract()
+    runner = ValueRunner(image=IMAGE, case_execution=SEPARATE_TIMING)
+    wire = canonical(value_payload(spec, "def answer(n):\n    return n\n", (ValueCall(args=(3,)),)))
+    result = runner._execute(
+        spec,
+        wire,
+        1,
+        {"manifest": runner.manifest(spec)},
+        candidate_budget_ns=1,
+        output_limit=1,
+    )
+    assert result.outcome == "infrastructure_error", result.evidence
+    assert result.evidence["reason"] == "worker_startup_output_limit"
+    assert "candidate_elapsed_ns" not in result.evidence
+    (launched,) = authored_worker[0]
+    assert "payload" not in launched
 
 
 @pytest.mark.usefixtures("fixture_docker_endpoint")
@@ -303,7 +362,16 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extractio
     validate_judgment_result(
         "pass", judgment.evidence, judgment.judge_digest, completion=completion
     )
+    partial = copy.deepcopy(judgment.evidence)
+    partial.pop("case_results")
+    run = partial["candidate_execution"]
+    run["case_receipts"] = run["case_receipts"][:1]
+    run.update(execution_outcome="infrastructure_error", reason="aggregate_deadline_between_cases")
     if case_execution == SEPARATE_TIMING:
+        with pytest.raises(ValueError, match="receipt stop reason"):
+            validate_judgment_result(
+                "infrastructure_error", partial, judgment.judge_digest, completion=completion
+            )
         altered_timing = copy.deepcopy(judgment.evidence)
         capture = altered_timing["candidate_execution"]["case_receipts"][0]["capture"]
         capture["candidate_elapsed_ns"] = 120_000_000_000
@@ -311,6 +379,10 @@ def test_frozen_judgment_rejects_changed_case_receipt(authored_worker, extractio
             validate_judgment_result(
                 "pass", altered_timing, judgment.judge_digest, completion=completion
             )
+    else:
+        validate_judgment_result(
+            "infrastructure_error", partial, judgment.judge_digest, completion=completion
+        )
     altered = copy.deepcopy(judgment.evidence)
     altered["candidate_execution"]["case_receipts"][0]["value"][0][0] = 0.125
     with pytest.raises(ValueError, match="case receipt"):
