@@ -44,7 +44,7 @@ class BatchGrader:
             raise StateError("Batch grading requires the frozen engine source")
         if self.protocol.judgment_evidence_policy != POLICY:
             raise StateError("Batch grading requires cohort-bound judgment evidence")
-        tasks = setup.tasks(cache)
+        tasks = setup.tasks if isinstance(setup, ProtectedCampaignSetup) else setup.tasks(cache)
         self.binding, self.evaluate = prepare_judge(setup, tasks, cache, docker=docker)
         if any(
             self.binding[field] != getattr(self.protocol, field)

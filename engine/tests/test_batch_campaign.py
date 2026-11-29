@@ -142,7 +142,25 @@ def frozen_judge(suite, track, model, cache):
     from graybench.campaign_setup import build_setup
     from graybench.native_campaign import build_native_setup
     from graybench.native_cohort import freeze_native_cohort, suite_keys, task_key
+    from graybench.protected_campaign import build_protected_setup, freeze_protected_cohort
+    from graybench.protected_task2 import task2_value_task
 
+    if track == "protected-value":
+        pinned = load_suite(suite, cache)[2]
+        task = task2_value_task(pinned)
+        cohort = freeze_protected_cohort(
+            (task,),
+            cache=cache,
+            suite=suite,
+            image=IMAGE,
+            label="Pinned value-only batch grading control",
+            excluded={
+                key: "outside this control" for key in suite_keys(suite) - {task_key(pinned)}
+            },
+        )
+        return build_protected_setup(
+            "batch-protected-value", model, cohort, (task,), cache=cache, repeats=2
+        )
     task = load_suite(suite, cache)[0]
     if track == "native":
         cohort = freeze_native_cohort(
@@ -169,7 +187,7 @@ def frozen_judge(suite, track, model, cache):
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
 @pytest.mark.parametrize("suite", ("normal", "hard"))
-@pytest.mark.parametrize("track", ("native", "protected"))
+@pytest.mark.parametrize("track", ("native", "protected", "protected-value"))
 def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
     from graybench.batch_campaign import BatchGrader
 
@@ -180,11 +198,16 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
         base_url="https://generativelanguage.googleapis.com/v1beta",
     )
     setup = frozen_judge(suite, track, model, cache)
-    (task,) = setup.tasks(cache)
+    if track == "protected-value":
+        (task,) = setup.tasks
+        public = task.contract.public
+    else:
+        (task,) = setup.tasks(cache)
+        public = task.public
     protocol = BatchProtocol(
         evaluation=setup.protocol, generation=BatchGenerationCondition(route="gemini-inline-v1")
     )
-    requests = {setup.protocol.task_keys[0]: adapter("gemini").prepare(model, task.public, None)}
+    requests = {setup.protocol.task_keys[0]: adapter("gemini").prepare(model, public, None)}
     roster = build_batch_roster(protocol, requests, run_id=RUN_ID)
     shard = roster.shards[0]
     journal = BatchJournal(ledger)
@@ -200,6 +223,10 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, tmp_path):
         "from qiskit import QuantumCircuit\n"
         "def create_quantum_circuit(n_qubits):\n    return QuantumCircuit(n_qubits + 1)\n",
     )
+    if track == "protected-value":
+        from loopback_campaign_support import answer
+
+        candidates = (answer(suite, True), answer(suite, False))
     rows = []
     for item, candidate in zip(shard.items, candidates, strict=True):
         row = gemini_row(item.key)
