@@ -25,6 +25,15 @@ python engine/runtime/verify_runtime.py EVALUATOR_IMAGE_ID --parser-image PARSER
 ```
 
 Replace the image placeholders with the full `sha256:` IDs from inspection.
+Check each ID with `docker image inspect --platform linux/amd64 IMAGE_ID`.
+The returned ID must match. With the containerd image store, BuildKit's
+default provenance can wrap the platform image in an OCI index. If the
+platform and index IDs differ, keep the original tags and rerun the build
+commands with `--provenance=false`, fresh tags and the same builder cache.
+Use the single-manifest IDs for verification and new run plans. Keep
+the build logs and the provenance-bearing images with the build evidence.
+[BuildKit provenance attestations](https://docs.docker.com/build/metadata/attestations/)
+[Docker platform inspection](https://docs.docker.com/reference/cli/docker/image/inspect/)
 With no explicit target, the Dockerfile outputs the evaluator. The
 [historical parser Dockerfile](../parser/Dockerfile) is available for
 replaying the original local image pair.
@@ -51,11 +60,9 @@ Save the build logs, verifier output and the image IDs alongside the test
 report. Freeze the inspected evaluator with
 `--image` and the parser with `--parser-image` in new Protected plans.
 
-The focused regression passed 15 local tests and skipped 29 Docker tests.
-BuildKit could not open the Docker Desktop Linux engine on this host, so
-the clean build and container integration still require a Docker-enabled
-reproduction. The local regression report SHA-256 is
-`b5e9f20f705fe4650ec6a62887d40d23ae9ba50d74f006a6a4d30e53d7db618f`.
+The first Windows regression passed 15 local tests and skipped 29 Docker
+tests while the Docker Desktop engine was unavailable. The report SHA-256
+is `b5e9f20f705fe4650ec6a62887d40d23ae9ba50d74f006a6a4d30e53d7db618f`.
 
 ## Download and source-build audit
 
@@ -82,9 +89,8 @@ Windows, the default source build failed while resolving Setuptools. The
 pinned build installed `pylatexenc==2.10` and left Setuptools out of the
 runtime inventory. An incorrect build-tool hash was rejected.
 
-The focused runtime and file-judge tests passed 12 cases and skipped 29.
-The complete Linux/amd64 evaluator and parser image build remains pending
-while the local Docker engine is unavailable.
+The Windows runtime and file-judge tests passed 12 cases and skipped
+29 Docker-dependent cases.
 
 | Evidence | SHA-256 |
 | --- | --- |
@@ -93,6 +99,37 @@ while the local Docker engine is unavailable.
 | Source archive hash | `a69149754af5e4ca9d58d59e406fc113624ebcbfa6260bb0cc4aaeae97f2369f` |
 | Offline source build | `8d6232c916a27581fcce26f6f173ef6f53b0bd3098d5d27fa33e49fdd1282125` |
 | Focused regression JUnit | `663064a02ca395b2f3464711ff8bbddd89c4f26ac6f9a8c0ccd9eb4423306eba` |
+
+## Clean Linux evaluator and parser verification
+
+Both images were built from commit `80dc266df5bb90057c8de58bd13d142e24efa3be`
+in a dedicated Debian 13 WSL 2 distribution with Windows drive mounts and
+interop disabled. Docker Engine 29.10.1 used a guest-local Unix socket.
+The evaluator build ran with an empty build cache. The parser extended the
+cached evaluator layers. The first builds retained provenance attestations.
+The local single-manifest export reused the exact platform manifests.
+[WSL per-distribution configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config#configuration-settings-for-wslconf)
+
+| Image | Verified Linux/amd64 manifest |
+| --- | --- |
+| Evaluator | `sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac` |
+| QPY parser | `sha256:91e10653e197a3811829f66abfab56c273830e18c0e6e205ee358a9b7cb8d356` |
+
+The evaluator matched the committed fingerprints for all 96 Python packages
+and 157 Debian packages, and passed the Bell-state smoke check under
+Python 3.12.14. The parser extended the same nine evaluator layers and
+changed only the installed Qiskit version, from 2.4.2 to 2.5.2. The focused
+runtime and file-judge regression passed 41 tests with no skips. The
+verification used authored fixtures, with no model API calls. Frozen runs
+keep their historical image identities. Use these rebuilt manifests to freeze a
+new development condition.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Clean build log | `94ebff01f44fceec2adca8f0e8b6746b65713085e79387875d5d7d15f09e8695` |
+| Single-manifest export log | `50606e418cdf2c41c2c84b12f2a4251acb130a2307f39467d20c25baa9dae42e` |
+| Evaluator and parser fingerprint report | `fdf68d19387ff1b783090be3b35f66b89f33077dd85ff97ddd4ab927368bfc16` |
+| Focused regression JUnit | `f910c71c64e5601c6b6fae373139c43e1f42998cab27909482fd3adbc1f0e597` |
 
 ## Earlier single-image reproduction
 
