@@ -84,10 +84,11 @@ version 1 smoke-check method retains its existing plan format.
 
 ## Resume a large reference check
 
-Use `--checkpointed` to freeze a version 3 plan with the same per-task
-requirements. Each control commits its own receipt in the frozen order.
-The last receipt and the phase result commit together. Replay verifies
-every receipt against its frozen case and reconstructs the phase result.
+Use `--checkpointed` to freeze a version 4 plan with the same per-task
+requirements. The ledger commits a claim before each control executes and a
+receipt after it finishes. The last receipt and the synchronous phase result
+commit together. Replay checks the order and identity of each claim and receipt.
+Paired batches must use the same control method.
 
 ```sh
 graybench sentinel-plan SETUP.json CACHE CONTROLS.json SENTINELS.json --checkpointed
@@ -96,9 +97,12 @@ graybench sentinel-check RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before --
 graybench sentinel-check RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before
 ```
 
-After a stop, run `sentinel-check` with the same phase, control file, setup
-and host. It picks up at the first control without a committed receipt.
-A recorded failure stays in the phase result. A completed phase on an
+After a planned stop between controls, run `sentinel-check` with the same phase,
+control file, setup and host. It picks up at the next control. A claim without a
+receipt leaves that phase unresolved. Resuming the phase returns
+`unresolved_control`. The surviving evidence remains in the ledger and
+dispatch or scoring stays blocked. A recorded failure stays in the phase
+result. A completed phase on an
 open run returns its saved result, even if the Docker
 runtime is currently unavailable. Concurrent checks on the same ledger
 report `sentinel_phase_busy` while a checker holds its `.sentinel-lock`
@@ -107,6 +111,8 @@ The lock releases when the checker exits, and bundles carry the ledger
 evidence without the live lock file. The summary shows
 the completed control count for each phase. Dispatch and scoring retain
 their existing gates until the corresponding phase passes.
+
+Version 3 records contain receipts and use their original replay rules.
 
 ## Verification with local HTTP and Docker
 

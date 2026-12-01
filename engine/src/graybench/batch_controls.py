@@ -1,13 +1,13 @@
 """Verify frozen before and after judge controls and derive a development batch score."""
 
-import sqlite3
 from collections import Counter
-from contextlib import closing
 
 from graybench.batch_metadata import read_batch_metadata
 from graybench.batch_results import BatchImportedResults, completed_batch_import
 from graybench.campaign_sentinel import (
-    SENTINEL_CHECKPOINTED,
+    CHECKPOINTED_METHODS,
+    SENTINEL_CLAIMED,
+    SentinelCaseClaim,
     SentinelCheckpointReceipt,
     _roster,
     evaluate_sentinel_receipt,
@@ -16,6 +16,9 @@ from graybench.campaign_sentinel import (
     plan_from_context,
     prepare_sentinel,
     sentinel_host,
+    sentinel_worker_lock,
+    unresolved_control,
+    verified_case_claim,
     verified_checkpoint_receipt,
 )
 from graybench.campaign_setup import validate_host
@@ -36,16 +39,19 @@ class BatchControlProgress:
         self.run_id = registration.roster.run_id
         self.context = registration.control_context
         self.plan = plan_from_context(self.protocol, self.context)
-        if self.plan is None or self.plan.method != SENTINEL_CHECKPOINTED:
+        if self.plan is None or self.plan.method not in CHECKPOINTED_METHODS:
             raise StateError("Batch scoring requires checkpointed pass and fail controls")
         reject_model_credential(self.protocol.model, self.context, "batch control context")
         self.host_digest = sentinel_host(self.protocol, self.context)
         self.outcomes = {"before": [], "after": []}
+        self.unresolved = set()
 
     def binding(self, phase):
         return phase_binding(self.plan, self.run_id, phase, self.host_digest)
 
     def state(self, phase):
+        if phase in self.unresolved:
+            return "unresolved"
         outcomes = self.outcomes[phase]
         if not outcomes:
             return "pending"
@@ -57,25 +63,47 @@ class BatchControlProgress:
         if self.state("before") != "passed":
             raise StateError("Batch dispatch requires every before control to pass")
 
-    def record(self, phase, index, value):
+    def _require_next_case(self, phase, index):
         if index != len(self.outcomes[phase]):
-            raise StateError("Batch control receipts must follow their frozen order")
+            raise StateError("Batch controls must follow their frozen order")
         if phase == "after":
             self.require_before()
+
+    def claim(self, phase, index, value):
+        self._require_next_case(phase, index)
+        if phase in self.unresolved:
+            raise StateError("An unresolved batch control already claims this phase")
+        verified_case_claim(self.plan, self.binding(phase), index, value)
+        self.unresolved.add(phase)
+
+    def record(self, phase, index, value):
+        self._require_next_case(phase, index)
+        if self.plan.method == SENTINEL_CLAIMED and phase not in self.unresolved:
+            raise StateError("Batch control receipt lacks its prior case claim")
         step = verified_checkpoint_receipt(self.plan, self.binding(phase), index, value)
         reject_model_credential(self.protocol.model, value, "batch control evidence")
+        self.unresolved.discard(phase)
         self.outcomes[phase].append(step.receipt.outcome)
 
 
 def read_batch_controls(journal, registration):
     progress = BatchControlProgress(registration)
+    query = (
+        "SELECT phase,case_index,content,1 AS recorded "
+        "FROM batch_control_receipts WHERE run_id=:run"
+    )
+    if progress.plan.method == SENTINEL_CLAIMED:
+        query += (
+            " UNION ALL SELECT phase,case_index,content,0 "
+            "FROM batch_control_claims WHERE run_id=:run"
+        )
     rows = journal.ledger.db.execute(
-        "SELECT phase,case_index,content FROM batch_control_receipts WHERE run_id=? "
-        "ORDER BY CASE phase WHEN 'before' THEN 0 ELSE 1 END,case_index",
-        (registration.roster.run_id,),
+        f"SELECT * FROM ({query}) ORDER BY phase DESC,case_index,recorded",
+        {"run": registration.roster.run_id},
     )
     for row in rows:
-        progress.record(row["phase"], row["case_index"], journal.ledger.blob(row["content"]))
+        step = progress.record if row["recorded"] else progress.claim
+        step(row["phase"], row["case_index"], journal.ledger.blob(row["content"]))
     return progress
 
 
@@ -138,23 +166,22 @@ class BatchControls:
     def step(self, phase):
         if phase not in {"before", "after"}:
             raise StateError("Unknown batch control phase")
-        lock_path = self.ledger.path.with_name(self.ledger.path.name + ".sentinel-lock")
-        with closing(sqlite3.connect(lock_path, isolation_level=None, timeout=0)) as lock:
-            try:
-                lock.execute("BEGIN IMMEDIATE")
-            except sqlite3.OperationalError as exc:
-                if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
-                    raise
+        with sentinel_worker_lock(self.ledger) as acquired:
+            if not acquired:
                 return {"state": "stopped", "reason": "sentinel_phase_busy"}
             return self._check_one(phase)
 
     def _check_one(self, phase):
+        validate_host(self.context)
         with self.ledger.transaction():
             self.ledger.verify()
             progress = read_batch_controls(self.journal, self.registration)
             state = progress.state(phase)
+            index = len(progress.outcomes[phase])
             if state in {"passed", "failed"}:
-                return {"state": state, "completed_controls": len(progress.outcomes[phase])}
+                return {"state": state, "completed_controls": index}
+            if state == "unresolved":
+                return unresolved_control(index)
             if (
                 phase == "after"
                 and state == "pending"
@@ -164,8 +191,22 @@ class BatchControls:
                 )
             ):
                 raise StateError("After controls require all planned judgments and before controls")
-        index = len(progress.outcomes[phase])
-        validate_host(self.context)
+            if progress.plan.method == SENTINEL_CLAIMED:
+                claim = SentinelCaseClaim(**progress.binding(phase), case_index=index)
+                value = claim.model_dump(mode="json")
+                progress.claim(phase, index, value)
+                content = self.ledger._blob(value)
+                self.ledger.db.execute(
+                    "INSERT INTO batch_control_claims VALUES (?,?,?,?,?)",
+                    (self.run_id, phase, index, content, now()),
+                )
+                self.ledger._event(
+                    "batch_control_claimed",
+                    run_id=self.run_id,
+                    phase=phase,
+                    case_index=index,
+                    content=content,
+                )
         receipt = evaluate_sentinel_receipt(
             progress.protocol,
             progress.plan,
@@ -178,9 +219,10 @@ class BatchControls:
             **progress.binding(phase), case_index=index, receipt=receipt
         ).model_dump(mode="json")
         with self.ledger.transaction():
-            # Late provider evidence may have arrived while the sandbox was running.
+            # In v4 admission is checked at the claim and late conflicts block scoring.
             if (
-                phase == "after"
+                progress.plan.method != SENTINEL_CLAIMED
+                and phase == "after"
                 and index == 0
                 and (_completed_judgments(self.journal, self.registration) is None)
             ):

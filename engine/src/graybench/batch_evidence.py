@@ -40,6 +40,7 @@ BATCH_TABLES = (
     "batch_result_reads",
     "batch_result_imports",
     "batch_judgment_steps",
+    "batch_control_claims",
     "batch_control_receipts",
 )
 BATCH_EVENTS = {
@@ -57,6 +58,7 @@ BATCH_EVENTS = {
     "batch_results_imported",
     "batch_judgment_claimed",
     "batch_judgment_recorded",
+    "batch_control_claimed",
     "batch_control_receipt",
 }
 
@@ -785,7 +787,9 @@ class BatchReplay:
         if result.outcome in {"unsupported", "infrastructure_error"}:
             self.unresolved_verdicts.add(run_id)
 
-    def _record_control(self, run_id, registration, row):
+    def _record_control(self, run_id, registration, row, *, claimed):
+        from graybench.campaign_sentinel import SENTINEL_CLAIMED
+
         if run_id not in self.controls:
             raise ValueError("Batch controls lack a frozen context")
         progress = self.controls[run_id]
@@ -798,6 +802,7 @@ class BatchReplay:
         if (
             phase == "after"
             and index == 0
+            and (claimed or progress.plan.method != SENTINEL_CLAIMED)
             and (
                 run_id not in self.imports
                 or run_id in self.unresolved_verdicts
@@ -807,7 +812,8 @@ class BatchReplay:
             )
         ):
             raise ValueError("After controls require every planned batch judgment")
-        progress.record(phase, index, json.loads(self._artifact(row["content"])))
+        step = progress.claim if claimed else progress.record
+        step(phase, index, json.loads(self._artifact(row["content"])))
 
     def record(self, event, records):
         run_id = event["run_id"]
@@ -854,8 +860,10 @@ class BatchReplay:
             )
             self.pair_ready.add(run_id)
             return
-        if kind == "batch_control_receipt":
-            self._record_control(run_id, registration, records["batch_control_receipts"][0])
+        if kind in {"batch_control_claimed", "batch_control_receipt"}:
+            claimed = kind == "batch_control_claimed"
+            table = "batch_control_claims" if claimed else "batch_control_receipts"
+            self._record_control(run_id, registration, records[table][0], claimed=claimed)
             return
         if kind == "batch_results_imported":
             row = records["batch_result_imports"][0]

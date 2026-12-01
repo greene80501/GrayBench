@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
@@ -14,6 +15,7 @@ from test_batch_plan import ROUTES, RUN_ID
 from test_batch_poll import gemini_status
 from test_batch_results import finish_gemini, gemini_row, planned
 
+from graybench import cli
 from graybench.batch_journal import BatchJournal
 from graybench.batch_plan import build_batch_roster
 from graybench.contracts import BatchGenerationCondition, BatchProtocol, ModelSpec
@@ -21,6 +23,7 @@ from graybench.datasets import load_suite
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
+from graybench.ledger_evidence import event_records, verify_records
 from graybench.providers import adapter
 from graybench.transport import Transport
 
@@ -196,19 +199,24 @@ def frozen_judge(suite, track, model, cache):
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
 @pytest.mark.parametrize(
-    ("suite", "track", "failed_phase"),
+    ("suite", "track", "failed_phase", "interrupted_phase"),
     [
-        pytest.param(suite, track, None, id=f"{track}-{suite}")
+        pytest.param(suite, track, None, None, id=f"{track}-{suite}")
         for suite in ("normal", "hard")
         for track in ("native", "protected", "protected-value")
     ]
     + [
-        pytest.param("hard", "protected-sampler", None, id="protected-sampler-hard"),
-        pytest.param("normal", "native", "before", id="failed-before"),
-        pytest.param("normal", "native", "after", id="failed-after"),
+        pytest.param("hard", "protected-sampler", None, None, id="protected-sampler-hard"),
+        pytest.param("normal", "native", "before", None, id="failed-before"),
+        pytest.param("normal", "native", "after", None, id="failed-after"),
+        pytest.param("normal", "native", None, "before", id="interrupted-before"),
+        pytest.param("normal", "native", None, "after", id="interrupted-after"),
+        pytest.param("normal", "native", None, "late-conflict", id="late-result-conflict"),
     ],
 )
-def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, failed_phase, tmp_path):
+def test_imported_batch_runs_real_pinned_judges(
+    ledger, suite, track, failed_phase, interrupted_phase, tmp_path, monkeypatch, capsys
+):
     from graybench.batch_campaign import BatchGrader
     from graybench.batch_controls import BatchControls, batch_score
     from graybench.campaign_sentinel import (
@@ -265,13 +273,86 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, failed_pha
         )
         for expected, text in zip(expected_outcomes, candidates, strict=True)
     )
-    plan = make_sentinel_plan(setup, binding, controls, method=SENTINEL_CHECKPOINTED)
+    method = "campaign-reference-sentinel-v4" if interrupted_phase else SENTINEL_CHECKPOINTED
+    plan = make_sentinel_plan(setup, binding, controls, method=method)
     context = {**execution_context(setup), "sentinel_plan": plan.model_dump(mode="json")}
     journal.register(protocol, roster, requests, control_context=context)
     with pytest.raises(StateError, match="before control"):
         journal.claim_creation(RUN_ID, 0)
     assert batch_score(journal, RUN_ID)["pass_at_1"] is None
     runner = BatchControls(journal, RUN_ID, setup, controls, cache)
+
+    def assert_preserved_interruption(phase):
+        def interrupt(_control):
+            raise KeyboardInterrupt
+
+        runner.evaluate = interrupt
+        with pytest.raises(KeyboardInterrupt):
+            runner.step(phase)
+        with closing(Ledger(ledger.path)) as reopened:
+            resumed_journal = BatchJournal(reopened)
+            resumed = BatchControls(resumed_journal, RUN_ID, setup, controls, cache)
+            resumed.evaluate = lambda _: pytest.fail("repeated control")
+            stopped = resumed.step(phase)
+            assert stopped["reason"] == "unresolved_control"
+            score = batch_score(resumed_journal, RUN_ID)
+            assert f"{phase}_controls_unresolved" in score["score_blockers"]
+            assert score["pass_at_1"] is None
+            if phase == "before":
+                with pytest.raises(StateError, match="before control"):
+                    resumed_journal.claim_creation(RUN_ID, 0)
+            claim = reopened.db.execute(
+                "SELECT content FROM batch_control_claims WHERE run_id=? AND phase=? "
+                "AND case_index=1",
+                (RUN_ID, phase),
+            ).fetchone()[0]
+            for alias in ("1", 1.0, True):
+                event = {
+                    "kind": "batch_control_claimed",
+                    "run_id": RUN_ID,
+                    "phase": phase,
+                    "case_index": alias,
+                    "content": claim,
+                }
+                with pytest.raises(ValueError, match="integer case index"):
+                    event_records(reopened.db, event)
+            events = [
+                reopened.blob(row[0])
+                for row in reopened.db.execute("SELECT payload FROM events ORDER BY seq")
+            ]
+            embedded_claim = events[-1]["records"]["batch_control_claims"][0]
+            embedded_claim["case_index"] = float(embedded_claim["case_index"])
+            with pytest.raises(ValueError, match="Event row binding mismatch"):
+                verify_records(reopened.db, events)
+        bundle = tmp_path / "interrupted-batch"
+        archive = export_ledger_bundle(ledger.path, bundle)
+        assert verify_ledger_bundle(bundle)["manifest_sha256"] == archive["manifest_sha256"]
+        with closing(Ledger(bundle / "ledger.sqlite", readonly=True)) as replay:
+            assert batch_score(BatchJournal(replay), RUN_ID) == score
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "graybench",
+                "batch",
+                "control",
+                str(ledger.path),
+                RUN_ID,
+                str(tmp_path / "unavailable-cache"),
+                str(tmp_path / "unavailable-controls.json"),
+                "--phase",
+                phase,
+                "--docker",
+                str(tmp_path / "unavailable-docker"),
+            ],
+        )
+        cli.main()
+        assert json.loads(capsys.readouterr().out)["reason"] == "unresolved_control"
+
+    if interrupted_phase == "before":
+        assert runner.step("before")["state"] == "in_progress"
+        assert_preserved_interruption("before")
+        return
     assert runner.step("before")["state"] == "in_progress"
     before = runner.step("before")
     if failed_phase == "before":
@@ -309,6 +390,47 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, failed_pha
         assert second["outcome"] == "fail"
         assert resumed.step() == {"state": "judgments_complete"}
     assert batch_score(journal, RUN_ID)["pass_at_1"] is None
+    if interrupted_phase == "after":
+        assert runner.step("after")["state"] == "in_progress"
+        assert_preserved_interruption("after")
+        return
+    if interrupted_phase == "late-conflict":
+        evaluate = runner.evaluate
+
+        def evaluate_then_conflict(control):
+            verdict = evaluate(control)
+            changed = json.loads(canonical(terminal))
+            changed["response"]["inlinedResponses"][0]["response"]["candidates"][0]["content"][
+                "parts"
+            ] = [{"text": candidates[0]}]
+            with httpx.Client(
+                transport=httpx.MockTransport(
+                    lambda _: httpx.Response(200, content=canonical(changed))
+                )
+            ) as client:
+                job = journal.status(RUN_ID, 0)
+                # Finish a provider read that started before the first terminal receipt.
+                capture = journal._read(
+                    runner.registration, 0, job["poll_path"], Transport(model, client=client)
+                )
+                with ledger.transaction():
+                    journal._record_poll(runner.registration, 0, job["job_id"], capture)
+            return verdict
+
+        runner.evaluate = evaluate_then_conflict
+        assert runner.step("after")["state"] == "in_progress"
+        assert journal.status(RUN_ID, 0)["terminal_conflict"]
+        runner.evaluate = evaluate
+        assert runner.step("after")["state"] == "passed"
+        score = batch_score(journal, RUN_ID)
+        assert score["pass_at_1"] is None
+        assert score["score_blockers"] == ["batch_judgments_incomplete_or_unresolved"]
+        bundle = tmp_path / "late-conflict-batch"
+        archive = export_ledger_bundle(ledger.path, bundle)
+        assert verify_ledger_bundle(bundle)["manifest_sha256"] == archive["manifest_sha256"]
+        with closing(Ledger(bundle / "ledger.sqlite", readonly=True)) as replay:
+            assert batch_score(BatchJournal(replay), RUN_ID) == score
+        return
     if failed_phase == "after":
 
         def unavailable(_control):

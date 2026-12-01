@@ -13,7 +13,7 @@ from uuid import uuid4
 from graybench.admission_bundle import verify_admission_bundle
 from graybench.baseline_audit import audit_baseline, load_baseline
 from graybench.batch_campaign import BatchGrader
-from graybench.batch_controls import BatchControls, batch_score
+from graybench.batch_controls import BatchControls, batch_score, read_batch_controls
 from graybench.batch_journal import BatchJournal
 from graybench.batch_metadata import observe_batch_model, read_batch_metadata
 from graybench.batch_pair import (
@@ -49,11 +49,13 @@ from graybench.campaign_runner import (
     unavailable_runtime,
 )
 from graybench.campaign_sentinel import (
-    SENTINEL_CHECKPOINTED,
+    CHECKPOINTED_METHODS,
+    SENTINEL_CLAIMED,
     SENTINEL_EVERY_TASK,
     SENTINEL_SMOKE,
     SentinelControl,
     SentinelPlan,
+    interrupted_control,
     make_sentinel_plan,
     plan_from_context,
     prepare_sentinel,
@@ -396,10 +398,20 @@ def _batch_judge_command(args, journal, registration):
     context = registration.control_context
     if context is None:
         raise StateError("Batch controls and grading require a guarded run")
-    validate_host(context)
-    setup, _tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
     if args.max_steps is not None and args.max_steps < 1:
         raise StateError("Batch step limit must be positive")
+    if args.batch_action == "control":
+
+        def pending_index():
+            progress = read_batch_controls(journal, registration)
+            if progress.state(args.phase) == "unresolved":
+                return len(progress.outcomes[args.phase])
+            return None
+
+        if stopped := interrupted_control(journal.ledger, pending_index):
+            return stopped
+    validate_host(context)
+    setup, _tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
     with ExitStack() as resources:
         try:
             runtime = bind_campaign_runtime(args.docker, resources)
@@ -879,7 +891,7 @@ def main():
     sentinel_methods.add_argument(
         "--checkpointed",
         action="store_true",
-        help="Require controls for every task and save each receipt for resuming a phase",
+        help="Require controls for every task and save each claim and receipt",
     )
     sentinel_check = commands.add_parser(
         "sentinel-check", help="Judge a frozen reference roster without a model request"
@@ -1516,7 +1528,7 @@ def main():
         binding, _ = prepare_sentinel(setup, tasks, args.cache)
         method = SENTINEL_EVERY_TASK if args.require_every_task else SENTINEL_SMOKE
         if args.checkpointed:
-            method = SENTINEL_CHECKPOINTED
+            method = SENTINEL_CLAIMED
         plan = make_sentinel_plan(setup, binding, _sentinel_controls(args.controls), method=method)
         with args.output.open("xb") as stream:
             stream.write(canonical(plan.model_dump(mode="json")))
@@ -1532,13 +1544,26 @@ def main():
             if plan is None:
                 raise StateError("Run has no frozen sentinel plan")
             if args.max_controls is not None and (
-                args.max_controls < 1 or plan.method != SENTINEL_CHECKPOINTED
+                args.max_controls < 1 or plan.method not in CHECKPOINTED_METHODS
             ):
                 parser.error("--max-controls requires a positive count and a checkpointed plan")
+            if plan.method == SENTINEL_CLAIMED:
+
+                def pending_index():
+                    ledger.require_run_open(args.run_id)
+                    status = ledger.sentinel_status(args.run_id)
+                    if status[args.phase] == "unresolved":
+                        return status["progress"][args.phase]
+                    return None
+
+                if stopped := interrupted_control(ledger, pending_index):
+                    result = {"run_id": args.run_id, "phase": args.phase, **stopped}
+                    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+                    return
             setup, tasks = _load_analysis_setup(canonical(context["setup"]), args.cache)
             validate_host(context)
             controls = _sentinel_controls(args.controls)
-            saved = plan.method == SENTINEL_CHECKPOINTED and ledger.sentinel_status(args.run_id)[
+            saved = plan.method in CHECKPOINTED_METHODS and ledger.sentinel_status(args.run_id)[
                 args.phase
             ] in {"passed", "failed"}
             result, runtime = None, args.docker

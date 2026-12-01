@@ -156,6 +156,13 @@ CREATE TABLE IF NOT EXISTS run_sentinel_receipts (
  recorded_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
  PRIMARY KEY(run_id, phase, case_index)
 );
+CREATE TABLE IF NOT EXISTS run_sentinel_case_claims (
+ run_id TEXT NOT NULL REFERENCES runs(id),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ case_index INTEGER NOT NULL CHECK(case_index>=0),
+ created_at TEXT NOT NULL, content TEXT NOT NULL REFERENCES blobs(digest),
+ PRIMARY KEY(run_id, phase, case_index)
+);
 CREATE TABLE IF NOT EXISTS batch_registrations (
  run_id TEXT PRIMARY KEY, content TEXT NOT NULL REFERENCES blobs(digest), created_at TEXT NOT NULL
 );
@@ -251,6 +258,13 @@ CREATE TABLE IF NOT EXISTS batch_control_receipts (
  content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL,
  PRIMARY KEY(run_id, phase, case_index)
 );
+CREATE TABLE IF NOT EXISTS batch_control_claims (
+ run_id TEXT NOT NULL REFERENCES batch_registrations(run_id),
+ phase TEXT NOT NULL CHECK(phase IN ('before','after')),
+ case_index INTEGER NOT NULL CHECK(case_index>=0),
+ content TEXT NOT NULL REFERENCES blobs(digest), recorded_at TEXT NOT NULL,
+ PRIMARY KEY(run_id, phase, case_index)
+);
 """
 
 
@@ -296,6 +310,7 @@ class Ledger:
             "run_abandonments",
             "run_sentinel_events",
             "run_sentinel_receipts",
+            "run_sentinel_case_claims",
             *BATCH_TABLES,
         ):
             for operation in ("UPDATE", "DELETE"):
@@ -332,7 +347,8 @@ class Ledger:
         if "sentinel_plan" not in context:
             return None
         from graybench.campaign_sentinel import (
-            SENTINEL_CHECKPOINTED,
+            CHECKPOINTED_METHODS,
+            SENTINEL_CLAIMED,
             SENTINEL_SMOKE,
             SentinelBatch,
             SentinelCheckpointReport,
@@ -351,7 +367,7 @@ class Ledger:
         if plan.method != SENTINEL_SMOKE:
             status["method"] = plan.method
             status["controlled_tasks"] = len(plan.judges)
-        if plan.method == SENTINEL_CHECKPOINTED:
+        if plan.method in CHECKPOINTED_METHODS:
             status["controls"] = len(plan.cases)
             status["progress"] = {"before": 0, "after": 0}
             for phase, count in self.db.execute(
@@ -369,13 +385,21 @@ class Ledger:
                     status[phase] = "started"
             else:
                 value = canonical(self.blob(row["content"]))
-                if plan.method == SENTINEL_CHECKPOINTED:
+                if plan.method in CHECKPOINTED_METHODS:
                     report = SentinelCheckpointReport.model_validate_json(value)
                     passed = outcomes_passed(plan, report.outcomes)
                 else:
                     passed = batch_passed(plan, SentinelBatch.model_validate_json(value))
                 status[phase] = "passed" if passed else "failed"
                 status["reports"][phase] = row["content"]
+        if plan.method == SENTINEL_CLAIMED:
+            for (phase,) in self.db.execute(
+                "SELECT c.phase FROM run_sentinel_case_claims c "
+                "LEFT JOIN run_sentinel_receipts r USING (run_id, phase, case_index) "
+                "WHERE c.run_id=? AND r.case_index IS NULL",
+                (run_id,),
+            ):
+                status[phase] = "unresolved"
         return status
 
     def sentinel_work_blocker(self, run_id: str) -> str | None:

@@ -149,8 +149,13 @@ def test_checkpointed_phase_resumes_after_interruption(ledger, checkpointed, tas
         assert reopened.verify()["integrity"] == "verified"
 
 
-def test_checkpointed_phase_releases_worker_lock_on_process_exit(ledger, checkpointed, tmp_path):
+@pytest.mark.parametrize("claimed", [False, True], ids=["legacy", "claimed"])
+def test_checkpointed_phase_releases_worker_lock_on_process_exit(
+    ledger, checkpointed, tmp_path, request, claimed
+):
     _, controls, run, manifest = checkpointed
+    if claimed:
+        controls, run, manifest = request.getfixturevalue("claimed_checkpoint")
     path = tmp_path / "ledger.sqlite"
     inputs = tmp_path / "inputs.json"
     inputs.write_bytes(
@@ -187,8 +192,115 @@ run_sentinel(Ledger(Path(path)), run, "before", controls, evaluate)
         assert control == controls[1]
         return result(control, manifest, control.expected)
 
-    assert run_sentinel(ledger, run, "before", controls, resume)["state"] == "passed"
-    assert ledger.summary(run)["sentinels"]["progress"]["before"] == 2
+    if claimed:
+        stopped = run_sentinel(
+            ledger, run, "before", controls, lambda _: pytest.fail("repeated control")
+        )
+        assert stopped["reason"] == "unresolved_control"
+        assert ledger.summary(run)["sentinels"]["progress"]["before"] == 1
+    else:
+        assert run_sentinel(ledger, run, "before", controls, resume)["state"] == "passed"
+        assert ledger.summary(run)["sentinels"]["progress"]["before"] == 2
+
+
+@pytest.fixture
+def claimed_checkpoint(ledger, checkpointed):
+    setup, controls, old_run, manifest = checkpointed
+    context = ledger.context(old_run)
+    plan = make_sentinel_plan(
+        setup,
+        {"judges": context["sentinel_plan"]["judges"]},
+        controls,
+        method="campaign-reference-sentinel-v4",
+    )
+    context["sentinel_plan"] = plan.model_dump(mode="json")
+    return controls, ledger.create_run(setup.protocol, context), manifest
+
+
+def test_claimed_checkpoint_stays_unresolved_after_interruption(
+    ledger, claimed_checkpoint, tmp_path, monkeypatch, capsys
+):
+    controls, run, manifest = claimed_checkpoint
+
+    def interrupt_second(control):
+        if control == controls[1]:
+            raise KeyboardInterrupt
+        return result(control, manifest, control.expected)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_sentinel(ledger, run, "before", controls, interrupt_second)
+    with closing(Ledger(ledger.path)) as reopened:
+        stopped = run_sentinel(
+            reopened, run, "before", controls, lambda _: pytest.fail("repeated control")
+        )
+        assert stopped["reason"] == "unresolved_control"
+        assert "sentinel_before_unresolved" in reopened.summary(run)["score_blockers"]
+        assert reopened.sentinel_status(run)["progress"]["before"] == 1
+        assert "run_sentinel_case_claims" in reopened.verify()["row_bindings"]["tables"]
+        count = reopened.db.execute(
+            "SELECT COUNT(*) FROM run_sentinel_case_claims WHERE run_id=?", (run,)
+        ).fetchone()[0]
+        assert count == 2
+
+    bundle = tmp_path / "interrupted-control"
+    archive = export_ledger_bundle(ledger.path, bundle)
+    assert verify_ledger_bundle(bundle)["manifest_sha256"] == archive["manifest_sha256"]
+    with closing(Ledger(bundle / "ledger.sqlite", readonly=True)) as replay:
+        assert replay.sentinel_status(run)["before"] == "unresolved"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "graybench",
+            "sentinel-check",
+            str(ledger.path),
+            run,
+            str(tmp_path / "unavailable-cache"),
+            str(tmp_path / "unavailable-controls.json"),
+            "--phase",
+            "before",
+            "--docker",
+            str(tmp_path / "unavailable-docker"),
+        ],
+    )
+    cli.main()
+    assert json.loads(capsys.readouterr().out)["reason"] == "unresolved_control"
+    abandoned = plan_abandonment(
+        ledger, run, reason="Reference attempt interrupted", workers_stopped=True
+    )
+    abandon_run(ledger, abandoned)
+    with pytest.raises(StateError, match="terminally abandoned"):
+        cli.main()
+
+
+def test_claimed_checkpoint_rejects_a_receipt_without_its_claim(ledger, claimed_checkpoint):
+    from graybench.campaign_sentinel import (
+        evaluate_sentinel_receipt,
+        phase_binding,
+        plan_from_context,
+    )
+
+    controls, run, manifest = claimed_checkpoint
+
+    def verify(control):
+        return result(control, manifest, control.expected)
+
+    run_sentinel(ledger, run, "before", controls, verify, max_controls=1)
+    context = ledger.context(run)
+    plan = plan_from_context(ledger.protocol(run), context)
+    receipt = evaluate_sentinel_receipt(ledger.protocol(run), plan, verify, controls[1], 1)
+    binding = phase_binding(plan, run, "before", identity(context["host_contract"]))
+    with ledger.transaction():
+        digest = ledger._blob(
+            {**binding, "case_index": 1, "receipt": receipt.model_dump(mode="json")}
+        )
+        ledger.db.execute(
+            "INSERT INTO run_sentinel_receipts VALUES (?,?,?,?,?)",
+            (run, "before", 1, "2026-11-28T00:00:00+00:00", digest),
+        )
+        ledger._event("sentinel_receipt", run_id=run, phase="before", case_index=1, content=digest)
+    with pytest.raises(StateError, match="lacks its prior case claim"):
+        ledger.verify()
 
 
 def test_checkpointed_phase_preserves_mismatch(ledger, checkpointed):
@@ -203,7 +315,6 @@ def test_checkpointed_phase_preserves_mismatch(ledger, checkpointed):
     report = run_sentinel(ledger, run, "before", controls, lambda c: result(c, manifest, "fail"))
     assert report["state"] == "failed"
     assert ledger.sentinel_work_blocker(run) == "sentinel_before_failed"
-
 
 
 def test_checkpointed_phase_rejects_reusing_a_receipt_at_the_next_index(ledger, checkpointed):

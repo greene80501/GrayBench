@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 from graybench.batch_evidence import BATCH_EVENTS, BATCH_TABLES, BatchReplay
 from graybench.contracts import POSTDISPATCH_METADATA_POLICY, Generation, PreparedRequest, Protocol
-from graybench.identity import identity
+from graybench.identity import canonical, identity
 from graybench.judgment_evidence import campaign_judgment_binding
 from graybench.model_discovery import is_metadata_gateway_failure
 from graybench.model_metadata import verify_metadata_record
@@ -106,9 +106,11 @@ def event_records(db, event):
         )
     if kind == "batch_results_imported":
         return one("batch_result_imports", run_id=event["run_id"], content=event["content"])
-    if kind == "batch_control_receipt":
+    if kind in {"batch_control_claimed", "batch_control_receipt"}:
+        if type(event["case_index"]) is not int:
+            raise ValueError("Batch control event requires an integer case index")
         return one(
-            "batch_control_receipts",
+            "batch_control_claims" if kind == "batch_control_claimed" else "batch_control_receipts",
             run_id=event["run_id"],
             phase=event["phase"],
             case_index=event["case_index"],
@@ -136,9 +138,11 @@ def event_records(db, event):
             mark=event["mark"],
             content=event["content"],
         )
-    if kind == "sentinel_receipt":
+    if kind in {"sentinel_case_claimed", "sentinel_receipt"}:
+        claimed = kind == "sentinel_case_claimed"
+        table = "run_sentinel_case_claims" if claimed else "run_sentinel_receipts"
         return one(
-            "run_sentinel_receipts",
+            table,
             run_id=event["run_id"],
             phase=event["phase"],
             case_index=event["case_index"],
@@ -232,6 +236,7 @@ def verify_records(db, events):
         "run_abandonments",
         "run_sentinel_events",
         "run_sentinel_receipts",
+        "run_sentinel_case_claims",
         "post_metadata_gateway_failures",
         *BATCH_TABLES,
     ):
@@ -247,6 +252,7 @@ def verify_records(db, events):
     task_conditions_frozen = set()
     sentinel_plans, sentinel_progress = {}, {}
     checkpoint_receipts = defaultdict(list)
+    pending_control_claims = set()
     started_runs, judged_by_run = set(), Counter()
     runs, attempts, returned, claimed, aborted, post_observed, post_checked = (
         set(),
@@ -276,7 +282,7 @@ def verify_records(db, events):
         if "records" not in event:
             raise ValueError("Legacy event lacks exact row bindings; use its original engine")
         records = event_records(db, event)
-        if records != event["records"]:
+        if canonical(records) != canonical(event["records"]):
             raise ValueError("Event row binding mismatch")
         for table, rows in records.items():
             observed[table].update(identity(row) for row in rows)
@@ -292,6 +298,7 @@ def verify_records(db, events):
             "model_observed",
             "run_abandoned",
             "sentinel_phase",
+            "sentinel_case_claimed",
             "sentinel_receipt",
         }:
             event_run = event["run_id"]
@@ -338,14 +345,16 @@ def verify_records(db, events):
                     sentinel_host(protocols[event_run], context),
                 )
                 sentinel_progress[event_run] = {"before": "pending", "after": "pending"}
-        elif kind in {"sentinel_phase", "sentinel_receipt"}:
+        elif kind in {"sentinel_phase", "sentinel_case_claimed", "sentinel_receipt"}:
             from graybench.campaign_sentinel import (
-                SENTINEL_CHECKPOINTED,
+                CHECKPOINTED_METHODS,
+                SENTINEL_CLAIMED,
                 batch_passed,
                 checkpoint_report,
                 outcomes_passed,
                 phase_binding,
                 verified_batch,
+                verified_case_claim,
                 verified_checkpoint_receipt,
             )
 
@@ -360,18 +369,29 @@ def verify_records(db, events):
                     "SELECT content FROM blobs WHERE digest=?", (event["content"],)
                 ).fetchone()[0]
             )
-            if kind == "sentinel_receipt":
-                prefix = checkpoint_receipts[event_run, phase]
+            if kind in {"sentinel_case_claimed", "sentinel_receipt"}:
+                scope = (event_run, phase)
+                prefix = checkpoint_receipts[scope]
                 index = event["case_index"]
                 if (
-                    plan.method != SENTINEL_CHECKPOINTED
+                    plan.method not in CHECKPOINTED_METHODS
                     or status[phase] != "started"
                     or type(index) is not int
                     or index != len(prefix)
                 ):
-                    raise ValueError("Sentinel receipt is outside its ordered, claimed phase")
-                step = verified_checkpoint_receipt(plan, binding, index, value)
-                prefix.append((event["content"], step.receipt.outcome))
+                    raise ValueError("Sentinel case is outside its ordered, claimed phase")
+                if kind == "sentinel_case_claimed":
+                    if scope in pending_control_claims:
+                        raise ValueError("An unresolved sentinel case already claims this phase")
+                    verified_case_claim(plan, binding, index, value)
+                    pending_control_claims.add(scope)
+                else:
+                    if plan.method == SENTINEL_CLAIMED:
+                        if scope not in pending_control_claims:
+                            raise ValueError("Sentinel receipt lacks its prior case claim")
+                        pending_control_claims.remove(scope)
+                    step = verified_checkpoint_receipt(plan, binding, index, value)
+                    prefix.append((event["content"], step.receipt.outcome))
             elif event["mark"] == "start":
                 protocol = protocols[event_run]
                 if (
@@ -392,7 +412,7 @@ def verify_records(db, events):
             else:
                 if status[phase] != "started":
                     raise ValueError("Sentinel receipts lack a prior durable phase claim")
-                if plan.method == SENTINEL_CHECKPOINTED:
+                if plan.method in CHECKPOINTED_METHODS:
                     report = checkpoint_report(plan, binding, checkpoint_receipts[event_run, phase])
                     if value != report.model_dump(mode="json"):
                         raise ValueError("Sentinel result differs from the ordered receipts")

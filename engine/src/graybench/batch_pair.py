@@ -71,6 +71,8 @@ def _compose_pair(left, right, tasks, **analysis):
     ):
         raise StateError("Both paired batches require frozen controls and model metadata checks")
     a, b = (BatchControlProgress(member) for member in (left, right))
+    if a.plan.method != b.plan.method:
+        raise StateError("Paired batches must use the same frozen control method")
     if a.plan.cases != b.plan.cases:
         raise StateError("Paired batches must use the same frozen control roster")
     if a.host_digest != b.host_digest:

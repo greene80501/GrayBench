@@ -1,7 +1,7 @@
 """Bind authored reference controls to the exact judge of a guarded campaign."""
 
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -19,10 +19,13 @@ Phase = Literal["before", "after"]
 SENTINEL_SMOKE = "campaign-reference-sentinel-v1"
 SENTINEL_EVERY_TASK = "campaign-reference-sentinel-v2"
 SENTINEL_CHECKPOINTED = "campaign-reference-sentinel-v3"
+SENTINEL_CLAIMED = "campaign-reference-sentinel-v4"
+CHECKPOINTED_METHODS = {SENTINEL_CHECKPOINTED, SENTINEL_CLAIMED}
 SentinelMethod = Literal[
     "campaign-reference-sentinel-v1",
     "campaign-reference-sentinel-v2",
     "campaign-reference-sentinel-v3",
+    "campaign-reference-sentinel-v4",
 ]
 Outcome = Literal[
     "pass", "fail", "candidate_error", "timeout", "unsupported", "infrastructure_error"
@@ -98,6 +101,10 @@ class SentinelBatch(SentinelPhaseBinding):
 class SentinelCheckpointReceipt(SentinelPhaseBinding):
     case_index: int = Field(ge=0)
     receipt: SentinelReceipt
+
+
+class SentinelCaseClaim(SentinelPhaseBinding):
+    case_index: int = Field(ge=0)
 
 
 class SentinelCheckpointReport(SentinelPhaseBinding):
@@ -223,6 +230,15 @@ def verified_checkpoint_receipt(plan, binding, index, value):
     return step
 
 
+def verified_case_claim(plan, binding, index, value):
+    if (
+        plan.method != SENTINEL_CLAIMED
+        or not 0 <= index < len(plan.cases)
+        or SentinelCaseClaim.model_validate(value) != SentinelCaseClaim(**binding, case_index=index)
+    ):
+        raise StateError("Sentinel claim does not bind its exact phase and ordered case")
+
+
 def checkpoint_report(plan, binding, receipts):
     if len(receipts) != len(plan.cases):
         raise StateError("Sentinel phase lacks a receipt for every frozen control")
@@ -311,6 +327,41 @@ def _saved_checkpoint_report(ledger, scope):
     return None
 
 
+def unresolved_control(index):
+    return {
+        "state": "stopped",
+        "reason": "unresolved_control",
+        "case_index": index,
+        "completed_controls": index,
+    }
+
+
+@contextmanager
+def sentinel_worker_lock(ledger):
+    # SQLite releases this lock on process exit without rolling back ledger commits.
+    lock_path = ledger.path.with_name(ledger.path.name + ".sentinel-lock")
+    with closing(sqlite3.connect(lock_path, timeout=0, isolation_level=None)) as lock:
+        try:
+            lock.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                raise
+            yield False
+        else:
+            yield True
+
+
+def interrupted_control(ledger, pending_index):
+    """Inspect a possible unresolved claim without starting the judge runtime."""
+    if pending_index() is None:
+        return None
+    with sentinel_worker_lock(ledger) as acquired:
+        if not acquired:
+            return {"state": "stopped", "reason": "sentinel_phase_busy"}
+        index = pending_index()
+        return unresolved_control(index) if index is not None else None
+
+
 def _checkpoint_controls(ledger, plan, binding, scope, evaluate_one, max_controls):
     if report := _saved_checkpoint_report(ledger, scope):
         return _phase_result(plan, report, report.outcomes)
@@ -318,7 +369,33 @@ def _checkpoint_controls(ledger, plan, binding, scope, evaluate_one, max_control
         "SELECT COUNT(*) FROM run_sentinel_receipts WHERE run_id=? AND phase=?", scope
     ).fetchone()[0]
     for _ in range(max_controls or len(plan.cases)):
-        ledger.require_run_open(scope[0])
+        with ledger.transaction():
+            ledger.require_run_open(scope[0])
+            if plan.method == SENTINEL_CLAIMED:
+                if ledger.db.execute(
+                    "SELECT 1 FROM run_sentinel_case_claims WHERE run_id=? AND phase=? "
+                    "AND case_index=?",
+                    (*scope, index),
+                ).fetchone():
+                    return {
+                        "run_id": scope[0],
+                        "phase": scope[1],
+                        **unresolved_control(index),
+                    }
+                content = ledger._blob(
+                    SentinelCaseClaim(**binding, case_index=index).model_dump(mode="json")
+                )
+                ledger.db.execute(
+                    "INSERT INTO run_sentinel_case_claims VALUES (?,?,?,?,?)",
+                    (*scope, index, now(), content),
+                )
+                ledger._event(
+                    "sentinel_case_claimed",
+                    run_id=scope[0],
+                    phase=scope[1],
+                    case_index=index,
+                    content=content,
+                )
         receipt = evaluate_one(index)
         step = SentinelCheckpointReceipt(**binding, case_index=index, receipt=receipt)
         with ledger.transaction():
@@ -363,15 +440,8 @@ def _run_checkpointed(ledger, plan, binding, evaluate_one, max_controls):
     scope = (binding["run_id"], binding["phase"])
     if report := _saved_checkpoint_report(ledger, scope):
         return _phase_result(plan, report, report.outcomes)
-    # Keep the worker lock separate from the ledger's write transaction.
-    # SQLite releases the lock when the checking process exits.
-    lock_path = ledger.path.with_name(ledger.path.name + ".sentinel-lock")
-    with closing(sqlite3.connect(lock_path, timeout=0, isolation_level=None)) as lock:
-        try:
-            lock.execute("BEGIN IMMEDIATE")
-        except sqlite3.OperationalError as exc:
-            if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
-                raise
+    with sentinel_worker_lock(ledger) as acquired:
+        if not acquired:
             return {
                 "run_id": scope[0],
                 "phase": scope[1],
@@ -390,7 +460,7 @@ def run_sentinel(ledger, run, phase, controls, evaluate, *, max_controls=None):
     plan = plan_from_context(protocol, context)
     if plan is None:
         raise StateError("Run has no frozen sentinel plan")
-    checkpointed = plan.method == SENTINEL_CHECKPOINTED
+    checkpointed = plan.method in CHECKPOINTED_METHODS
     if max_controls is not None:
         if not checkpointed:
             raise StateError("Control limits require a checkpointed sentinel plan")

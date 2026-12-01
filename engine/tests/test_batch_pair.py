@@ -24,6 +24,7 @@ from graybench.batch_metadata import observe_batch_model
 from graybench.batch_plan import build_batch_roster
 from graybench.campaign_sentinel import (
     SENTINEL_CHECKPOINTED,
+    SENTINEL_CLAIMED,
     SentinelControl,
     make_sentinel_plan,
     prepare_sentinel,
@@ -55,7 +56,9 @@ CODES = (
 )
 
 
-def register_pair_side(book, run, model_name, cache, *, altered=False, peer=None):
+def register_pair_side(
+    book, run, model_name, cache, *, altered=False, peer=None, method=SENTINEL_CHECKPOINTED
+):
     model = ModelSpec(
         adapter="gemini",
         model=model_name,
@@ -75,7 +78,7 @@ def register_pair_side(book, run, model_name, cache, *, altered=False, peer=None
         )
         for expected, code in zip(("pass", "fail"), CODES, strict=True)
     )
-    plan = make_sentinel_plan(frozen, binding, controls, method=SENTINEL_CHECKPOINTED)
+    plan = make_sentinel_plan(frozen, binding, controls, method=method)
     protocol = BatchProtocol(
         evaluation=frozen.protocol,
         generation=BatchGenerationCondition(
@@ -147,6 +150,24 @@ def finish_pair_side(journal, run, side, cache, candidate):
     assert grader.step()["state"] == "judgments_complete"
     assert sentinel.step("after")["state"] == "in_progress"
     assert sentinel.step("after")["state"] == "passed"
+
+
+@pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
+def test_paired_batches_require_the_same_control_method(tmp_path):
+    from graybench.batch_pair import make_batch_pair_plan
+
+    cache = Path(CACHE)
+    with (
+        closing(Ledger(tmp_path / "left.sqlite")) as left,
+        closing(Ledger(tmp_path / "right.sqlite")) as right,
+    ):
+        a, b = BatchJournal(left), BatchJournal(right)
+        _, _, tasks, _ = register_pair_side(a, LEFT, "model-left", cache)
+        register_pair_side(b, RIGHT, "model-right", cache, method=SENTINEL_CLAIMED)
+        with pytest.raises(StateError, match="same frozen control method"):
+            make_batch_pair_plan(
+                a, LEFT, b, RIGHT, tasks, seed=17, configuration_comparison="fixed-profile"
+            )
 
 
 @pytest.mark.skipif(not CACHE or not IMAGE, reason="Pinned evaluator image and dataset required")
