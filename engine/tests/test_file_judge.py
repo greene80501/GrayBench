@@ -1,4 +1,8 @@
+import json
 import os
+from copy import deepcopy
+from pathlib import Path
+from textwrap import indent
 
 import pytest
 
@@ -184,4 +188,161 @@ def test_patched_parser_scores_non_qpy_file_as_wrong_answer():
     )
     assert result.outcome == "fail", result
     assert result.evidence["phase"] == "artifact_header"
+    assert "parser" not in result.evidence
+
+
+@pytest.mark.parametrize("suite", ["normal", "hard"])
+def test_pinned_file_controls_bind_public_task_and_judgment(tmp_path, suite):
+    from graybench.datasets import load_suite
+    from graybench.evaluation_recipes import recipe_judge
+    from graybench.mixed_task_conditions import RecipeCondition, condition_output_limit
+    from graybench.oracle_review import Probe, inspect_oracle_review, run_review
+
+    cache = os.environ.get("GRAYBENCH_TEST_CACHE")
+    if not PARSER_IMAGE or not cache:
+        pytest.skip("Requires the pinned task cache and separate immutable parser image")
+    pinned = next(
+        record
+        for record in load_suite(suite, Path(cache))
+        if record.public.task_id == "qiskitHumanEval/82"
+    )
+    condition = RecipeCondition(recipe="task82-file-semantic-v2")
+    judge = recipe_judge(
+        condition.recipe,
+        image=IMAGE,
+        parser_image=PARSER_IMAGE,
+        docker=DOCKER,
+        output_limit=condition_output_limit(condition),
+        extraction="unique_entrypoint_fence_v4",
+    )
+    _, manifest = judge.configuration(pinned)
+
+    def submission(operations, filename="bell.qpy"):
+        return (
+            "from qiskit import QuantumCircuit, qpy\n"
+            "def create_binary_serialization():\n"
+            "    circuit = QuantumCircuit(2)\n"
+            + indent(operations, "    ")
+            + f"    with open({filename!r}, 'wb') as target:\n"
+            "        qpy.dump(circuit, target)\n"
+        )
+
+    alternate = (
+        "circuit.ry(3.141592653589793 / 2, 1)\ncircuit.cx(1, 0)\ncircuit.global_phase = 0.42\n"
+    )
+    cases = (
+        Probe(
+            "reference", "pass", "Pinned solution writes a Bell circuit.", pinned.canonical_solution
+        ),
+        Probe(
+            "alternate-bell",
+            "pass",
+            "Reversed qubit roles and global phase prepare the same Bell state.",
+            submission(alternate),
+        ),
+        Probe(
+            "wrong-bell-phase",
+            "fail",
+            "A relative phase changes the Bell state.",
+            submission("circuit.h(0)\ncircuit.cx(0, 1)\ncircuit.z(0)\n"),
+        ),
+        Probe(
+            "wrong-output-name",
+            "fail",
+            "Writes the correct binary circuit to a different path.",
+            submission(alternate, filename="other.qpy"),
+        ),
+        Probe(
+            "non-binary-qpy",
+            "fail",
+            "The file must contain binary QPY serialization.",
+            "def create_binary_serialization():\n    open('bell.qpy', 'w').write('Bell')\n",
+        ),
+    )
+    destination = tmp_path / "task82-controls.jsonl"
+    run_review(
+        (pinned,),
+        judge,
+        destination,
+        probes_for=lambda _: cases,
+        declared_judges={f"{suite}/qiskitHumanEval/82": manifest},
+    )
+    result = inspect_oracle_review(destination, Path(cache))
+    assert result["control_count"] == result["controls_matching_expectation"] == len(cases)
+    phases = {}
+    for line in destination.read_bytes().splitlines():
+        event = json.loads(line)["event"]
+        if event["kind"] == "result":
+            name = event["task_key"].rsplit("/", 1)[-1]
+            phases[name] = event["evidence"]["judgment"]["phase"]
+    assert phases == {
+        "reference": "oracle",
+        "alternate-bell": "oracle",
+        "wrong-bell-phase": "oracle",
+        "wrong-output-name": "capture",
+        "non-binary-qpy": "artifact_header",
+    }
+    assert all(
+        row["judge_predeclared"] and row["public_contract_digest"] == pinned.public.digest
+        for row in result["controls"]
+    )
+
+
+def test_qpy_evidence_connects_file_parser_and_verdict():
+    code = """from qiskit import QuantumCircuit, qpy
+def create_binary_serialization():
+    circuit = QuantumCircuit(2)
+    circuit.h(0)
+    circuit.cx(0, 1)
+    with open('bell.qpy', 'wb') as target:
+        qpy.dump(circuit, target)
+"""
+    result = QpyFileJudge(image=IMAGE, parser_image=PARSER_IMAGE, docker=DOCKER).evaluate(
+        task(), code
+    )
+    assert result.outcome == "pass"
+    verify_review_judgment(result.outcome, result.evidence)
+    for edit, match in (
+        (lambda evidence: evidence.pop("artifact_bytes_base64"), "artifact"),
+        (lambda evidence: evidence["artifact"].update(size=1), "artifact"),
+        (lambda evidence: evidence["parser"].update(input_sha256="0" * 64), "parser"),
+        (lambda evidence: evidence["oracle_evidence"].update(input_sha256="0" * 64), "oracle"),
+        (lambda evidence: evidence["oracle_evidence"].update(passed=False), "oracle"),
+    ):
+        changed = deepcopy(result.evidence)
+        edit(changed)
+        with pytest.raises(ValueError, match=match):
+            verify_review_judgment("pass", changed)
+
+
+def test_file_cleanup_error_retains_the_captured_artifact(monkeypatch):
+    from graybench import file_judge
+    from graybench.artifacts import CapturedArtifact
+    from graybench.sandbox import SandboxInfrastructureError
+
+    class FailedCleanup:
+        active_seconds = 0.25
+        bootstrap_seconds = 0.1
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            raise SandboxInfrastructureError("Candidate cleanup incomplete", {"phase": "cleanup"})
+
+        def call_encoded(self, *args, **kwargs):
+            pass
+
+        def capture_artifact(self, name):
+            return CapturedArtifact(name, b"fixture bytes")
+
+    monkeypatch.setattr(file_judge, "Candidate", FailedCleanup)
+    monkeypatch.setattr(file_judge, "bind_local_docker", lambda *args: None)
+    result = QpyFileJudge(image=IMAGE).evaluate(task(), "def create_binary_serialization(): pass")
+    assert result.outcome == "infrastructure_error"
+    verify_review_judgment(result.outcome, result.evidence)
+    assert result.evidence["artifact"]["name"] == "bell.qpy"
     assert "parser" not in result.evidence

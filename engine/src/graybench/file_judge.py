@@ -6,11 +6,12 @@ import re
 import tempfile
 from pathlib import Path
 
-from graybench.artifacts import ArtifactUnsupported
+from graybench.artifacts import MAX_ARTIFACT_BYTES, ArtifactUnsupported
 from graybench.candidate_exit import EXIT_CAPTURE, EXIT_CAPTURE_FIELD
 from graybench.contracts import ExtractionPolicy
 from graybench.docker_runtime import bind_local_docker
 from graybench.extraction import EXTRACTION_POLICIES, extract
+from graybench.file_evidence import FILE_EVIDENCE, FILE_EVIDENCE_FIELD, FILE_NAME, ORACLE_ID
 from graybench.identity import identity
 from graybench.judge import Judgment, ProtectedJudge
 from graybench.provenance import source_manifest
@@ -68,6 +69,8 @@ class QpyFileJudge:
             "track": self.track,
             "source": source_manifest(),
             "task_digest": task.digest,
+            "source_task_digest": task.digest,
+            "public_contract_digest": task.public.digest,
             "image": self.image,
             "parser_image": self.parser_image,
             "candidate_timeout": self.candidate_timeout,
@@ -75,8 +78,9 @@ class QpyFileJudge:
             "output_limit": self.output_limit,
             "extraction_policy": self.extraction,
             EXIT_CAPTURE_FIELD: EXIT_CAPTURE,
-            "oracle": self.oracle.manifest("task82-bell-file-state-v1"),
-            "artifact": {"name": "bell.qpy", "max_bytes": 4 * 1024 * 1024},
+            FILE_EVIDENCE_FIELD: FILE_EVIDENCE,
+            "oracle": self.oracle.manifest(ORACLE_ID),
+            "artifact": {"name": FILE_NAME, "max_bytes": MAX_ARTIFACT_BYTES},
             "return_value": "ignored as in upstream check",
             "release_eligible": False,
         }
@@ -96,8 +100,10 @@ class QpyFileJudge:
                 raise
             evidence["completion_encoding"] = "unencodable_utf8"
 
+        phase = "extraction"
+
         def finish(outcome, **extra):
-            return Judgment(outcome, digest, {**evidence, **extra})
+            return Judgment(outcome, digest, {**evidence, "phase": phase, **extra})
 
         if extracted.error:
             return finish("candidate_error", detail=extracted.error)
@@ -117,15 +123,19 @@ class QpyFileJudge:
                         task.public.entry_point, encode(()), encode({}), discard_result=True
                     )
                     phase = "capture"
-                    artifact = candidate.capture_artifact("bell.qpy")
+                    artifact = candidate.capture_artifact(FILE_NAME)
                     evidence["candidate_active_seconds"] = candidate.active_seconds
                     evidence["candidate_bootstrap_seconds"] = candidate.bootstrap_seconds
-                    evidence["artifact"] = artifact.manifest
-                    evidence["artifact_bytes_base64"] = base64.b64encode(artifact.data).decode()
+                    evidence.update(
+                        artifact=artifact.manifest,
+                        artifact_bytes_base64=base64.b64encode(artifact.data).decode(),
+                    )
+                    phase = "artifact_captured"
                 if self.track == "task82-file-semantic-v2" and not artifact.data.startswith(
                     b"QISKIT"
                 ):
-                    return finish("fail", phase="artifact_header", detail="missing QPY magic")
+                    phase = "artifact_header"
+                    return finish("fail", detail="missing QPY magic")
                 phase = "parser"
                 wire, parser_evidence = decode_qpy(
                     artifact.data,
@@ -136,9 +146,7 @@ class QpyFileJudge:
                 )
                 evidence["parser"] = parser_evidence
                 phase = "oracle"
-                judgment = self.oracle.evaluate(
-                    wire, oracle="task82-bell-file-state-v1", docker_runtime=runtime
-                )
+                judgment = self.oracle.evaluate(wire, oracle=ORACLE_ID, docker_runtime=runtime)
                 return finish(judgment.outcome, oracle_evidence=judgment.evidence)
         except SandboxInfrastructureError as exc:
             return finish("infrastructure_error", runtime_failure=exc.evidence)

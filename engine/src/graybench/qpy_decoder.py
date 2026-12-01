@@ -1,5 +1,7 @@
 """QPY parsing outside the host and trusted oracle. Only typed data comes back."""
 
+import hashlib
+
 from graybench.sandbox import Candidate
 
 DECODER = """def decode_artifact():
@@ -24,6 +26,7 @@ def decode_qpy(data, *, image, docker, timeout=30, output_limit=1024 * 1024):
         result = decoder.call_wire("decode_artifact")
         return result["value"], {
             "image": image,
+            "input_sha256": hashlib.sha256(data).hexdigest(),
             "active_seconds": decoder.active_seconds,
             "wire_response": result,
             "projection": "supported circuit structure and bounded JSON metadata",

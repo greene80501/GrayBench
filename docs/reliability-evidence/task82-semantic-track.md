@@ -124,3 +124,44 @@ upstream-bridge and sandbox tests passed, including the added finalization
 regression. Ruff lint/format pass.
 The reference artifact precedes this final lifecycle refinement and retains its
 original exact source identity. No billable model generations were used.
+
+
+## Verifiable file judgments
+
+New file manifests bind the pinned task and its public prompt. The
+`bound-qpy-artifact-v1` policy checks the saved filename, byte count and
+digest. It matches the captured bytes to the parser's input digest and
+image, then matches the decoded value to the trusted oracle's input
+digest and result. Evidence records where evaluation stopped, including
+an infrastructure failure during cleanup after capture. A file rejected
+by the parser after the QPY prefix is recorded as `unsupported`.
+
+The Normal and Hard controls matched the exact judges in the two full
+offline plans. Each variant accepted its reference and an independently
+authored Bell circuit. It rejected a Bell circuit with the wrong relative
+phase, a correct binary file under another name, and a text file at
+`bell.qpy`. The controls verified the phase in which each failure was
+detected. Three public clauses per variant are linked to their verdicts
+in unsigned reviewer notes. Independent review remains pending.
+
+The Docker regression passed 105 tests with one Windows-only test
+skipped. The four targeted tests passed again with the final control
+fixtures. The updated verifier also read all 858 archived Protected
+Normal verdicts, including six Task 82 file judgments. These checks
+used the two immutable evaluator images and made zero provider requests.
+
+To reproduce the control logs, set `GRAYBENCH_TEST_IMAGE`,
+`GRAYBENCH_TEST_PARSER_IMAGE` and `GRAYBENCH_TEST_CACHE` to the frozen
+campaign's image IDs and pinned dataset cache. Run from `engine/` with
+a fresh temporary directory.
+
+```sh
+uv run --locked --extra dataset --extra qiskit pytest -q tests/test_file_judge.py \
+  -k 'pinned_file_controls_bind_public or qpy_evidence_connects or file_cleanup_error' \
+  --basetemp TASK82_TRACE_DIRECTORY
+```
+
+The [recipe review procedure](signed-admission-reviews.md#bind-isolated-verdicts-to-individual-requirements)
+uses the resulting `task82-controls.jsonl` logs and the matching frozen
+plans. The qualification receipt has SHA-256
+`75a84bc852df763781aefc54fe131e9c2004df901c3095010bb0794f97e4badd`.

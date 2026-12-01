@@ -4,6 +4,7 @@ import hashlib
 import json
 
 from graybench.candidate_exit import EXIT_CAPTURE, EXIT_CAPTURE_FIELD, EXIT_DETAILS, verify_exit
+from graybench.file_evidence import FILE_EVIDENCE_FIELD, verify_file_judgment
 from graybench.identity import canonical, identity
 from graybench.trusted_observation import (
     BOUND_POLICIES,
@@ -159,6 +160,7 @@ def _declares_capture(manifest, depth=0):
     return type(manifest) is dict and (
         "trusted_judgment_capture" in manifest
         or EXIT_CAPTURE_FIELD in manifest
+        or FILE_EVIDENCE_FIELD in manifest
         or POLICY_FIELD in manifest
         or _declares_capture(manifest.get("inner"), depth + 1)
     )
@@ -247,6 +249,7 @@ def verify_review_judgment(outcome: str, evidence: dict, *, _depth=0) -> None:
         raise ValueError("Invalid nested trusted judgment evidence")
     manifest = evidence.get("manifest")
     _verify_candidate_exits(outcome, manifest, evidence)
+    verify_file_judgment(outcome, manifest, evidence)
     capture_fields = any(
         field in evidence
         for field in ("trusted_judgment", "trusted_judgment_artifact", OBSERVATION_FIELD)
