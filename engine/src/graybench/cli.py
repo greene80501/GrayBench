@@ -922,6 +922,9 @@ def main():
         for argument in ("ledger", "plan", "setup", "cache", "evidence"):
             command.add_argument(argument, type=Path)
     saved_run.add_argument("--docker", default="docker")
+    saved_run.add_argument(
+        "--resume-from", type=Path, help="Continue an interrupted verified replay in a new file"
+    )
     step = commands.add_parser(
         "campaign-step", help="Perform at most one generation or protected judgment"
     )
@@ -1605,7 +1608,14 @@ def main():
         )
         if args.command == "saved-answer-run":
             result = run_saved_answers(
-                plan, args.ledger, setup, tasks, args.cache, args.evidence, docker=args.docker
+                plan,
+                args.ledger,
+                setup,
+                tasks,
+                args.cache,
+                args.evidence,
+                docker=args.docker,
+                resume_from=args.resume_from,
             )
         else:
             result = verify_saved_answers(

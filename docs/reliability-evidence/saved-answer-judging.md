@@ -50,6 +50,22 @@ started and completed judgment is recorded separately and bound to the
 saved completion and destination task judge. The evidence reader caps
 individual records at 256 MiB for this workflow.
 
+After an interrupted run has stopped, continue it with the same archive,
+plan, setup, and engine checkout. Choose a new output file for the recovered
+replay.
+
+```sh
+graybench saved-answer-run ARCHIVE.sqlite PLAN.json TARGET.json CACHE RECOVERED.jsonl --resume-from VERDICTS.jsonl
+graybench saved-answer-verify ARCHIVE.sqlite PLAN.json TARGET.json CACHE RECOVERED.jsonl
+```
+
+Recovery verifies every recorded verdict against the archived answer and
+frozen task judge. It copies the original evidence bytes and records the
+interrupted claim before retrying that answer. Completed cases are reused.
+A local lock refuses recovery while the previous writer is active. The
+source file must have a single filesystem link so recovery can find that
+writer's lock. A truncated record requires adjudication before recovery.
+
 Verification executes no saved code and requires no Docker daemon. It
 checks the roster, result chain and captured verdicts. Missing returns,
 interruption, and unscorable verdicts leave the saved-answer pass

@@ -3,6 +3,9 @@
 import hashlib
 import json
 import os
+import shutil
+import tempfile
+from contextlib import ExitStack
 from pathlib import Path
 
 from graybench.contracts import ExtractionPolicy, NativeExceptionPolicy
@@ -121,6 +124,8 @@ def run_evidence_cases(
     selection=None,
     expected_source_digest=None,
     max_event_bytes=REFERENCE_EVENT_BYTES,
+    resume_from: Path | None = None,
+    check_resume_event=None,
 ):
     items = tuple(items)
     keys = [item[0] for item in items]
@@ -129,10 +134,36 @@ def run_evidence_cases(
     source = source_manifest()
     if expected_source_digest is not None and source["digest"] != expected_source_digest:
         raise ValueError("Evidence source differs from the frozen plan")
+    prior = None
+    if resume_from is not None:
+        if check_resume_event is None:
+            raise ValueError("Replay recovery requires a frozen evidence verifier")
+        prior = inspect_reference_scan(
+            resume_from,
+            check_event=check_resume_event,
+            max_event_bytes=max_event_bytes,
+            allow_resume=True,
+        )
+        if prior["complete"]:
+            raise ValueError("Previous replay is already complete")
     previous, sequence = "0" * 64, 0
-    # Reserve before executing anything. Existing evidence is never overwritten or appended
-    # to by a fresh scan; interrupted invocations require explicit adjudication.
-    with output.open("x", encoding="utf-8", newline="\n") as stream:
+    # New and recovered runs both reserve a fresh output. Keep every verified byte of a
+    # recovered history, including an interrupted claim.
+    with ExitStack() as files:
+        if prior is not None:
+            snapshot = files.enter_context(tempfile.TemporaryFile())
+            copied = hashlib.sha256()
+            with readable_path(resume_from).open("rb") as prefix:
+                if os.fstat(prefix.fileno()).st_nlink != 1:
+                    raise ValueError("Replay recovery requires a single filesystem link")
+                while block := prefix.read(1024 * 1024):
+                    copied.update(block)
+                    sequence += block.count(b"\n")
+                    snapshot.write(block)
+            if copied.hexdigest() != prior["file_sha256"]:
+                raise ValueError("Previous replay changed during recovery")
+            snapshot.seek(0)
+        stream = files.enter_context(output.open("xb"))
 
         def append(event):
             nonlocal previous, sequence
@@ -142,21 +173,34 @@ def run_evidence_cases(
             encoded = canonical({**payload, "digest": digest}) + b"\n"
             if len(encoded) > max_event_bytes:
                 raise ValueError("Evidence event exceeds its frozen byte limit")
-            stream.write(encoded.decode())
+            stream.write(encoded)
             stream.flush()
             os.fsync(stream.fileno())
             previous = digest
 
-        append(
-            {
-                "kind": "header",
-                "purpose": purpose,
-                "created_at": now(),
-                "source": source,
-                "selection": selection or {},
-                "tasks": {key: digest for key, digest, _ in items},
-            }
-        )
+        if prior is None:
+            append(
+                {
+                    "kind": "header",
+                    "purpose": purpose,
+                    "created_at": now(),
+                    "source": source,
+                    "selection": selection or {},
+                    "tasks": {key: digest for key, digest, _ in items},
+                }
+            )
+        else:
+            shutil.copyfileobj(snapshot, stream, length=1024 * 1024)
+            previous = prior["chain_head"]
+            append(
+                {
+                    "kind": "resumed",
+                    "prior_sha256": prior["file_sha256"],
+                    "interrupted_task": prior["pending_task"],
+                    "at": now(),
+                }
+            )
+            items = items[len(prior["results"]) :]
         for key, _, case in items:
             if source_manifest() != source:
                 raise ValueError("Reference source changed during scan")
@@ -175,10 +219,14 @@ def run_evidence_cases(
                 }
             )
         append({"kind": "complete", "at": now()})
-    return inspect_reference_scan(output, max_event_bytes=max_event_bytes)
+    return inspect_reference_scan(
+        output, max_event_bytes=max_event_bytes, allow_resume=prior is not None
+    )
 
 
-def inspect_reference_scan(path: Path, *, check_event=None, max_event_bytes=REFERENCE_EVENT_BYTES):
+def inspect_reference_scan(
+    path: Path, *, check_event=None, max_event_bytes=REFERENCE_EVENT_BYTES, allow_resume=False
+):
     path = readable_path(path)
     previous, count, header, pending, results, complete = "0" * 64, 0, None, None, {}, False
     file_digest = hashlib.sha256()
@@ -186,7 +234,6 @@ def inspect_reference_scan(path: Path, *, check_event=None, max_event_bytes=REFE
         while line := stream.readline(max_event_bytes + 1):
             if len(line) > max_event_bytes:
                 raise ValueError("Reference event exceeds inspection byte limit")
-            file_digest.update(line)
             if not line.endswith(b"\n"):
                 raise ValueError("Truncated reference event; evidence requires adjudication")
             record = json.loads(line, object_pairs_hook=_unique_json_object)
@@ -204,6 +251,14 @@ def inspect_reference_scan(path: Path, *, check_event=None, max_event_bytes=REFE
                 raise ValueError("Unexpected events after completion")
             if event["kind"] == "header" and count == 1:
                 header = event
+            elif header and allow_resume and event["kind"] == "resumed":
+                if (
+                    set(event) != {"kind", "prior_sha256", "interrupted_task", "at"}
+                    or event["interrupted_task"] != pending
+                    or event["prior_sha256"] != file_digest.hexdigest()
+                ):
+                    raise ValueError("Reference recovery marker differs from its verified prefix")
+                pending = None
             elif header and event["kind"] == "started" and pending is None:
                 pending = event["task_key"]
                 if pending not in header["tasks"] or pending in results:
@@ -231,6 +286,7 @@ def inspect_reference_scan(path: Path, *, check_event=None, max_event_bytes=REFE
                 raise ValueError("Invalid reference event sequence")
             if check_event is not None:
                 check_event(event)
+            file_digest.update(line)
     if header is None:
         raise ValueError("Missing reference header")
     return {

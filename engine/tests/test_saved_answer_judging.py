@@ -3,7 +3,7 @@ import json
 import os
 import sqlite3
 import sys
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import httpx
@@ -12,7 +12,7 @@ from test_batch_plan import RUN_ID
 from test_batch_poll import gemini_status
 from test_batch_results import finish_gemini, gemini_row
 
-from graybench import cli, reference_scan
+from graybench import cli, reference_scan, saved_answer_judging
 from graybench.batch_campaign import BatchGrader
 from graybench.batch_journal import BatchJournal
 from graybench.batch_plan import build_batch_roster
@@ -124,6 +124,192 @@ def saved_run(model, tmp_path, monkeypatch, capsys, fixture_docker_endpoint):
         return json.loads(capsys.readouterr().out)
 
     return seed, target, invoke, calls, (database, cache, setup_file, plan_file, evidence_file)
+
+
+def test_resume_continues_verified_archive_without_rejudging_committed_slots(
+    saved_run, monkeypatch
+):
+    seed, target, invoke, calls, paths = saved_run
+    db, cache, setup_path, plan_path, evidence = paths
+    task, run = seed("hard", 0, 2)
+    target(task)
+    invoke("saved-answer-plan", db, run, setup_path, cache, plan_path)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    evaluate = UpstreamJudge.evaluate
+
+    def interrupted(judge, task, text):
+        if text == "":
+            raise RuntimeError("fixture worker interrupted")
+        return evaluate(judge, task, text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(UpstreamJudge, "evaluate", interrupted)
+        with pytest.raises(RuntimeError, match="worker interrupted"):
+            invoke("saved-answer-run", db, plan_path, setup_path, cache, evidence)
+
+    prior = evidence.read_bytes()
+    archive_sha = hashlib.sha256(db.read_bytes()).hexdigest()
+    partial = invoke("saved-answer-verify", db, plan_path, setup_path, cache, evidence)
+    assert partial["judged_samples"] == 1 and partial["pending_sample"] is not None
+    output = evidence.with_name("recovered.jsonl")
+    resumed = invoke(
+        "saved-answer-run", db, plan_path, setup_path, cache, output, "--resume-from", evidence
+    )
+    assert calls == [task.canonical_solution, ""]
+    assert resumed["evidence_complete"] and resumed["judged_samples"] == 2
+    assert resumed == invoke("saved-answer-verify", db, plan_path, setup_path, cache, output)
+    assert output.read_bytes().startswith(prior)
+    marker = json.loads(output.read_bytes().removeprefix(prior).splitlines()[0])["event"]
+    assert marker["kind"] == "resumed"
+    assert marker["prior_sha256"] == hashlib.sha256(prior).hexdigest()
+    assert marker["interrupted_task"] == partial["pending_sample"]
+    assert evidence.read_bytes() == prior
+    assert hashlib.sha256(db.read_bytes()).hexdigest() == archive_sha
+
+    with pytest.raises(ValueError, match="already complete"):
+        invoke(
+            "saved-answer-run",
+            db,
+            plan_path,
+            setup_path,
+            cache,
+            evidence.with_name("duplicate.jsonl"),
+            "--resume-from",
+            output,
+        )
+    assert not evidence.with_name("duplicate.jsonl").exists()
+
+
+def test_resume_rejects_active_and_changed_prefixes(saved_run, monkeypatch):
+    seed, target, invoke, _, paths = saved_run
+    db, cache, setup_path, plan_path, evidence = paths
+    task, run = seed("normal", 0, 2)
+    target(task)
+    invoke("saved-answer-plan", db, run, setup_path, cache, plan_path)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    with monkeypatch.context() as patch:
+        patch.setattr(UpstreamJudge, "evaluate", lambda *_: pytest.fail("fixture stop after claim"))
+        with pytest.raises(pytest.fail.Exception, match="stop after claim"):
+            invoke("saved-answer-run", db, plan_path, setup_path, cache, evidence)
+    result = evidence.with_name("recovered.jsonl")
+    with closing(sqlite3.connect(evidence.with_name(evidence.name + ".replay-lock"))) as lock:
+        lock.execute("BEGIN IMMEDIATE")
+        with pytest.raises(StateError, match="already in use"):
+            invoke(
+                "saved-answer-run",
+                db,
+                plan_path,
+                setup_path,
+                cache,
+                result,
+                "--resume-from",
+                evidence,
+            )
+        alias = evidence.with_name("alias.jsonl")
+        os.link(evidence, alias)
+        try:
+            with pytest.raises(ValueError, match="single filesystem link"):
+                invoke(
+                    "saved-answer-run",
+                    db,
+                    plan_path,
+                    setup_path,
+                    cache,
+                    result,
+                    "--resume-from",
+                    alias,
+                )
+        finally:
+            alias.unlink()
+    old = evidence.read_bytes()
+    damaged = evidence.with_name("damaged.jsonl")
+    damaged.write_bytes(old.replace(b'"sequence":2', b'"sequence":3', 1))
+    with pytest.raises(ValueError, match="evidence chain mismatch"):
+        invoke(
+            "saved-answer-run",
+            db,
+            plan_path,
+            setup_path,
+            cache,
+            result,
+            "--resume-from",
+            damaged,
+        )
+    assert not result.exists()
+    assert evidence.read_bytes() == old
+
+
+def test_resume_rejects_a_prefix_changed_after_verification_without_writing(saved_run, monkeypatch):
+    seed, target, invoke, _, paths = saved_run
+    db, cache, setup_path, plan_path, evidence = paths
+    task, run = seed("normal", 0, 2)
+    target(task)
+    invoke("saved-answer-plan", db, run, setup_path, cache, plan_path)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    with monkeypatch.context() as patch:
+        patch.setattr(UpstreamJudge, "evaluate", lambda *_: pytest.fail("fixture stop after claim"))
+        with pytest.raises(pytest.fail.Exception, match="stop after claim"):
+            invoke("saved-answer-run", db, plan_path, setup_path, cache, evidence)
+    inspect = reference_scan.inspect_reference_scan
+
+    def replace_after_verification(path, **options):
+        report = inspect(path, **options)
+        assert os.path.samefile(path, evidence)
+        evidence.write_bytes(evidence.read_bytes() + b"changed\n")
+        return report
+
+    monkeypatch.setattr(reference_scan, "inspect_reference_scan", replace_after_verification)
+    output = evidence.with_name("new.jsonl")
+    with pytest.raises(ValueError, match="changed during recovery"):
+        invoke(
+            "saved-answer-run", db, plan_path, setup_path, cache, output, "--resume-from", evidence
+        )
+    assert not output.exists()
+
+
+def test_resume_keeps_the_locked_source_when_an_alias_changes(saved_run, monkeypatch):
+    seed, target, invoke, calls, paths = saved_run
+    db, cache, setup_path, plan_path, evidence = paths
+    task, run = seed("hard", 0, 2)
+    target(task)
+    invoke("saved-answer-plan", db, run, setup_path, cache, plan_path)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    evaluate = UpstreamJudge.evaluate
+
+    def interrupted(judge, task, text):
+        if text == "":
+            raise RuntimeError("fixture worker interrupted")
+        return evaluate(judge, task, text)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(UpstreamJudge, "evaluate", interrupted)
+        with pytest.raises(RuntimeError, match="worker interrupted"):
+            invoke("saved-answer-run", db, plan_path, setup_path, cache, evidence)
+    original = evidence.read_bytes()
+    other = evidence.with_name("other.jsonl")
+    other.write_bytes(b"".join(original.splitlines(keepends=True)[:2]))
+    alias = evidence.with_name("latest.jsonl")
+    try:
+        alias.symlink_to(evidence)
+    except OSError as exc:
+        pytest.skip(f"Local filesystem does not support a test symlink: {type(exc).__name__}")
+    lock = saved_answer_judging._replay_worker_lock
+
+    @contextmanager
+    def retarget_after_lock(path):
+        with lock(path):
+            if path.resolve() == evidence.resolve():
+                alias.unlink()
+                alias.symlink_to(other)
+            yield
+
+    output = evidence.with_name("recovered.jsonl")
+    monkeypatch.setattr(saved_answer_judging, "_replay_worker_lock", retarget_after_lock)
+    with closing(sqlite3.connect(other.with_name(other.name + ".replay-lock"))) as busy:
+        busy.execute("BEGIN IMMEDIATE")
+        invoke("saved-answer-run", db, plan_path, setup_path, cache, output, "--resume-from", alias)
+    assert output.read_bytes().startswith(original)
+    assert calls == [task.canonical_solution, ""]
 
 
 @pytest.mark.parametrize("suite,complete", [("normal", True), ("hard", False)])

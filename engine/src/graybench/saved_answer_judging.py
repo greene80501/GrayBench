@@ -1,5 +1,6 @@
 """Evaluate an immutable set of saved generations without a model transport."""
 
+import sqlite3
 from collections import Counter
 from contextlib import ExitStack, closing, contextmanager
 from typing import Annotated, Literal
@@ -12,6 +13,7 @@ from graybench.campaign_runner import bind_campaign_runtime, unavailable_runtime
 from graybench.comparison import frozen_public_tasks
 from graybench.contracts import Contract, Generation, PreparedRequest
 from graybench.evaluation_campaign import prepare_judge
+from graybench.fs_paths import readable_path
 from graybench.identity import canonical
 from graybench.judge import Judgment
 from graybench.judgment_evidence import completion_binding, validate_judgment_result
@@ -261,12 +263,14 @@ def _validate_verdict(slot, text, judges, outcome, digest, evidence):
     )
 
 
-def _inspect_saved_answers(plan, path, roster, read, judges):
+def _saved_answer_event_check(plan, roster, read, judges):
     tasks = {key: slot.digest for key, slot in roster.items()}
     selection = {"plan_digest": plan.digest}
-    ordered = iter(tasks)
+    ordered = tuple(tasks)
+    completed = 0
 
     def check(event):
+        nonlocal completed
         if event["kind"] == "header":
             if (
                 event["purpose"] != PURPOSE
@@ -276,8 +280,9 @@ def _inspect_saved_answers(plan, path, roster, read, judges):
                 or event["tasks"] != tasks
             ):
                 raise StateError("Saved-answer evidence differs from its frozen plan")
-        elif event["kind"] == "started" and event["task_key"] != next(ordered, None):
-            raise StateError("Saved-answer evidence does not follow the frozen sample order")
+        elif event["kind"] == "started":
+            if completed >= len(ordered) or event["task_key"] != ordered[completed]:
+                raise StateError("Saved-answer evidence does not follow the frozen sample order")
         elif event["kind"] == "result":
             key = event["task_key"]
             _validate_verdict(
@@ -288,8 +293,18 @@ def _inspect_saved_answers(plan, path, roster, read, judges):
                 event["judge_digest"],
                 event["evidence"],
             )
+            completed += 1
 
-    scan = inspect_reference_scan(path, check_event=check, max_event_bytes=MAX_EVENT_BYTES)
+    return check
+
+
+def _inspect_saved_answers(plan, path, roster, read, judges):
+    scan = inspect_reference_scan(
+        path,
+        check_event=_saved_answer_event_check(plan, roster, read, judges),
+        max_event_bytes=MAX_EVENT_BYTES,
+        allow_resume=True,
+    )
     outcomes = Counter(scan["results"].values())
     transitions = Counter(
         f"{roster[key].original_outcome or 'unjudged'} -> {outcome}"
@@ -314,7 +329,29 @@ def _inspect_saved_answers(plan, path, roster, read, judges):
     }
 
 
-def run_saved_answers(plan, path, setup, tasks, cache, output, *, docker="docker"):
+@contextmanager
+def _replay_worker_lock(path):
+    lock_path = path.with_name(path.name + ".replay-lock")
+    with closing(sqlite3.connect(lock_path, timeout=0, isolation_level=None)) as lock:
+        try:
+            lock.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                raise
+            raise StateError("Saved-answer evidence is already in use") from exc
+        yield
+
+
+def run_saved_answers(
+    plan, path, setup, tasks, cache, output, *, docker="docker", resume_from=None
+):
+    # Keep one path for both the lease and I/O. Resolve the output's directory only,
+    # so the exclusive create still rejects an existing symlink at the destination.
+    output = readable_path(output.parent.resolve() / output.name)
+    if resume_from is not None:
+        resume_from = readable_path(resume_from.resolve(strict=True))
+        if output == resume_from:
+            raise ValueError("Recovered replay requires a new evidence path")
     with ExitStack() as resources:
         runtime, blocked = docker, None
         try:
@@ -328,6 +365,11 @@ def run_saved_answers(plan, path, setup, tasks, cache, output, *, docker="docker
             return {"state": "stopped", "reason": "no_returned_answers"}
         if blocked := blocked or unavailable_runtime(setup, runtime):
             return blocked
+        if resume_from is not None:
+            if resume_from.stat().st_nlink != 1:
+                raise ValueError("Replay recovery requires a single filesystem link")
+            resources.enter_context(_replay_worker_lock(resume_from))
+        resources.enter_context(_replay_worker_lock(output))
 
         def assess(slot):
             text = read(slot)
@@ -344,6 +386,8 @@ def run_saved_answers(plan, path, setup, tasks, cache, output, *, docker="docker
             selection={"plan_digest": plan.digest},
             expected_source_digest=plan.engine_source_digest,
             max_event_bytes=MAX_EVENT_BYTES,
+            resume_from=resume_from,
+            check_resume_event=_saved_answer_event_check(plan, roster, read, judges),
         )
         return _inspect_saved_answers(plan, output, roster, read, judges)
 
