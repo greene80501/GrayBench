@@ -223,3 +223,26 @@ archived batches and grading logs. The verifier checked all 286 reference
 controls before the replays, all 286 afterward, and the ordering of both
 grading logs between those reference runs. That comparison remains a
 development result.
+
+## Candidate exit evidence in new runs
+
+New Protected graph and file judge manifests declare `docker-confirmed-exit-v1`.
+When the host and Docker agree that the authorized worker exited, the
+record preserves both exit codes, the memory-kill flag, and whether the
+worker reached candidate readiness. It stores the last 8 KiB of captured
+stderr with its digest and records whether the read completed or exceeded
+the output limit. Review the excerpt as untrusted diagnostic text.
+
+The graph verifier binds each record to the corresponding candidate-error
+reply and sequence number. The file judge binds its record to candidate
+or parser execution. The verifier checks the captured byte count, digest
+and exit classification. The judge's calls and outcome still use the
+original response protocol. Archived manifests without this capture policy
+retain their original format. The 858 completed Protected Normal verdicts
+from both models passed validation with the updated evidence reader.
+
+Three saved answers were also re-executed with the updated judge. Their
+public prompts and extracted code matched the archived evidence. Each
+retained its candidate-error outcome and recorded the underlying import
+exception in the new diagnostic. The verification report SHA-256 is
+`b98c0f43c447112c3e8aae29dbddbd8fb30bd071be7439a15a5d439524487693`.

@@ -175,7 +175,10 @@ os._exit(0)
     result = UpstreamJudge(image=IMAGE, docker=DOCKER).evaluate(
         task("def check(candidate):\n    assert candidate(3)==4"), code
     )
-    assert result.outcome == "candidate_error", result
+    assert result.outcome == "infrastructure_error", result
+    assert result.evidence["termination_source"] == "host_error"
+    assert result.evidence["runtime_failure"]["docker_client_exit_code"] == 0
+    assert "candidate_exits" not in result.evidence
 
 
 def test_upstream_mutation_is_explicitly_unsupported_until_alias_bridge_exists():

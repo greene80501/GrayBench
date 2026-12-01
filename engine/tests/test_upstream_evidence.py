@@ -1,5 +1,6 @@
 """Final trusted messages survive capture and cannot silently disagree with outcomes."""
 
+import base64
 import copy
 import importlib
 import importlib.util
@@ -149,3 +150,56 @@ def test_proxy_and_graph_capture_real_trusted_terminal_message(protocol, complet
     assert result.outcome == outcome, result.evidence
     assert result.evidence.get("trusted_judgment") is not None
     assert api().verify_judgment(result.outcome, result.evidence)["evidence"]["calls"] == 1
+
+
+@pytest.mark.skipif(
+    not os.environ.get("GRAYBENCH_TEST_IMAGE"), reason="Pinned Docker image required"
+)
+def test_startup_exit_keeps_a_verified_diagnostic_in_the_real_graph_judge():
+    task = JudgeTask(
+        public=PublicTask(
+            suite="hard",
+            task_id="fixture",
+            family_id="fixture",
+            prompt="Implement answer(x).",
+            entry_point="answer",
+            prompt_format="standalone_function",
+        ),
+        canonical_solution="private reference",
+        upstream_test="def check(candidate):\n    assert candidate(3) == 4",
+        upstream_difficulty="fixture",
+    )
+    completion = (
+        "from builtins import graybench_missing_fixture_symbol\ndef answer(x): return x + 1"
+    )
+    judge = UpstreamJudge(image=os.environ["GRAYBENCH_TEST_IMAGE"], protocol=4)
+    result = judge.evaluate(task, completion)
+    assert result.outcome == "candidate_error"
+    assert result.evidence["detail"] == "Candidate exited before returning a value"
+    assert result.evidence["manifest"]["candidate_exit_capture"] == "docker-confirmed-exit-v1"
+    (record,) = result.evidence["candidate_exits"]
+    assert record["sequence"] == 1
+    capture = record["diagnostic"]
+    assert capture["stage"] == "startup"
+    assert capture["docker_exit_code"] == 1
+    assert capture["oom_killed"] is False
+    assert capture["stderr"]["read_complete"] is True
+    raw = base64.b64decode(capture["stderr"]["tail_base64"], validate=True)
+    assert b"ImportError: cannot import name 'graybench_missing_fixture_symbol'" in raw
+    api().verify_review_judgment(result.outcome, result.evidence)
+
+    corrupt = copy.deepcopy(result.evidence)
+    corrupt["candidate_exits"][0]["diagnostic"]["stderr"]["tail_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="exit diagnostic"):
+        api().verify_review_judgment(result.outcome, corrupt)
+    missing = copy.deepcopy(result.evidence)
+    missing.pop("candidate_exits")
+    with pytest.raises(ValueError, match="exit diagnostic"):
+        api().verify_review_judgment(result.outcome, missing)
+    missing.pop("transcript")
+    with pytest.raises(ValueError, match="exit diagnostic"):
+        api().verify_review_judgment(result.outcome, missing)
+    unbound = copy.deepcopy(result.evidence)
+    unbound["candidate_exits"][0]["sequence"] = 2
+    with pytest.raises(ValueError, match="exit diagnostic"):
+        api().verify_review_judgment(result.outcome, unbound)

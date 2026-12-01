@@ -12,6 +12,7 @@ import time
 import uuid
 from pathlib import Path
 
+from graybench.candidate_exit import EXIT_CAPTURE, EXIT_CAPTURE_FIELD
 from graybench.contracts import ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.docker_runtime import (
@@ -207,6 +208,7 @@ class UpstreamJudge:
             "output_limit": self.limit,
             "extraction_policy": self.extraction,
             "trusted_judgment_capture": CAPTURE,
+            EXIT_CAPTURE_FIELD: EXIT_CAPTURE,
             **({"result_policy": self.result_policy} if self.result_policy is not None else {}),
             **(
                 {POLICY_FIELD: self.trusted_observation_policy}
@@ -274,6 +276,7 @@ class UpstreamJudge:
         process, candidate = None, None
         readers = []
         transcript = []
+        candidate_exits = []
         start = time.monotonic()
         judge_wait = 0.0
 
@@ -337,6 +340,7 @@ class UpstreamJudge:
                         else {}
                     ),
                     "transcript": transcript,
+                    **({"candidate_exits": candidate_exits} if candidate_exits else {}),
                     "judge_wait_seconds": judge_wait,
                     "candidate_active_seconds": candidate.active_seconds if candidate else None,
                     "candidate_bootstrap_seconds": candidate.bootstrap_seconds
@@ -543,6 +547,10 @@ class UpstreamJudge:
                     except CandidateReturnError as exc:
                         response = {"sequence": sequence, "outcome": "fail", "detail": str(exc)}
                     except CandidateError as exc:
+                        if exc.exit_diagnostic is not None:
+                            candidate_exits.append(
+                                {"sequence": sequence, "diagnostic": exc.exit_diagnostic}
+                            )
                         response = {
                             "sequence": sequence,
                             "outcome": "candidate_error",

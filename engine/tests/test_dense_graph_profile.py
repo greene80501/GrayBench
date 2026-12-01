@@ -1,5 +1,6 @@
 """A wider resource profile still uses the exact graph codec and legacy limits."""
 
+import base64
 import io
 import json
 import os
@@ -14,6 +15,7 @@ import pytest
 
 from graybench import graph_worker
 from graybench.campaign_setup import CampaignSetup, build_setup
+from graybench.candidate_exit import STDERR_TAIL_BYTES, verify_exit
 from graybench.circuit_wire import WireError
 from graybench.datasets import load_suite
 from graybench.graph_anchors import PublicAnchorRegistry
@@ -303,9 +305,27 @@ def test_closed_channel_checks_the_daemons_exit_state(
     candidate = Candidate.__new__(Candidate)
     candidate.name = "test-candidate"
     candidate.candidate_authorized = True
+    candidate.candidate_ready = True
+    candidate.stderr = bytearray(b"a" * STDERR_TAIL_BYTES + b"last")
+    candidate.stderr_finished = threading.Event()
+    candidate.stderr_finished.set()
+    candidate.exceeded = threading.Event()
     candidate.process = SimpleNamespace(wait=lambda timeout: client_exit)
     candidate.control = SimpleNamespace(
         client=SimpleNamespace(inspect_container=lambda name: {"State": state})
     )
 
-    assert type(candidate._closed_channel(channel)) is expected
+    error = candidate._closed_channel(channel)
+    assert type(error) is expected
+    if expected is CandidateError:
+        diagnostic = error.exit_diagnostic
+        assert diagnostic["stage"] == "call"
+        assert diagnostic["docker_exit_code"] == client_exit
+        assert diagnostic["container_exit_code"] == container_exit
+        assert diagnostic["oom_killed"] is oom_killed
+        stderr = diagnostic["stderr"]
+        assert stderr["buffered_bytes"] == STDERR_TAIL_BYTES + 4
+        assert base64.b64decode(stderr["tail_base64"]) == bytes(
+            candidate.stderr[-STDERR_TAIL_BYTES:]
+        )
+        verify_exit(diagnostic, str(error), output_limit=1024 * 1024)

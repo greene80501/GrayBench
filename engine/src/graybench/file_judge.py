@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from graybench.artifacts import ArtifactUnsupported
+from graybench.candidate_exit import EXIT_CAPTURE, EXIT_CAPTURE_FIELD
 from graybench.contracts import ExtractionPolicy
 from graybench.docker_runtime import bind_local_docker
 from graybench.extraction import EXTRACTION_POLICIES, extract
@@ -73,6 +74,7 @@ class QpyFileJudge:
             "parser_timeout": self.parser_timeout,
             "output_limit": self.output_limit,
             "extraction_policy": self.extraction,
+            EXIT_CAPTURE_FIELD: EXIT_CAPTURE,
             "oracle": self.oracle.manifest("task82-bell-file-state-v1"),
             "artifact": {"name": "bell.qpy", "max_bytes": 4 * 1024 * 1024},
             "return_value": "ignored as in upstream check",
@@ -152,6 +154,11 @@ class QpyFileJudge:
                 "candidate_error" if phase == "candidate" else "unsupported",
                 phase=phase,
                 detail=str(exc),
+                **(
+                    {"candidate_exit": exc.exit_diagnostic}
+                    if exc.exit_diagnostic is not None
+                    else {}
+                ),
             )
         except TimeoutError as exc:
             return finish(

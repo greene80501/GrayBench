@@ -3,6 +3,7 @@
 import hashlib
 import json
 
+from graybench.candidate_exit import EXIT_CAPTURE, EXIT_CAPTURE_FIELD, EXIT_DETAILS, verify_exit
 from graybench.identity import canonical, identity
 from graybench.trusted_observation import (
     BOUND_POLICIES,
@@ -157,6 +158,7 @@ def _declares_capture(manifest, depth=0):
         raise ValueError("Excessive nested trusted judgment manifest")
     return type(manifest) is dict and (
         "trusted_judgment_capture" in manifest
+        or EXIT_CAPTURE_FIELD in manifest
         or POLICY_FIELD in manifest
         or _declares_capture(manifest.get("inner"), depth + 1)
     )
@@ -178,11 +180,73 @@ def _verify_rejected_observation(manifest, artifact, transcript):
     raise ValueError("Rejected trusted judgment had a valid observation")
 
 
+def _verify_candidate_exits(outcome, manifest, evidence):
+    fields = {"candidate_exit", "candidate_exits"}.intersection(evidence)
+    if type(manifest) is not dict or EXIT_CAPTURE_FIELD not in manifest:
+        if fields:
+            raise ValueError("Undeclared candidate exit diagnostic")
+        return
+    if manifest[EXIT_CAPTURE_FIELD] != EXIT_CAPTURE:
+        raise ValueError("Unknown candidate exit diagnostic capture policy")
+    if "trusted_judgment_capture" not in manifest:
+        detail, phase = evidence.get("detail"), evidence.get("phase")
+        recorded = detail in EXIT_DETAILS and (phase, outcome) in (
+            ("candidate", "candidate_error"),
+            ("parser", "unsupported"),
+        )
+        if fields != ({"candidate_exit"} if recorded else set()):
+            raise ValueError("Missing or unexpected candidate exit diagnostic")
+        if recorded:
+            verify_exit(
+                evidence["candidate_exit"], detail, output_limit=manifest.get("output_limit")
+            )
+        return
+
+    expected = []
+    transcript = evidence.get("transcript", [])
+    if type(transcript) is not list or "candidate_exit" in fields:
+        raise ValueError("Invalid transcript for candidate exit diagnostics")
+    for sequence, item in enumerate(transcript, 1):
+        response = item.get("response_data") if type(item) is dict else None
+        if (
+            type(response) is dict
+            and response.get("outcome") == "candidate_error"
+            and response.get("detail") in EXIT_DETAILS
+        ):
+            if (
+                type(response.get("sequence")) is not int
+                or response["sequence"] != sequence
+                or identity(response) != item.get("response")
+            ):
+                raise ValueError("Candidate exit diagnostic response binding differs")
+            expected.append((sequence, response["detail"]))
+    terminal_detail = evidence.get("detail")
+    if (
+        outcome == "candidate_error"
+        and terminal_detail in EXIT_DETAILS
+        and all(detail != terminal_detail for _, detail in expected)
+    ):
+        raise ValueError("Candidate exit diagnostic lacks its terminal response")
+    records = evidence.get("candidate_exits", [])
+    if type(records) is not list or len(records) != len(expected):
+        raise ValueError("Missing or unexpected candidate exit diagnostics")
+    for record, (sequence, detail) in zip(records, expected, strict=True):
+        if (
+            type(record) is not dict
+            or set(record) != {"sequence", "diagnostic"}
+            or type(record["sequence"]) is not int
+            or record["sequence"] != sequence
+        ):
+            raise ValueError("Candidate exit diagnostic differs from its recorded call")
+        verify_exit(record["diagnostic"], detail, output_limit=manifest.get("output_limit"))
+
+
 def verify_review_judgment(outcome: str, evidence: dict, *, _depth=0) -> None:
     """Require evidence for declared nested capture policies, including trusted errors."""
     if _depth > 16 or type(evidence) is not dict:
         raise ValueError("Invalid nested trusted judgment evidence")
     manifest = evidence.get("manifest")
+    _verify_candidate_exits(outcome, manifest, evidence)
     capture_fields = any(
         field in evidence
         for field in ("trusted_judgment", "trusted_judgment_artifact", OBSERVATION_FIELD)

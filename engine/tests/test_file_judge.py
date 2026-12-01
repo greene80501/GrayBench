@@ -5,6 +5,7 @@ import pytest
 from graybench.contracts import PublicTask
 from graybench.datasets import JudgeTask
 from graybench.file_judge import QpyFileJudge
+from graybench.upstream_evidence import verify_review_judgment
 
 IMAGE = os.environ.get("GRAYBENCH_TEST_IMAGE")
 PARSER_IMAGE = os.environ.get("GRAYBENCH_TEST_PARSER_IMAGE")
@@ -29,6 +30,24 @@ def task():
         upstream_test="PRIVATE_TEST",
         upstream_difficulty="fixture",
     )
+
+
+def test_file_candidate_startup_keeps_exit_diagnostics():
+    code = (
+        "from builtins import graybench_missing_fixture_symbol\n"
+        "def create_binary_serialization(): pass\n"
+    )
+    result = QpyFileJudge(image=IMAGE, docker=DOCKER).evaluate(task(), code)
+    assert result.outcome == "candidate_error"
+    assert result.evidence["phase"] == "candidate"
+    assert result.evidence["candidate_exit"]["stage"] == "startup"
+    assert result.evidence["candidate_exit"]["docker_exit_code"] == 1
+    verify_review_judgment(result.outcome, result.evidence)
+    without_capture = {
+        key: value for key, value in result.evidence.items() if key != "candidate_exit"
+    }
+    with pytest.raises(ValueError, match="exit diagnostic"):
+        verify_review_judgment(result.outcome, without_capture)
 
 
 @pytest.mark.parametrize(

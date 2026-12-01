@@ -19,6 +19,7 @@ from io import BufferedReader
 from pathlib import Path
 
 from graybench.artifacts import MAX_ARTIFACT_BYTES
+from graybench.candidate_exit import CLOSED_CHANNEL, MEMORY_KILL, capture_exit
 from graybench.circuit_wire import WireLimitError
 from graybench.container_control import ContainerControl
 from graybench.docker_runtime import (
@@ -48,7 +49,9 @@ def _write_message(stream, message):
 
 
 class CandidateError(RuntimeError):
-    pass
+    def __init__(self, *args, exit_diagnostic=None):
+        super().__init__(*args)
+        self.exit_diagnostic = exit_diagnostic
 
 
 class SandboxInfrastructureError(RuntimeError):
@@ -175,6 +178,8 @@ class Candidate:
         self.closed = False
         self.readers = []
         self.stderr = bytearray()
+        self.stderr_finished = threading.Event()
+        self.candidate_ready = False
         self.messages = queue.Queue(maxsize=2)
         self.stopping = threading.Event()
         self.exceeded = threading.Event()
@@ -354,6 +359,7 @@ class Candidate:
             self.candidate_authorized = True
             if self._receive() != {"protocol": protocol, "ready": True}:
                 raise CandidateError("Candidate did not initialize the value protocol")
+            self.candidate_ready = True
             self._pause()
         except BaseException as exc:
             self._close_after_failure(exc)
@@ -439,6 +445,7 @@ class Candidate:
         while True:
             chunk = self.process.stderr.read(8192)
             if not chunk:
+                self.stderr_finished.set()
                 return
             if self.stopping.is_set() or self.exceeded.is_set():
                 continue
@@ -485,9 +492,20 @@ class Candidate:
                 and type(state.get("OOMKilled")) is bool
                 and (0 < client_exit < 125 or state["OOMKilled"])
             ):
-                if state["OOMKilled"]:
-                    return CandidateError("Docker reported a candidate container memory kill")
-                return CandidateError("Candidate exited before returning a value")
+                complete = self.stderr_finished.wait(timeout=1)
+                diagnostic = capture_exit(
+                    stage="call" if self.candidate_ready else "startup",
+                    client_exit=client_exit,
+                    container_exit=state["ExitCode"],
+                    oom_killed=state["OOMKilled"],
+                    stderr=bytes(self.stderr),
+                    complete=complete,
+                    limited=self.exceeded.is_set(),
+                )
+                return CandidateError(
+                    MEMORY_KILL if state["OOMKilled"] else CLOSED_CHANNEL,
+                    exit_diagnostic=diagnostic,
+                )
         return SandboxInfrastructureError("Docker candidate channel closed", evidence)
 
     def _receive(self):
