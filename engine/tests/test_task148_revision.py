@@ -5,6 +5,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
@@ -52,6 +53,7 @@ def test_frozen_recipe_retains_exact_ancestry_and_public_scope(pinned, model):
         spec = model.model_copy(
             update={
                 "adapter": name,
+                "settings": fixture_settings(name),
                 "base_url": model.base_url if name == "ollama" else "https://example.test",
             }
         )

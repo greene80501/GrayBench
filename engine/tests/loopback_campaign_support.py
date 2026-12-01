@@ -99,6 +99,16 @@ def provider_response(name, completion):
                 }
             ],
         }
+    if name == "anthropic-messages":
+        return {
+            "model": "fixture",
+            "id": "fixture-response",
+            "type": "message",
+            "role": "assistant",
+            "stop_reason": "end_turn",
+            "content": [{"type": "text", "text": completion}],
+            "usage": {"input_tokens": 100, "output_tokens": 30},
+        }
     return {
         "model": "fixture",
         "id": "fixture-response",
@@ -115,6 +125,7 @@ def endpoint(name, suite, scenario, *, completion_for=None):
         "ollama": "/api/chat",
         "gemini": "/models/fixture:generateContent",
         "openai-responses": "/responses",
+        "anthropic-messages": "/messages",
     }.get(name, "/chat/completions")
 
     class Handler(BaseHTTPRequestHandler):
@@ -131,13 +142,17 @@ def endpoint(name, suite, scenario, *, completion_for=None):
 
         def respond(self):
             body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
-            credential = "x-goog-api-key" if name == "gemini" else "Authorization"
-            expected = SECRET if name == "gemini" else "Bearer " + SECRET
+            credential = {
+                "gemini": "x-goog-api-key",
+                "anthropic-messages": "x-api-key",
+            }.get(name, "Authorization")
+            expected = "Bearer " + SECRET if credential == "Authorization" else SECRET
             record = {
                 "method": self.command,
                 "path": self.path,
                 "body": body,
                 "auth_ok": self.headers.get(credential) == expected,
+                "anthropic_version": self.headers.get("anthropic-version"),
             }
             records.append(record)
             is_generation = self.path == generation_path
@@ -171,6 +186,13 @@ def endpoint(name, suite, scenario, *, completion_for=None):
                     if name == "gemini"
                     else {"id": "fixture", "object": "model", "created": 0, "owned_by": "fixture"},
                 }
+                if name == "anthropic-messages":
+                    metadata["/models/fixture"] = {
+                        "id": "fixture",
+                        "type": "model",
+                        "created_at": "2025-10-01T00:00:00Z",
+                        "display_name": "Fixture",
+                    }
                 payload = metadata.get(self.path, {"error": "unexpected route"})
                 if self.path not in metadata:
                     status = 404

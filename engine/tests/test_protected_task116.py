@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 from pydantic import ValidationError
 
 from graybench.datasets import load_suite
@@ -218,6 +219,7 @@ def test_evolution_protected_plan_and_all_adapters_freeze_only_public_contract(s
     for name in BUILTINS:
         model = ModelSpec(
             adapter=name,
+            settings=fixture_settings(name),
             model="fixture",
             base_url="http://localhost:11434" if name == "ollama" else "https://example.test/v1",
         )

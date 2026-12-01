@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from loopback_campaign_support import IMAGE, SECRET, AuthoredRunner, answer, endpoint
+from provider_fixtures import fixture_settings
 
 from graybench.contracts import ModelSpec
 from graybench.datasets import load_suite
@@ -46,6 +47,7 @@ def test_real_http_campaign_restart_binds_answers_and_never_replays_uncertain_de
     with endpoint(name, suite, scenario) as (url, generation_path, records):
         model = ModelSpec(
             adapter=name,
+            settings=fixture_settings(name),
             model="fixture",
             base_url=url,
             credential_env="GRAYBENCH_TEST_LOOPBACK_CREDENTIAL",
@@ -120,6 +122,8 @@ def test_real_http_campaign_restart_binds_answers_and_never_replays_uncertain_de
             requests = [r for r in records if r["path"] == generation_path]
             assert len(requests) == len(deliveries) == count
             assert all(r["auth_ok"] for r in records)
+            if name == "anthropic-messages":
+                assert all(r["anthropic_version"] == "2026-10-21" for r in records)
             assert all(r["path"] != "/forbidden" for r in records)
             for request, delivery in zip(requests, deliveries, strict=True):
                 public = json.loads(request["body"])

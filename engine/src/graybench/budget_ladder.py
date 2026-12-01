@@ -212,6 +212,10 @@ def classify_finish(provider, generation, raw):
             "UNEXPECTED_TOOL_CALL",
             "prompt_blocked",
         }
+    elif provider == "anthropic-messages":
+        limit = reason == "max_tokens"
+        ordinary = reason in {"end_turn", "stop_sequence"}
+        other = reason in {"refusal", "model_context_window_exceeded"}
     else:
         limit = reason == "length"
         ordinary = reason == "stop"

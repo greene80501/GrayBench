@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
@@ -245,6 +246,7 @@ def test_all_builtin_adapters_prepare_only_the_revised_public_contract(number):
         for name in BUILTINS:
             model = ModelSpec(
                 adapter=name,
+                settings=fixture_settings(name),
                 model="probe-model",
                 base_url=(
                     "http://localhost:11434" if name == "ollama" else "https://example.test/v1"

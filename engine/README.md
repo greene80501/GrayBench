@@ -478,7 +478,7 @@ development score is shown.
 
 ## Campaigns and provenance
 
-Adapters cover Ollama, OpenAI Chat Completions, OpenAI Responses, Gemini and a
+Adapters cover Ollama, OpenAI Chat Completions, OpenAI Responses, Gemini, Claude Messages and a
 development-only OpenAI-compatible Chat route. The latter has no assumed
 metadata endpoint, requires an explicit unverified-discovery exception and
 endpoint verification for any requested settings, and remains
@@ -489,6 +489,18 @@ native adapters use the `graybench.adapters` entry-point group. An external
 adapter can freeze its per-model metadata request and provider-reported
 revision using `metadata_identity`. See the
 [external adapter metadata contract](../docs/reliability-evidence/external-adapter-model-metadata.md).
+
+For direct Claude API campaigns, set `adapter` to `anthropic-messages`,
+`base_url` to `https://api.anthropic.com/v1`, `model` to the model ID returned
+by Anthropic's Models API, and `credential_env` to your workspace key's
+environment variable. Declare a positive `max_tokens` with supporting evidence
+in `settings`, and use a public scope such as `anthropic/workspace/graybench`.
+GrayBench freezes the `2026-10-21` API version in the request evidence and uses
+the provider's text content blocks as the answer. The API version uses
+provider-default sampling. The model snapshot, stop
+reason, usage and full response are retained for replay. Anthropic Message
+Batches require a separate delivery route and are unsupported by `batch`.
+
 Exact endpoint and model settings need evidence. An accepted request setting
 is not proof the provider
 honored it. No default helpful prompt, answer repair or hidden retry is added.
@@ -878,7 +890,7 @@ reserved exclusively and are never overwritten. A pending invocation needs
 adjudication, not an automatic rerun. Reference calibration is not LLM accuracy.
 
 The [loopback campaign checks](../docs/reliability-evidence/loopback-campaign-verification.md)
-exercise all five adapters through real HTTP, persisted setup reconstruction,
+exercise the built-in adapters through real HTTP, persisted setup reconstruction,
 authored value judgment and ledger/report verification in normal and hard.
 They use fixed local fixtures and synthetic credentials, and do not qualify
 live providers or container isolation.

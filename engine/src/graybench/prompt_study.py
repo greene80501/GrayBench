@@ -66,6 +66,10 @@ def _expected_request(route, baseline, prompt, system):
         if body.get("input") != prompt or "instructions" in body:
             raise StateError("Base request differs from its exact input")
         body["instructions"] = system
+    elif route == "anthropic-messages":
+        if body.get("messages") != [{"role": "user", "content": prompt}] or "system" in body:
+            raise StateError("Base request differs from its exact user message")
+        body["system"] = system
     elif route == "gemini":
         if body.get("contents") != [{"role": "user", "parts": [{"text": prompt}]}] or (
             "systemInstruction" in body

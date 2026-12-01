@@ -15,6 +15,8 @@ from graybench.contracts import Generation, ModelSpec, PreparedRequest, PublicTa
 from graybench.identity import reject_credential_value
 from graybench.request_headers import freeze_credential_header_names, freeze_public_headers
 
+ANTHROPIC_API_VERSION = "2026-10-21"
+
 
 class CapabilityError(ValueError):
     pass
@@ -390,8 +392,106 @@ class Gemini(Adapter):
         )
 
 
+class AnthropicMessages(Adapter):
+    name = "anthropic-messages"
+    credential_header_names = frozenset({"x-api-key"})
+    supported_settings = frozenset({"max_tokens", "stop_sequences", "thinking"})
+
+    def auth_headers(self, secret):
+        return {"x-api-key": secret} if secret else {}
+
+    def public_headers(self, spec):
+        return {"anthropic-version": ANTHROPIC_API_VERSION}
+
+    def discovery_requests(self, spec):
+        return (("GET", model_metadata_path(spec), None),)
+
+    def prepare(self, spec, task, system):
+        settings = self.settings(spec)
+        cap = settings.get("max_tokens")
+        if type(cap) is not int or cap <= 0:
+            raise CapabilityError("Anthropic Messages requires an explicit positive max_tokens")
+        profile = spec.capability_profile
+        if profile and profile.output_token_limit is not None and cap > profile.output_token_limit:
+            raise CapabilityError("max_tokens exceeds the frozen model capability limit")
+        body = {
+            "model": spec.model,
+            "messages": [{"role": "user", "content": task.prompt}],
+            **settings,
+        }
+        if system is not None:
+            body["system"] = system
+        return self.request(spec, "/messages", body)
+
+    def parse(self, response):
+        if response.get("type") != "message" or response.get("role") != "assistant":
+            raise ResponseError("Expected an Anthropic assistant message")
+        if any(
+            not isinstance(response.get(field), str) or not response[field].strip()
+            for field in ("id", "model")
+        ):
+            raise ResponseError("Missing Anthropic message identity")
+        reason = response.get("stop_reason")
+        if reason not in (
+            "end_turn",
+            "max_tokens",
+            "stop_sequence",
+            "refusal",
+            "model_context_window_exceeded",
+        ):
+            raise ResponseError("Anthropic stop reason is unsupported for a tool-free request")
+        stop_sequence = response.get("stop_sequence")
+        if (reason == "stop_sequence" and not isinstance(stop_sequence, str)) or (
+            reason != "stop_sequence" and stop_sequence is not None
+        ):
+            raise ResponseError("Anthropic stop sequence does not match the stop reason")
+        usage = response.get("usage")
+        if type(usage) is not dict or any(
+            type(usage.get(field)) is not int or usage[field] < 0
+            for field in ("input_tokens", "output_tokens")
+        ):
+            raise ResponseError("Missing or invalid Anthropic token usage")
+        blocks = response.get("content")
+        if type(blocks) is not list:
+            raise ResponseError("Missing Anthropic content blocks")
+        # This adapter sends no tools or other auxiliary inputs. Retain unsupported
+        # blocks in raw delivery evidence rather than grading incomplete text.
+        value_fields = {"text": "text", "thinking": "thinking", "redacted_thinking": "data"}
+        text, block_types = [], []
+        for block in blocks:
+            kind = block.get("type") if type(block) is dict else None
+            if not isinstance(kind, str) or kind not in value_fields:
+                raise ResponseError("Unsupported or malformed Anthropic content block")
+            value = block.get(value_fields[kind])
+            if not isinstance(value, str):
+                raise ResponseError("Malformed Anthropic block content")
+            block_types.append(kind)
+            if kind == "text":
+                text.append(value)
+        return Generation(
+            text="".join(text),
+            returned_model=response["model"],
+            response_id=response["id"],
+            finish_reason=reason,
+            usage=usage,
+            metadata={
+                "stop_sequence": stop_sequence,
+                "stop_details": response.get("stop_details"),
+                "content_block_types": block_types,
+            },
+        )
+
+
 BUILTINS = {
-    cls.name: cls for cls in (OpenAIChat, OpenAICompatibleChat, OpenAIResponses, Ollama, Gemini)
+    cls.name: cls
+    for cls in (
+        OpenAIChat,
+        OpenAICompatibleChat,
+        OpenAIResponses,
+        Ollama,
+        Gemini,
+        AnthropicMessages,
+    )
 }
 
 

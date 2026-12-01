@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 from test_matrix_semantics_conditions import authored, checker, controls_module
 
 from graybench.campaign_setup import CampaignSetup, build_setup
@@ -45,6 +46,7 @@ def test_setup_binds_the_revised_public_contract_for_every_adapter():
     for name in BUILTINS:
         model = ModelSpec(
             adapter=name,
+            settings=fixture_settings(name),
             model="fixture",
             base_url="http://localhost:11434" if name == "ollama" else "https://example.test/v1",
         )

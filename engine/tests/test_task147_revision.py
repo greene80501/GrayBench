@@ -4,6 +4,7 @@ from pathlib import Path
 from textwrap import indent
 
 import pytest
+from provider_fixtures import fixture_settings
 
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
@@ -85,6 +86,7 @@ def test_plan_freezes_new_prompt_and_exact_source(pinned, model):
         spec = model.model_copy(
             update={
                 "adapter": name,
+                "settings": fixture_settings(name),
                 "base_url": "http://localhost:11434"
                 if name == "ollama"
                 else "https://example.test",

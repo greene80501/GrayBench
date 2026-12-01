@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from provider_fixtures import fixture_settings
 
 from graybench.datasets import load_suite
 from graybench.evaluation_recipes import recipe_judge
@@ -261,6 +262,7 @@ def test_every_provider_receives_only_revised_public_contract():
         for name in BUILTINS:
             model = ModelSpec(
                 adapter=name,
+                settings=fixture_settings(name),
                 model="fixture-model",
                 base_url="http://localhost:11434"
                 if name == "ollama"

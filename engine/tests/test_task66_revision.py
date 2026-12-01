@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from provider_fixtures import fixture_settings
 from qiskit import QuantumCircuit
 from qiskit.circuit import Gate, Instruction
 
@@ -308,6 +309,7 @@ def test_providers_receive_revised_public_contract_without_private_answer():
         for name in BUILTINS:
             model = ModelSpec(
                 adapter=name,
+                settings=fixture_settings(name),
                 model="fixture-model",
                 base_url="http://localhost:11434"
                 if name == "ollama"

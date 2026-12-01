@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from provider_fixtures import fixture_settings
 from qiskit.quantum_info import Operator
 
 from graybench.datasets import load_suite
@@ -146,6 +147,7 @@ def test_provider_requests_use_only_revised_public_contract():
         for name in BUILTINS:
             model = ModelSpec(
                 adapter=name,
+                settings=fixture_settings(name),
                 model="fixture-model",
                 base_url="http://localhost:11434"
                 if name == "ollama"

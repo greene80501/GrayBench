@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 
 from graybench.datasets import KNOWN_FINDINGS, KNOWN_FINDINGS_V2, load_suite
 from graybench.evaluation_recipes import recipe_judge
@@ -233,6 +234,7 @@ def test_all_builtin_adapters_receive_contract_but_no_private_tests():
         for name in BUILTINS:
             model = ModelSpec(
                 adapter=name,
+                settings=fixture_settings(name),
                 model="fixture-model",
                 base_url="http://localhost:11434"
                 if name == "ollama"

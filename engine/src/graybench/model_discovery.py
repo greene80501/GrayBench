@@ -1,6 +1,7 @@
 """Conservative identities extracted from provider metadata, without guessing aliases."""
 
 import re
+from datetime import datetime
 
 from graybench.contracts import POSTDISPATCH_METADATA_POLICY
 from graybench.identity import identity
@@ -10,16 +11,15 @@ from graybench.request_evidence import CAPTURE_VERSION
 from graybench.response_evidence import verify_response_capture
 
 PREDISPATCH_METADATA_UNAVAILABLE = "predispatch_metadata_unavailable"
+HOSTED_MODEL_ADAPTERS = frozenset(
+    {"openai-chat", "openai-responses", "gemini", "anthropic-messages"}
+)
 
 
 def is_metadata_gateway_failure(protocol, record):
     """Recognize an unavailable, captured, read-only built-in metadata response."""
     spec = protocol.model
-    if spec.metadata_identity is not None or spec.adapter not in {
-        "openai-chat",
-        "openai-responses",
-        "gemini",
-    }:
+    if spec.metadata_identity is not None or spec.adapter not in HOSTED_MODEL_ADAPTERS:
         return False
     observations = record.get("observations")
     unavailable = {"status": "unavailable", "reason": "required model metadata unavailable"}
@@ -133,7 +133,7 @@ def discovery_identity(spec, observations):
             "identity": declared,
             "verification": "operator-declared; model identity not observed",
         }
-    if spec.adapter in {"openai-chat", "openai-responses", "gemini"}:
+    if spec.adapter in HOSTED_MODEL_ADAPTERS:
         return hosted_identity(spec, observations)
     if spec.adapter != "ollama":
         return {
@@ -197,6 +197,28 @@ def hosted_identity(spec, observations):
             and all(type(m) is str for m in record["supportedGenerationMethods"])
             and "generateContent" in record["supportedGenerationMethods"]
         )
+    elif spec.adapter == "anthropic-messages":
+        try:
+            created_at = datetime.fromisoformat(record["created_at"])
+        except (KeyError, TypeError, ValueError):
+            created_at = None
+        valid = (
+            record.get("id") == spec.model
+            and record.get("type") == "model"
+            and created_at is not None
+            and created_at.utcoffset() is not None
+        )
+        if valid and (limit := record.get("max_tokens")) is not None:
+            if type(limit) is not int or limit <= 0:
+                return {"status": "unavailable", "reason": "invalid Anthropic model output limit"}
+            cap = next(
+                (setting.value for setting in spec.settings if setting.name == "max_tokens"), None
+            )
+            if type(cap) is int and cap > limit:
+                return {
+                    "status": "unavailable",
+                    "reason": "requested cap exceeds the Anthropic model output limit",
+                }
     else:
         valid = (
             record.get("id") == spec.model

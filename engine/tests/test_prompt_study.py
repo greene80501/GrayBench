@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 import pytest
 from loopback_campaign_support import AuthoredRunner, answer, endpoint
+from provider_fixtures import fixture_settings
 
 from graybench import cli, prompt_study
 from graybench.campaign_setup import build_setup, execution_context
@@ -53,6 +54,7 @@ def test_one_base_freezes_all_four_system_conditions(model, task, name):
     model = model.model_copy(
         update={
             "adapter": name,
+            "settings": fixture_settings(name),
             "base_url": model.base_url if name == "ollama" else "https://example.test/v1",
             "discovery_policy": "unverified_development"
             if name == "openai-compatible-chat"

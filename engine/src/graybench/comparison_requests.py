@@ -8,7 +8,7 @@ from pydantic import Field, JsonValue
 from graybench.contracts import Contract, ModelSpec
 from graybench.identity import canonical, identity
 from graybench.ledger import StateError
-from graybench.providers import BUILTINS, adapter
+from graybench.providers import ANTHROPIC_API_VERSION, BUILTINS, adapter
 from graybench.request_headers import BASE_PUBLIC_HEADERS, freeze_credential_header_names
 
 CAP_PATHS = {
@@ -19,9 +19,10 @@ CAP_PATHS = {
     "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
     "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
     "ollama": {"num_predict": ("options", "num_predict")},
+    "anthropic-messages": {"max_tokens": ("max_tokens",)},
 }
 CHAT_ADAPTERS = {"openai-chat", "openai-compatible-chat"}
-KNOWN_ENVELOPES = CHAT_ADAPTERS | {"openai-responses", "gemini", "ollama"}
+KNOWN_ENVELOPES = CHAT_ADAPTERS | {"openai-responses", "gemini", "ollama", "anthropic-messages"}
 
 
 class ModelRequestAudit(Contract):
@@ -58,6 +59,12 @@ def _expected_request(spec, task, system, controls):
             body["generationConfig"] = controls
         return f"/models/{model}:generateContent", body
 
+    if spec.adapter == "anthropic-messages":
+        body = {"model": spec.model, "messages": [{"role": "user", "content": task.prompt}]}
+        if system is not None:
+            body["system"] = system
+        return "/messages", {**body, **controls}
+
     body = {"model": spec.model, "stream": False}
     if spec.adapter == "openai-responses":
         body.update(input=task.prompt, store=False)
@@ -89,6 +96,9 @@ def _audit_side(protocol, public_tasks):
         credential_names = freeze_credential_header_names(
             builtin.credential_header_names if spec.credential_env else frozenset()
         )
+        expected_headers = BASE_PUBLIC_HEADERS
+        if spec.adapter == "anthropic-messages":
+            expected_headers = {**BASE_PUBLIC_HEADERS, "anthropic-version": ANTHROPIC_API_VERSION}
     paths, headers = set(), {}
     for key, task in public_tasks.items():
         request = provider.prepare(spec.model_copy(deep=True), task, protocol.system_prompt)
@@ -103,15 +113,13 @@ def _audit_side(protocol, public_tasks):
             if (
                 path != request.path
                 or canonical(body) != canonical(request.body)
-                or request.public_headers != BASE_PUBLIC_HEADERS
+                or request.public_headers != expected_headers
                 or request.credential_header_names != credential_names
             ):
                 raise StateError(f"Built-in request differs from its declared envelope for {key}")
             paths.add(path)
         headers[key] = request.public_headers
-    cap_fields = CAP_PATHS.get(
-        "openai-chat" if spec.adapter in CHAT_ADAPTERS else spec.adapter, {}
-    )
+    cap_fields = CAP_PATHS.get("openai-chat" if spec.adapter in CHAT_ADAPTERS else spec.adapter, {})
     return ModelRequestAudit(
         adapter=spec.adapter,
         model=spec.model,

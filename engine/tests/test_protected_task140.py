@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from provider_fixtures import fixture_settings
 from pydantic import ValidationError
 from test_protected_task116 import TrustedFixtureRunner
 
@@ -113,6 +114,7 @@ def test_task140_freezes_a_protected_plan_and_prepares_only_public_prompts(sourc
     for name in BUILTINS:
         spec = ModelSpec(
             adapter=name,
+            settings=fixture_settings(name),
             model="fixture",
             base_url=model.base_url if name == "ollama" else "https://example.test/v1",
         )
