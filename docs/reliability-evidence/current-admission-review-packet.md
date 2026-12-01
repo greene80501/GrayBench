@@ -497,3 +497,41 @@ and lists the 16 external-service exclusions. Its 3,840 private value calls,
 packet. Linux and Windows reproduced all 12 files. Independent review
 remains open.
 [Current-source reviewer packet verification](artifacts/current-protected-review-2026-12-01/latest-full-protected-review-packet.json)
+
+## Completed Native controls and engine regression before parser v6
+
+Both offline Native suites passed their 143 positive controls and rejected
+their 143 direct-zero controls in the pinned evaluator. Linux and Windows
+independently verified the two sealed ledger bundles, including the frozen
+plans, all 572 control receipts and their ledger chain heads. Normal used
+literal prompt suffixes and Hard used chat extraction v5.
+[Native qualification](artifacts/current-protected-review-2026-12-01/native-full-preflight-before-extraction-v6.json)
+
+The same engine source ran the full engine test suite on Python 3.12.14
+with 3,959 passes, 423 skips and zero failures or errors. Docker integration
+was disabled in this regression. The receipt records the skip reasons,
+archived source and JUnit digest. The separate Native qualification above
+used Docker.
+[Engine regression receipt](artifacts/current-protected-review-2026-12-01/full-engine-regression-before-extraction-v6.json)
+
+## Checks for parser v6
+
+The prior engine and parser v6 produced the same code and public prefixes
+for all 1,144 frozen controls across the four plans. The 286 literal Native
+Normal controls were also compared separately. Linux and Windows reproduced
+the v6 projection from the full frozen roster. These comparisons used no
+model calls or candidate executions.
+[Frozen-control replay](artifacts/current-protected-review-2026-12-01/extraction-v6-frozen-control-replay.json)
+
+On the v6 engine, Windows OpenSSH exercised real detached signatures in
+the admission and ledger-bundle tests. All 23 tests in those two files passed
+without skips. The tests generate temporary fixture keys and verify the
+signing and verification code paths. Independent reviewer signatures are
+still required for release admission.
+
+Linux and Windows reproduced all 1,812 local request preparations from the
+six built-in adapters and 302 released task records. Every request
+preserved its published prompt. The audit used a fresh pending inventory
+and counted 16 service-dependent records. The request preparations made
+no API or Docker calls.
+[Adapter and inventory audit](artifacts/current-protected-review-2026-12-01/extraction-v6-static-release-audit.json)

@@ -1,0 +1,55 @@
+{
+  "candidate_executions": 0,
+  "current_engine_source_digest": "d405cc9f415ae8ed61eaf64dfbfb2b6c10563c908577a1bd5b134f99c9260c4b",
+  "execution": "static analysis only",
+  "frozen_control_rows": 1144,
+  "groups": {
+    "native/hard": {
+      "assembly_digests": {
+        "chat": "b14ee737eb3860157a42a355ed5628404bbf42d7d343fdea7aa39879e6aaa3a8"
+      },
+      "controls": 286,
+      "frozen_controls_sha256": "1ad75486d88b9fe967dc1b8f9ee2cee2431b9616c5e66f112519fa33c589ba80",
+      "public_task_roster": "4cc3dcfe7f92dee245c11c17d9399f141f83e536f465642883747e0cda291a5b",
+      "tasks": 143
+    },
+    "native/normal": {
+      "assembly_digests": {
+        "chat": "0d566f9232dd9f0ba7d6fac39001bec8d58d2f26f6df0db7ed9e16bf7359ada8",
+        "literal_normal": "0d566f9232dd9f0ba7d6fac39001bec8d58d2f26f6df0db7ed9e16bf7359ada8"
+      },
+      "controls": 286,
+      "frozen_controls_sha256": "3d5fd83bc443c39691a3f72964f7a0adaafd28406a7ed068a354d5274d6b012e",
+      "public_task_roster": "20a0a928710417f6c8bfc2d71f7d9de0a887514217e20c9533ab9cc80379aeb6",
+      "tasks": 143
+    },
+    "protected/hard": {
+      "assembly_digests": {
+        "chat": "f350d009d0bebf037e65cfdefb1b3ceabb59fb76759ba5aeea0224941aa149f7"
+      },
+      "controls": 286,
+      "frozen_controls_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf",
+      "public_task_roster": "6a71657d6c5e69eecf75006ce6cdacef068e114b373eaf7a386bc4edb8d8bf38",
+      "tasks": 143
+    },
+    "protected/normal": {
+      "assembly_digests": {
+        "chat": "d82c1ec4409ca2bfb543aa0f07373f42b0c85eda9107cd06864a09f04fe4d323"
+      },
+      "controls": 286,
+      "frozen_controls_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614",
+      "public_task_roster": "1d58e3765eba923113a5a460e2d2847bbc0aeeda11d59f8310e877ef17522a31",
+      "tasks": 143
+    }
+  },
+  "literal_normal_rows_checked_separately": 286,
+  "prior_engine_source_digest": "ee40ccc9c3686ea4d557298553da1b41b23c9ba2062e4fe1eaa278384cae94e8",
+  "projection_script_sha256": "85abc330a8035c5a0315b2c1c7dc9de8d283732747d26b1bdbcdf7b28aa194d2",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "schema": "graybench_extraction_v6_frozen_control_replay_v1",
+  "v6_reproduced_on": [
+    "Linux",
+    "Windows"
+  ]
+}

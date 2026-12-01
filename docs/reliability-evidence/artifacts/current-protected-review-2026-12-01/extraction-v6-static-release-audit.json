@@ -1,0 +1,66 @@
+{
+  "adapter_rendering": {
+    "anthropic-messages": {
+      "request_manifest_digest": "e73cc537663fef5b2f11dbca51eedb4e0f12951a3a2a21d759129737dc26a716",
+      "requests": 302
+    },
+    "gemini": {
+      "request_manifest_digest": "6d6024b59f51ef4b4b48414b92ad00bed81e0f8a4d526da5f0cded2f0d1358e1",
+      "requests": 302
+    },
+    "ollama": {
+      "request_manifest_digest": "19cb9293eaabc2443f9595ab761729f0d6160392080dfe1a47024b93108b3db0",
+      "requests": 302
+    },
+    "openai-chat": {
+      "request_manifest_digest": "31b4a459a604509ae3c55a92bc1db5e68e73ea23f9983fad203faa03022bc493",
+      "requests": 302
+    },
+    "openai-compatible-chat": {
+      "request_manifest_digest": "ae3b075e8562a5d46e0dd57ed9b3c89ca39829697c72d018d28dd4d77e4556b2",
+      "requests": 302
+    },
+    "openai-responses": {
+      "request_manifest_digest": "d9c07ed81440a44ac915dd4b1300cdf36badd306eef73de87ed9c045b34786bd",
+      "requests": 302
+    }
+  },
+  "admission": {
+    "cards": 302,
+    "cards_with_protected_judge": 0,
+    "cards_with_public_contract": 0,
+    "cards_with_review": 0,
+    "cards_without_structural_blockers": 0,
+    "inventory_digest": "6d6d7cc0a81d7724bdb22f6bbb082a316e1166c6e6abb4a5d3cbe6ceb849ec1b",
+    "inventory_matches_current_source": true,
+    "inventory_source_digest": "d405cc9f415ae8ed61eaf64dfbfb2b6c10563c908577a1bd5b134f99c9260c4b",
+    "publication_eligible": false
+  },
+  "engine_source_digest": "d405cc9f415ae8ed61eaf64dfbfb2b6c10563c908577a1bd5b134f99c9260c4b",
+  "kind": "graybench_current_release_audit_v1",
+  "offline_tasks_per_suite": 143,
+  "protected_value_task_families": [
+    "qiskitHumanEval/116",
+    "qiskitHumanEval/136",
+    "qiskitHumanEval/137",
+    "qiskitHumanEval/138",
+    "qiskitHumanEval/139",
+    "qiskitHumanEval/140",
+    "qiskitHumanEval/142",
+    "qiskitHumanEval/143",
+    "qiskitHumanEval/144",
+    "qiskitHumanEval/2",
+    "qiskitHumanEval/20",
+    "qiskitHumanEval/62"
+  ],
+  "reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "scope": "local pinned data and adapter preparation; no model or Docker call",
+  "source_commit": "62fe81ccaa358f3f58cd574dc48f4846dc70d45b",
+  "suite_tasks": {
+    "hard": 151,
+    "normal": 151
+  }
+}
