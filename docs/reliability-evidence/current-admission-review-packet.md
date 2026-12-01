@@ -317,3 +317,38 @@ The 572 sandbox controls are scheduled to start when the preceding Native
 qualification process exits. Plan preparation and verification made zero
 model requests.
 [Full-cohort planning and review receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-full-plans.json)
+
+### Requirement evidence for circuit synthesis
+
+The current Protected recipes for Tasks 9 and 112 matched all 32 authored
+controls in the pinned evaluator. Eight independently implemented examples
+passed and 24 deliberate defects failed. The checks link 24 clauses across
+four cards to passing and failing witnesses. They cover EfficientSU2
+rotations, parameter and controlled-gate order, and barriers, as well as
+Pauli label order, evolution sign, term order and global phase.
+
+The [circuit synthesis control auditor](audit_circuit_synthesis_controls.py)
+uses the exact Normal and Hard setups and the review packet's coverage file.
+It freezes a plan before running the sandbox and then verifies the result
+against the plan. Its plan hashes the raw auditor files. Use an archived LF
+checkout of the source revision when verifying on Windows.
+
+Windows reproduced the Linux unsigned notes byte for byte and rejected a
+test that substituted a failing witness for a passing one. The controls
+made zero provider requests. Independent review of the clauses remains open.
+[Verification receipt](artifacts/current-protected-review-2026-12-01/circuit-synthesis-requirement-bindings.json)
+
+### Combined requirement evidence for the current judge
+
+The current source reproduced all 194 earlier authored controls for Tasks
+12, 66, 71, 102, 104 and 125. Their original completions and expected
+outcomes were reused, and each verdict was recorded under the current
+frozen judge. Together with the 32 circuit-synthesis controls, the judge
+accepted 86 correct controls and rejected 140 incorrect controls.
+
+The combined unsigned notes bind 98 selected clauses across 16 Normal
+and Hard cards. Windows reproduced the Linux notes after reversing the
+control-log order. The notes record the current source and judge evidence.
+Independent review and requirement coverage on the rest of the cohort
+remain open.
+[Combined requirement receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-recipe-requirement-bindings.json)
