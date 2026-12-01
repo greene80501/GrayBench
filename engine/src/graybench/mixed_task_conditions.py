@@ -18,6 +18,7 @@ from graybench.evaluation_recipes import (
 from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
 from graybench.graph_rpc import GraphCallReturnPolicy
 from graybench.identity import identity
+from graybench.judge import Judgment
 from graybench.ledger import StateError
 from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
 from graybench.protected_task_registry import revised_value_task
@@ -132,6 +133,16 @@ class RoutedTask:
         )
 
 
+def _bind_recipe_manifest(task: RoutedTask, manifest: dict) -> dict:
+    binding = {
+        "source_task_digest": task.source.digest,
+        "public_contract_digest": task.public.digest,
+    }
+    if any(manifest.get(key, digest) != digest for key, digest in binding.items()):
+        raise StateError("Task and public prompt differ from the recipe manifest")
+    return {**manifest, **binding}
+
+
 class MixedTaskJudge:
     track = "strengthened"
 
@@ -214,10 +225,18 @@ class MixedTaskJudge:
         judge = self._judge_for(task)
         if isinstance(task.condition, ValueCondition):
             return None, judge.manifest(task.revised)
-        return judge.configuration(task.revised)
+        payload, manifest = judge.configuration(task.revised)
+        return payload, _bind_recipe_manifest(task, manifest)
 
     def evaluate(self, task, completion):
         judge = self._judge_for(task)
         if isinstance(task.condition, ValueCondition):
             return judge.evaluate(task.revised, task.source, completion)
-        return judge.evaluate(task.revised, completion)
+        result = judge.evaluate(task.revised, completion)
+        manifest = result.evidence.get("manifest")
+        if not isinstance(manifest, dict) or result.judge_digest != identity(manifest):
+            raise StateError("Recorded verdict differs from the recipe manifest")
+        bound = _bind_recipe_manifest(task, manifest)
+        if bound == manifest:
+            return result
+        return Judgment(result.outcome, identity(bound), {**result.evidence, "manifest": bound})

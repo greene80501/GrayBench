@@ -25,6 +25,24 @@ use their registered limits and semantics. Protected value entries must
 name an oracle supported for the source task. Every selected task needs
 one entry.
 
+## Bind recipe evidence to the task and prompt
+
+Each mixed recipe manifest records the digest of the pinned source task
+and the digest of the public task record sent to the model. The router
+derives both from the selected task, checks any digests supplied by the
+recipe, and binds the same manifest to the plan and observed verdict.
+A conflicting digest stops the operation. This includes extraction
+failures that occur before a candidate runs.
+
+The audit found missing fields on Tasks 0, 63, 113, 141, 149 and 150 in
+both suites. All 262 recipe cards now bind both digests. The comparison
+checked every trusted payload and public recipe prompt against the
+prior frozen packet byte for byte. Windows and Linux rebuilt the same 12
+packet files and reproduced the control plan.
+[Recipe evidence receipt](artifacts/current-protected-review-2026-12-01/mixed-recipe-task-bindings.json)
+
+## Return requirements
+
 Some graph recipes support `"graph_call_exception_policy": "return-required-v1"`.
 The example condition map selects it for tasks 26, 27, 28, 30, 40, 45, 50, 51,
 55, 74, 75, 76, 79, 85, 88, 94, 95, 99, 100, 102, 104, 110, 112, 117, 120,

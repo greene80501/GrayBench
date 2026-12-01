@@ -298,6 +298,14 @@ and the function ASTs differed in 32. The saved Gemini Hard receipts also
 include one output-limit response that passed the tests. The finish reason
 helps explain a failure and does not by itself determine correctness.
 
+A second offline inspection checked the complete fenced programs. In the
+one Haiku reply with identical function ASTs, the surrounding modules had
+different ASTs. None of the 33 ambiguous replies contained interchangeable
+byte-identical fenced programs. Of the 48 output-limited Gemini rejections,
+41 had no recognized closed fence. Six had closed fences without a
+parseable candidate containing the entry point. The remaining reply had two
+such candidates. These counts use the v5 fence syntax and Python AST parsing.
+
 The [verified receipt](artifacts/published-qhe-replication-2026-12-01/extraction-finish-audit.json)
 can be rebuilt without provider calls or candidate execution.
 

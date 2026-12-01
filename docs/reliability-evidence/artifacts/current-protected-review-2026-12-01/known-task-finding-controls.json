@@ -1,0 +1,106 @@
+{
+  "cards": 10,
+  "engine_source_digest": "8d0f98778f438d9d8c05af32234cae9ce9ab86bce4ae71d5abcbbd904fcaf658",
+  "expected_protected_controls": 40,
+  "independent_review_pending": true,
+  "native_outcomes": {
+    "fail": 2,
+    "pass": 10
+  },
+  "native_plan_sha256": "e5d650b3fb3af7426cd31ae8544921aac9ccffae604b717d70a7b4fd55c93499",
+  "native_receipts_sha256": "c8d34255eb8053e3c0a9c4bdd7e97eee4b00ea42cbec11c89a33b1130eed6e1b",
+  "notes_sha256": "9d03a4673de4a4f8702df5580955140021c5ff5b7e6a03017ce530883c175858",
+  "paired_controls": {
+    "hard/qiskitHumanEval/0/constant-three": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "hard/qiskitHumanEval/11/fixed-upstream-example": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "hard/qiskitHumanEval/110/empty-list": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "hard/qiskitHumanEval/26/unmeasured": {
+      "native_expected": "fail",
+      "native_observed": "fail",
+      "protected_expected": "pass",
+      "protected_observed": "pass"
+    },
+    "hard/qiskitHumanEval/26/wrong-pair-measured": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "hard/qiskitHumanEval/6/fixed-width": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "normal/qiskitHumanEval/0/constant-three": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "normal/qiskitHumanEval/11/fixed-upstream-example": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "normal/qiskitHumanEval/110/empty-list": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "normal/qiskitHumanEval/26/unmeasured": {
+      "native_expected": "fail",
+      "native_observed": "fail",
+      "protected_expected": "pass",
+      "protected_observed": "pass"
+    },
+    "normal/qiskitHumanEval/26/wrong-pair-measured": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    },
+    "normal/qiskitHumanEval/6/fixed-width": {
+      "native_expected": "pass",
+      "native_observed": "pass",
+      "protected_expected": "fail",
+      "protected_observed": "fail"
+    }
+  },
+  "protected_control_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a",
+  "protected_outcomes": {
+    "fail": 20,
+    "pass": 20
+  },
+  "protected_plan_sha256": "4a1b8b9964fd2438bacd1cb736e05d94b733f88c77d313f60c8f1277144768b9",
+  "protected_unexpected": [],
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "receipts_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "requirements_sha256": "beeb93d25879482f1fe0b2a79cc87061881e0c50e362c3f16d60bf8353ffa070",
+  "schema": "graybench_known_findings_replay_v1",
+  "selected_clauses": 18,
+  "state": "verified",
+  "target_sha256": "2763f4a48a6e5382ce1a10c429bc1aa9ec70e69639457946ea60ca4ca629b561",
+  "with_protected_verdict": 40
+}

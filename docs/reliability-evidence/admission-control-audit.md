@@ -232,3 +232,29 @@ all 42 under the inventory source, zero bound under a different source, and
 96 unresolved card-level findings, missing fixture review and absent independent
 review keep publication eligibility false. The prior bundle remains a valid
 historical snapshot.
+
+## Paired controls for five known task families
+
+The current engine replayed authored controls for Tasks 0, 6, 11, 26 and
+110 in both suites. In each suite, the Native tests accepted five incorrect
+controls and rejected a valid Bell pair with no readout. The Protected
+contracts rejected those same five incorrect controls and accepted the
+Bell pair. A separate wrong unmeasured pair confirmed that accepting the
+valid circuit with no readout still requires entangling the specified wires.
+
+All 40 Protected controls matched their predeclared verdicts. They link to
+18 public requirement clauses across ten cards. The evaluations ran in
+the pinned Docker environment. Linux and Windows independently verified the
+saved verdict bindings and counts. The run made zero model requests.
+Independent task review remains pending.
+[Paired control receipt](artifacts/current-protected-review-2026-12-01/known-task-finding-controls.json)
+
+From the engine directory, use the frozen Normal and Hard Protected setups
+and the matching reviewer packet's coverage file. Supply the SHA-256 printed
+by the planning step to run or verify the exact case roster.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_task_findings_controls.py plan CACHE NORMAL HARD COVERAGE OUT
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_task_findings_controls.py run CACHE NORMAL HARD COVERAGE OUT --plan-sha256 PLAN_SHA256
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_task_findings_controls.py verify CACHE NORMAL HARD COVERAGE OUT --plan-sha256 PLAN_SHA256
+```

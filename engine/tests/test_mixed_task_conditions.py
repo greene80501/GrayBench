@@ -16,12 +16,21 @@ from graybench.contracts import ModelSpec
 from graybench.datasets import load_suite
 from graybench.extraction import extract
 from graybench.identity import canonical, identity
+from graybench.judge import Judgment
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import export_ledger_bundle, verify_ledger_bundle
-from graybench.mixed_task_conditions import MIXED_RECIPE, RecipeCondition, ValueCondition
+from graybench.mixed_task_conditions import (
+    MIXED_RECIPE,
+    TASK_CONDITIONS,
+    MixedTaskJudge,
+    RecipeCondition,
+    ValueCondition,
+    task_key,
+)
 from graybench.protected_semantic_judge import TASK2_ORACLE
 from graybench.protected_value_contract import FRESH_CASE_CONTAINERS
 from graybench.providers import adapter
+from graybench.qhe_population import offline_task_keys
 from graybench.task6_revision import TRACK as TASK6_RECIPE
 from graybench.upstream_evidence import verify_judgment
 
@@ -42,6 +51,60 @@ def fixture(request):
         graph_key: RecipeCondition(recipe=TASK6_RECIPE),
     }
     return cache, tasks, routes
+
+
+def test_offline_recipe_manifests_bind_source_and_prompt_in_plans_and_verdicts(fixture):
+    cache, tasks, _ = fixture
+    suite = tasks[0].public.suite
+    map_file = (
+        Path(__file__).resolve().parents[1] / "examples/qhe-protected-development-conditions.json"
+    )
+    conditions = TASK_CONDITIONS.validate_json(map_file.read_bytes())
+    routes = {key: conditions[key] for key in offline_task_keys(suite)}
+    judge = MixedTaskJudge(
+        routes,
+        image=IMAGE,
+        parser_image="sha256:" + "b" * 64,
+        extraction="unique_entrypoint_fence_v5",
+    )
+    missing = []
+    legacy = {"0", "63", "113", "141", "149", "150"}
+    checked = 0
+    for source in load_suite(suite, cache):
+        if not isinstance(routes.get(task_key(source)), RecipeCondition):
+            continue
+        checked += 1
+        task = judge.revise(source)
+        _, manifest = judge.configuration(task)
+        fields = (manifest.get("source_task_digest"), manifest.get("public_contract_digest"))
+        if fields != (source.digest, task.public.digest):
+            missing.append(task_key(source))
+            continue
+        if source.public.task_id.rsplit("/", 1)[-1] in legacy:
+            result = judge.evaluate(task, chr(96) * 3 + "python\n")
+            assert result.outcome == "candidate_error"
+            assert result.judge_digest == identity(manifest)
+            assert result.evidence["manifest"] == manifest
+    assert checked == 131
+    assert not missing, missing
+
+
+@pytest.mark.parametrize("field", ["source_task_digest", "public_contract_digest"])
+def test_mixed_recipe_rejects_conflicting_manifest_bindings(fixture, monkeypatch, field):
+    _, (_, source), routes = fixture
+    judge = MixedTaskJudge(routes, image=IMAGE, extraction="unique_entrypoint_fence_v5")
+    task = judge.revise(source)
+    inner = judge._judge_for(task)
+    payload, manifest = inner.configuration(task.revised)
+    changed = {**manifest, field: "0" * 64}
+    monkeypatch.setattr(inner, "configuration", lambda _: (payload, changed))
+    monkeypatch.setattr(
+        inner, "evaluate", lambda *_: Judgment("pass", identity(changed), {"manifest": changed})
+    )
+    with pytest.raises(StateError, match="recipe manifest"):
+        judge.configuration(task)
+    with pytest.raises(StateError, match="recipe manifest"):
+        judge.evaluate(task, "unused")
 
 
 def test_mixed_setup_freezes_and_reconstructs_two_distinct_conditions(model, fixture):

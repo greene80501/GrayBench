@@ -1,0 +1,84 @@
+{
+  "cards": 10,
+  "control_plan_reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "engine_source_digest": "8d0f98778f438d9d8c05af32234cae9ce9ab86bce4ae71d5abcbbd904fcaf658",
+  "finding_registry": {
+    "all": {
+      "finding_entries": 104,
+      "task_cards_with_findings": 102
+    },
+    "offline": {
+      "finding_entries": 102,
+      "task_cards_with_findings": 100
+    }
+  },
+  "known_registry_entries": 104,
+  "native_cases": 12,
+  "native_plan_sha256": "e5d650b3fb3af7426cd31ae8544921aac9ccffae604b717d70a7b4fd55c93499",
+  "packet_files_verified": 12,
+  "packet_manifest_sha256": "e6908e688c0617fffe75cff9de0b24bf3dc3c671e3aa8a689cdbf62e5800fa3f",
+  "prior_engine_source_digest": "5a4ced18692b612fd393056ac828957969836433a0b6b6d837a227fd22b9b38c",
+  "protected_cases": 40,
+  "protected_plan_sha256": "4a1b8b9964fd2438bacd1cb736e05d94b733f88c77d313f60c8f1277144768b9",
+  "protected_requirements": 18,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_manifests_bound": 262,
+  "repairs": {
+    "hard/qiskitHumanEval/0": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "hard/qiskitHumanEval/113": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "hard/qiskitHumanEval/141": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "hard/qiskitHumanEval/149": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "hard/qiskitHumanEval/150": [
+      "public_contract_digest"
+    ],
+    "hard/qiskitHumanEval/63": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "normal/qiskitHumanEval/0": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "normal/qiskitHumanEval/113": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "normal/qiskitHumanEval/141": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "normal/qiskitHumanEval/149": [
+      "public_contract_digest",
+      "source_task_digest"
+    ],
+    "normal/qiskitHumanEval/150": [
+      "public_contract_digest"
+    ],
+    "normal/qiskitHumanEval/63": [
+      "public_contract_digest",
+      "source_task_digest"
+    ]
+  },
+  "reviewer_packet_replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "same_public_recipe_prompts": 262,
+  "same_trusted_payloads": 262
+}
