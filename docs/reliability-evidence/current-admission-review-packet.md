@@ -400,7 +400,31 @@ judge manifests agree across all four comparisons.
 
 Windows reproduced the Linux request and judge projections and independently
 verified all four starting ledgers. The current revision also passed both
-Docker comparison tests using saved test-fixture replies. The four full
-control runs still need execution evidence. The planning comparison and
-the Docker checks made zero model API calls.
+Docker comparison tests using saved test-fixture replies. The planning
+comparison and the Docker checks made zero model API calls.
 [Verification receipt](artifacts/current-protected-review-2026-12-01/provider-limit-two-track-plans.json)
+
+### Native controls on the current source
+
+Both full Native preflights completed. Normal used the literal prompt
+continuation rule and Hard used the version 5 chat extraction rule. Each
+suite accepted 143 references and rejected 143 controls whose candidate
+functions returned the literal integer zero. All 572 outcomes matched
+their frozen schedules.
+
+Linux and Windows reproduced the same audit of the sealed ledger exports.
+The audit checked each candidate and outcome against its frozen control
+and verified that neither ledger contained model activity. These controls
+exercise the execution path and a basic wrong answer on each task.
+Requirement-level test coverage and independent review remain open.
+[Native control receipt](artifacts/current-protected-review-2026-12-01/native-current-full-preflight.json)
+
+### Protected review targets on the current source
+
+The verified review packet covers 286 offline task cards and records
+16 external-service exclusions across Normal and Hard. The packet
+regenerated the 3,840 private value calls and 262 recipe payloads from
+the prior Schmidt v2 packet byte for byte. Linux and Windows verified
+12 packet files and reproduced the unsigned recipe notes. Independent
+review and current-source full execution evidence remain pending.
+[Protected review packet receipt](artifacts/current-protected-review-2026-12-01/protected-current-review-targets.json)

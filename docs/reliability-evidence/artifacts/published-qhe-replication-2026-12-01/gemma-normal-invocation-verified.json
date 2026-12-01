@@ -1,0 +1,11 @@
+{
+  "checked_vs_load_only": {
+    "both_nonpassing": 52,
+    "both_pass": 72,
+    "graybench_only": 591,
+    "published_only": 0
+  },
+  "provider_requests": 0,
+  "report_sha256": "5c97717808933bdae1f546ff77862b5e535f7cd72e6180b3e90bc21b7e3aa9f6",
+  "verified_cases": 715
+}

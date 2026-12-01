@@ -1,0 +1,46 @@
+{
+  "auditor_sha256": "b3b4640b60c6f75491d22d5d598e4d2cbc85161a665068da5b5621224e1d52b3",
+  "cross_platform_receipt_replay": true,
+  "design_sha256": "978b1a3a801522babc2c045d21287dec567eaa0a1d0faecac73038363ed4ed0a",
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "finished_at": "2026-12-01T20:29:40.075342+00:00",
+  "finished_sha256": "ccf077cf1eab4b7ebb441bcd964fb875ef2977c66036a52fea3ad8cc49523a07",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "started_at": "2026-12-01T20:18:01.813343+00:00",
+  "suites": {
+    "hard": {
+      "bundle_manifest_sha256": "067181b5466d3f9092ed159ede550f82f334b4ba92c384a09d5806f1cd265561",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v5",
+      "ledger_chain": "1535dde0660e56a4727a5e141d58f39e67d1863194309970a7e4db4105e15a7b",
+      "plan_digest": "cff1e72cabc99ee0558305c7067a1c02dbe143db0c7af2a092b7c332ac30da69",
+      "tasks": 143,
+      "terminal_sha256": "52331aa6bc856e04d56eb1f3da6db46c212d81cea69ce7d62fd01592dec68b3c",
+      "terminal_state": "passed",
+      "unexpected": {}
+    },
+    "normal": {
+      "bundle_manifest_sha256": "6ed70a4f0bb2c6a3db9d523334f542eca79cf92986db350c9b734c7a5ed2dfb5",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "exact_prompt_suffix_v1",
+      "ledger_chain": "c7331cde5e523a307f36ee6727763b9e7d2d0a8ed6dda6ef6e13ba1bd6ab957e",
+      "plan_digest": "26a8d480cd1e92895ef5b8bdb9fe381b3be78d4d87a605c838acb6cd55cce3b3",
+      "tasks": 143,
+      "terminal_sha256": "45733715acfe3787ec01310acd71bc3891e9361406a702b672b088967f906cfb",
+      "terminal_state": "passed",
+      "unexpected": {}
+    }
+  }
+}

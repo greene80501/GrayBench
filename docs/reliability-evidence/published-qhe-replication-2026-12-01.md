@@ -167,6 +167,21 @@ Gemma metadata and a 4,096-token limit. The Qiskit HumanEval run metadata
 leaves the historical checkpoint revision and output cap unspecified.
 Hard is a separate run. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
 
+The completed invocation diagnostic replayed all 715 released Normal
+answers on the same task IDs. The same sandbox worker loaded the same
+candidate and Normal test source in both conditions. The intervention
+omitted the explicit call to the checker after loading the test source.
+With the call, 72 passed. With the call omitted, 663 loaded successfully.
+
+All 434 published-only disagreements loaded successfully in the second
+condition. So did 171 replies the paper labeled as failures. The result
+shows how skipping the invocation could produce a large score increase.
+The paper's historical invocation remains unverified. A separate audit
+matched all 715 receipts to the frozen inputs and independently
+recomputed both paired contrasts. The replay made zero provider requests.
+[Invocation diagnostic](artifacts/published-qhe-replication-2026-12-01/gemma-normal-invocation-diagnostic.json) ·
+[Receipt verification](artifacts/published-qhe-replication-2026-12-01/gemma-normal-invocation-verified.json)
+
 ## Completed Gemma Hard follow-up
 
 The fresh Gemma 3 4B IT run passed **9 of 715** Hard answers (1.26%)
@@ -292,6 +307,15 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/audit_extrac
   REPLICATION_ARCHIVE \
   ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/extraction-finish-audit.json --check
 ```
+
+The two Gemini ordinary-stop fence rejections also received a separate
+diagnostic. The generic LiveCodeBench last-delimiter rule selected a
+syntactically valid program with the requested entry point in both
+replies. Both failed the unchanged sandbox tests. Adding a newline
+before the inline opening delimiter left an unmatched delimiter in one
+reply and competing candidates in the other. The diagnostic made zero
+provider requests.
+[Inline fence diagnostic](artifacts/published-qhe-replication-2026-12-01/gemini-hard-inline-fence-diagnostic.json)
 
 ## Reproduce the audit
 

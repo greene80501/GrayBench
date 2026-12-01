@@ -1,0 +1,55 @@
+{
+  "method": "format-only-v1",
+  "model": "qwen3:8b",
+  "paid_provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_qwen_format_pilot_v1",
+  "suites": {
+    "hard": {
+      "conditions": {
+        "control": {
+          "extraction_rejections": 1,
+          "passes": 2,
+          "reported_output_limits": 1
+        },
+        "format": {
+          "extraction_rejections": 0,
+          "passes": 3,
+          "reported_output_limits": 0
+        }
+      },
+      "paired_outcome_counts": {
+        "candidate_error/candidate_error": 2,
+        "fail/fail": 1,
+        "fail/pass": 1,
+        "pass/pass": 2
+      },
+      "plan_digest": "4c00796845535d5e5b460bd9bdc6bec83cb735a0a20e9a522d76e0204e46f01c",
+      "report_sha256": "3dacba983d1f4e5aec67e358da12dd63e3067e70a4d8827614c6fcfe5700aad7",
+      "tasks": 6
+    },
+    "normal": {
+      "conditions": {
+        "control": {
+          "extraction_rejections": 0,
+          "passes": 2,
+          "reported_output_limits": 0
+        },
+        "format": {
+          "extraction_rejections": 0,
+          "passes": 3,
+          "reported_output_limits": 0
+        }
+      },
+      "paired_outcome_counts": {
+        "candidate_error/candidate_error": 3,
+        "candidate_error/pass": 1,
+        "pass/pass": 2
+      },
+      "plan_digest": "9fac07653c76d516995026259f47f6765e741e669421721c3cdd264c666429a4",
+      "report_sha256": "f6908a7363b4b37bea3eb37153d318097f33a8159591e8a645c5318123659a6a",
+      "tasks": 6
+    }
+  },
+  "transport": "local Ollama"
+}

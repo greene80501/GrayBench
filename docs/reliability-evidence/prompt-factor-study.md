@@ -73,6 +73,23 @@ its exact base request and each treatment with the base plus the system
 message. It made zero model requests.
 [Plan verification](artifacts/prompt-format-only-2026-12-01/summary.json)
 
+### Local Qwen3 8B pilot
+
+A local Ollama pilot ran six paired tasks per suite with the task-only
+request and the same request plus the code-only system message.
+
+| Suite | Task alone | Code-only instruction | Extraction rejections |
+| --- | ---: | ---: | --- |
+| Normal | 2/6 | 3/6 | 0 in both arms |
+| Hard | 2/6 | 3/6 | 1 with task alone and 0 with the instruction |
+
+The rejected Hard reply reached its output limit. Its paired reply
+reached the judge and still failed. The additional Hard pass came from
+another task. Both arms also passed extraction on the Normal task that
+changed from a failure to a pass. These are single samples on six tasks
+per suite. The results describe this pilot's observed answer changes.
+[Pilot receipt](artifacts/prompt-format-only-2026-12-01/qwen3-8b-local-pilot.json)
+
 ## Interpretation
 
 The report accounts for every task and replicate. It replays the captured
