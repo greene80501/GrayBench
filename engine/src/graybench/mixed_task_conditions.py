@@ -25,6 +25,7 @@ FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
 # The trusted checks in these recipes require a returned value from every candidate call.
 EXPLICIT_RETURN_RECIPES = frozenset(
     {
+        "qhe26-bell-wire-dag-graph-v1",
         "qhe27-hadamard-append-dag-graph-v1",
         "qhe40-trusted-vector-counts-graph-v1",
         "qhe45-seeded-clifford-tableau-graph-v1",

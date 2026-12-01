@@ -49,6 +49,7 @@ CASES = (
     ),
 )
 MIXED_CASES = (
+    (26, "qhe26-bell-wire-dag-graph-v1"),
     (27, "qhe27-hadamard-append-dag-graph-v1"),
     (40, "qhe40-trusted-vector-counts-graph-v1"),
     (45, "qhe45-seeded-clifford-tableau-graph-v1"),
