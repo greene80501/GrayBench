@@ -37,8 +37,41 @@ graybench prompt-study-verify STUDY/plan.json BASE.json RUNS.json CACHE REPORT.j
 Use the four setup files with the corresponding campaign creation and step
 commands. `RUNS.json` maps each named condition to its `ledger` path and
 `run_id`. Planning, reporting, and verification make no provider requests.
-The ledger retains generated text. The analysis artifact carries only
-digests, outcomes, extraction status and operational evidence.
+The legacy four-arm report retains detailed response and judgment rows
+from the ledgers.
+
+## Code-only instruction versus the task alone
+
+Select `--method format-only-v1` to freeze two conditions from the same base.
+The control sends the exact task-only request. The format condition adds one
+system sentence asking for a single Python answer in the form the task
+requests, without Markdown or prose. Both use the same model settings, task
+IDs, extraction policy, judge and runtime limits.
+
+```sh
+graybench prompt-study-plan BASE.json CACHE STUDY --method format-only-v1
+graybench prompt-study STUDY/plan.json BASE.json RUNS.json CACHE REPORT.json
+graybench prompt-study-verify STUDY/plan.json BASE.json RUNS.json CACHE REPORT.json
+```
+
+The plan contains `control.json` and `format.json`. Record a distinct ledger
+run ID for each in `RUNS.json`. This mode uses the immutable evaluator from
+its base setup and sends no runtime-version disclosure to either arm. Its
+report lists pass fractions, extraction rejection and provider-reported
+output-limit finishes. Per-sample entries retain the finish classification
+and evidence digests. Raw generation, provider and judgment payloads stay
+in the ledgers. The existing replay gates withhold contrasts for incomplete
+evidence or incompatible observed conditions.
+
+The study measures the effect of this one system instruction on the
+selected model and protocol. The report records descriptive differences
+without certifying plan timing or randomizing dispatch order.
+
+The local planning check verified 143 control and 143 treatment requests
+per suite on the current qualified image. It compared each control with
+its exact base request and each treatment with the base plus the system
+message. It made zero model requests.
+[Plan verification](artifacts/prompt-format-only-2026-12-01/summary.json)
 
 ## Interpretation
 

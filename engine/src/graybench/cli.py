@@ -90,7 +90,8 @@ from graybench.native_campaign import NativeCampaignSetup, build_native_setup
 from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
 from graybench.oracle_review import inspect_oracle_review
 from graybench.prompt_study import (
-    CONDITIONS as PROMPT_STUDY_CONDITIONS,
+    DEFAULT_METHOD as PROMPT_STUDY_DEFAULT_METHOD,
+    PROMPT_STUDY_METHODS,
 )
 from graybench.prompt_study import (
     PromptStudyPlan,
@@ -631,11 +632,14 @@ def main():
             command.add_argument(argument, type=Path)
         command.add_argument("--target-setup", type=Path)
     prompt_plan = commands.add_parser(
-        "prompt-study-plan", help="Freeze separate runtime and code-format prompt factors"
+        "prompt-study-plan", help="Freeze a code-format study or separate runtime and format factors"
     )
     for argument in ("base_setup", "cache", "output_directory"):
         prompt_plan.add_argument(argument, type=Path)
     prompt_plan.add_argument("--target-setup", type=Path)
+    prompt_plan.add_argument(
+        "--method", choices=PROMPT_STUDY_METHODS, default=PROMPT_STUDY_DEFAULT_METHOD
+    )
     for name, detail in (
         ("prompt-study", "Report frozen prompt conditions from verified ledgers"),
         ("prompt-study-verify", "Recompute and verify a saved prompt study"),
@@ -1206,7 +1210,7 @@ def main():
             else None
         )
         if args.command == "prompt-study-plan":
-            plan, setups = make_prompt_study(base, tasks, target=target)
+            plan, setups = make_prompt_study(base, tasks, target=target, method=args.method)
             args.output_directory.mkdir()
             for name, setup in setups.items():
                 with (args.output_directory / f"{name}.json").open("xb") as stream:
@@ -1216,7 +1220,7 @@ def main():
             result = {
                 "plan": str(args.output_directory / "plan.json"),
                 "plan_digest": plan.digest,
-                "conditions": list(PROMPT_STUDY_CONDITIONS),
+                "conditions": list(setups),
                 "publication_eligible": False,
             }
         else:
@@ -1224,11 +1228,11 @@ def main():
                 canonical(load_binary_json(args.plan.read_bytes()))
             )
             entries = load_binary_json(args.runs.read_bytes())
-            if type(entries) is not dict or set(entries) != set(PROMPT_STUDY_CONDITIONS):
-                parser.error("Supply one named ledger and run ID for all four prompt conditions")
+            if type(entries) is not dict or set(entries) != set(plan.conditions):
+                parser.error("Supply one named ledger and run ID for each frozen prompt condition")
             with ExitStack() as stack:
                 runs = {}
-                for name in PROMPT_STUDY_CONDITIONS:
+                for name in plan.conditions:
                     record = PromptStudyRun.model_validate(entries[name])
                     path = Path(record.ledger)
                     if not path.is_file():

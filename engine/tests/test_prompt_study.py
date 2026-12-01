@@ -99,6 +99,25 @@ def test_one_base_freezes_all_four_system_conditions(model, task, name):
         assert plan.conditions[condition]["setup_digest"] == setup.digest
 
 
+def test_format_only_study_uses_the_original_request_as_control(model, task):
+    tasks = (private(task),)
+    image = "sha256:" + "c" * 64
+    base = build_setup("study", model, tasks, image, protocol_version="3.3")
+    plan, stages = make_prompt_study(base, tasks, method="format-only-v1")
+    assert plan.method == "format-only-v1"
+    assert plan.candidate_image == image
+    assert tuple(stages) == ("control", "format")
+    assert stages["control"].protocol.system_prompt is None
+    assert stages["control"].protocol.request_digests == base.protocol.request_digests
+    assert stages["format"].protocol.system_prompt == (
+        "Return one Python answer in the form the task requests, without Markdown or prose."
+    )
+    assert stages["format"].protocol.judge_digest == base.protocol.judge_digest
+    assert stages["format"].protocol.model == base.protocol.model
+    assert stages["format"].protocol.extraction == base.protocol.extraction
+    assert plan.conditions["control"]["system_instruction"] is None
+
+
 def test_study_requires_unmodified_base_and_disjoint_target(model, task):
     tasks = (private(task),)
     base = build_setup("study", model, tasks, PINNED_IMAGE, protocol_version="3.3")
@@ -300,8 +319,9 @@ class PromptAuthoredRunner(AuthoredRunner):
 
 @pytest.mark.parametrize("suite", ["normal", "hard"])
 @pytest.mark.parametrize("complete", [True, False])
+@pytest.mark.parametrize("method", ("runtime-format-factorial-v1", "format-only-v1"))
 def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
-    suite, complete, tmp_path, monkeypatch, capsys
+    suite, complete, method, tmp_path, monkeypatch, capsys
 ):
     cache = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache:
@@ -326,6 +346,16 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
             if index != 2
         },
     )
+    format_only = method == "format-only-v1"
+    texts = (
+        {
+            "control": None,
+            "format": "Return one Python answer in the form the task requests, without Markdown or prose.",
+        }
+        if format_only
+        else SYSTEM_TEXTS
+    )
+    final_condition = "format" if format_only else "both"
     completions = {
         SYSTEM_TEXTS["control"]: answer(suite, False),
         SYSTEM_TEXTS["runtime"]: answer(suite, True),
@@ -333,8 +363,12 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
         SYSTEM_TEXTS["both"]: answer(suite, True) if complete else None,
     }
 
+    if format_only:
+        completions = {None: answer(suite, True), texts["format"]: MALFORMED if complete else None}
+
     def completion_for(body):
-        return completions[body["messages"][0]["content"]]
+        system = next((m["content"] for m in body["messages"] if m["role"] == "system"), None)
+        return completions[system]
 
     def invoke(command, *arguments):
         monkeypatch.setattr(sys, "argv", ["graybench", command, *map(str, arguments)])
@@ -351,10 +385,11 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
         base_file = tmp_path / "base.json"
         base_file.write_bytes(canonical(base.model_dump(mode="json")))
         frozen = tmp_path / "frozen"
-        plan_output = invoke("prompt-study-plan", base_file, cache, frozen)
-        assert plan_output["conditions"] == list(CONDITIONS) and not wire
+        option = ("--method", method) if format_only else ()
+        plan_output = invoke("prompt-study-plan", base_file, cache, frozen, *option)
+        assert plan_output["conditions"] == list(texts) and not wire
         runs = {}
-        for name in CONDITIONS:
+        for name in texts:
             setup = ProtectedCampaignSetup.model_validate_json(
                 (frozen / f"{name}.json").read_bytes()
             )
@@ -364,14 +399,17 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
                 campaign = ProtectedCampaign(book, run, setup, cache, transport)
                 outcome = campaign.step()
                 assert outcome["state"] == "dispatched"
-                if complete or name != "both":
+                if complete or name != final_condition:
                     assert campaign.step()["state"] == "judged"
                 else:
                     assert campaign.step()["state"] == "stopped"
                 runs[name] = {"ledger": str(path), "run_id": run}
         actual = [json.loads(row["body"]) for row in wire if row["path"] == generation_path]
-        assert [body["messages"][0]["content"] for body in actual] == list(SYSTEM_TEXTS.values())
-        assert all(body["messages"][1]["content"] == task.contract.public.prompt for body in actual)
+        for body, system in zip(actual, texts.values(), strict=True):
+            messages = [{"role": "user", "content": task.contract.public.prompt}]
+            if system is not None:
+                messages.insert(0, {"role": "system", "content": system})
+            assert body["messages"] == messages
         reads = len(wire)
         runs_path = tmp_path / "runs.json"
         runs_path.write_bytes(canonical(runs))
@@ -389,12 +427,33 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
         with pytest.raises(StateError, match="differs from its ledger replay"):
             invoke("prompt-study-verify", *args[:-1], changed_path)
 
-    assert report["conditions"]["format"]["slots"][0]["answer_format"] == "rejected"
-    assert report["conditions"]["format"]["slots"][0]["outcome"] == "candidate_error"
-    retained = report["conditions"]["runtime"]["slots"][0]
+    if complete or not format_only:
+        assert report["conditions"]["format"]["slots"][0]["answer_format"] == "rejected"
+        assert report["conditions"]["format"]["slots"][0]["outcome"] == "candidate_error"
+    retained = report["conditions"]["control" if format_only else "runtime"]["slots"][0]
     assert retained["pre_observation"] and retained["post_observation"]
     assert retained["post_checked_at"] and retained["post_gap_seconds"] >= 0
-    if complete:
+    if format_only:
+        assert all(
+            not {"generation", "evidence", "judgment"} & slot.keys()
+            for stage in report["conditions"].values() for slot in stage["slots"]
+        )
+    if complete and format_only:
+        assert report["status"] == "development_only"
+        metrics = report["contrasts"][suite]
+        assert metrics["first_answer_success"]["contrasts"]["format_minus_no_format"] == {
+            "numerator": -1,
+            "denominator": 1,
+        }
+        assert metrics["format_rejection"]["contrasts"]["format_minus_no_format"] == {
+            "numerator": 1,
+            "denominator": 1,
+        }
+        assert metrics["reported_output_limit"]["contrasts"]["format_minus_no_format"] == {
+            "numerator": 0,
+            "denominator": 1,
+        }
+    elif complete:
         assert report["status"] == "development_only"
         metrics = report["contrasts"][suite]
         assert metrics["first_answer_success"]["contrasts"]["runtime_minus_no_runtime"] == {
@@ -407,5 +466,5 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
         }
     else:
         assert report["status"] == "inconclusive"
-        assert report["conditions"]["both"]["slots"][0]["answer_format"] == "unreturned"
+        assert report["conditions"][final_condition]["slots"][0]["answer_format"] == "unreturned"
         assert report["contrasts"] is None

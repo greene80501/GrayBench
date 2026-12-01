@@ -1,4 +1,4 @@
-"""Freeze and evaluate a two-factor development prompt study."""
+"""Freeze and evaluate development prompt studies."""
 
 from collections import Counter
 from fractions import Fraction
@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from graybench.adapter_provenance import adapter_code_manifest
+from graybench.budget_ladder import classify_finish
 from graybench.comparison import frozen_public_tasks
 from graybench.condition_evidence import (
     bound_host_digest,
@@ -34,17 +35,25 @@ SYSTEM_TEXTS = {
     "both": CONTROL + RUNTIME + CODE_ONLY,
 }
 CONDITIONS = tuple(SYSTEM_TEXTS)
+DEFAULT_METHOD = "runtime-format-factorial-v1"
+FORMAT_ONLY_METHOD = "format-only-v1"
+PromptStudyMethod = Literal["runtime-format-factorial-v1", "format-only-v1"]
+PROMPT_STUDY_METHODS = (DEFAULT_METHOD, FORMAT_ONLY_METHOD)
+FORMAT_ONLY_TEXTS = {
+    "control": None,
+    "format": "Return one Python answer in the form the task requests, without Markdown or prose.",
+}
 DIGEST = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 FORMAT_CLASSES = ("accepted", "rejected", "unreturned", "unverified_response")
 
 
 class PromptStudyPlan(Contract):
-    method: Literal["runtime-format-factorial-v1"] = "runtime-format-factorial-v1"
+    method: PromptStudyMethod = DEFAULT_METHOD
     base_setup_digest: DIGEST
     analysis_source: DIGEST
     candidate_image: str
     families: dict[str, str]
-    conditions: dict[str, dict[str, str]]
+    conditions: dict[str, dict[str, str | None]]
     target_setup_digest: DIGEST | None = None
     target_families: tuple[str, ...] = ()
 
@@ -57,6 +66,8 @@ class PromptStudyRun(Contract):
 def _expected_request(route, baseline, prompt, system):
     """Build the only allowed change to a verified task-only wire request."""
     record = baseline.model_dump(mode="json")
+    if system is None:
+        return record
     body = record["body"]
     if route in {"openai-chat", "openai-compatible-chat", "ollama"}:
         if body.get("messages") != [{"role": "user", "content": prompt}]:
@@ -81,7 +92,9 @@ def _expected_request(route, baseline, prompt, system):
     return record
 
 
-def make_prompt_study(base, tasks, *, target=None):
+def make_prompt_study(base, tasks, *, target=None, method: PromptStudyMethod = DEFAULT_METHOD):
+    if method not in PROMPT_STUDY_METHODS:
+        raise StateError("Unknown prompt study method")
     protocol = base.protocol
     source = source_manifest()["digest"]
     if protocol.system_prompt is not None:
@@ -101,7 +114,7 @@ def make_prompt_study(base, tasks, *, target=None):
     if adapter_code_manifest(provider) != protocol.adapter_code_manifest:
         raise StateError("Prompt study base adapter differs from its frozen identity")
     image = base.image if hasattr(base, "image") else base.cohort.image
-    if image not in {PINNED_IMAGE, REBUILT_IMAGE}:
+    if method == DEFAULT_METHOD and image not in {PINNED_IMAGE, REBUILT_IMAGE}:
         raise StateError("Runtime disclosure requires a previously fingerprinted evaluator image")
 
     public = frozen_public_tasks(protocol, tasks)
@@ -127,7 +140,8 @@ def make_prompt_study(base, tasks, *, target=None):
         target_digest = candidate.digest
 
     conditions, setups = {}, {}
-    for name, system in SYSTEM_TEXTS.items():
+    texts = FORMAT_ONLY_TEXTS if method == FORMAT_ONLY_METHOD else SYSTEM_TEXTS
+    for name, system in texts.items():
         requests = {}
         for key, task in public.items():
             request = provider.prepare(protocol.model, task, system)
@@ -155,6 +169,7 @@ def make_prompt_study(base, tasks, *, target=None):
             "system_instruction": system,
         }
     return PromptStudyPlan(
+        method=method,
         base_setup_digest=base.digest,
         analysis_source=source,
         candidate_image=image,
@@ -165,7 +180,7 @@ def make_prompt_study(base, tasks, *, target=None):
     ), setups
 
 
-def _read_condition(setup, public, ledger, run):
+def _read_condition(setup, public, ledger, run, *, format_only=False):
     protocol = setup.protocol
     provider = adapter(protocol.model.adapter)
     ledger.db.execute("BEGIN")
@@ -208,6 +223,7 @@ def _read_condition(setup, public, ledger, run):
             if row["attempt"] and row["request"] != protocol.request_digests[row["task_key"]]:
                 raise StateError("Prompt study attempt differs from its frozen request")
             status, method, finish = "unreturned", None, None
+            finish_class = "unreturned"
             if row["generation"] is not None:
                 generation, raw = replay_returned_answer(ledger, row, protocol, provider)
                 fingerprint = generation.metadata.get("system_fingerprint")
@@ -216,7 +232,10 @@ def _read_condition(setup, public, ledger, run):
                 finish = generation.finish_reason
                 if raw is None:
                     status = "unverified_response"
+                    finish_class = "unknown_finish"
                 else:
+                    if format_only:
+                        finish_class = classify_finish(provider.name, generation, raw)["finish_class"]
                     try:
                         parsed = extract(
                             generation.text, public[row["task_key"]], protocol.extraction
@@ -227,15 +246,18 @@ def _read_condition(setup, public, ledger, run):
                         status, method = ("rejected" if parsed.error else "accepted"), parsed.method
                     if status == "rejected" and row["outcome"] in {"pass", "fail"}:
                         raise StateError("Prompt study verdict contradicts its frozen extraction")
-            slots.append(
-                {
-                    **dict(row),
-                    "outcome": None if hide_verdicts else row["outcome"],
-                    "answer_format": status,
-                    "extraction_method": method,
-                    "provider_finish_reason": finish,
-                }
-            )
+            slot = {
+                **dict(row),
+                "outcome": None if hide_verdicts else row["outcome"],
+                "answer_format": status,
+                "extraction_method": method,
+                "provider_finish_reason": finish,
+            }
+            if format_only:
+                for field in ("generation", "evidence", "judgment"):
+                    del slot[field]
+                slot["provider_finish_class"] = finish_class
+            slots.append(slot)
         artifact = identity(
             {
                 "context": identity(context),
@@ -303,11 +325,17 @@ def _rate_record(rate):
     return {"numerator": rate.numerator, "denominator": rate.denominator}
 
 
-def _suite_metrics(stages):
+def _format_contrast(rates):
+    return {"format_minus_no_format": rates["format"] - rates["control"]}
+
+
+def _suite_metrics(stages, method):
     by_suite = {slot["task_key"].split("/", 1)[0] for slot in stages["control"]["slots"]}
     result = {}
+    format_only = method == FORMAT_ONLY_METHOD
+    contrasts = _format_contrast if format_only else factorial_contrasts
     for suite in sorted(by_suite):
-        pass_rates, format_rates = {}, {}
+        pass_rates, format_rates, limit_rates = {}, {}, {}
         for name, stage in stages.items():
             slots = [slot for slot in stage["slots"] if slot["task_key"].startswith(suite + "/")]
             pass_rates[name] = Fraction(
@@ -316,29 +344,39 @@ def _suite_metrics(stages):
             format_rates[name] = Fraction(
                 sum(slot["answer_format"] == "rejected" for slot in slots), len(slots)
             )
+            if format_only:
+                limit_rates[name] = Fraction(
+                    sum(slot["provider_finish_class"] == "reported_limit" for slot in slots),
+                    len(slots),
+                )
+        metrics = {"first_answer_success": pass_rates, "format_rejection": format_rates}
+        if format_only:
+            metrics["reported_output_limit"] = limit_rates
         result[suite] = {
             metric: {
                 "rates": {key: _rate_record(value) for key, value in rates.items()},
                 "contrasts": {
-                    name: _rate_record(value) for name, value in factorial_contrasts(rates).items()
+                    name: _rate_record(value) for name, value in contrasts(rates).items()
                 },
             }
-            for metric, rates in (
-                ("first_answer_success", pass_rates),
-                ("format_rejection", format_rates),
-            )
+            for metric, rates in metrics.items()
         }
     return result
 
 
 def report_prompt_study(plan, base, tasks, runs, *, target=None):
-    frozen, setups = make_prompt_study(base, tasks, target=target)
+    frozen, setups = make_prompt_study(base, tasks, target=target, method=plan.method)
     if canonical(plan.model_dump(mode="json")) != canonical(frozen.model_dump(mode="json")):
         raise StateError("Prompt study differs from the frozen base and conditions")
-    if set(runs) != set(CONDITIONS) or len({run for _, run in runs.values()}) != 4:
-        raise StateError("Prompt study needs a distinct run for all four conditions")
+    if set(runs) != set(setups) or len({run for _, run in runs.values()}) != len(setups):
+        required = "all four conditions" if plan.method == DEFAULT_METHOD else "both conditions"
+        raise StateError(f"Prompt study needs a distinct run for {required}")
     public = frozen_public_tasks(base.protocol, tasks)
-    stages = {name: _read_condition(setup, public, *runs[name]) for name, setup in setups.items()}
+    options = {"format_only": True} if plan.method == FORMAT_ONLY_METHOD else {}
+    stages = {
+        name: _read_condition(setup, public, *runs[name], **options)
+        for name, setup in setups.items()
+    }
     blockers = [
         label
         for field, label in (
@@ -358,7 +396,7 @@ def report_prompt_study(plan, base, tasks, runs, *, target=None):
         "status": "development_only" if complete else "inconclusive",
         "conditions": stages,
         "contrast_blockers": blockers,
-        "contrasts": _suite_metrics(stages) if complete else None,
+        "contrasts": _suite_metrics(stages, plan.method) if complete else None,
         "preregistration": "timing_not_attested",
         "dispatch_order": "observed_timestamps_only",
         "inference": "descriptive_condition_differences",
