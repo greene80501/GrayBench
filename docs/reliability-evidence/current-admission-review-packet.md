@@ -352,3 +352,33 @@ control-log order. The notes record the current source and judge evidence.
 Independent review and requirement coverage on the rest of the cohort
 remain open.
 [Combined requirement receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-recipe-requirement-bindings.json)
+
+## Completed full-cohort controls for the earlier Protected judge
+
+The first full Protected qualification finished in both suites using the
+earlier judge source, before the Schmidt v2 revision. Normal and Hard each
+accepted 143 positive controls and rejected 143 negative controls. Every
+one of the 286 scheduled task cards had both outcomes under its frozen
+judge. The run made zero model requests and produced no model score.
+
+The 48 value controls returned all 7,680 isolated case calls with zero
+startup rechecks. The other 524 controls used recipe judges. The measured
+candidate time after worker readiness had a median of 65.5 ms in Hard and
+66.7 ms in Normal. Those measurements exclude worker startup and describe
+this preflight's workload.
+
+The [preflight auditor](audit_protected_preflight.py) verified the sealed
+ledger bundles, then matched every recorded control against its frozen
+plan and terminal record. Windows and Linux reproduced the same audit
+using the archived source. The verifier rejected a terminal record with
+an altered count. This qualification covers the authored controls for
+the earlier judge. The Schmidt v2 qualification and independent task
+review remain separate.
+[Full-cohort verification receipt](artifacts/current-protected-review-2026-12-01/protected-v1-full-preflight.json)
+
+From the archived engine directory, use the current auditor with the
+private bundle exports and their frozen design.
+
+```sh
+uv run --locked python AUDITOR SEALED_PREFLIGHT --design-sha256 352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f
+```
