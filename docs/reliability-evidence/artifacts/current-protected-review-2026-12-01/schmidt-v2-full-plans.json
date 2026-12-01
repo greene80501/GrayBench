@@ -1,0 +1,114 @@
+{
+  "cross_platform_recipe_notes": {
+    "coverage_sha256": "331430f75400caed87990afb25a768c081f9f89ae47af01ff026b92582a20d58",
+    "provider_calls": 0,
+    "recipe_cards": 262,
+    "recipe_notes_sha256": "43f648ebdc0bedf7563a8510245f8a82ea62dfbed12a1f0a384bdc1b6aa4042b",
+    "recipe_target_sha256": "8739491c8ad3dd6da93fa735f637b5b66d5f8c8b8bc6bcfd4e735fb708973836",
+    "windows_and_linux_notes_match_byte_for_byte": true
+  },
+  "plan_difference": {
+    "current_design_sha256": "5f538d01a2e61f203b1d22cda6d87140b607b1b1a60975c886150ca8f08fc6f2",
+    "current_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+    "previous_design_sha256": "352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f",
+    "provider_calls": 0,
+    "publication_eligible": false,
+    "suites": {
+      "hard": {
+        "cases": 286,
+        "changed_contract_keys": [
+          "hard/qiskitHumanEval/139"
+        ],
+        "identical_control_roster": true,
+        "judge_digest_changes": 143,
+        "plan_digest": "a014f5eb142f6e0a1966d51a2a0c2084aace2dc7c70a3f922f2d7cc0243f802d",
+        "request_and_prompt_matches": 143,
+        "request_identity_changes_due_to_adapter_source": 143,
+        "wire_projection_sha256": "33a210164ebc58b627bfd3bd4ac97339f6e01b7807e38363d216bc9bb7b889b6"
+      },
+      "normal": {
+        "cases": 286,
+        "changed_contract_keys": [
+          "normal/qiskitHumanEval/139"
+        ],
+        "identical_control_roster": true,
+        "judge_digest_changes": 143,
+        "plan_digest": "602e199d6b2cc49296e6c40bf2f5bac2a05b242813545fc0e59690a03e15ccf4",
+        "request_and_prompt_matches": 143,
+        "request_identity_changes_due_to_adapter_source": 143,
+        "wire_projection_sha256": "1f8948e4d7cf4579b196d916bad85d7e541d1ed6030a48691cd67a96e1a500a6"
+      }
+    }
+  },
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "qualification": {
+    "control_reservations": 572,
+    "event": "preceding Native qualification process exit",
+    "fixture": "authored positive and negative controls",
+    "state_at_registration": "queued",
+    "suites": [
+      "hard",
+      "normal"
+    ]
+  },
+  "review_packet": {
+    "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+    "files": {
+      "GrayBench-v3-task0-1-upstream-oracle-review-verified.jsonl": "1b9e9018bfaca653b6d4d6543b7b122c8f01b3d31de38e1ae29404dad9477b9d",
+      "GrayBench-v3-task0-strengthened-review-verified.jsonl": "f5cfb17f216b65e0626e67985b52bbf8694abb419fe47c1c6616ec2231f3db3b",
+      "audit.json": "afce8649c1fdef398daee132f5e7f63b00c9b02be5643473f7fff400ec12822f",
+      "coverage.json": "331430f75400caed87990afb25a768c081f9f89ae47af01ff026b92582a20d58",
+      "inventory.json": "12adfdd9f62c931ea851ae65d64fc47d4a6aa70693f03c5721df4bacb782da2d",
+      "manifest.json": "58e7964aab826701eed2a9d3a32bd1e37e2acb5e81dd2cba20d497009649029a",
+      "private-cases.json": "fe9c808c6741fc89d268d195885a26ab8ff1f11541a29a5dd06315909beefc16",
+      "private-recipe-oracles.json": "7083c39ebdf2f530f6784b5006d3f794c98d3ee80cae74853058e4c9f7df9c7d",
+      "protected-current-source.jsonl": "c0340de484f8430d94a74476f328ccff7ebf005b3ff4b5c9ab2ef936e2e622b7",
+      "protected-task139-current.jsonl": "2324511dc885a4f2ee0d76228ae5da0d732fe6c548b1d1ae06b643d35ca5bc5f",
+      "report.json": "240a0f15b71f9d696b37e1a3a18edfd7c17c8d775577244819f4ece8c1fa5446",
+      "review-target.json": "5b4b1ba6d00aef2abaa6eaa892082ada443649fd416c8623fae1b82566ab123a"
+    },
+    "identical_packet_bytes": true,
+    "independent_review": false,
+    "linux_and_windows_verified": true,
+    "private_recipe_payload_matches": 262,
+    "private_value_call_matches": 3840,
+    "provider_calls": 0,
+    "publication_eligible": false,
+    "recipe_cards": 262,
+    "value_cards": 24
+  },
+  "unsigned_review_targets": {
+    "admission_blockers": {
+      "independent_review_missing": 286,
+      "known_findings_unresolved": 100,
+      "requirements_missing": 286
+    },
+    "bundle_manifest_sha256": "58e7964aab826701eed2a9d3a32bd1e37e2acb5e81dd2cba20d497009649029a",
+    "coverage_sha256": "331430f75400caed87990afb25a768c081f9f89ae47af01ff026b92582a20d58",
+    "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+    "inventory_digest": "12adfdd9f62c931ea851ae65d64fc47d4a6aa70693f03c5721df4bacb782da2d",
+    "private_recipe_oracles_sha256": "7083c39ebdf2f530f6784b5006d3f794c98d3ee80cae74853058e4c9f7df9c7d",
+    "private_value_calls": 3840,
+    "provider_calls": 0,
+    "publication_eligible": false,
+    "recipe_target_sha256": "8739491c8ad3dd6da93fa735f637b5b66d5f8c8b8bc6bcfd4e735fb708973836",
+    "requirements_verified_in_recipe_notes": false,
+    "review_signed": false,
+    "target_coverage": {
+      "hard": {
+        "external_exclusions": 8,
+        "recipes": 131,
+        "value": 12
+      },
+      "normal": {
+        "external_exclusions": 8,
+        "recipes": 131,
+        "value": 12
+      }
+    },
+    "unsigned_recipe_notes_sha256": "43f648ebdc0bedf7563a8510245f8a82ea62dfbed12a1f0a384bdc1b6aa4042b",
+    "value_target_sha256": "5b4b1ba6d00aef2abaa6eaa892082ada443649fd416c8623fae1b82566ab123a"
+  },
+  "verified_engine_checkout": "8aeabb5f7c40b12eeb865cbe378963a0d9e87661"
+}

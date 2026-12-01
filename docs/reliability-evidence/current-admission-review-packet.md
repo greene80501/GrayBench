@@ -298,3 +298,22 @@ wire and semantic boundaries in Normal and Hard. The earlier frozen v1
 plans retain their original judge and source identities. Full-cohort v2
 qualification and independent review remain pending.
 [Schmidt v2 verification](artifacts/current-protected-review-2026-12-01/schmidt-v2-verification.json)
+
+### Full-cohort plans with the Schmidt v2 judge
+
+The corrected Normal and Hard plans each freeze 143 offline tasks and
+286 authored controls. Task 139 is the only task with a changed contract.
+Across both suites, all 286 prepared request bodies, prompts, headers,
+endpoint paths and settings match. The request and judge identities
+record the new engine source.
+
+Windows and Linux built byte-identical review packets. They retain the
+same 3,840 private value calls and 262 private recipe payloads. The
+unsigned targets cover all 286 offline cards. The 262 recipe notes
+reproduced on both platforms. Their assessments and independent signoff
+remain pending.
+
+The 572 sandbox controls are scheduled to start when the preceding Native
+qualification process exits. Plan preparation and verification made zero
+model requests.
+[Full-cohort planning and review receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-full-plans.json)
