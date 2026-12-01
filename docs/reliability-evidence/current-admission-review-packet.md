@@ -498,7 +498,7 @@ packet. Linux and Windows reproduced all 12 files. Independent review
 remains open.
 [Current-source reviewer packet verification](artifacts/current-protected-review-2026-12-01/latest-full-protected-review-packet.json)
 
-## Completed Native controls and engine regression before parser v6
+## Completed two-track controls and engine regression before parser v6
 
 Both offline Native suites passed their 143 positive controls and rejected
 their 143 direct-zero controls in the pinned evaluator. Linux and Windows
@@ -506,6 +506,13 @@ independently verified the two sealed ledger bundles, including the frozen
 plans, all 572 control receipts and their ledger chain heads. Normal used
 literal prompt suffixes and Hard used chat extraction v5.
 [Native qualification](artifacts/current-protected-review-2026-12-01/native-full-preflight-before-extraction-v6.json)
+
+Both Protected suites also matched all 286 expected control outcomes per
+suite. All 7,680 fresh value calls returned, with zero startup rechecks.
+Linux and Windows independently verified both Protected bundles and both
+Native bundles from the same frozen source. Across the four plans, all
+1,144 expected controls matched. The runs made zero model requests.
+[Sealed two-track qualification](artifacts/current-protected-review-2026-12-01/sealed-two-track-before-parser-v6.json)
 
 The same engine source ran the full engine test suite on Python 3.12.14
 with 3,959 passes, 423 skips and zero failures or errors. Docker integration
@@ -515,6 +522,12 @@ used Docker.
 [Engine regression receipt](artifacts/current-protected-review-2026-12-01/full-engine-regression-before-extraction-v6.json)
 
 ## Checks for parser v6
+
+The full parser-v6 engine regression finished on Linux with Python 3.12.14.
+It recorded 3,966 passes, 423 skips, and zero errors or failures. The
+receipt binds the archived engine, the raw JUnit report, and the skip
+reasons. Docker integration was disabled in this regression.
+[Parser-v6 regression receipt](artifacts/current-protected-review-2026-12-01/full-engine-regression-parser-v6.json)
 
 The prior engine and parser v6 produced the same code and public prefixes
 for all 1,144 frozen controls across the four plans. The 286 literal Native
