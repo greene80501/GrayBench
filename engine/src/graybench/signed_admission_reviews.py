@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from graybench.admission_bundle import load_verified_admission_bundle
 from graybench.bundle_signature import (
@@ -50,16 +50,19 @@ class AdmissionReviewStatement(Contract):
     review_sha256: Digest
 
 
-def _load_canonical(model, path, limit, label):
+def load_canonical_record(model, path, limit, label):
     raw = read_regular_file(path, limit=limit, label=label)
-    record = model.model_validate_json(raw)
+    try:
+        record = model.model_validate_json(raw)
+    except ValidationError:
+        raise ValueError(f"{label} violates its JSON schema") from None
     if canonical(record.model_dump(mode="json")) != raw:
         raise ValueError(f"{label} must use its exact canonical JSON bytes")
     return record, raw
 
 
 def load_review_target(path: Path):
-    target, _ = _load_canonical(
+    target, _ = load_canonical_record(
         AdmissionReviewTarget, path, MAX_TARGET_BYTES, "Admission review target"
     )
     return target
@@ -112,7 +115,7 @@ def make_review_target(bundle, cache, task_keys, *, oracle_roster=None):
 
 
 def _notes_digest(path):
-    notes = read_regular_file(path, limit=MAX_NOTES_BYTES, label="Admission review notes")
+    notes = read_regular_file(path, limit=MAX_NOTES_BYTES, label="Review notes")
     return hashlib.sha256(notes).hexdigest()
 
 
@@ -135,6 +138,31 @@ def verify_admission_reviews(
     )
     if rebound != target:
         raise ValueError("Admission review target differs from the verified bundle")
+    return {
+        **checks,
+        **verify_review_signatures(
+            target.digest,
+            policy,
+            inputs,
+            statement_type=AdmissionReviewStatement,
+            namespace=NAMESPACE,
+            target_label="admission review target",
+            verify_at=verify_at,
+        ),
+    }
+
+
+def verify_review_signatures(
+    target_digest,
+    policy,
+    inputs,
+    *,
+    statement_type,
+    namespace,
+    target_label,
+    verify_at=None,
+    check_notes=None,
+):
     if not 1 <= len(inputs) <= 32:
         raise ValueError("Supply one to 32 signed review statements")
     if verify_at is not None:
@@ -147,25 +175,26 @@ def verify_admission_reviews(
     )
     principals, keys, reviews = set(), set(), []
     for statement_path, notes_path, signature_path in inputs:
-        statement, raw = _load_canonical(
-            AdmissionReviewStatement, statement_path, MAX_STATEMENT_BYTES, "Review statement"
+        statement, raw = load_canonical_record(
+            statement_type, statement_path, MAX_STATEMENT_BYTES, "Review statement"
         )
-        if statement.target_digest != target.digest:
-            raise ValueError("Signed statement refers to a different admission review target")
+        if statement.target_digest != target_digest:
+            raise ValueError(f"Signed statement refers to a different {target_label}")
         if statement.principal in principals:
             raise ValueError("Review statements must identify distinct principals")
         principals.add(statement.principal)
-        if _notes_digest(notes_path) != statement.review_sha256:
+        notes = read_regular_file(notes_path, limit=MAX_NOTES_BYTES, label="Review notes")
+        if hashlib.sha256(notes).hexdigest() != statement.review_sha256:
             raise ValueError("Signed statement differs from the supplied review notes")
         signature = read_regular_file(
-            signature_path, limit=MAX_SIGNATURE_BYTES, label="Admission review signature"
+            signature_path, limit=MAX_SIGNATURE_BYTES, label="Review signature"
         )
         checked = verify_openssh_signature(
             raw,
             signature,
             signers,
             signer=statement.principal,
-            namespace=NAMESPACE,
+            namespace=namespace,
             include_key_fingerprint=True,
             verification_time=evaluated_at,
         )
@@ -173,6 +202,8 @@ def verify_admission_reviews(
         if fingerprint in keys:
             raise ValueError("Review statements must use distinct signing keys")
         keys.add(fingerprint)
+        if check_notes is not None:
+            check_notes(statement, notes)
         reviews.append(
             {
                 **checked,
@@ -188,7 +219,6 @@ def verify_admission_reviews(
     else:
         status = "awaiting_approvals"
     return {
-        **checks,
         "review_status": status,
         "policy_verification_time_utc": evaluated_at,
         "policy_verification_time_source": "operator_supplied" if verify_at else "verifier_clock",

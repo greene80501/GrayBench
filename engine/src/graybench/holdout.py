@@ -200,7 +200,7 @@ def _reasons(left, right):
     return reasons
 
 
-def screen_holdout(split_path: Path, cache: Path, output: Path, *, development=(), check=False):
+def _build_screen(split_path: Path, cache: Path, development):
     split, split_digest = _read_private(split_path, TypeAdapter(HoldoutSplit), "Holdout split")
     pinned = load_suite("normal", cache) + load_suite("hard", cache)
     corpora = {"pinned-qiskit-humaneval": pinned}
@@ -260,19 +260,31 @@ def screen_holdout(split_path: Path, cache: Path, output: Path, *, development=(
         "independent_review": "pending",
         "publication_eligible": False,
     }
+    return split, report
+
+
+def replay_holdout_screen(split_path: Path, cache: Path, report_path: Path, *, development=()):
+    split, report = _build_screen(split_path, cache, development)
     raw = canonical(report)
+    saved = read_regular_file(report_path, limit=len(raw), label="Private holdout report")
+    if raw != saved:
+        raise ValueError("Private holdout report differs from replay")
+    return split, report, raw
+
+
+def screen_holdout(split_path: Path, cache: Path, output: Path, *, development=(), check=False):
     if check:
-        saved = read_regular_file(output, limit=len(raw), label="Private holdout report")
-        if saved != raw:
-            raise ValueError("Private holdout report differs from replay")
+        _, report, raw = replay_holdout_screen(split_path, cache, output, development=development)
     else:
+        _, report = _build_screen(split_path, cache, development)
+        raw = canonical(report)
         with output.open("xb") as stream:
             stream.write(raw)
     return {
         "verified": check,
-        "holdout_sha256": split_digest,
+        "holdout_sha256": report["holdout_sha256"],
         "report_sha256": sha256(raw).hexdigest(),
-        "families": len(split.families),
-        "flagged_pairs": len(flagged),
+        "families": report["families"],
+        "flagged_pairs": len(report["flagged_pairs"]),
         "publication_eligible": False,
     }

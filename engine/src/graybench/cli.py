@@ -78,6 +78,12 @@ from graybench.datasets import EXTERNAL_IDS, inventory, load_suite
 from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.holdout import screen_holdout
+from graybench.holdout_review import (
+    load_holdout_review_target,
+    make_holdout_review_statement,
+    make_holdout_review_target,
+    verify_holdout_reviews,
+)
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import (
@@ -562,6 +568,34 @@ def main():
     holdout.add_argument("output", type=Path)
     holdout.add_argument("--development", type=Path, action="append", default=[])
     holdout.add_argument("--check", action="store_true")
+    holdout_target = commands.add_parser(
+        "holdout-review-target", help="Bind the replayed private screen to a review target"
+    )
+    holdout_verify = commands.add_parser(
+        "holdout-review-verify", help="Verify signed assessments of a private holdout"
+    )
+    for operation in (holdout_target, holdout_verify):
+        for name in ("holdout", "cache", "report", "target"):
+            operation.add_argument(name, type=Path)
+        operation.add_argument("--development", type=Path, action="append", default=[])
+    holdout_verify.add_argument("allowed_signers", type=Path)
+    holdout_verify.add_argument(
+        "--review",
+        nargs=3,
+        type=Path,
+        action="append",
+        required=True,
+        metavar=("STATEMENT", "NOTES", "SIGNATURE"),
+    )
+    holdout_verify.add_argument("--verify-at", help="Operator-selected UTC time YYYYMMDDHHMMSSZ")
+    holdout_statement = commands.add_parser(
+        "holdout-review-statement", help="Prepare an unsigned holdout assessment"
+    )
+    holdout_statement.add_argument("target", type=Path)
+    holdout_statement.add_argument("principal")
+    holdout_statement.add_argument("decision", choices=("approve", "reject"))
+    holdout_statement.add_argument("notes", type=Path)
+    holdout_statement.add_argument("output", type=Path)
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
     )
@@ -1277,6 +1311,41 @@ def main():
                 development=args.development,
                 check=args.check,
             )
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.command in {
+        "holdout-review-target",
+        "holdout-review-statement",
+        "holdout-review-verify",
+    }:
+        try:
+            if args.command == "holdout-review-target":
+                target, _ = make_holdout_review_target(
+                    args.holdout, args.cache, args.report, development=args.development
+                )
+                payload = target.model_dump(mode="json")
+                with args.target.open("xb") as stream:
+                    stream.write(canonical(payload))
+                result = {**payload, "target_digest": target.digest, "publication_eligible": False}
+            elif args.command == "holdout-review-statement":
+                target = load_holdout_review_target(args.target)
+                statement = make_holdout_review_statement(
+                    target, args.principal, args.decision, args.notes
+                )
+                result = statement.model_dump(mode="json")
+                with args.output.open("xb") as stream:
+                    stream.write(canonical(result))
+            else:
+                result = verify_holdout_reviews(
+                    load_holdout_review_target(args.target),
+                    args.holdout,
+                    args.cache,
+                    args.report,
+                    args.allowed_signers,
+                    args.review,
+                    development=args.development,
+                    verify_at=args.verify_at,
+                )
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     elif args.command == "baseline-audit":

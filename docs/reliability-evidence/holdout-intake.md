@@ -79,3 +79,56 @@ structure. The screen checked all 302 pinned records and 286 public
 prompts from the frozen Protected plans. It used zero provider calls and
 executed no candidate code. This fixture belongs to development evidence.
 [Verification receipt](artifacts/holdout-screen-smoke-2026-12-01.json)
+
+## Freeze and review the screened split
+
+Freeze a compact review target with the same inputs and engine used for the
+screen. The command rebuilds the screening report and binds its exact bytes
+and the private split digest. Keep the split, assessment notes and report in
+the controlled review archive.
+
+```sh
+uv run --locked --extra dataset graybench holdout-review-target PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json \
+  --development EXPOSED_TASKS.json
+```
+
+Each reviewer independently checks authorship, licenses, access and exposure
+history, family separation and the suitability of the proposed benchmark.
+Their JSON notes contain a nonempty `assessment` and an array
+`overlap_dispositions`. An approval explains each `flagged_pairs` entry in
+screen order. Each disposition contains `decision` and `rationale`. Use
+`distinct` for a justified non-overlap and `overlap` for a duplicate. A
+rejection can leave the array empty. The verifier requires distinct task
+and family identities and resolved overlap flags for an approval.
+
+```sh
+uv run --locked graybench holdout-review-statement TARGET.json REVIEWER approve NOTES.json STATEMENT.json
+ssh-keygen -Y sign -f REVIEWER_KEY -n graybench-holdout-review-v1@github.com STATEMENT.json
+uv run --locked --extra dataset graybench holdout-review-verify PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json ALLOWED_SIGNERS \
+  --development EXPOSED_TASKS.json \
+  --review STATEMENT.json NOTES.json STATEMENT.json.sig \
+  --review SECOND.json SECOND_NOTES.json SECOND.json.sig
+```
+
+The operator supplies a trusted reviewer policy. The verifier checks distinct
+principals and public key fingerprints, excludes the declared authors from
+the reviewer roles, and replays the split and screening report before accepting
+any decision. Two valid approval signatures record the approvals under
+that policy. Independence, release timing, oracle admission and readiness to
+schedule the private cohort remain separate checks.
+[OpenSSH detached signatures](https://man.openbsd.org/ssh-keygen)
+
+To obtain external evidence of when the target existed, use its exact
+bytes for a timestamp request and retain the original request, response,
+and independently selected trust chain. An RFC 3161 request sends a digest
+and nonce. The timing of actual comparison runs requires their separate
+ledger and plan commitments. [Comparison timestamp procedure](comparison-preregistration.md)
+
+Windows and Linux reproduced an identical target for the deliberately
+renamed public fixture. A disposable Windows OpenSSH key recorded a
+rejection, and verification rejected changed notes. A local test timestamp
+authority verified the exact target and rejected a one-byte change. The
+combined holdout, admission and ledger-signature regression passed all 30
+tests on Windows. These checks used temporary keys and made zero model
+requests. Independent review of an actual holdout remains open.
+[Signed review verification](artifacts/holdout-review-smoke-2026-12-01.json)

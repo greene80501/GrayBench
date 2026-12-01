@@ -159,3 +159,163 @@ def test_rejects_mismatched_pairs_and_redacts_private_input(screen, capsys):
         invoke()
     assert not report.exists()
     assert "PRIVATE_MISMATCH_MARKER" not in capsys.readouterr().err
+
+
+@pytest.fixture
+def holdout_review(screen, tmp_path, monkeypatch, capsys):
+    import shutil
+    import subprocess
+
+    executable = shutil.which("ssh-keygen")
+    if not executable:
+        pytest.skip("OpenSSH is required for real holdout signatures")
+    split, report, screen_call = screen
+    target = tmp_path / "target.json"
+    allowed = tmp_path / "allowed-signers"
+
+    def run(*args):
+        capsys.readouterr()
+        monkeypatch.setattr("sys.argv", ["graybench", *map(str, args)])
+        main()
+        return json.loads(capsys.readouterr().out)
+
+    def prepare(proposed):
+        populate(split, proposed)
+        screen_call()
+        return run("holdout-review-target", split, tmp_path, report, target)
+
+    def make_key(name):
+        path = tmp_path / f"key-{name}"
+        subprocess.run(
+            [executable, "-q", "-t", "ed25519", "-N", "", "-f", str(path)],
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+        return path
+
+    def trust(*rows):
+        allowed.write_bytes(
+            b"".join(
+                principal.encode()
+                + b" "
+                + b" ".join(key.with_suffix(".pub").read_bytes().split()[:2])
+                + b"\n"
+                for principal, key in rows
+            )
+        )
+
+    def sign(principal, key, dispositions=(), *, decision="approve"):
+        statement, notes_path, signature = (
+            tmp_path / f"{principal}-{decision}.{ext}" for ext in ("json", "notes.json", "sig")
+        )
+        notes_path.write_bytes(
+            canonical(
+                {
+                    "assessment": "Fixture reviewed the authorship declarations and provenance.",
+                    "overlap_dispositions": list(dispositions),
+                }
+            )
+        )
+        run("holdout-review-statement", target, principal, decision, notes_path, statement)
+        signature.write_bytes(
+            subprocess.run(
+                [
+                    executable,
+                    "-Y",
+                    "sign",
+                    "-f",
+                    str(key),
+                    "-n",
+                    "graybench-holdout-review-v1@github.com",
+                ],
+                input=statement.read_bytes(),
+                capture_output=True,
+                check=True,
+                timeout=15,
+            ).stdout
+        )
+        return statement, notes_path, signature
+
+    def verify(*signatures):
+        arguments = [arg for triple in signatures for arg in ("--review", *triple)]
+        return run(
+            "holdout-review-verify",
+            split,
+            tmp_path,
+            report,
+            target,
+            allowed,
+            *arguments,
+            "--verify-at",
+            "20261201000000Z",
+        )
+
+    return prepare, make_key, trust, sign, verify, split, report
+
+
+def test_holdout_approvals_bind_exact_split_and_replayed_report(holdout_review, capsys):
+    prepare, key, trust, sign, verify, split, report = holdout_review
+    proposed = family("distinct", "Return four phase labels.", '    return ["j", "-j"] * 2\n')
+    result = prepare(proposed)
+    assert result["flagged_pairs"] == 0
+    assert result["holdout_sha256"] == sha256(split.read_bytes()).hexdigest()
+    first, second = key("ada"), key("sam")
+    trust(("ada", first), ("sam", second))
+    left, right = sign("ada", first), sign("sam", second)
+    assert verify(left)["review_status"] == "awaiting_approvals"
+    completed = verify(right, left)
+    assert completed["review_status"] == "two_approval_signatures_verified"
+    assert completed["report_sha256"] == sha256(report.read_bytes()).hexdigest()
+    assert completed["publication_eligible"] is False
+    assert len({entry["signing_key_fingerprint"] for entry in completed["reviews"]}) == 2
+
+    raw_notes = left[1].read_bytes()
+    left[1].write_bytes(raw_notes + b"\n")
+    with pytest.raises(SystemExit):
+        verify(left, right)
+    assert "review notes" in capsys.readouterr().err
+    left[1].write_bytes(raw_notes)
+
+    contents = json.loads(report.read_bytes())
+    report.write_bytes(canonical({**contents, "flagged_pairs": [{"edited": True}]}))
+    with pytest.raises(SystemExit):
+        verify(left, right)
+    assert "report" in capsys.readouterr().err
+
+
+def test_holdout_reviews_need_distinct_keys_and_cannot_be_self_reviewed(holdout_review, capsys):
+    prepare, key, trust, sign, verify, _, _ = holdout_review
+    proposed = family("distinct", "Return four phase labels.", '    return ["j", "-j"] * 2\n')
+    proposed["author"] = "Ada"
+    prepare(proposed)
+    first, second = key("ada"), key("sam")
+    trust(("ada", first), ("sam", second), ("alias", second))
+    with pytest.raises(SystemExit):
+        verify(sign("ada", first))
+    assert "author" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        verify(sign("sam", second), sign("alias", second))
+    assert "distinct signing keys" in capsys.readouterr().err
+
+
+def test_holdout_approval_has_to_address_each_flag(holdout_review, capsys):
+    prepare, key, trust, sign, verify, _, _ = holdout_review
+    proposed = family(
+        "renamed",
+        "Count active signals after ordering them.",
+        "    prepared = sorted(value)\n    return sum(signal != 1 for signal in prepared)\n",
+    )
+    result = prepare(proposed)
+    assert result["flagged_pairs"] > 0
+    first = key("ada")
+    trust(
+        ("ada", first),
+    )
+    with pytest.raises(SystemExit):
+        sign("ada", first)
+    assert "all flagged overlaps" in capsys.readouterr().err
+    red = ({"decision": "overlap", "rationale": "The reference reuses an existing structure."},)
+    assert (
+        verify(sign("ada", first, red, decision="reject"))["review_status"] == "rejection_recorded"
+    )
