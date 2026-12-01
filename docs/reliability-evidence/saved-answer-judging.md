@@ -100,3 +100,31 @@ the same verdict file offline. The focused regression passed 62 tests
 with one skip. The fixture ran zero containers and made zero model
 requests. [Hosted archive records](hosted-generation-conformance-2026-09-27.md) ·
 [Ollama archive record](ollama-generation-conformance-2026-09-27.md)
+
+## Compare two saved-answer replays
+
+Use the [paired comparison tool](compare_saved_answers.py) with the archived
+engine that made both replay plans. It verifies the archived requests and
+each verdict with that engine. The pair must use the same ordered task
+roster, sample count, public inputs and frozen judge. The pair plan retains
+the audited provider settings. The comparison is development evidence.
+
+From the archived `engine/` directory, set `COMPARE` to the absolute path of the tool linked above.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$COMPARE" plan \
+  CACHE PAIR.json LEFT_PLAN.json LEFT_SETUP.json RIGHT_PLAN.json RIGHT_SETUP.json \
+  --seed 52 --configuration-comparison "same public prompts and judge, provider defaults"
+sha256sum PAIR.json
+
+uv run --locked --extra dataset --extra qiskit python "$COMPARE" verify \
+  CACHE PAIR.json REPORT.json LEFT_PLAN.json LEFT_SETUP.json RIGHT_PLAN.json RIGHT_SETUP.json \
+  LEFT.sqlite LEFT.jsonl RIGHT.sqlite RIGHT.jsonl --plan-sha256 SAVED_PAIR_SHA256
+```
+
+Record the plan hash separately before analyzing the verdicts. The verifier
+checks the supplied hash and reconstructs the plan, including the analysis
+script's own hash. It withholds the paired score if either replay has missing
+answers, incomplete verdicts or an unresolved outcome. A complete report gives
+per-task results and a paired family-bootstrap interval conditional on the
+observed answers. The command makes zero model requests.

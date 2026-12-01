@@ -107,3 +107,28 @@ the published evaluation used that cap. Exact dataset revisions, evaluation
 dependency locks, decoding settings and per-task outputs remain unverified for
 these table rows. Native-template replication and shared-prompt comparison remain
 separate experiments; no local score has been certified against either reference.
+
+## Native Hard paired development results
+
+The comparison graded three answers for each of the same 143 offline tasks.
+Both models used the same public prompts, extractor and Qiskit 2.4.2 image,
+with provider defaults and no system prompt. Both sets of before and after
+reference checks passed. The scores count all 429 returned answers for each
+model.
+
+| Model | Pass | Test fail | Candidate error | Timeout | Pass@1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `gpt-4o-mini-2024-07-18` | 45 | 84 | 298 | 2 | 10.5% |
+| `gemini-3.8-flash` | 282 | 110 | 37 | 0 | 65.7% |
+
+The saved evidence records four extraction failures for GPT-4o mini and ten
+for Gemini. GPT-4o mini recorded 211 import errors during candidate execution.
+Of those, 122 tried to import `Aer` from `qiskit` and 20 referenced
+`qiskit.providers.aer`. Both routes were removed in Qiskit 1.0. A separate
+import probe in the exact image confirmed that Aer 0.17.0 is installed and
+available from `qiskit_aer`. [Qiskit 1.0 release notes](https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/1.0)
+
+The local paired report has SHA-256
+`a99b0391cad76696e1ebe96385561cacf0977acc1fc50e3a4867a0f9c0439412`.
+This measures performance with the pinned runtime and the upstream prompts.
+The audit read the archived verdicts and ran an authored import probe. It made zero provider requests.

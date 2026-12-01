@@ -483,3 +483,89 @@ def test_batch_archive_rejudgment_uses_the_verified_complete_import(
             journal._record_poll(registration, 0, job["job_id"], capture)
     with pytest.raises(StateError, match="no longer has a complete, unambiguous import"):
         invoke("saved-answer-verify", db, plan_path, setup_path, cache, evidence)
+
+
+@pytest.mark.parametrize("right_returns", [1, 2])
+def test_offline_saved_answer_comparison_checks_both_archives(
+    saved_run, monkeypatch, right_returns
+):
+    from importlib.util import module_from_spec, spec_from_file_location
+
+    script = Path(__file__).parents[2] / "docs/reliability-evidence/compare_saved_answers.py"
+    spec = spec_from_file_location("compare_saved_answers", script)
+    comparator = module_from_spec(spec)
+    spec.loader.exec_module(comparator)
+
+    seed, target, invoke, calls, paths = saved_run
+    database, cache, setup_path, left_plan, left_log = paths
+    task, left_run = seed("hard", 0, 2)
+    _, right_run = seed("hard", 0, right_returns)
+    target(task)
+    right_plan = left_plan.with_name("right-plan.json")
+    right_log = left_log.with_name("right-log.jsonl")
+    pair = left_plan.with_name("pair.json")
+    report = pair.with_name("report.json")
+    invoke("saved-answer-plan", database, left_run, setup_path, cache, left_plan)
+    invoke("saved-answer-plan", database, right_run, setup_path, cache, right_plan)
+    comparator.main(
+        list(
+            map(
+                str,
+                [
+                    "plan",
+                    cache,
+                    pair,
+                    left_plan,
+                    setup_path,
+                    right_plan,
+                    setup_path,
+                    "--seed",
+                    42,
+                    "--configuration-comparison",
+                    "identical configuration",
+                ],
+            )
+        )
+    )
+    pair_digest = hashlib.sha256(pair.read_bytes()).hexdigest()
+    monkeypatch.setattr(saved_answer_judging, "unavailable_runtime", lambda *_: None)
+    for plan, log in ((left_plan, left_log), (right_plan, right_log)):
+        invoke("saved-answer-run", database, plan, setup_path, cache, log)
+    prior = hashlib.sha256(database.read_bytes()).hexdigest()
+    args = [
+        "verify",
+        cache,
+        pair,
+        report,
+        left_plan,
+        setup_path,
+        right_plan,
+        setup_path,
+        database,
+        left_log,
+        database,
+        right_log,
+        "--plan-sha256",
+        pair_digest,
+    ]
+    comparator.main(list(map(str, args)))
+    result = json.loads(report.read_bytes())
+    assert result["publication_eligible"] is False
+    assert result["plan_sha256"] == pair_digest
+    assert len(calls) == 2 + right_returns
+    assert hashlib.sha256(database.read_bytes()).hexdigest() == prior
+    if right_returns == 2:
+        assert result["status"] == "development_only"
+        assert result["comparison"]["left_minus_right"] == 0
+        assert [row["pass_at_1"] for row in result["runs"]] == [0.5, 0.5]
+        assert result["families"][0]["samples"] == 2
+    else:
+        assert result["status"] == "unscored" and result["comparison"] is None
+        assert [row["pass_at_1"] for row in result["runs"]] == [None, None]
+        assert result["runs"][1]["returned_samples"] == 1
+    invalid = report.with_name("invalid.json")
+    args[3] = invalid
+    args[9], args[11] = args[11], args[9]
+    with pytest.raises(StateError, match="evidence differs"):
+        comparator.main(list(map(str, args)))
+    assert not invalid.exists()
