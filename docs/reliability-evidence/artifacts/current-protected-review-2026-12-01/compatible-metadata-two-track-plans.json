@@ -1,0 +1,123 @@
+{
+  "candidate_executions": 0,
+  "controls": 1144,
+  "engine_source_digest": "5a4ced18692b612fd393056ac828957969836433a0b6b6d837a227fd22b9b38c",
+  "previous_engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "project_script_sha256": "2a97d5c50a2bad18abdccf11b5eca2c3ed32bcf77d790f08e70fdd3abbe366e9",
+  "projection_reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "requests": 572,
+  "sealed_comparison_sha256": "4df391b064de988239b89555a356acbc2bf529f555e61d79459f6e810817a4f9",
+  "source_commit": "ec3cf853baefe90db90c0be4b2262921dfa1c90c",
+  "tracks": {
+    "native": {
+      "design_sha256": "ff014714fc41caf41e2014e09338dd7aa993651eb43b4be4db233c470c85e835",
+      "previous_design_sha256": "978b1a3a801522babc2c045d21287dec567eaa0a1d0faecac73038363ed4ed0a",
+      "previous_projection_sha256": "622050ac912628870ceefb0196d892443cc3ea6277edce00b4de2e39d6e8dd5e",
+      "projection_sha256": "b5d2c733cb5b83c7c0037eb9c7a3fc8efc0765245a4e875afa7ad40b99a45112",
+      "suites": {
+        "hard": {
+          "bundle_manifest_sha256": "6943d4a6d119c791919e24ade65f41b2d725887b0226f3a79f4460589e466c5f",
+          "controls": 286,
+          "judge_semantics_differences": 0,
+          "normalized_comparison_fields": {
+            "dataset_digest": "0db87b1bb93cb6c9f2d6fd41fe9e7315ff1261f668ebaefd15c5ecde1da8f6d5",
+            "executable_control_roster": "e2a18609432e21d5268ab8c619330f1ce90ae0a3d85076a612731c8a6a210c30",
+            "extraction": "unique_entrypoint_fence_v5",
+            "public_roster": "7d90724193b20b45a164a704627815df99cba67b6734f7be6e467010f75f4134",
+            "request_count": 143,
+            "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+            "wire_roster": "00d1a1fc7e320027d458a2fde760d8dbb301bcfa7f03e23bf3e4ab60ff13c676"
+          },
+          "public_prompt_differences": 0,
+          "source_bound_identity_changes": {
+            "judge": 143,
+            "request": 143
+          },
+          "starting_ledger_chain": "01914dbfd4dfd4d2aaf0d806e80f8d03b8be71d17cb075badca65665f0a7ae14",
+          "tasks": 143,
+          "wire_differences": 0
+        },
+        "normal": {
+          "bundle_manifest_sha256": "b3e2e97174997864c2cbe424546babef874b23894984e28451e90321ff35c0fc",
+          "controls": 286,
+          "judge_semantics_differences": 0,
+          "normalized_comparison_fields": {
+            "dataset_digest": "6826d56512c5577d45c8968e253a05b93c24df498ea665c5f64d54c06b924e74",
+            "executable_control_roster": "c0307d408aad0d6d73894905cf223da95be331022e5bcbc92e9b1b0dd7e7f09c",
+            "extraction": "exact_prompt_suffix_v1",
+            "public_roster": "751355835eaf1583c184a094d27ee3b37fb97ed643c96a009f5f9bdb595b412b",
+            "request_count": 143,
+            "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+            "wire_roster": "7e30850dff2ac0f6518a57f1766a848aa7f07d2006a9cc09e7967d3390d560c6"
+          },
+          "public_prompt_differences": 0,
+          "source_bound_identity_changes": {
+            "judge": 143,
+            "request": 143
+          },
+          "starting_ledger_chain": "31ca45d94d50a5e97aadc11d274df4b6fef679021c2c415e01e6af27d5e33ca9",
+          "tasks": 143,
+          "wire_differences": 0
+        }
+      }
+    },
+    "protected": {
+      "design_sha256": "69022b30707326aaff716df13fcb469115ba2f6c8e37f117e76464f8a3f9826a",
+      "previous_design_sha256": "372a493ce209ccd724c2017cd26c93d0922d384a29880248689c24006e2c821b",
+      "previous_projection_sha256": "ecbf713f22c32f6477ef0e09f5a3bab2e9e18e3c71b3f77c4ee26b20333f142e",
+      "projection_sha256": "8b8cd9cb85973e3159415f141c6e887434e949e27812de26e9a9e9c87f145f32",
+      "suites": {
+        "hard": {
+          "bundle_manifest_sha256": "019364358a71a996671a84cc624e852133477da3269f4441c009e655f0f99153",
+          "controls": 286,
+          "judge_semantics_differences": 0,
+          "normalized_comparison_fields": {
+            "dataset_digest": "6147733746580492af261ef6aaefa0e0554c1a4225fd7c3fbb4ba2c2a1ca2e68",
+            "executable_control_roster": "c91ecfd81ed1e36462c3d9a4beefd6ad54042a5405fdeaa274d2566a3763ef8a",
+            "extraction": "unique_entrypoint_fence_v5",
+            "public_roster": "a8ae298b4cf9bc95ce20315731d4feb3f23d47875371cca5dc4eb373b58a09de",
+            "request_count": 143,
+            "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+            "wire_roster": "6b2e53ad23c6f82c5bb15d65b29ea0b49b344be5a0a1287e8fbd8240d270ded8"
+          },
+          "public_prompt_differences": 0,
+          "source_bound_identity_changes": {
+            "judge": 131,
+            "request": 143
+          },
+          "starting_ledger_chain": "cc4364f9a1866b42583123161049d0f913bc45a43796e34020917f6a3ef11365",
+          "tasks": 143,
+          "wire_differences": 0
+        },
+        "normal": {
+          "bundle_manifest_sha256": "4193e8aac76896d1bf228729216b353f88c025324516ff4e36f59a4f58228c34",
+          "controls": 286,
+          "judge_semantics_differences": 0,
+          "normalized_comparison_fields": {
+            "dataset_digest": "ea8caf91aec5973e647a2c6619a736468023f7719d5f502ff5cc9b56ba9dd06e",
+            "executable_control_roster": "7cc162e8bd640eb11158471646331868751846e79e28d44efaf7717967760091",
+            "extraction": "unique_entrypoint_fence_v5",
+            "public_roster": "b91e2c28ff0a75dfcfcdf4205cfe67069abfb4549bc467ea9254a20cbc7921ec",
+            "request_count": 143,
+            "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+            "wire_roster": "364acda21dac1d4be6e2f636fd0da940297e58371a9bb08615c88a3ff0a6054f"
+          },
+          "public_prompt_differences": 0,
+          "source_bound_identity_changes": {
+            "judge": 131,
+            "request": 143
+          },
+          "starting_ledger_chain": "2de74efa3e9102fe781c1f170874052f445e6d03a8fb9ba56d783d9bb536f2c1",
+          "tasks": 143,
+          "wire_differences": 0
+        }
+      }
+    }
+  },
+  "verified_starting_ledgers": 4
+}

@@ -318,6 +318,13 @@ qualification process exits. Plan preparation and verification made zero
 model requests.
 [Full-cohort planning and review receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-full-plans.json)
 
+The Schmidt v2 Hard preflight accepted all 143 references and rejected all
+143 negative controls. Its 24 fresh value controls returned all 3,840
+scheduled isolated calls. Linux and Windows independently reproduced the
+verdict audit from the sealed ledger. Normal is a separate in-progress
+preflight.
+[Schmidt v2 Hard sealed receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-hard-preflight.json)
+
 ### Requirement evidence for circuit synthesis
 
 The current Protected recipes for Tasks 9 and 112 matched all 32 authored
@@ -428,3 +435,29 @@ the prior Schmidt v2 packet byte for byte. Linux and Windows verified
 12 packet files and reproduced the unsigned recipe notes. Independent
 review and current-source full execution evidence remain pending.
 [Protected review packet receipt](artifacts/current-protected-review-2026-12-01/protected-current-review-targets.json)
+
+## Full-suite plans after compatible endpoint metadata support
+
+The compatible-metadata engine revision rebuilt the four offline plans.
+All 572 prepared requests matched their predecessors in body, path,
+headers and public prompt. All 1,144 controls assembled to the same
+executable code and public prefix. The pinned dataset and runtime
+identities matched across all four plans.
+
+The request identities record the new engine source. Native judge
+identities and the 131 recipe judge identities per Protected suite also
+record that source. The 12 value judge identities per Protected suite
+match their predecessors. The judge manifests agree after accounting
+for those source and Native cohort identities.
+
+Windows reproduced the Linux projections and verified all four sealed
+starting ledgers. The comparisons made zero provider requests and
+performed zero candidate executions.
+[Rebuilt-plan verification](artifacts/current-protected-review-2026-12-01/compatible-metadata-two-track-plans.json)
+
+The reviewer packet for this source reproduced 3,840 private value calls
+and 262 trusted recipe payloads from the preceding packet. Linux and
+Windows verified all 12 packet files and produced identical unsigned
+recipe notes. The targets cover 286 offline cards and identify the 16
+external-service exclusions. Independent assessment remains pending.
+[Refreshed review packet receipt](artifacts/current-protected-review-2026-12-01/compatible-metadata-review-packet.json)

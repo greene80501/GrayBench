@@ -1,0 +1,20 @@
+{
+  "coverage_sha256": "6de72ca8ccd2c10b9655b1f29c1f17b42a901bf07e46a06486ba8468dba386a1",
+  "external_service_exclusions": 16,
+  "independent_review_pending": true,
+  "manifest_sha256": "377739b1d310d8c58cf7f02662f8990146c7959420c976aa12e00d288244b80d",
+  "matching_recipe_payloads": 262,
+  "matching_value_cases": 3840,
+  "notes_sha256": "2ecd5084a76e45317d70e0d4a91d9f63187018d754b6a040a8b6b66142df0b74",
+  "offline_cards": 286,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_target_sha256": "3e5b0a30d865f718cb9838af6aed183d41dc3cf51960a54462b0435f1e3a45c0",
+  "replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "source_digest": "5a4ced18692b612fd393056ac828957969836433a0b6b6d837a227fd22b9b38c",
+  "value_target_sha256": "091da5d2e710b68fa6dc201ea8ae6db49acf09a7ee94db6f43bd41a10ea77967",
+  "verified_files": 12
+}

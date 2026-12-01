@@ -102,6 +102,20 @@ passed separately in the pinned evaluator. Read-only verification also
 passed for four archived Native and Protected ledgers. The checks made
 zero model API calls.
 
+### Native and Protected sandbox replay
+
+Four CLI campaigns ran one pinned task with two authored answers in
+each combination of Native or Protected and Normal or Hard. A local
+fixture returned the answers over HTTP. The pinned evaluator accepted
+one answer and rejected the other in all four runs. The ledgers bind
+eight judgments to the captured generations and sixteen metadata reads.
+Reopening the completed campaigns made zero additional requests.
+
+Windows and Linux verified the four sealed ledgers. The Native Normal
+audit resumed from its completed ledger after correcting a receipt-script
+check for SQLite binary values. The runs made zero provider requests.
+[Sandbox verification receipt](artifacts/current-protected-review-2026-12-01/compatible-metadata-sandbox-verification.json)
+
 Before a publication-eligible campaign, verify the exact
 server version, model artifact, chat template, request fields, returned model
 identity, output parsing, effective sampling and token budget, then freeze a

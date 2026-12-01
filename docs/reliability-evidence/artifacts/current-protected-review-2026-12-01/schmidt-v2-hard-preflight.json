@@ -1,0 +1,32 @@
+{
+  "design_sha256": "5f538d01a2e61f203b1d22cda6d87140b607b1b1a60975c886150ca8f08fc6f2",
+  "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+  "hard": {
+    "bundle_manifest_sha256": "15cedde4df5c51ab51850cd64a778b71c14b9818c3d3404ad65821663c5faeea",
+    "candidate_max_elapsed_ns": 2869467997,
+    "candidate_median_elapsed_ns": 65985400,
+    "candidate_timed_case_count": 3840,
+    "control_kinds": {
+      "fresh_value": 24,
+      "recipe": 262
+    },
+    "controls": {
+      "fail": 143,
+      "pass": 143
+    },
+    "fresh_value_case_outcomes": {
+      "returned": 3840
+    },
+    "fresh_value_startup_rechecks": 0,
+    "frozen_controls_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf",
+    "ledger_chain": "90d7d36e457a431c77f767ce534e6bcda89d366e69ff5ade96a33038739ec00a",
+    "plan_digest": "a014f5eb142f6e0a1966d51a2a0c2084aace2dc7c70a3f922f2d7cc0243f802d",
+    "run_id": "1e6f8fae433a47da886666a1f48f4a1b",
+    "seal_record_sha256": "b9dad9f19ee51ccb13c1766ea8d9724de755e99ba2a39be9330fb7b1bbb06a0d",
+    "tasks": 143,
+    "terminal_result_sha256": "3f65cd69e182355c7268aed4fd5dc02df4c92ee021c6a4c260885dd02114ffd2"
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "state": "hard_cross_platform_verified"
+}
