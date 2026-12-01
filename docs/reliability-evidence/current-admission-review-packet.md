@@ -382,3 +382,25 @@ private bundle exports and their frozen design.
 ```sh
 uv run --locked python AUDITOR SEALED_PREFLIGHT --design-sha256 352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f
 ```
+
+## Both tracks on the provider-limit revision
+
+The engine revision with frozen output-limit validation has four separate
+offline plans, one per suite and track. They freeze 572 requests and 1,144
+authored controls. Each selected request's body, path, headers and public
+prompt matched its queued predecessor. Every extracted control produced
+the same executable code and public prefix. The dataset and runtime
+identities matched in all four plans.
+
+The new source changes every request identity. The Native judge identities
+and the 131 recipe judge identities per Protected suite also change with
+their provenance. The 12 Protected value judge identities per suite match.
+After accounting for the recorded engine and Native cohort identities, the
+judge manifests agree across all four comparisons.
+
+Windows reproduced the Linux request and judge projections and independently
+verified all four starting ledgers. The current revision also passed both
+Docker comparison tests using saved test-fixture replies. The four full
+control runs still need execution evidence. The planning comparison and
+the Docker checks made zero model API calls.
+[Verification receipt](artifacts/current-protected-review-2026-12-01/provider-limit-two-track-plans.json)
