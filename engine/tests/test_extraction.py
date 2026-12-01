@@ -319,3 +319,50 @@ def test_v3_rejects_unrecognized_four_space_fence(task):
     )
     result = extract(response, task, policy="unique_entrypoint_fence_v3")
     assert result.error == "Ambiguous fence delimiters"
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize(
+    "frame",
+    ("{}", "```python\n{}```\n", "```python\n{}```\n```python\nprint(1)\n```\n"),
+    ids=("raw", "single-fence", "with-example"),
+)
+@pytest.mark.parametrize(
+    "second_binding",
+    ("def answer(x): return 0\n", "answer = lambda x: 0\n"),
+    ids=("definition", "assignment"),
+)
+def test_v5_rejects_competing_bindings_across_frames(task, suite, frame, second_binding):
+    public = normal() if suite == "normal" else task
+    response = frame.format("def answer(x): return x\n" + second_binding)
+    result = extract(response, public, policy="unique_entrypoint_fence_v5")
+    assert result.error is not None
+    assert result.method == "rejected"
+
+
+def test_v5_checks_an_assembled_normal_suffix_for_a_second_definition():
+    response = "    return sqrt(x)\n\ndef answer(x): return 0\n"
+    assert extract(response, normal(), policy="unique_entrypoint_fence_v4").error is None
+    assert extract(response, normal(), policy="unique_entrypoint_fence_v5").error is not None
+
+
+def test_v5_keeps_a_unique_function_and_helpers(task):
+    source = "class Helper:\n    def answer(self): return 1\n\ndef answer(x): return x\n"
+    for response in (source, f"```python\n{source}```\n",
+                     f"```python\n{source}```\n```python\nprint(1)\n```\n"):
+        result = extract(response, task, policy="unique_entrypoint_fence_v5")
+        assert result.error is None
+        assert result.code == source
+
+
+def test_v5_keeps_normal_suffix_assembly_and_syntax_failure_handling(task):
+    normal_task = normal()
+    normal_task = normal_task.model_copy(update={"prompt": normal_task.prompt.rstrip("\n")})
+    suffix = "    return sqrt(x)\n"
+    result = extract(suffix, normal_task, policy="unique_entrypoint_fence_v5")
+    assert result.code == normal_task.prompt + "\n" + suffix
+    assert result.method == "raw+prompt+newline"
+    malformed = "def answer(x) return x"
+    assert extract(malformed, task, policy="unique_entrypoint_fence_v5") == extract(
+        malformed, task, policy="unique_entrypoint_fence_v4"
+    )

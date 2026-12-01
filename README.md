@@ -68,6 +68,9 @@ uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/
 
 GrayBench retains the original response and the extraction outcome for both
 tracks. [Extraction details](docs/reliability-evidence/extraction-protocol-v4-development.md)
+Use `unique_entrypoint_fence_v5` in new chat-response plans to apply the
+competing-entry-point check consistently to raw and fenced code.
+[Version 5 policy and verification](docs/reliability-evidence/extraction-protocol-v5-development.md)
 
 ## Run and verify
 

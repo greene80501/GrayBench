@@ -10,8 +10,9 @@ from typing import get_args
 from graybench.contracts import ExtractionPolicy, PublicTask
 
 EXTRACTION_POLICIES = get_args(ExtractionPolicy)
-BODY_NEWLINE_POLICY = "unique_entrypoint_fence_v4"
-INDENTED_FENCE_POLICIES = frozenset({"unique_entrypoint_fence_v3", BODY_NEWLINE_POLICY})
+ENTRYPOINT_VALIDATION_POLICY = "unique_entrypoint_fence_v5"
+BODY_NEWLINE_POLICIES = frozenset({"unique_entrypoint_fence_v4", ENTRYPOINT_VALIDATION_POLICY})
+INDENTED_FENCE_POLICIES = BODY_NEWLINE_POLICIES | {"unique_entrypoint_fence_v3"}
 UNIQUE_FENCE_POLICIES = INDENTED_FENCE_POLICIES | {"unique_entrypoint_fence_v2"}
 _COMPILE_LOCK = Lock()
 FENCE = re.compile(r"^```([^\n`]*)\r?\n(.*?)^```[ \t]*$", flags=re.MULTILINE | re.DOTALL)
@@ -200,6 +201,25 @@ def extract(
     task: PublicTask,
     policy: ExtractionPolicy = "raw_or_single_python_fence_v1",
 ) -> Extracted:
+    result = _extract_candidate(text, task, policy)
+    if policy != ENTRYPOINT_VALIDATION_POLICY or result.error:
+        return result
+
+    # Check the assembled program so a Normal suffix cannot add a second
+    # binding after the public function body. Syntax failures remain observable
+    # at compilation in the worker, as with the earlier chat policies.
+    try:
+        bindings = _entrypoint_bindings(ast.parse(result.code), task.entry_point)
+    except SyntaxError:
+        return result
+    except (ValueError, UnicodeError, RecursionError):
+        return Extracted("", "rejected", "Invalid Python source")
+    if bindings > 1:
+        return Extracted("", "rejected", "Expected one unambiguous entry point")
+    return result
+
+
+def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) -> Extracted:
     if policy not in EXTRACTION_POLICIES:
         raise ValueError("Unknown extraction policy")
     if policy == "exact_prompt_suffix_v1":
@@ -269,7 +289,7 @@ def extract(
             code = task.prompt + suffix
             method += "+prompt"
             if (
-                policy == BODY_NEWLINE_POLICY
+                policy in BODY_NEWLINE_POLICIES
                 and task.suite == "normal"
                 and suffix.startswith((" ", "\t"))
                 and not task.prompt.endswith(("\n", "\r"))
