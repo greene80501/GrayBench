@@ -960,5 +960,8 @@ for source, task identities, exclusions, raw outcomes and unresolved cases.
 - Complete fresh holdout design, independent reproduction, external release
   signing and requirement-by-requirement review. Preserve all earlier evidence.
 
+The [private holdout intake](../docs/reliability-evidence/holdout-intake.md)
+screens proposed tasks and preserves a replayable record for reviewers.
+
 Green tests and passing canonical solutions do not make a benchmark fair or its
 oracles adequate. Publication eligibility remains false until those gates pass.

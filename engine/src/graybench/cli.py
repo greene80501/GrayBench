@@ -77,6 +77,7 @@ from graybench.contracts import (
 from graybench.datasets import EXTERNAL_IDS, inventory, load_suite
 from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
+from graybench.holdout import screen_holdout
 from graybench.identity import canonical, identity
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import (
@@ -555,6 +556,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     _batch_arguments(commands)
     commands.add_parser("doctor", help="Record relevant runtime and source provenance")
+    holdout = commands.add_parser("holdout-screen", help="Audit private holdout overlap offline")
+    holdout.add_argument("holdout", type=Path)
+    holdout.add_argument("cache", type=Path)
+    holdout.add_argument("output", type=Path)
+    holdout.add_argument("--development", type=Path, action="append", default=[])
+    holdout.add_argument("--check", action="store_true")
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
     )
@@ -1261,6 +1268,17 @@ def main():
                 "verified": args.command == "prompt-study-verify",
                 "publication_eligible": False,
             }
+    elif args.command == "holdout-screen":
+        try:
+            result = screen_holdout(
+                args.holdout,
+                args.cache,
+                args.output,
+                development=args.development,
+                check=args.check,
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     elif args.command == "baseline-audit":
         baseline_bytes = args.baseline.read_bytes()
         setup_bytes = args.setup.read_bytes()

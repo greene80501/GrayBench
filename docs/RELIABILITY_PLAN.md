@@ -201,6 +201,8 @@ Use near-duplicate and structural-similarity analysis, not only string matching.
 
 Balance security with reproducibility through controlled independent review, public protocols, appropriately disclosed per-task evidence and release of retired holdouts. Secret tests alone do not establish quality or transparency.
 
+The [private holdout intake](reliability-evidence/holdout-intake.md) records the proposed split and screens it against pinned and declared development records before generation.
+
 ## 14. Compare published results through compatibility records
 
 For every external result, record exact model/checkpoint, dataset revision and count, task IDs, prompt/template, sample count, decoding, reasoning and output limits, runtime, parser, tests, retries, tools, date and metric. Missing fields are unknown. Classify comparisons as exact replication, matched subset, adapted reproduction or contextual reference.
