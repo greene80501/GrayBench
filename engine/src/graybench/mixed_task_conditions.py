@@ -32,6 +32,14 @@ EXPLICIT_RETURN_RECIPES = frozenset(
         "qhe76-hxh-wire-rewrite-graph-v1",
         "qhe79-count-instructions-graph-v1",
         "qhe85-qasm2-export-graph-v1",
+        "qhe94-qasm3-export-graph-v1",
+        "qhe95-remove-barriers-graph-v1",
+        "qhe99-remove-unbound-gates-graph-v1",
+        "qhe110-clifford-list-graph-v2",
+        "qhe117-unitary-basis-graph-v2",
+        "qhe120-diagonal-graph-v2",
+        "qhe125-gate-action-graph-v1",
+        "qhe147-controlled-y-graph-v1",
     }
 )
 

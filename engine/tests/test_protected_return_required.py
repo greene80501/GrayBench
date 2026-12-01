@@ -58,7 +58,73 @@ MIXED_CASES = (
     (76, "qhe76-hxh-wire-rewrite-graph-v1"),
     (79, "qhe79-count-instructions-graph-v1"),
     (85, "qhe85-qasm2-export-graph-v1"),
+    (94, "qhe94-qasm3-export-graph-v1"),
+    (95, "qhe95-remove-barriers-graph-v1"),
+    (99, "qhe99-remove-unbound-gates-graph-v1"),
+    (110, "qhe110-clifford-list-graph-v2"),
+    (117, "qhe117-unitary-basis-graph-v2"),
+    (120, "qhe120-diagonal-graph-v2"),
+    (125, "qhe125-gate-action-graph-v1"),
+    (147, "qhe147-controlled-y-graph-v1"),
 )
+# These controls implement the strengthened contracts, including nested barriers
+# and semantic circuit equivalence beyond the upstream canonical examples.
+MIXED_PASSING_BODIES = {
+    95: (
+        "circuit",
+        """from qiskit.circuit import Barrier, ControlFlowOp
+def strip(source):
+    result = source.copy_empty_like()
+    for item in source.data:
+        operation = item.operation
+        if isinstance(operation, Barrier):
+            continue
+        if isinstance(operation, ControlFlowOp):
+            operation = operation.replace_blocks(tuple(strip(block) for block in operation.blocks))
+        result.append(operation, item.qubits, item.clbits)
+    return result
+return strip(circuit)""",
+    ),
+    99: (
+        "circuit",
+        """from qiskit.circuit import Gate
+for index in reversed(range(len(circuit.data))):
+    operation = circuit.data[index].operation
+    if isinstance(operation, Gate) and operation.is_parameterized():
+        del circuit.data[index]
+return circuit""",
+    ),
+    110: ("circuit, n", "return [circuit] * n"),
+    120: (
+        "diag",
+        """import numpy as np
+from qiskit import QuantumCircuit
+width = len(diag).bit_length() - 1
+phases = np.angle(np.asarray(diag, dtype=complex))
+qc = QuantumCircuit(width)
+for mask in range(len(diag)):
+    coefficient = sum(
+        phases[index] * (-1) ** ((mask & index).bit_count()) for index in range(len(diag))
+    ) / len(diag)
+    active = [wire for wire in range(width) if mask & (1 << wire)]
+    if not active:
+        qc.global_phase += coefficient
+        continue
+    pivot = active[-1]
+    for wire in active[:-1]:
+        qc.cx(wire, pivot)
+    qc.rz(-2 * coefficient, pivot)
+    for wire in reversed(active[:-1]):
+        qc.cx(wire, pivot)
+return qc""",
+    ),
+    125: (
+        "circ",
+        """from qiskit.circuit.library import UnitaryGate
+from qiskit.quantum_info import Operator
+return UnitaryGate(Operator(circ).data)""",
+    ),
+}
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned dataset required")
@@ -205,4 +271,10 @@ def test_mixed_return_policy_classifies_real_execution_without_relaxing_value_tr
     assert result.outcome == "candidate_error"
     assert "Candidate call raised before returning a value" in result.evidence["inner"]["detail"]
     assert new.evaluate(task, header + "    return object()\n").outcome == "unsupported"
-    assert new.evaluate(task, task.revised.canonical_solution).outcome == "pass"
+    answer = task.revised.canonical_solution
+    if number in MIXED_PASSING_BODIES:
+        arguments, body = MIXED_PASSING_BODIES[number]
+        signature = "" if suite == "normal" else f"def {source.public.entry_point}({arguments}):\n"
+        answer = signature + indent(body, "    ") + "\n"
+    verdict = new.evaluate(task, answer)
+    assert verdict.outcome == "pass", verdict.evidence.get("inner", {}).get("detail")
