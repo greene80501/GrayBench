@@ -229,9 +229,9 @@ Removing only `qiskit-qasm3-import==0.5.0` made the same pinned test raise
 `MissingOptionalLibraryError` on all ten. A correct authored control passed
 in the pinned image, and an authored answer returning QASM for an empty
 circuit failed the circuit-equivalence assertion. The experiment verifies
-that the test requires the importer. The paper's released result flags give
-no exception details, so its historical failure cause remains unverified.
-The experiment made zero model requests.
+that the test requires the importer. The released Hard answer logs record
+that same missing importer for all ten of these failures. The experiment
+made zero model requests. [Released code and logs](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEvalHard.json)
 
 | Evidence | SHA-256 |
 | --- | --- |
@@ -257,3 +257,71 @@ answer passed immediately before and after that replay. The comparison uses
 the original 715 judgments and counts this candidate timeout as non-passing.
 The execution receipts have SHA-256
 `e8bb4a609e489877377e53dd4deda194a52e646c50e0590183f3c8c22f01e628`.
+
+### What the per-answer logs show
+
+The [log audit](audit_quantum_leap_hard_logs.py) joins all 715 offline
+judgments to the released code and flags by task and sample index. It
+checks the saved-answer hash and records the published log hash for each
+of the 64 binary disagreements. The 59 GrayBench-only passes have these
+published error messages. [Published result flags](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/data/results/gemini-3.6-flash/qiskit_humaneval_hard/results_20260909_142431.json) ·
+[Released code and logs](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEvalHard.json)
+
+| Published log | GrayBench-only passes |
+| --- | ---: |
+| Missing `qiskit_ibm_runtime` | 38 |
+| Fake backend import failure | 5 |
+| Missing OpenQASM 3 importer | 5 |
+| Undefined `circ_to_gate` | 5 |
+| Assertion failure | 6 |
+
+On the 122 shared tasks with matching prompts after whitespace
+normalization, matching entry points and matching test syntax after
+removing assertion messages, all 44 disagreements were GrayBench-only
+passes with published import errors. This includes 35 missing IBM runtime
+modules, four fake backend import failures and five missing QASM importers.
+Both scores on that subset use the same 610 answers (284 paper passes and
+328 GrayBench passes).
+
+### Changing only the test bytes
+
+A paired replay held the saved answer, extraction policy, GrayBench
+prompt, entry point, image and execution limits fixed. The two arms used
+the exact pinned and paper-released test bytes. There were 70 answers on
+14 offline tasks whose tests differed in Python structure and whose
+entry points matched. GrayBench rejected two of those answers at
+extraction in both arms. The other 68 ran with both tests. A control set
+of 65 answers on 13 tasks with identical test bytes ran in both arms.
+
+The test swap changed 11 verdicts, all toward the paper's verdicts.
+Task 9 gained five passes, task 71 lost five and task 112 lost one.
+Task 112's tests pass different argument lists into the candidate.
+Task 125's five answers passed both tests in GrayBench's environment.
+The paper logs an undefined function for those five. The control set
+had no changed verdicts. The pinned-test arm matched every archived
+binary verdict in the replay.
+
+The test swaps account for a net difference of one pass in this selected
+subset. The import counts describe historical logs. The QASM case also
+has a controlled single-dependency replay. This is a saved-answer
+diagnostic and does not establish the paper's full historical runtime
+or reproduce its generation configuration.
+
+| Replay evidence | SHA-256 |
+| --- | --- |
+| Frozen two-arm plan | `90459894dfce98b27e7051d6bbf4976e12019e0ecb805444d2925bf66de3f5a4` |
+| 266 execution receipts | `78b9e411adcf00b780e261c95c6bf4b234f9de9ec9cfcc6a1eaa750586941d4e` |
+| Verified report | `ed9139ff2ffe24846a224efa626b72328cfb10d067bef23cc4461b2f0583932b` |
+
+For offline verification, put the released result flags and Hard answer
+archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.
+Add the retained Native replay as `comparison-judgments.jsonl`. The script
+checks all three byte hashes before reading the records and requires a new
+output path.
+
+```sh
+python3.12 docs/reliability-evidence/audit_quantum_leap_hard_logs.py INPUTS REPORT.json
+```
+
+A second Python 3.12 process reproduced the report byte for byte. Its
+SHA-256 is `32df731ef8f80a10fb591a5bc1a881c63155733ad1f1f458910aed9135bcb2a7`.
