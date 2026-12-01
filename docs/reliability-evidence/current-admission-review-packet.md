@@ -101,3 +101,41 @@ passed 54 tests.
 | Private roster | `2ba954ae4f8c572b6c36010fef4b95fbc76c358163f728793a43a0d9fd9f62cc` |
 | Unsigned review target | `a914de08b289d011eea758a4bd194287fbdf4eef6e9f41ac0faef659e58eb7b3` |
 | Focused regression JUnit | `ab03f2c938a8552c7ee34c2126065bc1051eb220fbd3a292bc818dc39ac0e4da` |
+
+## Requirement evidence for four value task families
+
+The [control auditor](audit_value_requirements.py) links 32 public clauses
+to exact calls, passing alternatives and rejected witnesses for tasks
+2, 142, 143 and 144 in both suites. It checks the public clauses and judge
+hashes against the frozen review packet. It freezes the authored controls
+before execution and uses the same Protected value judge as the packet.
+
+In the current Qiskit 2.4.2 image, 20 alternatives passed, 32 wrong
+values failed the trusted checks, and 18 malformed values were rejected
+at the candidate boundary. The exact fidelity of 9/10 was rejected in both
+suites. Two concurrence witnesses fell across the declared rounding guard
+and stayed unscored. That uncertainty evidence is separate from the
+wrong-answer witnesses. In a fresh process the verifier reproduced the
+report byte for byte.
+
+From the archived engine directory, set `AUDIT` to the absolute path of
+the linked script. Use the two setup files and `coverage.json` from the
+verified review packet.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" plan \
+  CACHE NORMAL.json HARD.json COVERAGE.json PLAN.json
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" run \
+  CACHE NORMAL.json HARD.json COVERAGE.json PLAN.json \
+  --plan-sha256 PLAN_HASH --evidence VERDICTS.jsonl --report RUN_REPORT.json
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" verify \
+  CACHE NORMAL.json HARD.json COVERAGE.json PLAN.json \
+  --plan-sha256 PLAN_HASH --evidence VERDICTS.jsonl --report OFFLINE_REPORT.json
+```
+
+The verified plan has SHA-256
+`9697d0800b22ea707cc08bf4aaae5d53d2fd03dae01451e3043ee024ed2a3f32`.
+The verdict log has SHA-256
+`7fb88079a55ba117c1dafe8c285f76a936743aafcb506f3c8b18af39d5de2ef1`.
+The mapping covers the named clauses on these eight cards. Independent
+review and the remaining task mappings are still open.
