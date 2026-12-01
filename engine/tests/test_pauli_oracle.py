@@ -18,6 +18,8 @@ CASES = [
     ('return [float("nan") * pauli] * 10', "fail"),
     ("return tuple([pauli] * 10)", "fail"),
     ("return [pauli.to_matrix()] * 10", "pass"),
+    ("return [Pauli(pauli.paulis[0])] * 10", "pass"),
+    ('return [Pauli("I" * (pauli.num_qubits + 1))] * 10', "fail"),
 ]
 
 
@@ -89,7 +91,10 @@ def test_pauli_revision_accepts_alternatives_and_rejects_counterexamples(task, b
         image=os.environ["GRAYBENCH_TEST_IMAGE"],
         docker=os.environ.get("GRAYBENCH_DOCKER", "docker"),
     )
-    code = "from qiskit.quantum_info import SparsePauliOp\ndef anticommutators(pauli):\n    " + body
+    code = (
+        "from qiskit.quantum_info import Pauli, SparsePauliOp\n"
+        "def anticommutators(pauli):\n    " + body
+    )
     result = judge.evaluate(judge.revise(record(task)), code)
     assert result.outcome == expected, result
     assert result.evidence["manifest"]["release_eligible"] is False

@@ -215,6 +215,7 @@ def encode_scientific(item):
         CNOTDihedral,
         DensityMatrix,
         Operator,
+        Pauli,
         ScalarOp,
         SparsePauliOp,
         StabilizerState,
@@ -223,7 +224,7 @@ def encode_scientific(item):
 
     if type(item) is CNOTDihedral:
         return encode_dihedral(item)
-    if type(item) in (ScalarOp, SparsePauliOp):
+    if type(item) in (Pauli, ScalarOp, SparsePauliOp):
         try:
             from .operator_wire import encode_operator
         except ImportError:
@@ -277,7 +278,7 @@ def dimensions(value):
 
 
 def decode_scientific(value):
-    if value.get("kind") in ("scalar_op_v1", "sparse_pauli_op_v1"):
+    if value.get("kind") in ("pauli_v1", "scalar_op_v1", "sparse_pauli_op_v1"):
         try:
             from .operator_wire import decode_operator
         except ImportError:

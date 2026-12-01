@@ -1,4 +1,4 @@
-"""Fixed ScalarOp/SparsePauliOp constructors; no term simplification or dense expansion."""
+"""Bounded constructors for Pauli, ScalarOp and SparsePauliOp values."""
 
 try:
     from .circuit_wire import WireError, WireLimitError, fields
@@ -22,9 +22,17 @@ def shape_record(item):
 
 def encode_operator(item):
     import numpy as np
-    from qiskit.quantum_info import ScalarOp
+    from qiskit.quantum_info import Pauli, ScalarOp
 
     shape = shape_record(item)
+    if type(item) is Pauli:
+        return {
+            "kind": "pauli_v1",
+            "z": array_record(item.z),
+            "x": array_record(item.x),
+            "phase": int(item.phase),
+            **shape,
+        }
     if type(item) is ScalarOp:
         try:
             from .value_wire import encode
@@ -58,14 +66,18 @@ def decode_operator(value):
     from numbers import Number
 
     import numpy as np
-    from qiskit.quantum_info import PauliList, ScalarOp, SparsePauliOp
+    from qiskit.quantum_info import Pauli, PauliList, ScalarOp, SparsePauliOp
 
-    scalar = value.get("kind") == "scalar_op_v1"
-    fields(
-        value,
-        {"kind", "coefficient" if scalar else "coefficients", "input_dims", "output_dims", "qargs"}
-        | (set() if scalar else {"z", "x", "phase"}),
-    )
+    kind = value.get("kind")
+    common = {"kind", "input_dims", "output_dims", "qargs"}
+    if kind == "pauli_v1":
+        fields(value, common | {"z", "x", "phase"})
+    elif kind == "scalar_op_v1":
+        fields(value, common | {"coefficient"})
+    elif kind == "sparse_pauli_op_v1":
+        fields(value, common | {"z", "x", "phase", "coefficients"})
+    else:
+        raise WireError("Unknown operator codec")
     incoming, outgoing = dimensions(value["input_dims"]), dimensions(value["output_dims"])
     qargs = value["qargs"]
     if qargs is not None and (
@@ -74,7 +86,7 @@ def decode_operator(value):
         or any(type(q) is not int or q < 0 for q in qargs)
     ):
         raise WireError("Invalid bound operator arguments")
-    if scalar:
+    if kind == "scalar_op_v1":
         coeff = value["coefficient"]
         if not (
             type(coeff) in (bool, int, float)
@@ -90,9 +102,25 @@ def decode_operator(value):
         if not isinstance(coeff, Number) or math.prod(incoming) != math.prod(outgoing):
             raise WireError("Invalid scalar coefficient or dimensions")
         result = ScalarOp(incoming, coeff=coeff)
+    elif kind == "pauli_v1":
+        z, x = decode_array(value["z"]), decode_array(value["x"])
+        phase = value["phase"]
+        if (
+            z.dtype.kind != "b"
+            or x.dtype.kind != "b"
+            or z.ndim != 1
+            or x.shape != z.shape
+            or type(phase) is not int
+            or not 0 <= phase <= 3
+        ):
+            raise WireError("Invalid Pauli symplectic vector or phase")
+        if z.size > 512:
+            raise WireLimitError("Pauli qubit count exceeds codec limit")
+        width = 2**z.size
+        if math.prod(incoming) != width or math.prod(outgoing) != width:
+            raise WireError("Operator dimensions differ from Pauli width")
+        result = Pauli((z, x, phase))
     else:
-        if value["kind"] != "sparse_pauli_op_v1":
-            raise WireError("Unknown sparse operator codec")
         z, x, phase = (decode_array(value[key]) for key in ("z", "x", "phase"))
         if (
             z.dtype.kind != "b"

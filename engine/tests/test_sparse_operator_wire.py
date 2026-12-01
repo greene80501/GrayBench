@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 from qiskit.circuit import Parameter
-from qiskit.quantum_info import ScalarOp, SparsePauliOp
+from qiskit.quantum_info import Pauli, ScalarOp, SparsePauliOp
 
 from graybench.value_wire import decode, encode
 
@@ -90,3 +90,30 @@ def test_empty_sparse_operator_retains_width_and_zero_terms():
     assert restored.size == 0
     assert restored.num_qubits == 2
     assert restored.coeffs.shape == (0,)
+
+
+@pytest.mark.parametrize("phase", ["", "-", "i", "-i"])
+def test_pauli_preserves_symplectic_value_and_shape(phase):
+    original = Pauli(phase + "YZX").reshape(input_dims=(4, 2), output_dims=(8,))((7, 2))
+    restored = decode(encode(original))
+    assert type(restored) is Pauli
+    assert restored.phase == original.phase
+    np.testing.assert_array_equal(restored.x, original.x)
+    np.testing.assert_array_equal(restored.z, original.z)
+    assert restored.input_dims() == (4, 2)
+    assert restored.output_dims() == (8,)
+    assert restored.qargs == (7, 2)
+    np.testing.assert_array_equal(restored.to_matrix(), original.to_matrix())
+
+
+@pytest.mark.parametrize(
+    "key,invalid",
+    [("phase", True), ("phase", 4), ("input_dims", [3]), ("qargs", [0, 1, 2])],
+)
+def test_malformed_pauli_operator_is_rejected(key, invalid):
+    from graybench.circuit_wire import WireError
+
+    wire = encode(Pauli("-iYZ"))
+    wire[key] = invalid
+    with pytest.raises(WireError):
+        decode(wire)

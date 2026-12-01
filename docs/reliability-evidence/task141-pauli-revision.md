@@ -45,3 +45,27 @@ Final local validation: 336 tests pass with Docker enabled, zero failures, error
 or skips, in 117.50 seconds. Ruff lint and formatting pass. Tests cover invalid
 zero/scaled/non-Pauli/non-finite answers, list shape, equivalent representations,
 pre-generation contract enforcement and normal-suite body completion boundaries.
+
+
+## Pauli value transport
+
+The protected value transport reconstructs exact Qiskit `Pauli` values from
+bounded Boolean symplectic vectors and the phase exponent. It preserves
+subsystem dimensions and bound arguments. The Task 141 rule still requires
+semantic admission for bound outputs. The public request and test are the
+same for this transport correction. [Qiskit Pauli documentation](https://qiskit.qotlabs.org/docs/api/qiskit/qiskit.quantum_info.Pauli)
+
+On Qiskit 2.4.2, an authored Pauli alternative passed the existing rule.
+A Pauli of the wrong width failed the existing dimension assertion. In a
+targeted replay of all six saved Standard answers on Task 141, the
+previously unsupported Gemini answer passed. The other two Gemini answers
+received a pass and a fail. OpenAI received one candidate error and two
+fails. The replay checked all archived request bodies, paths, headers and
+sample bindings. Both archived ledgers retained their SHA-256 digests.
+Zero provider requests were made.
+
+The targeted report has SHA-256
+`3cdaa048dc4dc862e13a785665b56b1655b9c7b334db15de2ff4497d45f51466`.
+The focused transport and oracle suite passed 80 tests. These six judgments
+are Task 141 evidence. The full Standard comparison requires both cohorts
+to run under the same frozen judge revision.
