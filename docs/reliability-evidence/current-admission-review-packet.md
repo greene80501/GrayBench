@@ -144,6 +144,20 @@ the declared public prompt and adapter-specific fields. This covered
 provider calls. The packet is ready for independent review and the
 checkpointed control phases retain their own qualification results.
 
+### Frozen review targets
+
+The two unsigned targets now cover all 286 offline cards. The value target
+binds 24 cards and 3,840 private calls. The recipe target selects 262 cards,
+and its notes bind the exact private recipe artifact. Each suite contributes 12 value
+cards and 131 recipe cards. Windows rebuilt the 262-card notes byte for
+byte from the Linux target and the same frozen plans.
+
+The notes contain an empty assessment. The structural audit records 286
+cards pending requirement evidence and independent review. It also records
+100 cards with unresolved findings. Share the private notes, targets and
+case packets through the authorized reviewer handoff.
+[Unsigned handoff verification](artifacts/current-protected-review-2026-12-01/target-coverage.json)
+
 ## Requirement evidence for four value task families
 
 The [control auditor](audit_value_requirements.py) links 32 public clauses

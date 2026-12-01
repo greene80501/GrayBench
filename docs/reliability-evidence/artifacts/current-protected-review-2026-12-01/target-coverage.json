@@ -1,0 +1,36 @@
+{
+  "admission_blockers": {
+    "independent_review_missing": 286,
+    "known_findings_unresolved": 100,
+    "requirements_missing": 286
+  },
+  "bundle_manifest_sha256": "f0bef8eda0255e667a81ad01c2e150569fa6ee16da77b89970475b1c8bbb5343",
+  "coverage_sha256": "d0eaf96f43eb902ef12c4c4059ece56517fd383ddad326b2ef3943bdfc04dd90",
+  "engine_source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c",
+  "inventory_digest": "4269a7d1ccd72f0543f52c2127b49bc88a5b36193c74df6168aebc3363824307",
+  "notes_replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "private_recipe_oracles_sha256": "c2fcb4972944644e7e899a3537c4398b6a0ba4b8bc1bc9d24a640908280b5d3f",
+  "private_value_calls": 3840,
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "recipe_target_sha256": "66e7fb173e8270f9ed1443276a7a7ce515802b10efdc1aaa85093f17a85b0e5e",
+  "requirements_verified_in_recipe_notes": false,
+  "review_signed": false,
+  "target_coverage": {
+    "hard": {
+      "external_exclusions": 8,
+      "recipes": 131,
+      "value": 12
+    },
+    "normal": {
+      "external_exclusions": 8,
+      "recipes": 131,
+      "value": 12
+    }
+  },
+  "unsigned_recipe_notes_sha256": "79663d73ce18d359fe9805ba9f8aee52c6fa066f568f05ccb556249abefdca9f",
+  "value_target_sha256": "11026b9854bdeaa26bdd9d46e27215b7c5cbf5e4ecfb1b34b274b68bac7bc035"
+}

@@ -50,8 +50,8 @@ acceptances and two false rejections across the suites.
 The integrity-verified development ledger configures 140 of 143
 offline tasks per suite and plans 280 slots. All 276 earlier provider
 request paths and bodies were retained. The ledger has zero generation
-attempts, and the staged checks made zero model requests. Docker
-isolation and release admission remain pending.
+attempts, and the staged checks made zero model requests. The isolated
+verification below covers the current plans.
 
 | Evidence | SHA-256 |
 | --- | --- |
@@ -62,3 +62,17 @@ isolation and release admission remain pending.
 | Original-grader comparisons | `e94896a856bb7104b4ce965e5ed089235dbd8b9aa3d1172e7da0bb403d874855` |
 | Focused JUnit report | `0e7f5b25f395fa6ac42009325cfc347a4a6fdbe331ed7f488da3e087cef863ed` |
 | Campaign setup file | `bc46b0599c8e3d70330d56af9b4749ddfe264a59df06d2412c0ed650a7ed09f6` |
+
+### Isolated verification of the frozen December 1 plans
+
+The current Protected plans route tasks 102 and 104 to these backend-ranking
+judges in both suites. An isolated replay bound each control to the planned
+public contract and judge digest. All 32 reservations matched their expected
+verdicts. Eight reused an identical judge and candidate payload, so the run
+executed 24 distinct isolated evaluations.
+
+The revised references and transpilation alternatives passed. Controls that
+returned a constant ranking, supplied incomplete or altered circuits, or
+changed a cost failed. The verification made zero model requests.
+Independent admission remains pending.
+[Isolated control receipt](artifacts/current-protected-review-2026-12-01/backend-ranking-controls.json)
