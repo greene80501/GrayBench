@@ -63,6 +63,7 @@ from graybench.campaign_setup import CampaignSetup, build_setup, execution_conte
 from graybench.capability_probe import CapabilityProbe, capture_probe, verify_accepted_probe
 from graybench.comparison import ComparisonPlan, compare_runs, frozen_public_tasks, make_plan
 from graybench.contracts import (
+    BATCH_ADAPTERS,
     BATCH_MODEL_METADATA,
     BatchGenerationCondition,
     BatchProtocol,
@@ -309,9 +310,11 @@ def _create_batch(args):
         raise StateError("Paired batch creation requires both predetermined run IDs")
     setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
     model = setup.protocol.model
-    route = {"openai-chat": "openai-chat-jsonl-v1", "gemini": "gemini-inline-v1"}.get(model.adapter)
+    route = next(
+        (r for r, (provider, _) in BATCH_ADAPTERS.items() if provider == model.adapter), None
+    )
     if route is None:
-        raise StateError("Batch campaigns currently require the OpenAI Chat or Gemini adapter")
+        raise StateError("The frozen model adapter has no supported batch route")
     limits = {
         field: getattr(args, field)
         for field in ("max_items_per_job", "max_input_bytes", "max_response_bytes")
@@ -481,9 +484,12 @@ def _run_batch_command(args):
     if action in {"pair-plan", "pair-commit", "compare"}:
         return _batch_pair_command(args)
     if action == "replay":
-        with verified_ledger_bundle_snapshot(
-            args.bundle, expected_manifest_digest=args.manifest_sha256
-        ) as (database, _verified), closing(Ledger(database, readonly=True)) as ledger:
+        with (
+            verified_ledger_bundle_snapshot(
+                args.bundle, expected_manifest_digest=args.manifest_sha256
+            ) as (database, _verified),
+            closing(Ledger(database, readonly=True)) as ledger,
+        ):
             return batch_score(BatchJournal(ledger), args.run_id)
     if not args.ledger.is_file():
         raise StateError("Batch ledger must already exist")

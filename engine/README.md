@@ -172,7 +172,7 @@ For a larger experiment, use the [full-suite and paired-run setup](../README.md)
 
 ## Run a provider batch
 
-Use an OpenAI Chat or Gemini campaign setup, its pinned dataset cache, and an
+Use an OpenAI Chat, Gemini, or Claude Messages campaign setup, its pinned dataset cache, and an
 authored pass and fail control for every task. The `gb` commands below use the
 locked engine and Qiskit dependencies from the workflow above.
 
@@ -190,6 +190,13 @@ the observation succeeded before `batch submit RUN.sqlite RUN_ID SHARD`. Read
 accepted jobs with `batch poll RUN.sqlite RUN_ID SHARD`. If a submission response is lost, use
 `batch recover RUN.sqlite RUN_ID SHARD JOB_ID` with an independently identified
 job ID. The recovery command only reads the provider's job.
+
+Claude Message Batches use a workspace-scoped Anthropic API key. GrayBench
+submits the frozen Messages inputs directly and matches the downloaded JSONL
+to the full planned `custom_id` roster. After an uncertain submission, recovery
+needs the job to end with downloadable results that match every planned ID and
+the provider's final counts. The recovery command saves those results for
+collection. Each shard gets one submission claim.
 
 Once each shard reaches a terminal state, run
 `batch observe RUN.sqlite RUN_ID SHARD --phase after`. The credential must be
@@ -498,8 +505,8 @@ in `settings`, and use a public scope such as `anthropic/workspace/graybench`.
 GrayBench freezes the `2026-10-21` API version in the request evidence and uses
 the provider's text content blocks as the answer. The API version uses
 provider-default sampling. The model snapshot, stop
-reason, usage and full response are retained for replay. Anthropic Message
-Batches require a separate delivery route and are unsupported by `batch`.
+reason, usage and full response are retained for replay. Use `batch create`
+with the same model specification to run an Anthropic Message Batch.
 
 Exact endpoint and model settings need evidence. An accepted request setting
 is not proof the provider

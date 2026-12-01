@@ -12,6 +12,31 @@ from threading import Thread
 
 import httpx
 import pytest
+from provider_fixtures import fixture_settings
+from test_batch_anthropic import (
+    CREATE_PATH as CLAUDE_CREATE,
+)
+from test_batch_anthropic import (
+    JOB_ID as CLAUDE_JOB_ID,
+)
+from test_batch_anthropic import (
+    JOB_PATH as CLAUDE_JOB,
+)
+from test_batch_anthropic import (
+    ORIGIN as CLAUDE_ORIGIN,
+)
+from test_batch_anthropic import (
+    OUTPUT_PATH as CLAUDE_OUTPUT,
+)
+from test_batch_anthropic import (
+    ROUTE as CLAUDE_ROUTE,
+)
+from test_batch_anthropic import (
+    claude_job,
+    claude_metadata,
+    claude_row,
+    jsonl,
+)
 from test_batch_campaign import frozen_judge
 from test_batch_journal import gemini_ack
 from test_batch_metadata import gemini_metadata
@@ -136,6 +161,8 @@ def openai_rows(items, candidates):
         (ROUTES[0], "hard", "protected", True, False),
         (ROUTES[0], "normal", "native", False, False),
         (ROUTES[1], "normal", "native", True, True),
+        (("anthropic-messages", CLAUDE_ORIGIN, CLAUDE_ROUTE), "normal", "native", True, False),
+        (("anthropic-messages", CLAUDE_ORIGIN, CLAUDE_ROUTE), "hard", "protected", True, False),
     ],
 )
 def test_batch_cli_socket_to_sandbox_with_offline_replay(
@@ -143,12 +170,15 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
 ):
     provider, origin, _ = route
     gemini = provider == "gemini"
+    claude = provider == "anthropic-messages"
+    uses_file_upload = provider == "openai-chat"
     model = ModelSpec(
         adapter=provider,
         model="test-model",
         base_url=origin,
         credential_env=ENV,
         credential_scope_id=f"{provider}/cli-fixture",
+        settings=fixture_settings(provider),
     )
     cache = Path(CACHE)
     setup = frozen_judge(suite, track, model, cache)
@@ -190,6 +220,7 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
     )
     created = run_cli(*create_args)
     assert created["state"] == "registered" and created["shard_sizes"] == [2]
+    assert created["batch_route"] == route[2]
     assert run_cli(*create_args) == created
     with closing(Ledger(ledger_path, readonly=True)) as ledger:
         assert ledger.verify()["events"] == 1
@@ -214,6 +245,11 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
             row["response"]["candidates"][0]["content"]["parts"] = [{"text": code}]
             rows.append(row)
         terminal["response"]["inlinedResponses"] = rows[::-1]
+    elif claude:
+        job_id = CLAUDE_JOB_ID
+        create_path = CLAUDE_CREATE
+        job_path = CLAUDE_JOB
+        terminal = claude_job(len(shard.items), "ended")
     else:
         job_id = "batch_verified"
         create_path = "/v1/batches"
@@ -230,11 +266,16 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
     metadata_path = "/v1beta/models/test-model" if gemini else "/v1/models/test-model"
 
     def serve(method, path, headers, body):
-        assert headers["x-goog-api-key" if gemini else "authorization"] == (
-            SECRET if gemini else f"Bearer {SECRET}"
-        )
+        if claude:
+            assert headers["x-api-key"] == SECRET and headers["anthropic-version"] == "2026-10-21"
+        else:
+            assert headers["x-goog-api-key" if gemini else "authorization"] == (
+                SECRET if gemini else f"Bearer {SECRET}"
+            )
         calls.append((method, path))
         if method == "GET" and path == metadata_path:
+            if claude:
+                return canonical(claude_metadata())
             changed = metadata_changed and calls.count(("GET", metadata_path)) > 1
             document = (
                 gemini_metadata("different-snapshot" if changed else "fixture-snapshot")
@@ -242,7 +283,7 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
                 else {"id": "test-model", "object": "model", "owned_by": "fixture", "created": 1}
             )
             return canonical(document)
-        if method == "POST" and path == "/v1/files" and not gemini:
+        if method == "POST" and path == "/v1/files" and uses_file_upload:
             message = BytesParser(policy=default).parsebytes(
                 b"Content-Type: " + headers["Content-Type"].encode() + b"\r\n\r\n" + body
             )
@@ -250,12 +291,15 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
             assert purpose.get_payload(decode=True) == b"batch"
             assert file.get_payload(decode=True) == expected
             return uploaded(shard)
-        if method == "GET" and path == FILE_PATH and not gemini:
+        if method == "GET" and path == FILE_PATH and uses_file_upload:
             return expected
         if method == "POST" and path == create_path:
             if gemini:
                 assert body == expected
                 return gemini_ack(shard)
+            if claude:
+                assert body == expected
+                return canonical(claude_job(len(shard.items)))
             fields = accepted_job(shard)
             assert json.loads(body) == {
                 k: v for k, v in fields.items() if k not in {"object", "id"}
@@ -263,7 +307,15 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
             return canonical(fields)
         if method == "GET" and path == job_path:
             return canonical(terminal)
-        assert method == "GET" and path == OUTPUT_PATH and not gemini
+        if claude:
+            assert method == "GET" and path == CLAUDE_OUTPUT
+            return jsonl(
+                [
+                    claude_row(item.key, code)
+                    for item, code in zip(selected[::-1], candidates[:count][::-1], strict=True)
+                ]
+            )
+        assert method == "GET" and path == OUTPUT_PATH and uses_file_upload
         return openai_rows(selected[::-1], candidates[:count][::-1])
 
     monkeypatch.setenv(ENV, SECRET)
@@ -285,7 +337,13 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
                 cli, "Transport", lambda spec, **kw: Transport(spec, client=client, **kw)
             )
             with pytest.raises(StateError, match="before control"):
-                run_cli("batch", "submit" if gemini else "prepare-input", ledger_path, RUN_ID, 0)
+                run_cli(
+                    "batch",
+                    "prepare-input" if uses_file_upload else "submit",
+                    ledger_path,
+                    RUN_ID,
+                    0,
+                )
             assert calls == []
             controls_args = ("batch", "control", ledger_path, RUN_ID, cache, controls_file)
             assert (
@@ -293,7 +351,7 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
                 == "in_progress"
             )
             assert run_cli(*controls_args, "--phase", "before")["state"] == "passed"
-            if not gemini:
+            if uses_file_upload:
                 assert (
                     run_cli("batch", "prepare-input", ledger_path, RUN_ID, 0)["state"]
                     == "input_verified"
@@ -323,6 +381,8 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
                 "changed" if metadata_changed else "stable_observed"
             )
     assert calls.count(("POST", create_path)) == 1
+    if claude:
+        assert calls.count(("GET", CLAUDE_OUTPUT)) == 1
     if not complete:
         assert received["reason"] == "batch_results_incomplete"
         assert received["slot_states"]["missing"] == 1

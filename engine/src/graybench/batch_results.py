@@ -1,6 +1,6 @@
 """Reconcile saved provider results with the exact registered sample roster."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from typing import Literal
 
@@ -10,11 +10,14 @@ from graybench.batch_evidence import (
     BatchPollObservation,
     BatchRead,
     BatchRegistration,
+    anthropic_outcomes_match,
+    anthropic_row_outcome,
+    batch_jsonl_rows,
     gemini_inline_rows,
     result_file_paths,
 )
 from graybench.batch_plan import BatchItem
-from graybench.contracts import Contract, Generation
+from graybench.contracts import ANTHROPIC_BATCH_ROUTE, Contract, Generation
 from graybench.identity import identity
 from graybench.providers import adapter
 from graybench.transport import parse_provider_json
@@ -48,7 +51,7 @@ class BatchResults(Contract):
     @property
     def complete(self) -> bool:
         return (
-            self.provider_state in {"completed", "BATCH_STATE_SUCCEEDED"}
+            self.provider_state in {"completed", "BATCH_STATE_SUCCEEDED", "ended"}
             and not (self.unavailable_files or self.conflicting_files or self.unexpected_keys)
             and not (self.malformed_rows or self.counts_disagree)
             and all(slot.state == "returned" for slot in self.items)
@@ -101,17 +104,6 @@ def choose_result_files(roles, reads):
     )
 
 
-def _openai_jsonl(raw: str):
-    lines = raw.split("\n")
-    if lines[-1] == "":
-        lines.pop()
-    for line in lines:
-        try:
-            yield parse_provider_json(line)
-        except (ValueError, RecursionError):
-            yield None
-
-
 def _slot_from_row(item, row, digest, model, provider, *, gemini):
     slot = {"item": item, "row_digests": (digest,)}
     error = row.get("error")
@@ -140,6 +132,21 @@ def _slot_from_row(item, row, digest, model, provider, *, gemini):
             )
         if type(response) is not dict:
             return BatchSlotResult(**slot, state="invalid_response")
+    return _generation_slot(slot, response, model, provider)
+
+
+def _anthropic_slot(item, row, digest, model, provider):
+    slot = {"item": item, "row_digests": (digest,)}
+    outcome = anthropic_row_outcome(row)
+    if outcome is None:
+        return BatchSlotResult(**slot, state="invalid_response")
+    result = row["result"]
+    if outcome != "succeeded":
+        return BatchSlotResult(**slot, state="provider_error", provider_error=result)
+    return _generation_slot(slot, result["message"], model, provider)
+
+
+def _generation_slot(slot, response, model, provider):
     try:
         generation = provider.parse(response)
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
@@ -172,7 +179,8 @@ def reconcile_batch(
     """Parse a verified terminal capture and its bound file reads in schedule order."""
     shard = registration.shard(index)
     model = registration.protocol.evaluation.model
-    gemini = registration.protocol.generation.route == "gemini-inline-v1"
+    route = registration.protocol.generation.route
+    gemini, anthropic = route == "gemini-inline-v1", route == ANTHROPIC_BATCH_ROUTE
     document = parse_provider_json(terminal.evidence["response_body"])
     paths = result_file_paths(observation)
     unavailable = tuple(
@@ -188,12 +196,15 @@ def reconcile_batch(
         rows = (
             row
             for capture in files.values()
-            for row in _openai_jsonl(capture.evidence["response_body"])
+            for row in batch_jsonl_rows(capture.evidence["response_body"])
         )
 
     by_key = defaultdict(list)
+    outcomes = Counter()
     malformed = 0
     for row in rows:
+        if anthropic:
+            outcomes[anthropic_row_outcome(row)] += 1
         if type(row) is not dict:
             malformed += 1
             continue
@@ -218,7 +229,12 @@ def reconcile_batch(
         matches = by_key.pop(item.key, ())
         if len(matches) == 1:
             ((row, digest),) = matches
-            slots.append(_slot_from_row(item, row, digest, model, provider, gemini=gemini))
+            result = (
+                _anthropic_slot(item, row, digest, model, provider)
+                if anthropic
+                else _slot_from_row(item, row, digest, model, provider, gemini=gemini)
+            )
+            slots.append(result)
         else:
             slots.append(
                 BatchSlotResult(
@@ -228,6 +244,10 @@ def reconcile_batch(
                 )
             )
 
+    if anthropic:
+        counts_disagree = bool(files) and not anthropic_outcomes_match(document, outcomes)
+    else:
+        counts_disagree = not gemini and _counts_disagree(document, slots)
     return BatchResults(
         roster_digest=registration.roster.digest,
         shard_index=index,
@@ -238,6 +258,6 @@ def reconcile_batch(
         conflicting_files=conflicting_files,
         unexpected_keys=tuple(sorted(by_key)),
         malformed_rows=malformed,
-        counts_disagree=not gemini and _counts_disagree(document, slots),
+        counts_disagree=counts_disagree,
         items=tuple(slots),
     )

@@ -323,9 +323,8 @@ def verify_records(db, events):
                     raise ValueError("Task conditions must be frozen at run creation")
                 task_conditions_frozen.add(event_run)
             if (
-                verified_native_cohort(
-                    protocols[event_run], setup, manifest_digests[event_run]
-                ) is not None
+                verified_native_cohort(protocols[event_run], setup, manifest_digests[event_run])
+                is not None
                 and event_run in runs
             ):
                 raise ValueError("Native cohort must be frozen at run creation")
@@ -660,6 +659,7 @@ def verify_records(db, events):
                     json.loads(evidence["content"]),
                     completion=Generation.model_validate_json(generation_blob["content"]).text,
                 )
+    batch_replay.verify_recovery_projections()
     for (run, phase), receipts in checkpoint_receipts.items():
         if (
             len(receipts) == len(sentinel_plans[run][0].cases)

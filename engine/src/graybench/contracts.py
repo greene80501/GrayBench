@@ -531,10 +531,12 @@ class Protocol(Contract):
         return conditions
 
 
-BatchRoute = Literal["openai-chat-jsonl-v1", "gemini-inline-v1"]
+ANTHROPIC_BATCH_ROUTE = "anthropic-messages-v1"
+BatchRoute = Literal["openai-chat-jsonl-v1", "gemini-inline-v1", "anthropic-messages-v1"]
 BATCH_ADAPTERS = {
     "openai-chat-jsonl-v1": ("openai-chat", "https://api.openai.com/v1"),
     "gemini-inline-v1": ("gemini", "https://generativelanguage.googleapis.com/v1beta"),
+    ANTHROPIC_BATCH_ROUTE: ("anthropic-messages", "https://api.anthropic.com/v1"),
 }
 DEFAULT_BATCH_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_BATCH_RECEIPT_BYTES = 64 * 1024 * 1024
@@ -581,6 +583,8 @@ class BatchProtocol(Contract):
             raise ValueError("Batch route requires its documented provider endpoint")
         if self.evaluation.retry.max_attempts != 1:
             raise ValueError("Batch evaluation requires one generation per sample")
+        if self.generation.route == ANTHROPIC_BATCH_ROUTE and not model.credential_env:
+            raise ValueError("Anthropic Message Batches require a workspace credential")
         if self.generation.model_metadata_policy and (
             not model.credential_env or model.discovery_policy != "required"
         ):

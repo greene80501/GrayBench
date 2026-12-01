@@ -2,6 +2,8 @@
 
 import json
 import re
+from collections import Counter
+from datetime import datetime
 from hashlib import sha256
 from typing import Literal, NamedTuple
 from urllib.parse import quote
@@ -10,6 +12,7 @@ from pydantic import Field, JsonValue
 
 from graybench.batch_plan import BatchRoster, batch_payload, build_batch_roster
 from graybench.contracts import (
+    ANTHROPIC_BATCH_ROUTE,
     BATCH_MODEL_METADATA,
     MAX_BATCH_RECEIPT_BYTES,
     BatchProtocol,
@@ -21,6 +24,8 @@ from graybench.identity import canonical, identity
 from graybench.request_evidence import CAPTURE_VERSION, client_built_headers_match
 from graybench.response_evidence import verify_response_capture
 from graybench.transport import parse_provider_json
+
+ANTHROPIC_BATCH_OUTCOMES = ("succeeded", "errored", "canceled", "expired")
 
 BATCH_TABLES = (
     "batch_registrations",
@@ -122,7 +127,8 @@ def bind_creation(
 ) -> tuple[BatchCreateRequest, BatchCreationClaim]:
     shard = registration.shard(index)
     protocol = registration.protocol
-    if protocol.generation.route == "openai-chat-jsonl-v1":
+    route = protocol.generation.route
+    if route == "openai-chat-jsonl-v1":
         if (
             not isinstance(input_file_id, str)
             or not re.fullmatch(r"file-[A-Za-z0-9_-]{1,200}", input_file_id)
@@ -140,9 +146,12 @@ def bind_creation(
         )
     else:
         if input_file_id is not None or file_read_sha256 is not None:
-            raise ValueError("Gemini inline submissions use the frozen input body")
-        model_name = quote(protocol.evaluation.model.model.removeprefix("models/"), safe="")
-        path = f"/models/{model_name}:batchGenerateContent"
+            raise ValueError("Inline batch submissions use the frozen input body")
+        if route == ANTHROPIC_BATCH_ROUTE:
+            path = "/messages/batches"
+        else:
+            model_name = quote(protocol.evaluation.model.model.removeprefix("models/"), safe="")
+            path = f"/models/{model_name}:batchGenerateContent"
         body = batch_payload(
             protocol, registration.roster, registration.requests, shard_index=index
         )
@@ -159,11 +168,16 @@ def bind_creation(
 
 
 def poll_path(registration: BatchRegistration, job_id: str) -> str:
-    openai = registration.protocol.generation.route == "openai-chat-jsonl-v1"
-    pattern = r"batch_[A-Za-z0-9_-]{1,200}" if openai else r"batches/[A-Za-z0-9_-]{1,200}"
+    route = registration.protocol.generation.route
+    if route == ANTHROPIC_BATCH_ROUTE:
+        pattern, prefix = r"msgbatch_[A-Za-z0-9_-]{1,200}", "/messages/batches/"
+    elif route == "openai-chat-jsonl-v1":
+        pattern, prefix = r"batch_[A-Za-z0-9_-]{1,200}", "/batches/"
+    else:
+        pattern, prefix = r"batches/[A-Za-z0-9_-]{1,200}", "/"
     if type(job_id) is not str or not re.fullmatch(pattern, job_id):
         raise ValueError("Malformed provider batch ID")
-    return f"/batches/{job_id}" if openai else f"/{job_id}"
+    return prefix + job_id
 
 
 def bound_batch_id(
@@ -187,12 +201,23 @@ def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, 
     except (ValueError, RecursionError):
         raise ValueError("Invalid batch receipt JSON") from None
     reject_model_credential(model_spec, value, "batch receipt")
-    if type(value) is not dict or type(value.get("metadata")) is not dict:
+    if type(value) is not dict:
         raise ValueError("Invalid batch receipt")
     shard = registration.shard(index)
-    metadata = value["metadata"]
     protocol = registration.protocol
-    if protocol.generation.route == "openai-chat-jsonl-v1":
+    route = protocol.generation.route
+    metadata = value.get("metadata")
+    if route == ANTHROPIC_BATCH_ROUTE:
+        job_id = value.get("id")
+        if value.get("type") != "message_batch":
+            raise ValueError("Invalid Anthropic batch type")
+        counts = _anthropic_batch_counts(value)
+        if sum(counts.values()) != len(shard.items):
+            raise ValueError("Anthropic job count differs from the frozen shard")
+        _anthropic_batch_state(registration, value, counts)
+    elif type(metadata) is not dict:
+        raise ValueError("Invalid batch receipt")
+    elif route == "openai-chat-jsonl-v1":
         job_id = value.get("id")
         if (
             value.get("object") != "batch"
@@ -224,6 +249,11 @@ class BatchRead(Contract):
     evidence: dict[str, JsonValue]
 
 
+class AnthropicRecoveryRead(Contract):
+    job: BatchRead
+    results: BatchRead | None
+
+
 class BatchPollObservation(Contract):
     kind: Literal["observed", "transport_error", "http_error", "invalid_receipt"]
     http_status: int | None
@@ -233,6 +263,24 @@ class BatchPollObservation(Contract):
     result_digest: str | None = None
     output_file_id: str | None = None
     error_file_id: str | None = None
+    result_path: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+def terminal_poll_groups(polls):
+    groups = {}
+    for receipt, observation in polls:
+        # Claude archives can lose their result URL while keeping the same final counts.
+        key = (
+            observation.result_digest
+            if observation.provider_state == "ended"
+            else observation.digest
+        )
+        group = groups.setdefault(key, [])
+        if group and observation.result_path is not None and group[0][1].result_path is None:
+            group.insert(0, (receipt, observation))
+        else:
+            group.append((receipt, observation))
+    return groups
 
 
 def verify_batch_read(
@@ -268,14 +316,51 @@ def inspect_batch_creation_capture(
 
 def inspect_batch_recovery(registration, index, claim, job_id, captured):
     """Validate one authenticated read of an independently identified job."""
+    anthropic = registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE
+    if anthropic != isinstance(captured, AnthropicRecoveryRead):
+        raise ValueError("Batch recovery evidence differs from its provider route")
+    job_read = captured.job if anthropic else captured
     path = poll_path(registration, job_id)
-    response = verify_batch_read(registration, index, path, captured)
+    response = verify_batch_read(registration, index, path, job_read)
     if (
         not registration.protocol.evaluation.model.credential_env
-        or not captured.evidence["auth_header_names"]
+        or not job_read.evidence["auth_header_names"]
     ):
         raise ValueError("Batch recovery requires the frozen credential")
-    return _bound_http_acceptance(registration, index, claim, "GET", path, captured, response)
+    observed = _bound_http_acceptance(registration, index, claim, "GET", path, job_read, response)
+    if anthropic:
+        status = inspect_batch_poll(registration, index, claim, job_id, job_read)
+        result_path = status.result_path
+        if (captured.results is None) != (result_path is None):
+            raise ValueError("Anthropic recovery file capture differs from its terminal job")
+        if captured.results is None:
+            return None
+        raw = verify_batch_read(registration, index, result_path, captured.results)
+        if (
+            captured.results.http_status != 200
+            or raw is None
+            or "error" in captured.results.evidence
+        ):
+            return None
+        rows = list(batch_jsonl_rows(raw))
+        try:
+            for row in rows:
+                canonical(row)
+        except (ValueError, RecursionError):
+            return None
+        keys = [row.get("custom_id") for row in rows if type(row) is dict]
+        shard = registration.shard(index)
+        if (
+            len(rows) != len(shard.items)
+            or len(keys) != len(rows)
+            or not all(type(key) is str for key in keys)
+            or set(keys) != {item.key for item in shard.items}
+            or not anthropic_outcomes_match(
+                parse_provider_json(response), Counter(anthropic_row_outcome(row) for row in rows)
+            )
+        ):
+            return None
+    return observed
 
 
 def _bound_http_acceptance(registration, index, claim, method, path, captured, response):
@@ -396,6 +481,8 @@ def gemini_inline_rows(document: dict) -> list[dict]:
 def result_file_paths(observation: BatchPollObservation) -> dict[str, str]:
     if not observation.terminal:
         raise ValueError("Batch result files require a terminal observation")
+    if observation.result_path is not None:
+        return {"output": observation.result_path}
     return {
         role: f"/files/{file_id}/content"
         for role, file_id in (
@@ -406,8 +493,88 @@ def result_file_paths(observation: BatchPollObservation) -> dict[str, str]:
     }
 
 
+def batch_jsonl_rows(raw: str):
+    lines = raw.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    for line in lines:
+        try:
+            yield parse_provider_json(line)
+        except (ValueError, RecursionError):
+            yield None
+
+
+def anthropic_row_outcome(row):
+    result = row.get("result") if type(row) is dict else None
+    if type(result) is not dict:
+        return None
+    outcome = result.get("type")
+    message, error = result.get("message"), result.get("error")
+    if outcome == "succeeded" and type(message) is dict and error is None:
+        return outcome
+    if outcome == "errored" and message is None and type(error) is dict:
+        return outcome
+    if outcome in ("canceled", "expired") and message is None and error is None:
+        return outcome
+    return None
+
+
+def anthropic_outcomes_match(document, outcomes):
+    counts = _anthropic_batch_counts(document)
+    return not outcomes[None] and all(
+        outcomes[state] == counts[state] for state in ANTHROPIC_BATCH_OUTCOMES
+    )
+
+
+def _anthropic_batch_counts(document):
+    counts = document.get("request_counts")
+    if (
+        type(counts) is not dict
+        or set(counts) != {"processing", *ANTHROPIC_BATCH_OUTCOMES}
+        or any(type(value) is not int or value < 0 for value in counts.values())
+    ):
+        raise ValueError("Invalid Anthropic batch counts")
+    return counts
+
+
+def _anthropic_batch_state(registration, document, counts):
+    state = document.get("processing_status")
+    if state not in ("in_progress", "canceling", "ended"):
+        raise ValueError("Unknown Anthropic batch state")
+    terminal = state == "ended"
+    pointer = document.get("results_url")
+    archived_at = document.get("archived_at")
+    archived = archived_at is not None
+    if archived:
+        try:
+            archive_time = datetime.fromisoformat(archived_at)
+            if not terminal or archive_time.utcoffset() is None:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError("Invalid Anthropic archive timestamp") from None
+    path = poll_path(registration, document.get("id")) + "/results"
+    expected_url = registration.protocol.evaluation.model.base_url + path
+    if (
+        counts["processing"] != (0 if terminal else sum(counts.values()))
+        or (terminal and not archived and pointer is None)
+        or (pointer is not None and (not terminal or pointer != expected_url))
+    ):
+        raise ValueError("Anthropic batch status or result path differs from its job")
+    return BatchPollObservation(
+        kind="observed",
+        http_status=200,
+        provider_state=state,
+        terminal=terminal,
+        result_digest=identity(counts) if terminal else None,
+        result_path=path if pointer is not None and not archived else None,
+    )
+
+
 def _observe_batch_status(registration: BatchRegistration, document: dict) -> BatchPollObservation:
-    if registration.protocol.generation.route == "gemini-inline-v1":
+    route = registration.protocol.generation.route
+    if route == ANTHROPIC_BATCH_ROUTE:
+        return _anthropic_batch_state(registration, document, _anthropic_batch_counts(document))
+    if route == "gemini-inline-v1":
         state = document["metadata"].get("state")
         pending = ("BATCH_STATE_PENDING", "BATCH_STATE_RUNNING")
         terminal_states = (
@@ -470,6 +637,7 @@ class BatchReplay:
         self.claims = {}
         self.creation_captures = {}
         self.recovery_reads = {}
+        self.anthropic_recovery_results = {}
         self.model_metadata = {}
         self.pair_commitments = {}
         self.pair_ready = set()
@@ -495,6 +663,37 @@ class BatchReplay:
             raise ValueError("Missing batch artifact")
         return artifact[0]
 
+    def _terminal_groups(self, key):
+        return terminal_poll_groups(
+            (receipt, observation)
+            for (scope, receipt), observation in self.terminal_polls.items()
+            if scope == key
+        )
+
+    def _require_anthropic_recovery_projections(self, key, captures, terminal_groups):
+        receipts = {
+            receipt: group[:1] if len(terminal_groups) == 1 else group
+            for group in terminal_groups.values()
+            for receipt, _ in group
+        }
+        for job_receipt, output_receipt in captures:
+            compatible = receipts.get(job_receipt)
+            if compatible is None or (
+                output_receipt is not None
+                and not any(
+                    ("output", output_receipt) in self.result_reads.get((key, receipt), ())
+                    for receipt, _ in compatible
+                )
+            ):
+                raise ValueError("Missing recorded Anthropic recovery projection")
+
+    def verify_recovery_projections(self):
+        for (key, job_id), captures in self.anthropic_recovery_results.items():
+            if self.accepted.get(key) == job_id and self._observed_jobs(key) == {job_id}:
+                self._require_anthropic_recovery_projections(
+                    key, captures, self._terminal_groups(key)
+                )
+
     def _replay_import(self, run_id, registration):
         from graybench.batch_results import (
             choose_result_files,
@@ -508,18 +707,20 @@ class BatchReplay:
                 raise ValueError("Batch import follows conflicting uploaded input evidence")
             if self._observed_jobs(key) != {self.accepted.get(key)}:
                 raise ValueError("Batch import follows conflicting job identities")
-            terminals = [
-                (receipt, observation)
-                for (scope, receipt), observation in self.terminal_polls.items()
-                if scope == key
-            ]
-            if len({observation.digest for _, observation in terminals}) != 1:
+            terminal_groups = self._terminal_groups(key)
+            if len(terminal_groups) != 1:
                 raise ValueError("Batch import lacks a consistent terminal response")
-            receipt, observation = terminals[0]
+            receipt, observation = next(iter(terminal_groups.values()))[0]
             terminal = BatchRead.model_validate_json(self._artifact(receipt))
+            recorded_reads = self.result_reads.get((key, receipt), ())
+            self._require_anthropic_recovery_projections(
+                key,
+                self.anthropic_recovery_results.get((key, self.accepted.get(key)), ()),
+                terminal_groups,
+            )
             reads = (
                 (role, BatchRead.model_validate_json(self._artifact(content)))
-                for role, content in self.result_reads.get((key, receipt), ())
+                for role, content in recorded_reads
             )
             files, conflicts = choose_result_files(result_file_paths(observation), reads)
             return reconcile_batch(
@@ -744,13 +945,31 @@ class BatchReplay:
             captures = self.recovery_reads.setdefault(key, [])
             if row["ordinal"] != len(captures) + 1:
                 raise ValueError("Batch recovery ordinals disagree with event order")
-            capture = BatchRead.model_validate_json(self._artifact(row["content"]))
+            capture_type = (
+                AnthropicRecoveryRead
+                if registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE
+                else BatchRead
+            )
+            capture = capture_type.model_validate_json(self._artifact(row["content"]))
             observed = inspect_batch_recovery(
                 registration, index, self.claims[key], row["searched_job_id"], capture
             )
             if row["observed_job_id"] != (observed[1] if observed else None):
                 raise ValueError("Recovered job ID differs from its authenticated receipt")
             captures.append(observed)
+            if (
+                isinstance(capture, AnthropicRecoveryRead)
+                and inspect_batch_poll(
+                    registration, index, self.claims[key], row["searched_job_id"], capture.job
+                ).terminal
+            ):
+                scope = (key, row["searched_job_id"])
+                self.anthropic_recovery_results.setdefault(scope, []).append(
+                    (
+                        capture.job.digest,
+                        capture.results.digest if capture.results is not None else None,
+                    )
+                )
             if run_id in self.imports:
                 self.new_result_evidence.add(key)
             return
@@ -828,7 +1047,10 @@ class BatchReplay:
             raise ValueError("Batch acceptance lacks a unique prior creation claim")
         acceptance = BatchAcceptance.model_validate_json(payload)
         job_id = bound_batch_id(registration, index, self.claims[key], acceptance)
-        guarded = run_id in self.controls
+        guarded = (
+            run_id in self.controls
+            or registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE
+        )
         if self._observed_jobs(key) - {job_id}:
             raise ValueError("Batch acceptance follows conflicting job identities")
         if (

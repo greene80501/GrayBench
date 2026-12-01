@@ -8,6 +8,7 @@ from urllib.parse import quote
 from pydantic import Field
 
 from graybench.contracts import (
+    ANTHROPIC_BATCH_ROUTE,
     BatchProtocol,
     BatchRoute,
     Contract,
@@ -15,6 +16,8 @@ from graybench.contracts import (
     reject_model_credential,
 )
 from graybench.identity import canonical, identity
+from graybench.providers import ANTHROPIC_API_VERSION, AnthropicMessages
+from graybench.request_headers import freeze_public_headers
 
 
 class BatchItem(Contract):
@@ -79,6 +82,8 @@ def openai_upload(protocol, roster, requests, index) -> OpenAIUpload:
 def _provider_row(route: BatchRoute, item: BatchItem, request: PreparedRequest) -> dict:
     if route == "gemini-inline-v1":
         return {"metadata": {"key": item.key}, "request": request.body}
+    if route == ANTHROPIC_BATCH_ROUTE:
+        return {"custom_id": item.key, "params": request.body}
     return {
         "custom_id": item.key,
         "method": "POST",
@@ -97,6 +102,8 @@ def _wire_bytes(route: BatchRoute, name: str, rows: list[dict]) -> bytes:
                 }
             }
         )
+    if route == ANTHROPIC_BATCH_ROUTE:
+        return canonical({"requests": rows})
     return b"".join(canonical(row) + b"\n" for row in rows)
 
 
@@ -105,8 +112,11 @@ def _validate_requests(protocol: BatchProtocol, requests: Mapping[str, PreparedR
     model = evaluation.model
     if set(requests) != set(evaluation.task_keys):
         raise ValueError("Prepared requests must cover the exact frozen batch task roster")
-    if protocol.generation.route == "openai-chat-jsonl-v1":
+    route = protocol.generation.route
+    if route == "openai-chat-jsonl-v1":
         expected_path = "/chat/completions"
+    elif route == ANTHROPIC_BATCH_ROUTE:
+        expected_path = "/messages"
     else:
         model_name = quote(model.model.removeprefix("models/"), safe="")
         expected_path = f"/models/{model_name}:generateContent"
@@ -119,13 +129,40 @@ def _validate_requests(protocol: BatchProtocol, requests: Mapping[str, PreparedR
         ):
             raise ValueError("Prepared batch request differs from its frozen source")
         reject_model_credential(model, request.model_dump(mode="json"), "batch input")
-        if protocol.generation.route == "openai-chat-jsonl-v1" and (
+        if route == "openai-chat-jsonl-v1" and (
             request.body.get("model") != model.model
             or request.body.get("stream") is not False
             or type(request.body.get("n")) is not int
             or request.body["n"] != 1
         ):
             raise ValueError("OpenAI batch requests require one non-streaming choice")
+        if route == ANTHROPIC_BATCH_ROUTE:
+            messages = request.body.get("messages")
+            if (
+                type(messages) is not list
+                or len(messages) != 1
+                or type(messages[0]) is not dict
+                or set(messages[0]) != {"role", "content"}
+                or messages[0]["role"] != "user"
+                or type(messages[0]["content"]) is not str
+                or not messages[0]["content"]
+            ):
+                raise ValueError("Anthropic batch requests require one public user message")
+            settings = AnthropicMessages().settings(model)
+            cap = settings.get("max_tokens")
+            expected = {"model": model.model, "messages": messages, **settings}
+            if evaluation.system_prompt is not None:
+                expected["system"] = evaluation.system_prompt
+            if (
+                type(cap) is not int
+                or cap <= 0
+                or canonical(request.body) != canonical(expected)
+                or request.setting_evidence != model.settings
+                or request.public_headers
+                != freeze_public_headers({"anthropic-version": ANTHROPIC_API_VERSION})
+                or request.credential_header_names != ("x-api-key",)
+            ):
+                raise ValueError("Anthropic batch request differs from the frozen Messages input")
 
 
 def _shards(

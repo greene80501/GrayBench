@@ -3,9 +3,11 @@
 from hashlib import sha256
 
 from graybench.batch_evidence import (
+    AnthropicRecoveryRead,
     BatchAcceptance,
     BatchCreateRequest,
     BatchCreationClaim,
+    BatchPollObservation,
     BatchRead,
     BatchRegistration,
     bind_creation,
@@ -15,6 +17,7 @@ from graybench.batch_evidence import (
     inspect_batch_recovery,
     poll_path,
     result_file_paths,
+    terminal_poll_groups,
     verify_batch_read,
 )
 from graybench.batch_input import OpenAIInputProgress
@@ -26,7 +29,7 @@ from graybench.batch_results import (
     completed_batch_import,
     reconcile_batch,
 )
-from graybench.contracts import MAX_BATCH_RECEIPT_BYTES
+from graybench.contracts import ANTHROPIC_BATCH_ROUTE, MAX_BATCH_RECEIPT_BYTES
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError, now
 from graybench.providers import adapter
@@ -157,7 +160,10 @@ class BatchJournal:
         with self.ledger.transaction():
             registration = self._registration(run_id)
             registration.shard(index)
-            if registration.control_context is not None:
+            if (
+                registration.control_context is not None
+                or registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE
+            ):
                 raise StateError("Guarded batch acceptance requires a captured provider request")
             claimed = self._step(run_id, index, "claimed")
             if claimed is None:
@@ -393,6 +399,8 @@ class BatchJournal:
                 "batch_creation_captured", run_id=run_id, shard_index=index, content=content
             )
             self._admit_observed_job(run_id, index, observed)
+            if observed and registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE:
+                self._attach_anthropic_recovery_results(registration, index, observed[1])
         return self.status(run_id, index)
 
     def recover(self, run_id: str, index: int, job_id: str, transport: Transport) -> dict:
@@ -419,7 +427,18 @@ class BatchJournal:
                 )
             except ValueError as exc:
                 raise StateError(str(exc)) from exc
-        capture = self._exchange(request, transport, "GET", path)
+        job_read = self._exchange(request, transport, "GET", path)
+        capture = job_read
+        if registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE:
+            result_path = inspect_batch_poll(
+                registration, index, claim, job_id, job_read
+            ).result_path
+            result_read = (
+                self._read(registration, index, result_path, transport, json_lines=True)
+                if result_path is not None
+                else None
+            )
+            capture = AnthropicRecoveryRead(job=job_read, results=result_read)
         observed = inspect_batch_recovery(registration, index, claim, job_id, capture)
         with self.ledger.transaction():
             ordinal = self.ledger.db.execute(
@@ -440,7 +459,43 @@ class BatchJournal:
                 content=content,
             )
             self._admit_observed_job(run_id, index, observed)
+            if isinstance(capture, AnthropicRecoveryRead):
+                self._attach_anthropic_recovery_results(registration, index, job_id)
         return self.status(run_id, index)
+
+    def _attach_anthropic_recovery_results(self, registration, index, job_id):
+        """Once a job is bound, all its recovered terminal and file reads count."""
+        run_id = registration.roster.run_id
+        status = self.status(run_id, index)
+        if status["state"] != "accepted" or status["job_id"] != job_id:
+            return
+        reads = self.ledger.db.execute(
+            "SELECT content FROM batch_recovery_reads "
+            "WHERE run_id=? AND shard_index=? AND searched_job_id=? ORDER BY ordinal",
+            (run_id, index, job_id),
+        ).fetchall()
+        claimed = self._step(run_id, index, "claimed")
+        claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+        for row in reads:
+            capture = AnthropicRecoveryRead.model_validate(self.ledger.blob(row["content"]))
+            observation = inspect_batch_poll(registration, index, claim, job_id, capture.job)
+            if not observation.terminal:
+                continue
+            job_receipt = capture.job.digest
+            if not self.ledger.db.execute(
+                "SELECT 1 FROM batch_polls WHERE run_id=? AND shard_index=? AND content=? LIMIT 1",
+                (run_id, index, job_receipt),
+            ).fetchone():
+                self._record_poll(registration, index, job_id, capture.job)
+            if capture.results is None:
+                continue
+            terminal = self.status(run_id, index).get("terminal_receipt", job_receipt)
+            if not self.ledger.db.execute(
+                "SELECT 1 FROM batch_result_reads WHERE run_id=? AND shard_index=? "
+                "AND role='output' AND terminal_receipt=? AND content=? LIMIT 1",
+                (run_id, index, terminal, capture.results.digest),
+            ).fetchone():
+                self._record_result_read(run_id, index, "output", terminal, capture.results)
 
     def poll(self, run_id: str, index: int, transport: Transport) -> dict:
         """Perform one bounded GET on the accepted job and retain its capture."""
@@ -452,26 +507,30 @@ class BatchJournal:
             return current
         capture = self._read(registration, index, current["poll_path"], transport)
         with self.ledger.transaction():
-            claimed = self._step(run_id, index, "claimed")
-            if claimed is None:
-                raise StateError("Batch poll lacks its frozen creation claim")
-            claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
-            observation = inspect_batch_poll(registration, index, claim, current["job_id"], capture)
-            ordinal = self.ledger.db.execute(
-                "SELECT COALESCE(max(ordinal),0)+1 FROM batch_polls "
-                "WHERE run_id=? AND shard_index=?",
-                (run_id, index),
-            ).fetchone()[0]
-            content = self.ledger._blob(capture.model_dump(mode="json"))
-            projection = self.ledger._blob(observation.model_dump(mode="json"))
-            self.ledger.db.execute(
-                "INSERT INTO batch_polls VALUES (?,?,?,?,?,?)",
-                (run_id, index, ordinal, content, projection, now()),
-            )
-            self.ledger._event(
-                "batch_polled", run_id=run_id, shard_index=index, ordinal=ordinal, content=content
-            )
+            self._record_poll(registration, index, current["job_id"], capture)
         return self.status(run_id, index)
+
+    def _record_poll(self, registration, index, job_id, capture):
+        run_id = registration.roster.run_id
+        claimed = self._step(run_id, index, "claimed")
+        if claimed is None:
+            raise StateError("Batch poll lacks its frozen creation claim")
+        claim = BatchCreationClaim.model_validate(self.ledger.blob(claimed["content"]))
+        observation = inspect_batch_poll(registration, index, claim, job_id, capture)
+        ordinal = self.ledger.db.execute(
+            "SELECT COALESCE(max(ordinal),0)+1 FROM batch_polls WHERE run_id=? AND shard_index=?",
+            (run_id, index),
+        ).fetchone()[0]
+        content = self.ledger._blob(capture.model_dump(mode="json"))
+        projection = self.ledger._blob(observation.model_dump(mode="json"))
+        self.ledger.db.execute(
+            "INSERT INTO batch_polls VALUES (?,?,?,?,?,?)",
+            (run_id, index, ordinal, content, projection, now()),
+        )
+        self.ledger._event(
+            "batch_polled", run_id=run_id, shard_index=index, ordinal=ordinal, content=content
+        )
+        return content
 
     def terminal_poll(self, run_id: str, index: int) -> BatchRead:
         """Retrieve the first compatible terminal capture for result verification."""
@@ -528,25 +587,28 @@ class BatchJournal:
             capture = self._read(registration, index, path, transport, json_lines=True)
             verify_batch_read(registration, index, path, capture)
             with self.ledger.transaction():
-                ordinal = self.ledger.db.execute(
-                    "SELECT COALESCE(max(ordinal),0)+1 FROM batch_result_reads "
-                    "WHERE run_id=? AND shard_index=? AND role=?",
-                    (run_id, index, role),
-                ).fetchone()[0]
-                content = self.ledger._blob(capture.model_dump(mode="json"))
-                self.ledger.db.execute(
-                    "INSERT INTO batch_result_reads VALUES (?,?,?,?,?,?,?)",
-                    (run_id, index, role, ordinal, terminal.digest, content, now()),
-                )
-                self.ledger._event(
-                    "batch_result_read",
-                    run_id=run_id,
-                    shard_index=index,
-                    role=role,
-                    ordinal=ordinal,
-                    content=content,
-                )
+                self._record_result_read(run_id, index, role, terminal.digest, capture)
         return self.results(run_id, index)
+
+    def _record_result_read(self, run_id, index, role, terminal, capture):
+        ordinal = self.ledger.db.execute(
+            "SELECT COALESCE(max(ordinal),0)+1 FROM batch_result_reads "
+            "WHERE run_id=? AND shard_index=? AND role=?",
+            (run_id, index, role),
+        ).fetchone()[0]
+        content = self.ledger._blob(capture.model_dump(mode="json"))
+        self.ledger.db.execute(
+            "INSERT INTO batch_result_reads VALUES (?,?,?,?,?,?,?)",
+            (run_id, index, role, ordinal, terminal, content, now()),
+        )
+        self.ledger._event(
+            "batch_result_read",
+            run_id=run_id,
+            shard_index=index,
+            role=role,
+            ordinal=ordinal,
+            content=content,
+        )
 
     def results(self, run_id: str, index: int) -> BatchResults:
         """Reconcile captured responses without network access or judging code."""
@@ -608,13 +670,14 @@ class BatchJournal:
         if not rows:
             return {}
         latest = None
-        terminal = {}
+        terminals = []
         for row in rows:
             observation = self.ledger.blob(row["observation"])
             if observation["kind"] == "observed":
                 latest = observation
             if observation["terminal"]:
-                terminal.setdefault(row["observation"], (row["content"], observation))
+                terminals.append((row["content"], BatchPollObservation.model_validate(observation)))
+        terminal = terminal_poll_groups(terminals)
         state = {
             "provider_state": latest["provider_state"] if latest is not None else None,
             "terminal": bool(terminal),
@@ -624,8 +687,8 @@ class BatchJournal:
         if len(terminal) > 1:
             state.update(provider_state=None, terminal_conflict=True)
         elif terminal:
-            receipt, observed = next(iter(terminal.values()))
-            state.update(provider_state=observed["provider_state"], terminal_receipt=receipt)
+            receipt, observed = next(iter(terminal.values()))[0]
+            state.update(provider_state=observed.provider_state, terminal_receipt=receipt)
         return state
 
     def status(self, run_id: str, index: int) -> dict:
