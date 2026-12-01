@@ -23,6 +23,10 @@ The per-study records keep unknown model revisions, generation settings and
 evaluator identities explicit. The local offline cohort has 143 tasks per suite.
 Exact matched comparisons require per-task outcomes for the 143 shared IDs.
 
+The [December 1 replication audit](published-qhe-replication-2026-12-01.md)
+traces the published-to-local score gaps using the same candidate answers,
+task IDs and recorded judgment conditions where available.
+
 ## Run the audit
 
 From `engine/` with the pinned dataset cache and a current frozen setup:

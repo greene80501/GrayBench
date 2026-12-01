@@ -1,0 +1,98 @@
+# Qiskit HumanEval replication audit
+
+These December 1 development diagnostics compare published pass@1, replayed
+answers and fresh answers. Quantum Leap published five samples for each of
+151 tasks per suite. The replay uses the released candidate code and released
+unit-test bytes in GrayBench’s pinned Native evaluator. The shared cohort
+contains 143 tasks per suite after the eight external-service exclusions.
+[Quantum Leap Table 2](https://arxiv.org/html/2610.28678v1#S4.T2) ·
+[Released artifacts](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71)
+
+## Gemini 3.6 Flash
+
+| Pass@1 condition | Normal | Hard |
+| --- | ---: | ---: |
+| Published, all tasks | 483/755 (63.97%) | 308/755 (40.79%) |
+| Published, shared task IDs | 483/715 (67.55%) | 308/715 (43.08%) |
+| Same saved answers and released tests in GrayBench | 460/715 (64.34%) | 361/715 (50.49%) |
+| Fresh answers, released tasks and tests in GrayBench | 542/715 (75.80%) | 440/715 (61.54%) |
+
+| Step in the comparison | Normal change | Hard change |
+| --- | ---: | ---: |
+| Restrict published answers to shared task IDs | +3.58 pp | +2.28 pp |
+| Score the saved answers in GrayBench | −3.22 pp | +7.41 pp |
+| Score fresh responses in GrayBench | +11.47 pp | +11.05 pp |
+| Fresh GrayBench minus full published score | +11.83 pp | +20.74 pp |
+
+All 308 published Hard passes still passed in the released-test replay.
+GrayBench passed 53 additional saved answers. The published logs for 38 of
+those answers report a missing IBM Runtime module. Removing that module
+reproduced the error on all 38 with identical answer and test payloads.
+The remaining logs report five fake-backend import failures, five missing
+QASM importers and five undefined entry points. [Published Hard verdicts](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/data/results/gemini-3.6-flash/qiskit_humaneval_hard/results_20260909_142431.json)
+
+The fresh run used the Gemini API and published prompt template. Its requests
+specified temperature 0.8 and an 8,192-token cap. Google’s Gemini 3.6 Flash
+documentation says that model ignores the temperature parameter, so the
+request does not establish effective sampling. [Google model guide](https://aistudio.google.com/docs/whats-new-gemini-3.6#sampling-parameter-deprecation)
+
+The receipts record 26 Normal
+and 48 Hard responses that reached the token cap. The paper leaves the
+Qiskit HumanEval cap unspecified, so the +11.05-point Hard change
+measures the effect of switching answer sets with the judge held fixed.
+The published answer export and hosted model metadata leave the cause
+of that change unresolved. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
+
+## Gemma, Haiku and GPT-OSS
+
+- **Gemma 3 4B IT.** On shared Normal answers the published labels give
+  492/715 passes while GrayBench gives 72/715. All 434 published-only
+  passes reached the test phase and failed there. A 17-pair isolated
+  diagnostic reproduced 15 sampled disagreements when the Normal check
+  ran. Both positive controls passed with and without that invocation.
+  This establishes a possible failure mode. The published evaluator’s
+  invocation and environment for that historical run remain unresolved.
+  Hard scored 0/715 against one published pass on the same task IDs.
+  [Quantum Leap Table 2](https://arxiv.org/html/2610.28678v1#S4.T2)
+- **Claude Haiku 4.5.** The same 143 Anthropic Message Batches responses
+  scored 22/143 (15.38%) with the original parser and 56/143 (39.16%)
+  with the pre-existing unique-entry-point parser. The latter still
+  rejected 33 responses because multiple blocks defined the requested
+  function. Another 52 reached the test phase and failed, and two failed
+  during candidate loading. Novo et al. report 75/151 (49.7%) zero-shot.
+  With eight exclusions, their unknown pass count on shared IDs can
+  range from 67 to 75, leaving a gap of 11 to 19 passes after the parser
+  change. [Novo et al. Table 3](https://arxiv.org/html/2603.22184#S4.T3)
+- **GPT-OSS 20B.** The Ollama run scored 57/143 (39.86%) Normal and
+  37/143 (25.87%) Hard. IBM reports 27.15% and 15.89% under greedy
+  decoding. GrayBench’s released-task prompt wrapper, Ollama deployment
+  and execution setup remain distinct experimental conditions.
+  [IBM Table 2](https://arxiv.org/html/2508.20907#S4.T2)
+
+The released tests also failed the supplied canonical solution on task 104
+and accepted an incorrect control on that task in both suites. The audit
+keeps the complete predeclared cohort in each result. Task validity and
+independent review still govern release eligibility.
+
+## Reproduce the audit
+
+The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
+contains aggregated results and a digest of the consumed input receipts.
+Use the retained `outputs/published-qhe-replication-20261201/` archive
+from the benchmark workspace. Its public source manifest pins the
+released task, answer and label files. The verifier reconstructs the
+requests and exact judge payload hashes, pairs the verdicts by task and
+sample, and recalculates the counts and score differences.
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_replication.py \
+  REPLICATION_ARCHIVE \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/summary.json --check
+```
+
+The verifier reproduced the same summary bytes on Windows and isolated
+Linux. This verifies the saved evidence and arithmetic. Independent execution
+would require the original model responses and evaluator conditions.
+The audit runs offline and has no API or credential dependencies. The
+fresh Gemma run is outside the artifact’s frozen scope.

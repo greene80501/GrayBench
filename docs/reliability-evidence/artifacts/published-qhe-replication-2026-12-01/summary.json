@@ -1,0 +1,306 @@
+{
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "excluded_external_task_ids": [
+    43,
+    97,
+    98,
+    122,
+    129,
+    133,
+    134,
+    146
+  ],
+  "gemini_3_6_flash": {
+    "hard": {
+      "dependency_audit": {
+        "outcomes_without_runtime": {
+          "candidate_error": 21,
+          "fail": 17
+        },
+        "paired_missing_runtime_failures": 38,
+        "published_log_causes": {
+          "circ_to_gate_undefined": 5,
+          "fake_backend_import_failure": 5,
+          "ibm_runtime_missing": 38,
+          "qasm_importer_missing": 5
+        }
+      },
+      "fresh": {
+        "finish_by_outcome": {
+          "MAX_TOKENS": {
+            "candidate_error": 47,
+            "pass": 1
+          },
+          "STOP": {
+            "candidate_error": 95,
+            "fail": 133,
+            "pass": 439
+          }
+        },
+        "model": "gemini-3.6-flash",
+        "outcomes": {
+          "candidate_error": 142,
+          "fail": 133,
+          "pass": 440
+        },
+        "output_limit": 8192,
+        "score": {
+          "answers": 715,
+          "passes": 440,
+          "percent": 61.5385
+        }
+      },
+      "gap_percentage_points": {
+        "fresh_vs_saved_answers": 11.049,
+        "full_difference": 20.7438,
+        "saved_answer_judging": 7.4126,
+        "task_scope": 2.2822
+      },
+      "graybench_replay": {
+        "answers": 715,
+        "passes": 361,
+        "percent": 50.4895
+      },
+      "paired_verdicts": {
+        "both_nonpassing": 354,
+        "both_pass": 308,
+        "graybench_only": 53,
+        "published_only": 0
+      },
+      "published_full": {
+        "answers": 755,
+        "passes": 308,
+        "percent": 40.7947
+      },
+      "published_only_by_replay_phase": {},
+      "published_shared_ids": {
+        "answers": 715,
+        "passes": 308,
+        "percent": 43.0769
+      }
+    },
+    "normal": {
+      "fresh": {
+        "finish_by_outcome": {
+          "MAX_TOKENS": {
+            "candidate_error": 26
+          },
+          "STOP": {
+            "candidate_error": 33,
+            "fail": 114,
+            "pass": 542
+          }
+        },
+        "model": "gemini-3.6-flash",
+        "outcomes": {
+          "candidate_error": 59,
+          "fail": 114,
+          "pass": 542
+        },
+        "output_limit": 8192,
+        "score": {
+          "answers": 715,
+          "passes": 542,
+          "percent": 75.8042
+        }
+      },
+      "gap_percentage_points": {
+        "fresh_vs_saved_answers": 11.4685,
+        "full_difference": 11.8307,
+        "saved_answer_judging": -3.2168,
+        "task_scope": 3.5789
+      },
+      "graybench_replay": {
+        "answers": 715,
+        "passes": 460,
+        "percent": 64.3357
+      },
+      "paired_verdicts": {
+        "both_nonpassing": 152,
+        "both_pass": 380,
+        "graybench_only": 80,
+        "published_only": 103
+      },
+      "published_full": {
+        "answers": 755,
+        "passes": 483,
+        "percent": 63.9735
+      },
+      "published_only_by_replay_phase": {
+        "test": 103
+      },
+      "published_shared_ids": {
+        "answers": 715,
+        "passes": 483,
+        "percent": 67.5524
+      }
+    }
+  },
+  "gemma_3_4b_it_replay": {
+    "hard": {
+      "graybench_replay": {
+        "answers": 715,
+        "passes": 0,
+        "percent": 0.0
+      },
+      "paired_verdicts": {
+        "both_nonpassing": 714,
+        "both_pass": 0,
+        "graybench_only": 0,
+        "published_only": 1
+      },
+      "published_full": {
+        "answers": 755,
+        "passes": 1,
+        "percent": 0.1325
+      },
+      "published_only_by_replay_phase": {
+        "candidate": 1
+      },
+      "published_shared_ids": {
+        "answers": 715,
+        "passes": 1,
+        "percent": 0.1399
+      }
+    },
+    "normal": {
+      "graybench_replay": {
+        "answers": 715,
+        "passes": 72,
+        "percent": 10.0699
+      },
+      "paired_verdicts": {
+        "both_nonpassing": 209,
+        "both_pass": 58,
+        "graybench_only": 14,
+        "published_only": 434
+      },
+      "published_full": {
+        "answers": 755,
+        "passes": 492,
+        "percent": 65.1656
+      },
+      "published_only_by_replay_phase": {
+        "test": 434
+      },
+      "published_shared_ids": {
+        "answers": 715,
+        "passes": 492,
+        "percent": 68.8112
+      },
+      "test_invocation_intervention": {
+        "agreeing_answer": 1,
+        "canonical": 1,
+        "disagreement": 15
+      }
+    }
+  },
+  "gpt_oss_20b_local": {
+    "hard": {
+      "finish_by_outcome": {
+        "length": {
+          "candidate_error": 10
+        },
+        "stop": {
+          "candidate_error": 74,
+          "fail": 22,
+          "pass": 37
+        }
+      },
+      "model": "gpt-oss:20b",
+      "outcomes": {
+        "candidate_error": 84,
+        "fail": 22,
+        "pass": 37
+      },
+      "output_limit": 8192,
+      "score": {
+        "answers": 143,
+        "passes": 37,
+        "percent": 25.8741
+      }
+    },
+    "normal": {
+      "finish_by_outcome": {
+        "length": {
+          "candidate_error": 7
+        },
+        "stop": {
+          "candidate_error": 58,
+          "fail": 21,
+          "pass": 57
+        }
+      },
+      "model": "gpt-oss:20b",
+      "outcomes": {
+        "candidate_error": 65,
+        "fail": 21,
+        "pass": 57
+      },
+      "output_limit": 8192,
+      "score": {
+        "answers": 143,
+        "passes": 57,
+        "percent": 39.8601
+      }
+    }
+  },
+  "haiku_4_5_normal": {
+    "different_extractions": 60,
+    "gained": 34,
+    "lost": 0,
+    "model": "claude-haiku-4-5-20251001",
+    "published_possible_passes_on_shared_ids": [
+      67,
+      75
+    ],
+    "published_zero_shot": {
+      "answers": 151,
+      "passes": 75,
+      "percent": 49.6689
+    },
+    "remaining_published_pass_gap_on_shared_ids": [
+      11,
+      19
+    ],
+    "v1": {
+      "answers": 143,
+      "passes": 22,
+      "percent": 15.3846
+    },
+    "v4": {
+      "answers": 143,
+      "passes": 56,
+      "percent": 39.1608
+    },
+    "v4_extraction_rejections_by_matching_function_blocks": {
+      "2": 29,
+      "3": 4
+    },
+    "v4_nonpass_phase_counts": {
+      "candidate": 2,
+      "extraction": 33,
+      "test": 52
+    },
+    "v4_outcomes": {
+      "candidate_error": 63,
+      "fail": 24,
+      "pass": 56
+    }
+  },
+  "input_file_count": 6663,
+  "input_receipts_digest": "0dba2d49eb398ea9f6dd0fe1afca628401b926eb3798a80ae927820b5aeebb81",
+  "native_worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "released_reference_controls": {
+    "canonical_failure": "qiskitHumanEval/104",
+    "canonical_passes_per_suite": {
+      "hard": 142,
+      "normal": 142
+    },
+    "incorrect_control_accepted_on_same_task": true
+  },
+  "schema": "graybench_qhe_published_replication_audit_v1",
+  "study_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71"
+}
