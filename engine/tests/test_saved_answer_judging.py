@@ -1,15 +1,23 @@
 import hashlib
 import json
 import os
+import sqlite3
 import sys
 from contextlib import closing
 from pathlib import Path
 
+import httpx
 import pytest
+from test_batch_plan import RUN_ID
+from test_batch_poll import gemini_status
+from test_batch_results import finish_gemini, gemini_row
 
 from graybench import cli, reference_scan
+from graybench.batch_campaign import BatchGrader
+from graybench.batch_journal import BatchJournal
+from graybench.batch_plan import build_batch_roster
 from graybench.campaign_setup import build_setup, execution_context
-from graybench.contracts import Generation
+from graybench.contracts import BatchGenerationCondition, BatchProtocol, Generation, ModelSpec
 from graybench.datasets import load_suite
 from graybench.evaluation_campaign import JudgmentRunner
 from graybench.identity import canonical, identity
@@ -17,6 +25,7 @@ from graybench.judge import Judgment
 from graybench.judgment_evidence import completion_binding
 from graybench.ledger import Ledger, StateError
 from graybench.providers import adapter
+from graybench.transport import Transport
 from graybench.upstream import UpstreamJudge
 from graybench.upstream_evidence import capture_judgment
 
@@ -96,10 +105,10 @@ def saved_run(model, tmp_path, monkeypatch, capsys, fixture_docker_endpoint):
         calls.clear()
         return task, run
 
-    def target(task, *, recipe=None):
+    def target(task, *, recipe=None, model_override=None):
         setup = build_setup(
             "replacement judge",
-            model,
+            model if model_override is None else model_override,
             (task,),
             IMAGE,
             repeats=2,
@@ -200,3 +209,91 @@ def test_archive_rejudgment_rejects_a_revised_public_request(saved_run, returned
     with pytest.raises(StateError, match="archived request"):
         invoke("saved-answer-plan", db, run, setup_path, cache, plan_path)
     assert not plan_path.exists() and not calls
+
+
+@pytest.mark.parametrize("revised_request", [False, True])
+def test_batch_archive_rejudgment_uses_the_verified_complete_import(
+    saved_run, revised_request, monkeypatch
+):
+    _, target, invoke, calls, paths = saved_run
+    db, cache, setup_path, plan_path, evidence = paths
+    task = load_suite("normal", cache)[6 if revised_request else 0]
+    model = ModelSpec(
+        adapter="gemini",
+        model="test-model",
+        base_url="https://generativelanguage.googleapis.com/v1beta",
+    )
+    original = build_setup("original batch", model, (task,), IMAGE, repeats=2)
+    protocol = BatchProtocol(
+        evaluation=original.protocol,
+        generation=BatchGenerationCondition(route="gemini-inline-v1"),
+    )
+    (key,) = protocol.evaluation.task_keys
+    requests = {key: adapter("gemini").prepare(model, task.public, None)}
+    roster = build_batch_roster(protocol, requests, run_id=RUN_ID)
+    shard = roster.shards[0]
+    target(task, model_override=model)
+    with closing(Ledger(db)) as book:
+        journal = BatchJournal(book)
+        journal.register(protocol, roster, requests)
+        first, second = shard.items
+        finish_gemini(
+            journal, shard, model, [gemini_row(second.key, refused=True), gemini_row(first.key)]
+        )
+        with pytest.raises(StateError, match="requires a recorded batch result import"):
+            invoke("saved-answer-plan", db, RUN_ID, setup_path, cache, plan_path)
+        historical = db.with_name("historical-batch.sqlite")
+        with closing(sqlite3.connect(historical)) as copy:
+            book.db.backup(copy)
+            copy.execute("DROP TABLE batch_judgment_steps")
+            copy.execute("DROP TABLE batch_result_imports")
+        with pytest.raises(StateError, match="requires a recorded batch result import"):
+            invoke("saved-answer-plan", historical, RUN_ID, setup_path, cache, plan_path)
+        imported = journal.import_results(RUN_ID)
+        assert BatchGrader(journal, RUN_ID, original, cache).step()["outcome"] == "fail"
+    calls.clear()
+    before = hashlib.sha256(db.read_bytes()).hexdigest()
+    if revised_request:
+        target(task, recipe="qhe6-basis-preparation-graph-v1", model_override=model)
+        with pytest.raises(StateError, match="archived request"):
+            invoke("saved-answer-plan", db, RUN_ID, setup_path, cache, plan_path)
+        assert not plan_path.exists() and not calls
+        return
+
+    planned = invoke("saved-answer-plan", db, RUN_ID, setup_path, cache, plan_path)
+    assert planned["returned_samples"] == planned["planned_samples"] == 2
+    plan = json.loads(plan_path.read_bytes())
+    assert plan["source_protocol_digest"] == protocol.digest
+    assert plan["source_batch"]["import_digest"] == imported.digest
+    assert [slot["sample_id"] for slot in plan["slots"]] == [first.key, second.key]
+    assert plan["slots"][0]["original_outcome"] == "fail"
+    assert plan["slots"][0]["original_judgment_digest"]
+    assert plan["slots"][1]["original_outcome"] is None
+    assert not calls
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    result = invoke("saved-answer-run", db, plan_path, setup_path, cache, evidence)
+    assert calls == ["return 12", ""]
+    assert result["verdict_transitions"] == {"fail -> pass": 1, "unjudged -> candidate_error": 1}
+    assert result["saved_answer_pass_fraction"] == 0.5
+    assert result["publication_eligible"] is False
+    assert invoke("saved-answer-verify", db, plan_path, setup_path, cache, evidence) == result
+    assert calls == ["return 12", ""]
+    assert hashlib.sha256(db.read_bytes()).hexdigest() == before
+
+    with closing(Ledger(db)) as book:
+        journal = BatchJournal(book)
+        registration = journal._registration(RUN_ID)
+        job = journal.status(RUN_ID, 0)
+        changed = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED"))
+        changed["response"]["inlinedResponses"] = [gemini_row(first.key), gemini_row(second.key)]
+        with httpx.Client(
+            transport=httpx.MockTransport(lambda _: httpx.Response(200, content=canonical(changed)))
+        ) as client:
+            capture = journal._read(
+                registration, 0, job["poll_path"], Transport(model, client=client)
+            )
+        # A poll started before import can append contradictory terminal evidence later.
+        with book.transaction():
+            journal._record_poll(registration, 0, job["job_id"], capture)
+    with pytest.raises(StateError, match="no longer has a complete, unambiguous import"):
+        invoke("saved-answer-verify", db, plan_path, setup_path, cache, evidence)

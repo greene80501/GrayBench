@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from graybench.batch_journal import BatchJournal
+from graybench.batch_results import completed_batch_import
 from graybench.campaign_runner import bind_campaign_runtime, unavailable_runtime
 from graybench.comparison import frozen_public_tasks
 from graybench.contracts import Contract, Generation, PreparedRequest
@@ -34,6 +36,11 @@ class ArchiveSlot(Contract):
     original_judgment_digest: Digest | None
 
 
+class BatchArchiveBinding(Contract):
+    registration_digest: Digest
+    import_digest: Digest
+
+
 class SavedAnswerPlan(Contract):
     method: Literal["saved-answer-judging-v1"] = "saved-answer-judging-v1"
     source_run_id: str
@@ -42,6 +49,95 @@ class SavedAnswerPlan(Contract):
     target_setup_digest: Digest
     engine_source_digest: Digest
     slots: tuple[ArchiveSlot, ...] = Field(min_length=1)
+    source_batch: BatchArchiveBinding | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
+def _require_matching_generation(source, target):
+    # The destination makes no transport calls and may omit the archive's credential labels.
+    credential_fields = {"credential_env", "credential_scope_id"}
+    if (
+        source.task_keys != target.task_keys
+        or source.repeats != target.repeats
+        or source.model.model_dump(exclude=credential_fields)
+        != target.model.model_dump(exclude=credential_fields)
+        or any(
+            getattr(target.model, field) not in (None, getattr(source.model, field))
+            for field in credential_fields
+        )
+        or source.system_prompt != target.system_prompt
+    ):
+        raise StateError("Destination setup differs from the original model or sample schedule")
+
+
+def _require_matching_request(key, prior, current, *, bind_headers=False):
+    if (
+        prior.path != current.path
+        or canonical(prior.body) != canonical(current.body)
+        or (bind_headers and prior.public_headers != current.public_headers)
+    ):
+        raise StateError(f"Destination changes the archived request for {key}")
+
+
+def _batch_archive(ledger, run_id, target, prepared, evidence_tables):
+    journal = BatchJournal(ledger)
+    registration = journal._registration(run_id)
+    _require_matching_generation(registration.protocol.evaluation, target)
+    for key, prior in registration.requests.items():
+        _require_matching_request(key, prior, prepared[key], bind_headers=True)
+    row = None
+    if "batch_result_imports" in evidence_tables:
+        row = ledger.db.execute(
+            "SELECT content FROM batch_result_imports WHERE run_id=?", (run_id,)
+        ).fetchone()
+    if row is None:
+        raise StateError("Saved-answer replay requires a recorded batch result import")
+    try:
+        imported = completed_batch_import(
+            registration,
+            (journal.results(run_id, shard.index) for shard in registration.roster.shards),
+        )
+    except (StateError, ValueError) as exc:
+        raise StateError("Batch archive no longer has a complete, unambiguous import") from exc
+    if imported.digest != row["content"]:
+        raise StateError("Batch archive result evidence differs from the recorded import")
+    judgments = {}
+    if "batch_judgment_steps" in evidence_tables:
+        judgments = {
+            row["item_key"]: (row["outcome"], row["content"])
+            for row in ledger.db.execute(
+                "SELECT item_key,outcome,content FROM batch_judgment_steps "
+                "WHERE run_id=? AND stage='recorded'",
+                (run_id,),
+            )
+        }
+    slots = []
+    texts = {}
+    for shard in imported.shards:
+        for result in shard.items:
+            item, generation = result.item, result.generation
+            if generation is None:
+                raise StateError("Complete batch import lacks a saved generation")
+            outcome, evidence = judgments.get(item.key, (None, None))
+            slots.append(
+                ArchiveSlot(
+                    sample_id=item.key,
+                    task_key=item.task_key,
+                    replicate=item.replicate,
+                    request_digest=item.request_digest,
+                    generation_digest=generation.digest,
+                    original_outcome=outcome,
+                    original_judgment_digest=evidence,
+                )
+            )
+            texts[item.key] = generation.text
+    return (
+        registration.protocol.digest,
+        BatchArchiveBinding(registration_digest=registration.digest, import_digest=imported.digest),
+        tuple(slots),
+        texts,
+    )
 
 
 @contextmanager
@@ -62,32 +158,40 @@ def saved_answer_snapshot(path, run_id, setup, tasks):
     with closing(Ledger(path, readonly=True)) as ledger:
         ledger.db.execute("BEGIN")
         checked = ledger.verify()
+        tables = checked["row_bindings"]["tables"]
+        batch = (
+            "batch_registrations" in tables
+            and ledger.db.execute(
+                "SELECT 1 FROM batch_registrations WHERE run_id=?", (run_id,)
+            ).fetchone()
+        )
+        if batch:
+            protocol_digest, binding, slots, texts = _batch_archive(
+                ledger, run_id, target, prepared, tables
+            )
+            yield (
+                SavedAnswerPlan(
+                    source_run_id=run_id,
+                    source_protocol_digest=protocol_digest,
+                    source_chain_head=checked["chain_head"],
+                    target_setup_digest=setup.digest,
+                    engine_source_digest=engine_source,
+                    slots=slots,
+                    source_batch=binding,
+                ),
+                lambda slot: texts[slot.sample_id],
+            )
+            return
         source = ledger.protocol(run_id)
         ledger.require_protocol_serialization_stable(run_id, source)
-        # A destination may omit credentials, including for source runs archived
-        # before credential scope labels were required. No destination auth is used.
-        credential_fields = {"credential_env", "credential_scope_id"}
-        if (
-            source.task_keys != target.task_keys
-            or source.repeats != target.repeats
-            or source.model.model_dump(exclude=credential_fields)
-            != target.model.model_dump(exclude=credential_fields)
-            or any(
-                getattr(target.model, field) not in (None, getattr(source.model, field))
-                for field in credential_fields
-            )
-            or source.system_prompt != target.system_prompt
-        ):
-            raise StateError("Destination setup differs from the original model or sample schedule")
+        _require_matching_generation(source, target)
         for row in ledger.db.execute(
             "SELECT DISTINCT s.task_key,a.request FROM attempts a "
             "JOIN samples s ON s.id=a.sample_id WHERE s.run_id=?",
             (run_id,),
         ):
             prior = PreparedRequest.model_validate_json(canonical(ledger.blob(row["request"])))
-            current = prepared[row["task_key"]]
-            if prior.path != current.path or canonical(prior.body) != canonical(current.body):
-                raise StateError(f"Destination changes the archived request for {row['task_key']}")
+            _require_matching_request(row["task_key"], prior, prepared[row["task_key"]])
         slots = tuple(
             ArchiveSlot(
                 sample_id=row["id"],

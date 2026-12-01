@@ -11,7 +11,8 @@ The new verdicts go into a separate JSONL evidence file.
 Create `TARGET.json` with the supported campaign planner for the
 destination judge. Use the same model endpoint, request settings, system
 prompt, ordered task keys and sample count as the source run. You can
-omit the credential fields in the destination model specification.
+omit the credential labels in the destination model specification when
+its capability evidence does not require them.
 The old protocol still identifies the original model and credential
 scope as recorded. The commands make zero model requests.
 
@@ -27,6 +28,15 @@ request path and body against every prepared attempt found in the source
 ledger, including attempts that returned no answer. A never-attempted
 slot has no saved request body to match. A changed public prompt or
 request setting can invalidate the comparison even when task IDs match.
+
+These commands also accept a Batch run ID and its sealed ledger. The Batch
+plan binds the registration, recorded result import and original shard and
+sample roster. It checks every registered request's path, body and public
+headers. It rebuilds the import from its captured provider evidence in the
+same read-only snapshot and requires that import to match the recorded rows.
+Conflicting, missing or superseded result evidence stops replay. The plan
+records any original judgments, including unresolved outcomes, so the report
+can show verdict transitions with the new judge.
 
 Use a stable source snapshot for all three commands. Any append to that
 ledger changes its chain head and requires a new plan. SQLite opens the
