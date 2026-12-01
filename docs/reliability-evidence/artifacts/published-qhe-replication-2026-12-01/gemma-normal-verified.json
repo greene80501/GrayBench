@@ -1,0 +1,68 @@
+{
+  "condition_fields": {
+    "attention": "sdpa",
+    "cuda": "12.8",
+    "dtype": "bfloat16",
+    "extraction": "unique_entrypoint_fence_v4",
+    "max_new_tokens": 4096,
+    "model": "google/gemma-3-4b-it",
+    "revision": "093f9f388b31de276ce2de164bdc2081324b9767",
+    "temperature": 0.8,
+    "top_k": 64,
+    "top_p": 0.95,
+    "torch_version": "2.11.0+cu128",
+    "transformers_version": "5.4.0"
+  },
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "fresh": {
+    "answers": 715,
+    "passes": 79,
+    "percent": 11.049
+  },
+  "fresh_failure_phases": {
+    "candidate": 25,
+    "test": 611
+  },
+  "fresh_finish_outcomes": {
+    "stop:candidate_error": 479,
+    "stop:fail": 157,
+    "stop:pass": 79
+  },
+  "fresh_minus_saved_replay_paired_task_bootstrap_percentage_points": {
+    "ci95": [
+      -2.3776,
+      4.3357
+    ],
+    "delta": 0.979,
+    "replicates": 10000,
+    "seed": 20261201
+  },
+  "fresh_outcomes": {
+    "candidate_error": 479,
+    "fail": 157,
+    "pass": 79
+  },
+  "input_file_count": 2153,
+  "input_receipts_digest": "bbec252875c3da7706338a8fc099aa7f3a1572ba40cb8fd63629aac24d63aec2",
+  "provider_requests_for_analysis": 0,
+  "publication_eligible": false,
+  "published_full": {
+    "answers": 755,
+    "passes": 492,
+    "percent": 65.1656
+  },
+  "published_shared_ids": {
+    "answers": 715,
+    "passes": 492,
+    "percent": 68.8112
+  },
+  "saved_replay": {
+    "answers": 715,
+    "passes": 72,
+    "percent": 10.0699
+  },
+  "schema": "graybench_gemma_normal_replication_v1",
+  "study_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "suite": "normal",
+  "task_count": 143
+}

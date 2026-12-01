@@ -74,6 +74,28 @@ and accepted an incorrect control on that task in both suites. The audit
 keeps the complete predeclared cohort in each result. Task validity and
 independent review still govern release eligibility.
 
+## Completed Gemma Normal follow-up
+
+The fresh local Gemma 3 4B IT run passed **79 of 715** Normal answers (11.05%).
+GrayBench passed **72 of 715** of the paper’s saved answers (10.07%) using the
+same released tasks and tests. The paper recorded **492 of 715** passes on
+those shared task IDs (68.81%) and **492 of 755** across its full roster
+(65.17%). All 715 fresh answers recorded an ordinary stop and passed extraction.
+Of the 636 nonpassing answers, 25 failed during candidate loading and 611
+failed during the test phase. [Verified Normal receipt](artifacts/published-qhe-replication-2026-12-01/gemma-normal-verified.json)
+
+The fresh-minus-saved difference in GrayBench is **+0.98 percentage points**.
+The paired task bootstrap interval was −2.38 to +4.34 points using 10,000
+resamples of the 143 task IDs. The observed gap is concentrated in comparing
+the paper’s saved verdicts with their replay. The paper’s historical scoring
+environment and invocation still need independent verification.
+[Quantum Leap Table 2](https://arxiv.org/html/2610.28678v1#S4.T2)
+
+The fresh run used the checkpoint revision named in the authors’ companion
+Gemma metadata and a 4,096-token limit. The Qiskit HumanEval run metadata
+leaves the historical checkpoint revision and output cap unspecified.
+Hard is a separate run. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
