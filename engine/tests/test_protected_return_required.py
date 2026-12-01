@@ -54,6 +54,8 @@ MIXED_CASES = (
     (40, "qhe40-trusted-vector-counts-graph-v1"),
     (45, "qhe45-seeded-clifford-tableau-graph-v1"),
     (50, "qhe50-remove-position-graph-v1"),
+    (51, "qhe51-teleportation-channel-graph-v1"),
+    (55, "qhe55-reversible-or-graph-v1"),
     (74, "qhe74-split-barriers-graph-v1"),
     (75, "qhe75-trusted-shot-bools-graph-v1"),
     (76, "qhe76-hxh-wire-rewrite-graph-v1"),
@@ -74,6 +76,17 @@ MIXED_CASES = (
 # These controls implement the strengthened contracts, including nested barriers
 # and semantic circuit equivalence beyond the upstream canonical examples.
 MIXED_PASSING_BODIES = {
+    55: (
+        "",
+        """from qiskit import QuantumCircuit
+circuit = QuantumCircuit(9)
+for bit in range(3):
+    other, target = 3 + bit, 6 + bit
+    circuit.cx(bit, target)
+    circuit.cx(other, target)
+    circuit.ccx(bit, other, target)
+return circuit""",
+    ),
     95: (
         "circuit",
         """from qiskit.circuit import Barrier, ControlFlowOp

@@ -10,6 +10,7 @@ from graybench.graph_anchors import PublicAnchorRegistry
 from graybench.graph_delta import DeltaGraphArena
 from graybench.graph_limits import validate_transport
 from graybench.graph_rpc import (
+    MATPLOTLIB_FIGURE,
     RETURN_REQUIRED,
     check_call_return,
     exception_name,
@@ -66,6 +67,12 @@ def main():
     return_policy = config.get("graph_call_return_policy")
     validate_call_exception_policy(exception_policy, protocol=4, batch_mode=batch_mode)
     validate_call_return_policy(return_policy, protocol=4, batch_mode=batch_mode)
+    figure_type = None
+    if return_policy == MATPLOTLIB_FIGURE:
+        # Bind the runtime class before candidate execution and startup authorization.
+        from matplotlib.figure import Figure
+
+        figure_type = Figure
     if transport["mode"] == "delta-v1":
         arena = DeltaGraphArena(arena, wire_limit=transport["wire_bytes"])
     namespace = {"__name__": "candidate"}
@@ -138,7 +145,7 @@ def main():
                     raised_args = exc.args
                 if return_policy is not None and raised is None and not request["discard_result"]:
                     phase = "return_contract"
-                    check_call_return(result, return_policy)
+                    check_call_return(result, return_policy, figure_type=figure_type)
                 phase = "encoding"
                 outgoing = arena.snapshot(
                     {**roots, "result": result, "exception_args": raised_args}, sequence=sequence

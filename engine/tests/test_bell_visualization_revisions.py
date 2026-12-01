@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from textwrap import indent
 
@@ -11,7 +12,7 @@ from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.evaluation_recipes import recipe_judge
 from graybench.extraction import extract
 from graybench.identity import canonical
-from graybench.mixed_task_conditions import RecipeCondition, task_key
+from graybench.mixed_task_conditions import MixedTaskJudge, RecipeCondition, task_key
 from graybench.providers import adapter
 
 RECIPES = {
@@ -29,6 +30,54 @@ ARGUMENTS = {
     123: "backend_name='fake_belem'",
 }
 POLICY = "unique_entrypoint_fence_v4"
+
+
+@pytest.mark.parametrize("number", [28, 30, 123])
+def test_figure_return_policy_fails_axes_and_preserves_codec_limits(pinned, model, number):
+    image = os.environ.get("GRAYBENCH_TEST_IMAGE")
+    if not image:
+        pytest.skip("Pinned image required")
+    _, records = pinned
+    source = records[number]
+    condition = RecipeCondition(
+        recipe=RECIPES[number],
+        graph_call_exception_policy="return-required-v1",
+        graph_call_return_policy="matplotlib-figure-v1",
+    )
+    key = task_key(source)
+    old_conditions = {key: RecipeCondition(recipe=RECIPES[number])}
+    conditions = {key: condition}
+    options = dict(image=image, extraction=POLICY)
+    baseline = build_setup(
+        "figure-return-baseline", model, (source,), task_conditions=old_conditions, **options
+    )
+    checked = build_setup(
+        "figure-return-checked", model, (source,), task_conditions=conditions, **options
+    )
+    assert checked.protocol.request_digests == baseline.protocol.request_digests
+    previous = MixedTaskJudge(old_conditions, **options)
+    judge = MixedTaskJudge(conditions, **options)
+    task = judge.revise(source)
+    assert task.revised == previous.revise(source).revised
+
+    # The updated policy rejects a non-Figure without asking its codec to encode it.
+    prefix = (
+        ""
+        if source.public.suite == "normal"
+        else f"def {source.public.entry_point}({ARGUMENTS[number]}):\n"
+    )
+    axes = prefix + "    import matplotlib.pyplot as plt\n    return plt.subplots()[1]\n"
+    assert previous.evaluate(previous.revise(source), axes).outcome == "unsupported"
+    bad = judge.evaluate(task, axes)
+    assert bad.outcome == "fail"
+    assert "Expected a Matplotlib Figure" in bad.evidence["inner"]["detail"]
+
+    # A real Figure beyond the current graph codec remains an unresolved result.
+    large = prefix + "    import matplotlib.pyplot as plt\n    return plt.subplots(3, 3)[0]\n"
+    assert judge.evaluate(task, large).outcome == "unsupported"
+    assert judge.evaluate(task, task.revised.canonical_solution).outcome == "pass"
+
+
 IMPORTS = """import numpy as np
 import matplotlib.pyplot as plt
 from qiskit import QuantumCircuit, transpile

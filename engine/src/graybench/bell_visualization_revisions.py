@@ -3,7 +3,7 @@
 from pathlib import Path
 from textwrap import indent
 
-from graybench.graph_rpc import RETURN_REQUIRED
+from graybench.graph_rpc import MATPLOTLIB_FIGURE, RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
@@ -11,6 +11,11 @@ from graybench.seeded_count_revisions import LIMIT, LIMITS
 from graybench.upstream import UpstreamJudge
 
 RETURN_REQUIRED_RECIPE = "qhe29-athens-layout-figure-graph-v2"
+VISUAL_FIGURE_RETURN_POLICIES = {
+    "qhe28-bell-basis-histogram-graph-v1": MATPLOTLIB_FIGURE,
+    "qhe30-bell-density-city-graph-v1": MATPLOTLIB_FIGURE,
+    "qhe123-calibration-error-map-graph-v1": MATPLOTLIB_FIGURE,
+}
 
 VISUAL_RECIPES = {
     "qhe28-bell-basis-histogram-graph-v1": (

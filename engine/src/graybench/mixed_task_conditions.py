@@ -9,7 +9,12 @@ from pydantic import Field, TypeAdapter, model_validator
 
 from graybench.contracts import Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
-from graybench.evaluation_recipes import EvaluationRecipe, recipe_judge, recipe_output_limit
+from graybench.evaluation_recipes import (
+    GRAPH_RETURN_POLICIES,
+    EvaluationRecipe,
+    recipe_judge,
+    recipe_output_limit,
+)
 from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
 from graybench.graph_rpc import GraphCallReturnPolicy
 from graybench.identity import identity
@@ -18,7 +23,6 @@ from graybench.protected_semantic_judge import ProtectedSemanticJudge, Protected
 from graybench.protected_task_registry import revised_value_task
 from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.protected_value_runner import ValueRunner
-from graybench.transpilation_revisions import BACKEND_RANKING_RETURN_POLICIES
 
 MIXED_RECIPE = "mixed-explicit-v1"
 FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
@@ -30,6 +34,8 @@ EXPLICIT_RETURN_RECIPES = frozenset(
         "qhe40-trusted-vector-counts-graph-v1",
         "qhe45-seeded-clifford-tableau-graph-v1",
         "qhe50-remove-position-graph-v1",
+        "qhe51-teleportation-channel-graph-v1",
+        "qhe55-reversible-or-graph-v1",
         "qhe74-split-barriers-graph-v1",
         "qhe75-trusted-shot-bools-graph-v1",
         "qhe76-hxh-wire-rewrite-graph-v1",
@@ -39,7 +45,7 @@ EXPLICIT_RETURN_RECIPES = frozenset(
         "qhe94-qasm3-export-graph-v1",
         "qhe95-remove-barriers-graph-v1",
         "qhe99-remove-unbound-gates-graph-v1",
-        *BACKEND_RANKING_RETURN_POLICIES,
+        *GRAPH_RETURN_POLICIES,
         "qhe110-clifford-list-graph-v2",
         "qhe117-unitary-basis-graph-v2",
         "qhe120-diagonal-graph-v2",
@@ -69,7 +75,7 @@ class RecipeCondition(Contract):
             raise ValueError("Recipe does not support an explicit return requirement")
         if (
             self.graph_call_return_policy is not None
-            and BACKEND_RANKING_RETURN_POLICIES.get(self.recipe) != self.graph_call_return_policy
+            and GRAPH_RETURN_POLICIES.get(self.recipe) != self.graph_call_return_policy
         ):
             raise ValueError("Recipe does not support the graph return contract")
         return self

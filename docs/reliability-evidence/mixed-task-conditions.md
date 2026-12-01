@@ -26,10 +26,10 @@ name an oracle supported for the source task. Every selected task needs
 one entry.
 
 Some graph recipes support `"graph_call_exception_policy": "return-required-v1"`.
-The example condition map selects it for tasks 26, 27, 40, 45, 50, 74, 75, 76, 79,
-85, 88, 94, 95, 99, 102, 104, 110, 117, 120, 121, 125, 135 and 147 in both
-suites. Their trusted checks consume the candidate's return value on every
-call. Under this condition, an ordinary exception raised before the call
+The example condition map selects it for tasks 26, 27, 28, 30, 40, 45, 50, 51,
+55, 74, 75, 76, 79, 85, 88, 94, 95, 99, 102, 104, 110, 117, 120, 121, 123,
+125, 135 and 147 in both suites. Their trusted checks consume the candidate's
+return value on every call. An ordinary exception raised before the call
 returns is a candidate error. A returned value outside the graph schema
 remains unsupported. This option is bound into the condition
 and judge digests. The public requests and the trusted test code are identical
@@ -39,6 +39,14 @@ For task 26, the trusted check calls the candidate once and verifies the
 returned DAG. An exception prevents that check from succeeding in either
 suite. The same rule applies to all answers for this condition, including
 answers that raise exceptions whose metadata the graph channel cannot carry.
+
+Tasks 28, 30 and 123 explicitly request a native Matplotlib Figure.
+With `matplotlib-figure-v1`, the candidate worker checks that type before
+encoding the return value. Returning an individual axis or a prebuilt
+graph projection fails that public requirement. A real Figure, including a
+subclass, proceeds to the codec, whose limits determine which figures can be
+judged. The trusted checker evaluates the projected visual data and relies on
+the worker for the native type observation.
 
 For tasks 102 and 104, `graph_call_return_policy` also binds the exact
 return types already checked by the backend-ranking oracle. A returned

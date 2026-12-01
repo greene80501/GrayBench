@@ -6,7 +6,11 @@ from graybench.backend_profile_revisions import BACKEND_RECIPES, BackendProfileJ
 from graybench.bb84_batch_revision import BB84BatchJudge
 from graybench.bb84_revision import BB84Judge
 from graybench.bell_revision import BellStatevectorJudge
-from graybench.bell_visualization_revisions import VISUAL_RECIPES, BellVisualizationJudge
+from graybench.bell_visualization_revisions import (
+    VISUAL_FIGURE_RETURN_POLICIES,
+    VISUAL_RECIPES,
+    BellVisualizationJudge,
+)
 from graybench.bitwise_gate_revisions import BITWISE_RECIPES, BitwiseGateJudge
 from graybench.bloch_coverage_revisions import BLOCH_RECIPES, BlochCoverageJudge
 from graybench.circuit_artifact_revisions import ARTIFACT_RECIPES, CircuitArtifactJudge
@@ -68,6 +72,8 @@ from graybench.transpilation_revisions import (
 from graybench.trusted_sampling_revisions import SAMPLING_RECIPES, TrustedSamplingJudge
 from graybench.uniform_batch_revisions import UNIFORM_BATCH_RECIPES, UniformBatchJudge
 from graybench.upstream import UpstreamJudge
+
+GRAPH_RETURN_POLICIES = {**BACKEND_RANKING_RETURN_POLICIES, **VISUAL_FIGURE_RETURN_POLICIES}
 
 EvaluationRecipe = Literal[
     "upstream",
@@ -344,7 +350,7 @@ class RevisionJudge:
 def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
     kwargs.setdefault("timeout", 120.0)
     return_policy = kwargs.get("graph_call_return_policy")
-    if return_policy is not None and BACKEND_RANKING_RETURN_POLICIES.get(recipe) != return_policy:
+    if return_policy is not None and GRAPH_RETURN_POLICIES.get(recipe) != return_policy:
         raise ValueError("Recipe does not support the graph return contract")
     if parser_image is not None and recipe not in (
         "task82-file-semantic-v1",
