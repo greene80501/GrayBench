@@ -1,0 +1,319 @@
+{
+  "finding_requirements": {
+    "hard/qiskitHumanEval/121": {
+      "3bcfb1fd1df5ac871c3cd6794e3a9636631c8b01909c59152d6fabd834403c57": [
+        "first-measurement",
+        "conditional-structure",
+        "correction-count"
+      ]
+    },
+    "hard/qiskitHumanEval/128": {
+      "3fdbfd9c86ba9c4e50ae21188e69f334e47f2e40739273b1a5aeb1188ced155a": [
+        "prepare-h"
+      ]
+    },
+    "normal/qiskitHumanEval/121": {
+      "3bcfb1fd1df5ac871c3cd6794e3a9636631c8b01909c59152d6fabd834403c57": [
+        "first-measurement",
+        "conditional-structure",
+        "correction-count"
+      ]
+    },
+    "normal/qiskitHumanEval/128": {
+      "3fdbfd9c86ba9c4e50ae21188e69f334e47f2e40739273b1a5aeb1188ced155a": [
+        "prepare-h"
+      ]
+    }
+  },
+  "schema_version": "2",
+  "tasks": {
+    "hard/qiskitHumanEval/121": [
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "wrong-register"
+        ],
+        "public_clause": "in a single register named c.",
+        "requirement_id": "register"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "no-hadamard"
+        ],
+        "public_clause": "Apply one H gate to qubit 0",
+        "requirement_id": "prepare-h"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "no-first-measurement"
+        ],
+        "public_clause": "measure it into c[0].",
+        "requirement_id": "first-measurement"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "two-corrections"
+        ],
+        "public_clause": "exactly one conditional X on qubit 0",
+        "requirement_id": "correction-count"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "correct-on-zero"
+        ],
+        "public_clause": "if that measured bit is 1 and no X if it is 0.",
+        "requirement_id": "correction-value"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "unconditional-reset"
+        ],
+        "public_clause": "Use one or more IfElseOp instructions for conditional X",
+        "requirement_id": "conditional-structure"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "wrong-final-bit"
+        ],
+        "public_clause": "Finally measure qubit 0 into c[1].",
+        "requirement_id": "final-measurement"
+      }
+    ],
+    "hard/qiskitHumanEval/128": [
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "missing-hadamard"
+        ],
+        "public_clause": "Apply one H gate to each of qubits 0 through 2",
+        "requirement_id": "prepare-h"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "swapped-initial-bits"
+        ],
+        "public_clause": "measure each into the classical bit at the same circuit position.",
+        "requirement_id": "measurement-positions"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "early-conditional"
+        ],
+        "public_clause": "Complete all three measurements before any condition.",
+        "requirement_id": "measurement-order"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "and-instead-of-xor"
+        ],
+        "public_clause": "when the XOR of the three measurements is 1 and no X when it is 0.",
+        "requirement_id": "parity"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "wrong-target"
+        ],
+        "public_clause": "Apply exactly one conditional X to qubit 3",
+        "requirement_id": "correction-target"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "unconditional-x"
+        ],
+        "public_clause": "Use one or more IfElseOp instructions for conditional X",
+        "requirement_id": "conditional-structure"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "wrong-final-bit"
+        ],
+        "public_clause": "Finally measure qubit 3 into classical bit 3.",
+        "requirement_id": "final-measurement"
+      }
+    ],
+    "normal/qiskitHumanEval/121": [
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "wrong-register"
+        ],
+        "public_clause": "in a single register named c.",
+        "requirement_id": "register"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "no-hadamard"
+        ],
+        "public_clause": "Apply one H gate to qubit 0",
+        "requirement_id": "prepare-h"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "no-first-measurement"
+        ],
+        "public_clause": "measure it into c[0].",
+        "requirement_id": "first-measurement"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "two-corrections"
+        ],
+        "public_clause": "exactly one conditional X on qubit 0",
+        "requirement_id": "correction-count"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "correct-on-zero"
+        ],
+        "public_clause": "if that measured bit is 1 and no X if it is 0.",
+        "requirement_id": "correction-value"
+      },
+      {
+        "alternatives": [
+          "inverted-else"
+        ],
+        "mutants": [
+          "unconditional-reset"
+        ],
+        "public_clause": "Use one or more IfElseOp instructions for conditional X",
+        "requirement_id": "conditional-structure"
+      },
+      {
+        "alternatives": [
+          "bit-equality"
+        ],
+        "mutants": [
+          "wrong-final-bit"
+        ],
+        "public_clause": "Finally measure qubit 0 into c[1].",
+        "requirement_id": "final-measurement"
+      }
+    ],
+    "normal/qiskitHumanEval/128": [
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "missing-hadamard"
+        ],
+        "public_clause": "Apply one H gate to each of qubits 0 through 2",
+        "requirement_id": "prepare-h"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "swapped-initial-bits"
+        ],
+        "public_clause": "measure each into the classical bit at the same circuit position.",
+        "requirement_id": "measurement-positions"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "early-conditional"
+        ],
+        "public_clause": "Complete all three measurements before any condition.",
+        "requirement_id": "measurement-order"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "and-instead-of-xor"
+        ],
+        "public_clause": "when the XOR of the three measurements is 1 and no X when it is 0.",
+        "requirement_id": "parity"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "wrong-target"
+        ],
+        "public_clause": "Apply exactly one conditional X to qubit 3",
+        "requirement_id": "correction-target"
+      },
+      {
+        "alternatives": [
+          "enumerated-parity"
+        ],
+        "mutants": [
+          "unconditional-x"
+        ],
+        "public_clause": "Use one or more IfElseOp instructions for conditional X",
+        "requirement_id": "conditional-structure"
+      },
+      {
+        "alternatives": [
+          "split-register-xor"
+        ],
+        "mutants": [
+          "wrong-final-bit"
+        ],
+        "public_clause": "Finally measure qubit 3 into classical bit 3.",
+        "requirement_id": "final-measurement"
+      }
+    ]
+  }
+}

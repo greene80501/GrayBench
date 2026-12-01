@@ -47,5 +47,36 @@ Offline planning and ledger verification succeeded for a two-task
 campaign in each suite. The full roster audit counted 36 configured
 and 107 pending offline tasks per suite, with eight external-service
 tasks outside the offline population. The audited judge digests for
-both conditions matched the worker plans. Docker isolation,
-independent task admission and live benchmark results remain pending.
+both conditions matched the worker plans.
+
+## Isolated controls for parser v6
+
+The current frozen Protected plans rejected all 30 incorrect variants and
+accepted all eight correct variants. Task 121 checks both possible
+measurements. Task 128 checks all eight input patterns, including correct
+circuits using split classical registers or separate branch conditions.
+
+Six exact programs from the earlier diagnostics were reconstructed and
+checked against their saved source hashes. The current Native judge accepted
+all six with the original tests. The current Protected judge rejected all
+six, including the circuits with unconditional reset, no first measurement,
+and no Hadamard preparation. Both tracks used the pinned evaluator. No model
+requests were made.
+
+From `engine/`, use the original v6 plans and their private reviewer
+packet. `OUT` must be a fresh directory. The plan command prints `PLAN_SHA`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_conditional_preparation_controls.py plan CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_conditional_preparation_controls.py run CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT --plan-sha256 PLAN_SHA
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_conditional_preparation_controls.py verify CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT --plan-sha256 PLAN_SHA
+```
+
+Linux and Windows reproduced the same verified log and unsigned review
+notes. The notes link 28 public clauses across four task cards to passing
+alternatives and rejected variants. The finding map ties all four recorded
+findings on these cards to verified clause evidence. Use it with the
+[recipe review procedure](signed-admission-reviews.md#assess-recipe-tasks).
+Independent assessment and release admission remain pending.
+[Qualification receipt](artifacts/current-protected-review-2026-12-01/conditional-preparation-qualified-controls.json) ·
+[Finding map](conditional-preparation-finding-requirements.json)

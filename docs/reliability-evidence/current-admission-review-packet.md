@@ -535,3 +535,13 @@ preserved its published prompt. The audit used a fresh pending inventory
 and counted 16 service-dependent records. The request preparations made
 no API or Docker calls.
 [Adapter and inventory audit](artifacts/current-protected-review-2026-12-01/extraction-v6-static-release-audit.json)
+
+## Conditional preparation requirements
+
+For Tasks 121 and 128, the v6 Protected plans accepted eight correct
+variants and rejected 30 incorrect variants. Native accepted all six
+exact historical counterexamples. Protected rejected the same six
+programs. The verified control log supports 28 clauses and four known
+findings across the four cards. Both platforms reproduced the unsigned
+notes from the frozen packet and log.
+[Conditional preparation controls](conditional-preparation-judges.md#isolated-controls-for-parser-v6)
