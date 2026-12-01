@@ -128,3 +128,32 @@ script's own hash. It withholds the paired score if either replay has missing
 answers, incomplete verdicts or an unresolved outcome. A complete report gives
 per-task results and a paired family-bootstrap interval conditional on the
 observed answers. The command makes zero model requests.
+
+
+## Verify the reference checks around a replay comparison
+
+The [reference verifier](verify_replay_references.py) rebuilds the paired
+score from both archives and verdict logs. It then verifies that two sealed
+reference ledgers ran the same checkpointed controls for that exact task
+roster, judge and runtime. For replays outside a live campaign ledger, the
+reference checks use two distinct reference-only runs. Each uses the
+`before` phase in its own ledger. Complete and seal the first run before
+grading. Start the second run after both replays finish. Keep each run ID
+and bundle manifest SHA-256 with the comparison plan hash.
+
+From the archived engine directory, set `VERIFY_REFS` to the absolute path
+of the linked verifier and keep it beside `compare_saved_answers.py`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$VERIFY_REFS" \
+  CACHE PAIR.json REPORT.json LEFT_PLAN.json LEFT_SETUP.json RIGHT_PLAN.json RIGHT_SETUP.json \
+  LEFT.sqlite LEFT.jsonl RIGHT.sqlite RIGHT.jsonl --plan-sha256 PAIR_SHA256 \
+  --before BEFORE_BUNDLE BEFORE_RUN BEFORE_MANIFEST_SHA256 \
+  --after AFTER_BUNDLE AFTER_RUN AFTER_MANIFEST_SHA256
+```
+
+The report records the verified bundle identities, verdict hashes and
+complete comparison. Every recorded replay event must fall between the end
+of the first reference run and the start of the second. Ordering uses local
+ledger and replay timestamps. The report remains development evidence and
+the verifier makes zero provider requests.
