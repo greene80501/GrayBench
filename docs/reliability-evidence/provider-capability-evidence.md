@@ -40,6 +40,12 @@ decoding. If a setting is requested, the exact model profile must cite
 documentation or a contract-probe artifact for that control. The adapter
 still checks that it knows how to serialize the field. GrayBench rejects a
 setting marked unknown, ignored, unsupported, or absent from the profile.
+
+Native adapters check an explicit integer output cap against the ceiling in
+the frozen capability profile during request preparation. A cap at the
+ceiling is sent as requested. A cap above it stops planning.
+Without a recorded ceiling, the adapter leaves the cap as configured.
+
 An existing `Setting.support: verified` requires a saved accepted-request
 probe; the word describes request support only, not effective decoding.
 
@@ -68,6 +74,13 @@ also reports requested settings separately and labels effective settings
 does not validate document authorship or version, attest provider weights,
 or prove settings took effect. External evidence anchoring, behavioral
 qualification, and an independent release decision remain necessary.
+
+An offline planning check used GPT-4o mini and Gemini 3.6 Flash with each
+model's documented output ceiling. Both Normal and Hard accepted the exact
+ceiling and rejected a cap one token higher before producing a setup.
+All 572 valid request bodies, endpoint paths and headers matched a replay
+with the prior adapter source. The check made zero provider calls.
+[Request verification receipt](artifacts/native-output-cap-preflight-2026-12-01.json)
 
 ## Capturing and freezing an accepted-request probe
 

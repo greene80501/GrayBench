@@ -17,6 +17,17 @@ from graybench.request_headers import freeze_credential_header_names, freeze_pub
 
 ANTHROPIC_API_VERSION = "2026-10-21"
 
+CAP_PATHS = {
+    "openai-chat": {
+        "max_completion_tokens": ("max_completion_tokens",),
+        "max_tokens": ("max_tokens",),
+    },
+    "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
+    "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
+    "ollama": {"num_predict": ("options", "num_predict")},
+    "anthropic-messages": {"max_tokens": ("max_tokens",)},
+}
+
 
 class CapabilityError(ValueError):
     pass
@@ -41,11 +52,21 @@ class Adapter(ABC):
 
     def settings(self, spec: ModelSpec) -> dict:
         result = {}
+        profile = spec.capability_profile
+        limit = profile.output_token_limit if profile is not None else None
+        cap_settings = CAP_PATHS.get(self.name, {})
         for setting in spec.settings:
             if setting.name not in self.supported_settings:
                 raise CapabilityError(f"{self.name} does not map setting {setting.name}")
             if setting.support not in {"documented", "verified"}:
                 raise CapabilityError(f"Cannot apply {setting.name}: {setting.support}")
+            if limit is not None and setting.name in cap_settings:
+                if type(setting.value) is not int:
+                    raise CapabilityError(f"{setting.name} must be an integer")
+                if setting.value > limit:
+                    raise CapabilityError(
+                        f"{setting.name} exceeds the frozen model capability limit"
+                    )
             result[setting.name] = setting.value
         return result
 
@@ -435,9 +456,6 @@ class AnthropicMessages(Adapter):
         cap = settings.get("max_tokens")
         if type(cap) is not int or cap <= 0:
             raise CapabilityError("Anthropic Messages requires an explicit positive max_tokens")
-        profile = spec.capability_profile
-        if profile and profile.output_token_limit is not None and cap > profile.output_token_limit:
-            raise CapabilityError("max_tokens exceeds the frozen model capability limit")
         body = {
             "model": spec.model,
             "messages": [{"role": "user", "content": task.prompt}],

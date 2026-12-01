@@ -1,0 +1,38 @@
+{
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "provider_requests": 0,
+  "runs": {
+    "gemini-3.6-flash/hard": {
+      "cap_documentation": "https://aistudio.google.com/docs/models/gemini-3.6-flash",
+      "documented_cap_accepted": 65536,
+      "over_cap_rejected": 65537,
+      "requests_matching_prior_source": 143,
+      "setup_sha256": "98344aa59d7880ae495b87fa4f744c6b29d4b31871cc58bd9d3a838dfcab1702",
+      "wire_projection_sha256": "3dbf09e7f76cd64af1aa8479916c9a4ffa61ae7dd46e5aab48e86ef44bcec97e"
+    },
+    "gemini-3.6-flash/normal": {
+      "cap_documentation": "https://aistudio.google.com/docs/models/gemini-3.6-flash",
+      "documented_cap_accepted": 65536,
+      "over_cap_rejected": 65537,
+      "requests_matching_prior_source": 143,
+      "setup_sha256": "8c05e54f22c94ca0a23beea3dfe04443fe920953540c1e05e40ad3c00d4bdce7",
+      "wire_projection_sha256": "b8f7a7cd610f6930ef5646d6332754e00aebc69c40fd10d5e6b65e806222dceb"
+    },
+    "gpt-4o-mini-2024-07-18/hard": {
+      "cap_documentation": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+      "documented_cap_accepted": 16384,
+      "over_cap_rejected": 16385,
+      "requests_matching_prior_source": 143,
+      "setup_sha256": "7502b61e8b28276bf3be943cd4572420b03cf1e8b3c157169d94697fe657d4a9",
+      "wire_projection_sha256": "8102a52ddb54d031aa84a70898ae3741b60efc975fee4240d301e3f7ff762f92"
+    },
+    "gpt-4o-mini-2024-07-18/normal": {
+      "cap_documentation": "https://developers.openai.com/api/docs/models/gpt-4o-mini",
+      "documented_cap_accepted": 16384,
+      "over_cap_rejected": 16385,
+      "requests_matching_prior_source": 143,
+      "setup_sha256": "060e39018aab3c48af474725745a2b585e79e68427b0ea9e17b4f21c12cb6ef5",
+      "wire_projection_sha256": "5521d5fe803f4d7ad083f806674240d8a6d28e705add074909315006a31b2d65"
+    }
+  }
+}

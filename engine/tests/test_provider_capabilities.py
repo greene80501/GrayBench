@@ -224,3 +224,51 @@ def test_summary_reports_operator_capability_without_effectiveness_claim(ledger,
     assert report["provider_capability"]["profile_digest"] == observed.digest
     assert report["provider_capability"]["effective_settings_status"] == "not_attested"
     assert report["publication_eligible"] is False
+
+
+@pytest.mark.parametrize(
+    ("adapter_name", "path", "control_path"),
+    [
+        ("openai-chat", "/chat/completions", ("max_tokens",)),
+        ("openai-chat", "/chat/completions", ("max_completion_tokens",)),
+        ("openai-responses", "/responses", ("max_output_tokens",)),
+        ("gemini", "/models/fixture:generateContent", ("generationConfig", "maxOutputTokens")),
+        ("ollama", "/api/chat", ("options", "num_predict")),
+        ("anthropic-messages", "/messages", ("max_tokens",)),
+    ],
+)
+def test_native_request_respects_the_frozen_output_limit(task, adapter_name, path, control_path):
+    from graybench.providers import adapter
+
+    provider = adapter(adapter_name)
+    name = control_path[-1]
+    model_id = "fixture"
+    base_url = "https://provider.example/v1"
+    capability = profile(
+        adapter=adapter_name,
+        model=model_id,
+        base_url=base_url,
+        generation_path=path,
+        controls={name: ControlSupport(status="documented", evidence_refs=(DOC,))},
+        output_token_limit=64,
+    )
+
+    def spec(cap, capability_profile):
+        return ModelSpec(
+            adapter=adapter_name,
+            model=model_id,
+            base_url=base_url,
+            capability_profile=capability_profile,
+            settings=(Setting(name=name, value=cap, support="documented", evidence=DOC),),
+        )
+
+    for cap, declared in ((64, capability), (65, None)):
+        body = provider.prepare(spec(cap, declared), task, None).body
+        for key in control_path:
+            body = body[key]
+        assert body == cap
+
+    with pytest.raises(CapabilityError, match="exceeds the frozen model capability limit"):
+        provider.prepare(spec(65, capability), task, None)
+    with pytest.raises(CapabilityError, match="must be an integer"):
+        provider.prepare(spec(64.0, capability), task, None)

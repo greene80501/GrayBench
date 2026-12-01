@@ -6,7 +6,6 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from graybench.comparison import frozen_public_tasks
-from graybench.comparison_requests import CAP_PATHS
 from graybench.condition_evidence import (
     bound_host_digest,
     replay_model_observations,
@@ -16,7 +15,7 @@ from graybench.contracts import Contract
 from graybench.identity import canonical, identity
 from graybench.ledger import StateError
 from graybench.provenance import source_manifest
-from graybench.providers import adapter
+from graybench.providers import CAP_PATHS, adapter
 
 FINISH_CLASSES = (
     "reported_limit",

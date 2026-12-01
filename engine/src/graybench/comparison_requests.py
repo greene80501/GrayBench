@@ -8,19 +8,9 @@ from pydantic import Field, JsonValue
 from graybench.contracts import Contract, ModelSpec
 from graybench.identity import canonical, identity
 from graybench.ledger import StateError
-from graybench.providers import ANTHROPIC_API_VERSION, BUILTINS, adapter
+from graybench.providers import ANTHROPIC_API_VERSION, BUILTINS, CAP_PATHS, adapter
 from graybench.request_headers import BASE_PUBLIC_HEADERS, freeze_credential_header_names
 
-CAP_PATHS = {
-    "openai-chat": {
-        "max_completion_tokens": ("max_completion_tokens",),
-        "max_tokens": ("max_tokens",),
-    },
-    "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
-    "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
-    "ollama": {"num_predict": ("options", "num_predict")},
-    "anthropic-messages": {"max_tokens": ("max_tokens",)},
-}
 CHAT_ADAPTERS = {"openai-chat", "openai-compatible-chat"}
 KNOWN_ENVELOPES = CHAT_ADAPTERS | {"openai-responses", "gemini", "ollama", "anthropic-messages"}
 
