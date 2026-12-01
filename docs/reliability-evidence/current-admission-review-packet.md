@@ -45,15 +45,39 @@ uv run --locked --extra dataset --extra qiskit python ../docs/reliability-eviden
 
 Each entry in `private-recipe-oracles.json` contains the trusted input and
 exact judge manifest for one recipe-routed task. Its judge digest matches
-the coverage row. For the file-artifact recipe, the trusted payload is
-empty and the manifest identifies the oracle and parser runtime. Inspect
-its implementation at the bound source revision. [File-artifact judge](../../engine/src/graybench/file_judge.py)
+the coverage row. In schema 2, the packet builder also records the routed
+public task digest and that judge digest on the corresponding inventory
+card. Both come from the exact frozen campaign setup. For the file-artifact
+recipe, the trusted payload is empty and the manifest identifies the oracle
+and parser runtime. Inspect its implementation at the bound source revision.
+[File-artifact judge](../../engine/src/graybench/file_judge.py)
 
 Use the file hash in `report.json` to identify the recipe artifact.
 Distribute it only to authorized reviewers. The
 [signed recipe procedure](signed-admission-reviews.md#assess-recipe-tasks)
 binds this artifact in each reviewer’s assessment. Requirement-to-test
 mapping and isolated controls remain part of qualification.
+
+Replaying a packet with `--check` uses its recorded recipe schema version.
+An original schema 1 packet rebuilds with its original card bindings and
+hashes. Prepare a new packet and target for a new review under schema 2.
+All packet checks compare the complete rebuilt bytes, including the
+inventory and the private recipes.
+
+The schema 2 packet verified all 262 recipe-card bindings against its
+coverage and private judge manifests. It also verified the 24 value-card
+bindings and retained the 16 service exclusions. The prior schema 1 and
+new schema 2 packets each reproduced all 12 files. The new packet's
+manifest SHA-256 is
+`7fc273e20e9c93fc025e8f3915b621f1f474b9fdbe96837afe2464250626e1b0`.
+The two new Task 66 cards match the recorded public task and judge
+digests in all 84 isolated verdicts. Reviewers can compare these records
+with the unsigned Task 66 target. [Task 66 isolated evidence](task66-symmetric-w.md#isolated-controls-against-the-frozen-campaign-judges)
+
+The targeted regression had 33 passes and five skips in WSL. A separate
+run with OpenSSH available passed all eight signature tests, including
+the four skipped initially. The Windows extended-path test remains
+outside the WSL run.
 
 The Gemini and Ollama development setups reproduced all 12 files byte
 for byte. The recipe artifact binds 260 trusted test payloads and two

@@ -170,8 +170,7 @@ behavior. [Native sampling diagnostic](task66-sampling-diagnostic.md)
 | Unsigned target for the two recipe cards | `e6a2bc48873b6b53399c3398707d8d13b9b8eb745eb70b5575587379904f6c72` |
 
 Reviewers can use the [recipe assessment procedure](signed-admission-reviews.md#assess-recipe-tasks)
-with the private recipe packet and isolated verdict log. The current packet
-records the exact recipe bindings in coverage. Its inventory card builder
-populates contract and judge fields for the value-task cards. The recipe
-cards therefore retain structural admission blockers even after their
-isolated controls pass.
+with the private recipe packet and isolated verdict log. The schema 1
+target above records the recipe bindings in coverage. A new schema 2
+target includes those bindings on the inventory cards. The requirement
+links and independent review remain open.

@@ -108,6 +108,18 @@ def test_recipe_packet_binds_the_frozen_private_input(
     assert report["recipe_oracles_sha256"] == sha256(raw).hexdigest()
     assert record["publication_eligible"] is False
     assert report["recipe_cards"] == len(record["tasks"]) == 262
+    assert record["schema_version"] == report["recipe_oracles_schema_version"] == "2"
+    inventory = json.loads((destination / "inventory.json").read_bytes())
+    cards = {card["source_key"]: card for card in inventory["cards"]}
+    for key, recipe in record["tasks"].items():
+        assert cards[key]["public_contract_digest"] == coverage[key]["protected_public_digest"], key
+        assert cards[key]["protected_judge_digest"] == recipe["judge_digest"], key
+        assert cards[key]["requirements"] == [] and cards[key]["reviews"] == [], key
+        assert "requirements_missing" in coverage[key]["structural_admission_blockers"], key
+    for key, row in coverage.items():
+        if row["disposition"] == "excluded_external_service":
+            assert cards[key]["public_contract_digest"] is None, key
+            assert "protected_judge_digest" not in cards[key], key
     assert set(record["tasks"]) == {
         key
         for key, row in coverage.items()
@@ -124,18 +136,33 @@ def test_recipe_packet_binds_the_frozen_private_input(
 
     legacy = tmp_path / "legacy"
     legacy_report = module.build(cache, *paths, legacy, **map_options)
+    legacy_recipe = tmp_path / "legacy-recipe"
+    v1_report = module.build(
+        cache,
+        *paths,
+        legacy_recipe,
+        include_recipe_oracles=True,
+        recipe_schema_version="1",
+        **map_options,
+    )
     shared_names = {file.name for file in legacy.iterdir()}
     assert {file.name for file in destination.iterdir()} == shared_names | {recipe_path.name}
     assert legacy_report == {
         key: value
-        for key, value in report.items()
+        for key, value in v1_report.items()
         if key not in {"recipe_cards", "recipe_oracles_sha256"}
     }
     for name in shared_names - {"report.json"}:
         assert (
-            sha256((destination / name).read_bytes()).hexdigest()
+            sha256((legacy_recipe / name).read_bytes()).hexdigest()
             == sha256((legacy / name).read_bytes()).hexdigest()
         ), name
+    assert (
+        module.replay_packet(
+            cache, *paths, legacy_recipe, include_recipe_oracles=True, **map_options
+        )["recipe_oracles_sha256"]
+        == v1_report["recipe_oracles_sha256"]
+    )
 
     monkeypatch.setattr(
         sys,
@@ -148,6 +175,15 @@ def test_recipe_packet_binds_the_frozen_private_input(
     replay = json.loads(capsys.readouterr().out)
     assert replay["files_verified"] == len(shared_names) + 1
     assert replay["recipe_oracles_sha256"] == report["recipe_oracles_sha256"]
+
+    report_file = destination / "report.json"
+    saved_report = report_file.read_bytes()
+    downgraded = json.loads(saved_report)
+    downgraded.pop("recipe_oracles_schema_version")
+    report_file.write_bytes(canonical(downgraded))
+    with pytest.raises(ValueError, match="differs from the rebuilt"):
+        module.main()
+    report_file.write_bytes(saved_report)
 
     if use_frozen_map:
         original = readable_map.read_bytes()

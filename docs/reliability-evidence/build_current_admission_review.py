@@ -36,6 +36,9 @@ CONDITIONS = (
     / "qhe-protected-development-conditions.json"
 )
 SUITES = ("normal", "hard")
+RECIPE_ORACLES_FILE = "private-recipe-oracles.json"
+RECIPE_SCHEMA_VERSION = "2"
+REPORT_LIMIT = 64 * 1024
 
 
 def sha256(raw):
@@ -131,7 +134,10 @@ def build(
     *,
     include_recipe_oracles=False,
     condition_map=None,
+    recipe_schema_version=RECIPE_SCHEMA_VERSION,
 ):
+    if recipe_schema_version not in ("1", RECIPE_SCHEMA_VERSION):
+        raise ValueError("Unsupported recipe oracle packet version")
     archive = Path(archive)
     output = readable_path(output)
     if output.exists():
@@ -168,6 +174,13 @@ def build(
                 update={
                     "public_contract_digest": value["public_contract_digest"],
                     "protected_judge_digest": value["protected_judge_digest"],
+                }
+            )
+        elif recipe_schema_version == RECIPE_SCHEMA_VERSION and key in recipe_rows:
+            card = card.model_copy(
+                update={
+                    "public_contract_digest": review_rows[key]["protected_public_digest"],
+                    "protected_judge_digest": recipe_rows[key]["judge_digest"],
                 }
             )
         cards.append(card)
@@ -249,9 +262,9 @@ def build(
         if include_recipe_oracles:
             recipe_oracles = write_json(
                 staging,
-                "private-recipe-oracles.json",
+                RECIPE_ORACLES_FILE,
                 {
-                    "schema_version": "1",
+                    "schema_version": recipe_schema_version,
                     "source_digest": source,
                     "coverage_sha256": coverage["sha256"],
                     "publication_eligible": False,
@@ -260,6 +273,8 @@ def build(
             )
             report["recipe_cards"] = len(recipe_rows)
             report["recipe_oracles_sha256"] = recipe_oracles["sha256"]
+            if recipe_schema_version == RECIPE_SCHEMA_VERSION:
+                report["recipe_oracles_schema_version"] = recipe_schema_version
         write_json(staging, "report.json", report)
         staging.rename(output)
     return report
@@ -267,6 +282,13 @@ def build(
 
 def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False, condition_map=None):
     packet = readable_path(packet)
+    recipe_schema_version = RECIPE_SCHEMA_VERSION
+    if include_recipe_oracles:
+        raw = read_regular_file(packet / "report.json", limit=REPORT_LIMIT, label="Review report")
+        saved_report = load_binary_json(raw)
+        if not isinstance(saved_report, dict):
+            raise ValueError("Expected a review packet report object")
+        recipe_schema_version = saved_report.get("recipe_oracles_schema_version", "1")
     with tempfile.TemporaryDirectory(prefix=".review-", dir=packet.parent) as directory:
         rebuilt = Path(directory) / "rebuilt"
         report = build(
@@ -276,6 +298,7 @@ def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False, 
             rebuilt,
             include_recipe_oracles=include_recipe_oracles,
             condition_map=condition_map,
+            recipe_schema_version=recipe_schema_version,
         )
         files = tuple(rebuilt.iterdir())
         for file in files:
