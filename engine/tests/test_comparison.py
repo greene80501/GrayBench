@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,6 +35,19 @@ def test_paired_bootstrap_preserves_unequal_family_task_weights_and_sign():
     swapped = family_bootstrap(reverse, seed=23, resamples=10000, confidence=0.95)
     assert swapped["left_minus_right"] == pytest.approx(-result["left_minus_right"])
     assert swapped["interval"] == [-result["interval"][1], -result["interval"][0]]
+
+
+def test_bootstrap_report_is_stable_across_interpreter_build_labels(monkeypatch):
+    rows = [
+        {"family": "a", "samples": 2, "left_passes": 2, "right_passes": 0},
+        {"family": "b", "samples": 1, "left_passes": 0, "right_passes": 1},
+    ]
+    options = {"seed": 23, "resamples": 1000, "confidence": 0.95}
+    version = sys.version.split()[0]
+    baseline = family_bootstrap(rows, **options)
+    monkeypatch.setattr(sys, "version", f"{version} (main, Jan 01 2026, 12:00:00) [GCC 13.3.0]")
+    assert family_bootstrap(rows, **options) == baseline
+    assert baseline["python"] == version
 
 
 @pytest.mark.parametrize(

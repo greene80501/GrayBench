@@ -246,3 +246,30 @@ public prompts and extracted code matched the archived evidence. Each
 retained its candidate-error outcome and recorded the underlying import
 exception in the new diagnostic. The verification report SHA-256 is
 `b98c0f43c447112c3e8aae29dbddbd8fb30bd071be7439a15a5d439524487693`.
+
+
+## Protected Normal comparison on Windows and Linux
+
+The same two frozen answer archives, verdict logs and reference bundles
+were verified on native Windows and isolated Linux on one workstation.
+Every sample verdict, both pass rates, the paired confidence interval
+and all 10,000 bootstrap draws agreed. Both verifications checked 286
+controls before grading and 286 afterward.
+
+The archived comparison hashes differ because the bootstrap report
+included the Python compiler and build date. New comparison reports
+record the Python release version in the `python` field. Run provenance
+records the interpreter build and compiler. The comparison plan still
+binds its exact analysis source.
+
+Recomputing the bootstrap on both systems from the verified family
+counts and frozen settings produced identical report bytes with Python
+3.12.14.
+| Evidence | SHA-256 |
+| --- | --- |
+| Archived Linux verification | `d35ac3415546f57879368af831951d675ad22c10cb5874f6aaa91126f5c18106` |
+| Archived Windows verification | `d87f9199c275aefc8df32db753f3203ddd01b13e5535b064ad1773cb5569365f` |
+| Recomputed cross-platform report | `833d9dc8a2aa95b13c3c1b48128d09f5fc9b11784fa99351e83ba5d160d8392d` |
+| Bootstrap distribution | `3170cd2772d6bc96c182d72ce25f513e0502d826d54650e0576d4b5b7fb835ee` |
+
+This verification used the saved evidence and made zero model requests.

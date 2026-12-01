@@ -1,8 +1,8 @@
 """Explicit paired family bootstrap for complete development cohorts."""
 
 import random
-import sys
 from math import comb, log, sqrt
+from platform import python_version
 from typing import Literal
 
 from pydantic import Field
@@ -162,7 +162,7 @@ def family_bootstrap(families, *, seed, resamples, confidence):
         "distribution_digest": identity(draws),
         "family_count": len(rows),
         "rng": "Python 3.12 random.Random/randrange",
-        "python": sys.version,
+        "python": python_version(),
     }
 
 
