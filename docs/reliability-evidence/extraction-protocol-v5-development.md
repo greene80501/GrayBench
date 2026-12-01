@@ -1,8 +1,8 @@
 # Consistent entry-point extraction for new chat plans
 
-Use `--extraction unique_entrypoint_fence_v5` when freezing a new Native
-or Protected chat-response plan. The examples that use v4 reproduce that
-version’s behavior. A plan records its extraction policy before generation.
+Use `--extraction unique_entrypoint_fence_v5` to reproduce this Native or
+Protected chat-response condition. A plan records its extraction policy
+before generation.
 
 Version 5 checks for competing module-level bindings of the requested
 entry point after extracting and assembling the candidate. It rejects
@@ -38,3 +38,22 @@ the [qualification receipt](artifacts/extraction-protocol-v5-2026-12-01/summary.
 That receipt covers the choice of extraction policy, one passing reference
 per plan, and rejected competing bindings in both raw and fenced answers.
 Independent review applies separately to any new benchmark release.
+
+## Literal backticks in Python
+
+`unique_entrypoint_fence_v6` preserves triple backticks that are part of
+valid Python strings or comments. It checks the whole reply as raw Python
+and recognizes compilable content inside the existing Python fence syntax.
+A Normal function body uses the published prefix and the existing newline
+rule. Unmatched markers outside the code and competing bindings still fail
+extraction. The format of the request stays the same across both versions.
+
+On the same 1,859 retained replies, v6 preserved the assembled Python and
+public prefix for 1,759 replies and reproduced the 100 extraction errors.
+The replay compared results without submitting new model requests.
+
+The [v6 qualification](artifacts/extraction-protocol-v6-2026-12-01/qualification.json)
+freezes four offline plans and records Task 12 sandbox results. The raw and
+fenced controls with literal backticks pass in both suites and tracks.
+Competing raw definitions and unmatched markers outside the fence are
+rejected in all four plans.

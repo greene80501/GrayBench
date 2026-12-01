@@ -587,6 +587,12 @@ records real OpenAI and Google attempts without a certified score.
 `unique_entrypoint_fence_v4` adds one auditable line separator when an
 indented normal-suite chat answer needs it. Select it with `--extraction`
 before generation. [Chat boundary evidence](../docs/reliability-evidence/extraction-protocol-v4-development.md).
+`unique_entrypoint_fence_v5` checks the assembled program for competing
+bindings of the requested entry point. `unique_entrypoint_fence_v6` also
+preserves triple backticks that are part of compilable raw Python or the
+contents of a recognized Python fence. The policy is frozen with the plan.
+A Normal body can still use the published function prefix. See the
+[entry-point policy evidence](../docs/reliability-evidence/extraction-protocol-v5-development.md).
 Mixed campaigns use the same selected policy for graph and value conditions.
 Standalone `protected-plan` and `protected-oracle-review` also accept
 `--extraction`. [Protected value extraction evidence](../docs/reliability-evidence/protected-value-extraction.md).

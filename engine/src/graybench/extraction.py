@@ -10,10 +10,12 @@ from typing import get_args
 from graybench.contracts import ExtractionPolicy, PublicTask
 
 EXTRACTION_POLICIES = get_args(ExtractionPolicy)
-ENTRYPOINT_VALIDATION_POLICY = "unique_entrypoint_fence_v5"
-BODY_NEWLINE_POLICIES = frozenset({"unique_entrypoint_fence_v4", ENTRYPOINT_VALIDATION_POLICY})
+PYTHON_BACKTICK_POLICY = "unique_entrypoint_fence_v6"
+ENTRYPOINT_VALIDATION_POLICIES = frozenset({"unique_entrypoint_fence_v5", PYTHON_BACKTICK_POLICY})
+BODY_NEWLINE_POLICIES = ENTRYPOINT_VALIDATION_POLICIES | {"unique_entrypoint_fence_v4"}
 INDENTED_FENCE_POLICIES = BODY_NEWLINE_POLICIES | {"unique_entrypoint_fence_v3"}
 UNIQUE_FENCE_POLICIES = INDENTED_FENCE_POLICIES | {"unique_entrypoint_fence_v2"}
+PYTHON_FENCE_INFO = frozenset({"", "python", "py"})
 _COMPILE_LOCK = Lock()
 FENCE = re.compile(r"^```([^\n`]*)\r?\n(.*?)^```[ \t]*$", flags=re.MULTILINE | re.DOTALL)
 FENCE_V2_MULTIBLOCK = re.compile(
@@ -147,7 +149,7 @@ def _v2_multifence(
         return Extracted("", "rejected", "Expected one unambiguous entry-point Python code block")
     matches = []
     for fence in fences:
-        if fence.info.strip().lower() not in {"", "python", "py"}:
+        if fence.info.strip().lower() not in PYTHON_FENCE_INFO:
             if policy in INDENTED_FENCE_POLICIES:
                 try:
                     mislabeled_tree = ast.parse(fence.code)
@@ -202,7 +204,7 @@ def extract(
     policy: ExtractionPolicy = "raw_or_single_python_fence_v1",
 ) -> Extracted:
     result = _extract_candidate(text, task, policy)
-    if policy != ENTRYPOINT_VALIDATION_POLICY or result.error:
+    if policy not in ENTRYPOINT_VALIDATION_POLICIES or result.error:
         return result
 
     # Check the assembled program so a Normal suffix cannot add a second
@@ -240,6 +242,10 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
         except UnicodeEncodeError:
             return Extracted("", "rejected", "Response is not UTF-8 encodable")
     if "```" in text:
+        if policy == PYTHON_BACKTICK_POLICY:
+            raw = _compilable_raw_answer(text, task)
+            if raw is not None:
+                return raw
         fence_pattern = (
             FENCE_V3
             if policy in INDENTED_FENCE_POLICIES
@@ -249,13 +255,24 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
         )
         fences = _fence_blocks(text, fence_pattern, indented=policy in INDENTED_FENCE_POLICIES)
         if policy == "raw_or_single_python_fence_v1" and (
-            len(fences) != 1 or fences[0].info.strip().lower() not in {"", "python", "py"}
+            len(fences) != 1 or fences[0].info.strip().lower() not in PYTHON_FENCE_INFO
         ):
             return Extracted("", "rejected", "Expected one unambiguous Python code block")
-        if text.count("```") != 2 * len(fences):
+        marker_count = text.count("```")
+        if policy == PYTHON_BACKTICK_POLICY and marker_count != 2 * len(fences):
+            # Compiling a block establishes that its backticks belong to
+            # Python strings or comments and are part of the candidate.
+            marker_count -= sum(
+                fence.code.count("```")
+                for fence in fences
+                if "```" in fence.code
+                and fence.info.strip().lower() in PYTHON_FENCE_INFO
+                and _compiles(_assemble_candidate(fence.code, "single_fence", task, policy).code)
+            )
+        if marker_count != 2 * len(fences):
             return Extracted("", "rejected", "Ambiguous fence delimiters")
         if len(fences) == 1:
-            if fences[0].info.strip().lower() not in {"", "python", "py"}:
+            if fences[0].info.strip().lower() not in PYTHON_FENCE_INFO:
                 return Extracted("", "rejected", "Expected one unambiguous Python code block")
             code, method = fences[0].code, "single_fence"
         elif policy in UNIQUE_FENCE_POLICIES and len(fences) > 1:
@@ -267,6 +284,27 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
             return Extracted("", "rejected", "Expected one unambiguous Python code block")
     else:
         code, method = text, "raw"
+    return _assemble_candidate(code, method, task, policy)
+
+
+def _compilable_raw_answer(text: str, task: PublicTask) -> Extracted | None:
+    raw = _assemble_candidate(text, "raw", task, PYTHON_BACKTICK_POLICY)
+    if raw.error or not _compiles(raw.code):
+        return None
+    if raw.method == "raw":
+        return raw
+    # A Normal suffix starts inside the provided function. Otherwise a quoted
+    # Markdown reply could compile as a top-level string after the prompt.
+    first_statement_line = next(
+        (line for line in text.split("\n") if line.strip() and not line.lstrip().startswith("#")),
+        "",
+    )
+    return raw if first_statement_line.startswith((" ", "\t")) else None
+
+
+def _assemble_candidate(
+    code: str, method: str, task: PublicTask, policy: ExtractionPolicy
+) -> Extracted:
     if not code.strip():
         return Extracted(code, method, "Empty answer")
     if task.prompt_format == "function_completion":

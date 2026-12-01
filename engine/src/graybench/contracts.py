@@ -347,6 +347,7 @@ ExtractionPolicy = Literal[
     "unique_entrypoint_fence_v3",
     "unique_entrypoint_fence_v4",
     "unique_entrypoint_fence_v5",
+    "unique_entrypoint_fence_v6",
     "exact_prompt_suffix_v1",
 ]
 

@@ -366,3 +366,49 @@ def test_v5_keeps_normal_suffix_assembly_and_syntax_failure_handling(task):
     assert extract(malformed, task, policy="unique_entrypoint_fence_v5") == extract(
         malformed, task, policy="unique_entrypoint_fence_v4"
     )
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("body", ('    return "```"\n', "    # ```\n    return x\n"))
+def test_v6_preserves_literal_backticks_in_raw_python(task, suite, body):
+    public = normal() if suite == "normal" else task
+    source = "def answer(x):\n" + body
+    original = extract(source, public, policy="unique_entrypoint_fence_v5")
+    assert original.error == "Ambiguous fence delimiters"
+    result = extract(source, public, policy="unique_entrypoint_fence_v6")
+    assert result.error is None
+    assert result.method == "raw"
+    assert result.code == source
+    assert result.public_prefix == ("from math import sqrt\n" if suite == "normal" else "")
+
+
+def test_v6_preserves_backticks_in_an_indented_normal_completion():
+    task = normal()
+    task = task.model_copy(update={"prompt": task.prompt.rstrip("\n")})
+    suffix = '    return "```"\n'
+    result = extract(suffix, task, policy="unique_entrypoint_fence_v6")
+    assert result.error is None
+    assert result.method == "raw+prompt+newline"
+    assert result.code == task.prompt + "\n" + suffix
+
+
+def test_v6_keeps_fence_selection_and_duplicate_binding_rejection(task):
+    fenced = "Here is a solution.\n```python\ndef answer(x): return x\n```\n"
+    assert extract(fenced, task, policy="unique_entrypoint_fence_v6") == extract(
+        fenced, task, policy="unique_entrypoint_fence_v5"
+    )
+    duplicate = 'def answer(x): return "```"\ndef answer(x): return x\n'
+    assert extract(duplicate, task, policy="unique_entrypoint_fence_v6").error == (
+        "Expected one unambiguous entry point"
+    )
+
+
+def test_v6_preserves_literal_backticks_inside_a_python_fence(task):
+    source = 'def answer(x):\n    return "```"\n'
+    response = f"Here is a solution.\n```python\n{source}```\n"
+    result = extract(response, task, policy="unique_entrypoint_fence_v6")
+    assert result.error is None
+    assert result.code == source
+    assert result.method == "single_fence"
+    unmatched = response + "Unclosed ``` after the code"
+    assert extract(unmatched, task, policy="unique_entrypoint_fence_v6").error

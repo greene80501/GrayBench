@@ -50,8 +50,8 @@ the [evaluator and parser recipe](engine/runtime/README.md).
 Planning freezes those identities. Dispatch checks that the selected images are available.
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction unique_entrypoint_fence_v5 --exception-policy test_exception_is_failure_v1
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v5 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction unique_entrypoint_fence_v6 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v6 --exception-policy test_exception_is_failure_v1
 ```
 
 These Native plans use the same extraction rule for both suites. It accepts
@@ -62,8 +62,8 @@ failure under these plans. The plan freezes both rules before generation.
 [Literal Native reproduction conditions](docs/reliability-evidence/native-answer-format-conditions.md)
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v5
-uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v5
+uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
+uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
 ```
 
 GrayBench retains the original response and the extraction outcome for both
