@@ -231,6 +231,8 @@ def test_summary_reports_operator_capability_without_effectiveness_claim(ledger,
     [
         ("openai-chat", "/chat/completions", ("max_tokens",)),
         ("openai-chat", "/chat/completions", ("max_completion_tokens",)),
+        ("openai-compatible-chat", "/chat/completions", ("max_tokens",)),
+        ("openai-compatible-chat", "/chat/completions", ("max_completion_tokens",)),
         ("openai-responses", "/responses", ("max_output_tokens",)),
         ("gemini", "/models/fixture:generateContent", ("generationConfig", "maxOutputTokens")),
         ("ollama", "/api/chat", ("options", "num_predict")),
@@ -244,12 +246,18 @@ def test_native_request_respects_the_frozen_output_limit(task, adapter_name, pat
     name = control_path[-1]
     model_id = "fixture"
     base_url = "https://provider.example/v1"
+    verified = adapter_name == "openai-compatible-chat"
     capability = profile(
         adapter=adapter_name,
         model=model_id,
         base_url=base_url,
         generation_path=path,
-        controls={name: ControlSupport(status="documented", evidence_refs=(DOC,))},
+        controls={
+            name: ControlSupport(
+                status="probe_accepted" if verified else "documented",
+                evidence_refs=(PROBE if verified else DOC,),
+            )
+        },
         output_token_limit=64,
     )
 
@@ -259,7 +267,12 @@ def test_native_request_respects_the_frozen_output_limit(task, adapter_name, pat
             model=model_id,
             base_url=base_url,
             capability_profile=capability_profile,
-            settings=(Setting(name=name, value=cap, support="documented", evidence=DOC),),
+            settings=(
+                Setting(
+                    name=name, value=cap, support="verified" if verified else "documented",
+                    evidence=PROBE if verified else DOC,
+                ),
+            ),
         )
 
     for cap, declared in ((64, capability), (65, None)):

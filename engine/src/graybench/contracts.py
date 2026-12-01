@@ -270,9 +270,12 @@ class ModelSpec(Contract):
         if self.metadata_identity is not None:
             from httpx import URL
 
-            from graybench.providers import BUILTINS
+            from graybench.providers import BUILTINS, OpenAICompatibleChat
 
-            if self.adapter in BUILTINS or self.discovery_policy != "required":
+            has_fixed_discovery = self.adapter in BUILTINS and self.adapter != (
+                OpenAICompatibleChat.name
+            )
+            if has_fixed_discovery or self.discovery_policy != "required":
                 raise ValueError(
                     "Declared model metadata cannot replace built-in or bypass discovery"
                 )
@@ -448,11 +451,26 @@ class Protocol(Contract):
         if self.postdispatch_metadata_policy is not None and self.schema_version != "3.3":
             raise ValueError("Postdispatch metadata rechecks require protocol 3.3")
         if self.model.metadata_identity is not None:
+            from graybench.providers import OpenAICompatibleChat
+
             if self.schema_version not in {"3.2", "3.3"}:
                 raise ValueError("External metadata requires attempt-bound model observations")
             manifest = self.adapter_code_manifest or {}
             registered = {"registered_package_tree", "registered_module_file"}
-            if (
+            if self.model.adapter == OpenAICompatibleChat.name:
+                if manifest != {
+                    "schema": "adapter-code-v1",
+                    "adapter": self.model.adapter,
+                    "class": (
+                        f"{OpenAICompatibleChat.__module__}.{OpenAICompatibleChat.__qualname__}"
+                    ),
+                    "coverage": "engine_source",
+                    "engine_source_digest": self.generation_code_digest,
+                }:
+                    raise ValueError(
+                        "Compatible endpoint metadata requires the frozen engine adapter"
+                    )
+            elif (
                 manifest.get("coverage") not in registered
                 or manifest.get("adapter") != self.model.adapter
                 or manifest["entry_point"]["name"] != self.model.adapter

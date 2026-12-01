@@ -13,9 +13,10 @@ Chat responses must identify the message as `assistant`. Gemini text candidates
 must identify their content producer as `model`. A terminal Gemini safety block
 with no content is retained as an empty answer rather than replayed.
 
-Unlike `openai-chat`, this route advertises no model metadata endpoint. A
-campaign with the default `discovery_policy: "required"` stops before sending
-a generation request. To run a development probe, freeze
+This route uses model metadata when the model specification declares an
+exact observation. With no declaration, a campaign with the default
+`discovery_policy: "required"` stops before sending a generation request.
+To run a development probe without metadata, freeze
 `discovery_policy: "unverified_development"` and a nonblank
 `discovery_exception_reason` in the model specification. The ledger then
 records an unverified identity, the exact public request and response, and a
@@ -46,19 +47,71 @@ must be retained; it does not make the setting independently verified by
 GrayBench. A listed API field alone is insufficient. With no settings, the
 server's own defaults apply and remain unverified. For example, vLLM documents
 that a served model's `generation_config.json` may influence its defaults.
-The request still fixes `stream: false` and `n: 1`; servers that ignore either
-field need a separate adapter or conformance work.
+The request fixes `stream: false` and `n: 1`. Servers that ignore either
+field need a separate adapter or conformance work. A frozen capability
+profile's output limit applies to either supported token-limit field.
 
-This route extends **development access**, not release eligibility or a claim
-of universal OpenAI compatibility. Before a publication-eligible campaign, verify the exact
+## Observe a declared model revision
+
+If the server provides a metadata operation with an exact model ID and
+revision, replace the discovery exception fields with `metadata_identity`.
+The following specification is for a server that returns
+`{"id":"local-model-id","revision":"weights-17","chat_template":"template-3"}`
+from `GET /v1/model-metadata`.
+
+```json
+{
+  "adapter": "openai-compatible-chat",
+  "model": "local-model-id",
+  "base_url": "http://localhost:8000/v1",
+  "metadata_identity": {
+    "path": "/model-metadata",
+    "model_path": ["id"],
+    "revision_path": ["revision"],
+    "expected_revision": "weights-17",
+    "stable_paths": [["chat_template"]]
+  }
+}
+```
+
+Native and Protected planning freeze this rule in protocol 3.3. For
+`campaign-plan`, select `--protocol-version 3.3`. The rule can specify
+a GET or POST operation. Optional public metadata headers apply only
+to that operation. On a credentialed endpoint, declare
+`credential_header_names: ["authorization"]` in the rule and the public
+scope and credential environment variable on the model.
+
+The ledger records the observations before and after generation and
+replays their request, response and identity evidence offline. An
+unavailable or mismatched starting identity prevents generation. Drift
+after delivery retains the answer and stops the run. The observation
+records the server's claims. Effective settings, model weights and
+publication eligibility require their own evidence.
+
+The socket fixtures verified two metadata reads around one generation
+request. The metadata header stayed on the metadata reads and the
+generation body contained the original task prompt. A changed template
+stopped the run after delivery. The saved ledger still verified and
+retained the response. The Native and Protected CLI plans both froze
+the declared rule. Both token-limit field names were checked against the
+frozen capability profile.
+
+On the same engine source, 173 checks passed on Windows. The broader
+Linux selection passed 343 checks, and the seven image-dependent checks
+passed separately in the pinned evaluator. Read-only verification also
+passed for four archived Native and Protected ledgers. The checks made
+zero model API calls.
+
+Before a publication-eligible campaign, verify the exact
 server version, model artifact, chat template, request fields, returned model
 identity, output parsing, effective sampling and token budget, then freeze a
 capability profile or a native adapter with appropriate metadata evidence.
 The strict OpenAI discovery policy and Ollama adapter remain unchanged.
 
-Mock campaign controls verify that a required-discovery run sends no request,
-while a reasoned exception sends one Chat Completions request and preserves
-the publication blocker. The full original-image Python 3.12 Docker regression
+Without a metadata declaration, the required-discovery control sends zero
+requests. The development-exception control sends one Chat Completions
+request and records the publication blocker. The full original-image
+Python 3.12 Docker regression
 passed 1,062 tests, skipped one experimental case, and had zero failures or
 errors in 677.85 seconds. Its JUnit record is preserved at
 `work/outputs/GrayBench-v4-compatible-provider-tests.xml`, SHA-256

@@ -264,6 +264,7 @@ def build_protected_setup(
     if model.metadata_identity is not None:
         prepared_discovery(model, provider)
     verify_probe_bundle(model, capability_probes, provider)
+    source = source_manifest()["digest"]
     adapter_manifest = adapter_code_manifest(provider)
     setup_stub = ProtectedCampaignSetup(
         protocol=Protocol(
@@ -284,7 +285,7 @@ def build_protected_setup(
             predispatch_metadata_policy=PREDISPATCH_METADATA_POLICY,
             postdispatch_metadata_policy=POSTDISPATCH_METADATA_POLICY,
             model=model,
-            generation_code_digest="0" * 64,
+            generation_code_digest=source,
             adapter_code_manifest=adapter_manifest,
             runtime_digest="0" * 64,
             judge_digest="0" * 64,
@@ -297,7 +298,6 @@ def build_protected_setup(
         judge_timeout=judge_timeout,
     )
     binding = cohort_identities(tasks, pinned, setup_stub.judge())
-    source = source_manifest()["digest"]
     adapter_digest = identity(adapter_manifest)
     requests = {}
     for task in tasks:
@@ -314,7 +314,6 @@ def build_protected_setup(
             "request_digests": requests,
             "system_prompt": system_prompt,
             "extraction": extraction.pop(),
-            "generation_code_digest": source,
             "runtime_digest": binding["runtime_digest"],
             "judge_digest": binding["judge_digest"],
             "analysis_digest": source,

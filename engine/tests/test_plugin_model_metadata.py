@@ -129,15 +129,21 @@ def test_plan_rejects_a_different_operation_and_inadequate_protocol(installed_fi
 
 
 @pytest.mark.parametrize("command", ["native-plan", "protected-plan"])
+@pytest.mark.parametrize("kind", ["plugin", "compatible"])
 def test_dual_track_planners_freeze_the_metadata_rule(
-    installed_fixture, command, tmp_path, monkeypatch
+    kind, command, tmp_path, monkeypatch, request
 ):
     cache = os.environ.get("GRAYBENCH_TEST_CACHE")
     if not cache:
         pytest.skip("Pinned Qiskit HumanEval cache required")
     model_file = tmp_path / "model.json"
     setup_file = tmp_path / "setup.json"
-    model_file.write_bytes(canonical(specification()))
+    data = specification()
+    if kind == "plugin":
+        request.getfixturevalue("installed_fixture")
+    else:
+        data["adapter"] = "openai-compatible-chat"
+    model_file.write_bytes(canonical(data))
     args = [
         "graybench",
         command,
@@ -162,7 +168,9 @@ def test_dual_track_planners_freeze_the_metadata_rule(
     protocol = json.loads(setup_file.read_bytes())["protocol"]
     assert protocol["schema_version"] == "3.3"
     assert protocol["model"]["metadata_identity"]["path"] == "/metadata"
-    assert protocol["adapter_code_manifest"]["coverage"] == "registered_package_tree"
+    assert protocol["adapter_code_manifest"]["coverage"] == (
+        "registered_package_tree" if kind == "plugin" else "engine_source"
+    )
 
 
 @pytest.mark.parametrize("drift", [None, "revision", "template"])

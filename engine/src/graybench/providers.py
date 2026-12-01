@@ -17,11 +17,13 @@ from graybench.request_headers import freeze_credential_header_names, freeze_pub
 
 ANTHROPIC_API_VERSION = "2026-10-21"
 
+_CHAT_CAP_PATHS = {
+    "max_completion_tokens": ("max_completion_tokens",),
+    "max_tokens": ("max_tokens",),
+}
 CAP_PATHS = {
-    "openai-chat": {
-        "max_completion_tokens": ("max_completion_tokens",),
-        "max_tokens": ("max_tokens",),
-    },
+    "openai-chat": _CHAT_CAP_PATHS,
+    "openai-compatible-chat": _CHAT_CAP_PATHS,
     "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
     "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
     "ollama": {"num_predict": ("options", "num_predict")},
@@ -49,6 +51,9 @@ class Adapter(ABC):
     def public_headers(self, spec: ModelSpec) -> dict[str, str]:
         """Non-secret provider headers that can affect the request or response."""
         return {}
+
+    def discovery_public_headers(self, spec: ModelSpec) -> dict[str, str]:
+        return self.public_headers(spec)
 
     def settings(self, spec: ModelSpec) -> dict:
         result = {}
@@ -117,7 +122,7 @@ def prepared_discovery(
     rule = spec.metadata_identity
     if rule is not None:
         spec = spec.model_copy(deep=True)
-    public = freeze_public_headers(provider.public_headers(spec))
+    public = freeze_public_headers(provider.discovery_public_headers(spec))
     credentials = freeze_credential_header_names(
         provider.credential_header_names if spec.credential_env else frozenset()
     )
@@ -205,12 +210,17 @@ class OpenAIChat(Adapter):
 
 
 class OpenAICompatibleChat(OpenAIChat):
-    """Chat-shaped endpoint with no assumed model-discovery or setting conformance."""
+    """Chat-shaped endpoint with opt-in model discovery and verified settings."""
 
     name = "openai-compatible-chat"
 
     def discovery_requests(self, spec):
-        return ()
+        rule = spec.metadata_identity
+        return () if rule is None else ((rule.method, rule.path, rule.body),)
+
+    def discovery_public_headers(self, spec):
+        rule = spec.metadata_identity
+        return super().discovery_public_headers(spec) if rule is None else rule.public_headers
 
     def settings(self, spec):
         if any(setting.support != "verified" for setting in spec.settings):

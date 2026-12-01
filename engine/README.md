@@ -486,15 +486,15 @@ development score is shown.
 
 ## Campaigns and provenance
 
-Adapters cover Ollama, OpenAI Chat Completions, OpenAI Responses, Gemini, Claude Messages and a
-development-only OpenAI-compatible Chat route. The latter has no assumed
-metadata endpoint, requires an explicit unverified-discovery exception and
-endpoint verification for any requested settings, and remains
-publication-ineligible; see the
-[compatibility route](../docs/reliability-evidence/openai-compatible-development.md).
-OpenAI-compatible endpoints have explicit base URLs and model IDs; additional
-native adapters use the `graybench.adapters` entry-point group. An external
-adapter can freeze its per-model metadata request and provider-reported
+Adapters cover Ollama, OpenAI Chat Completions, OpenAI Responses, Gemini,
+Claude Messages and compatible Chat Completions endpoints. The compatible
+route requires an explicit base URL, exact model ID and endpoint-specific
+evidence for requested settings. It can
+[declare a model revision observation](../docs/reliability-evidence/openai-compatible-development.md#observe-a-declared-model-revision).
+Runs on compatible endpoints without model metadata require a frozen
+development exception and remain publication-ineligible.
+Additional native adapters use the `graybench.adapters` entry-point group.
+An external adapter can freeze its per-model metadata request and provider-reported
 revision using `metadata_identity`. See the
 [external adapter metadata contract](../docs/reliability-evidence/external-adapter-model-metadata.md).
 

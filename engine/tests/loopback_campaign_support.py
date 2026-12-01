@@ -119,7 +119,7 @@ def provider_response(name, completion):
 
 
 @contextmanager
-def endpoint(name, suite, scenario, *, completion_for=None):
+def endpoint(name, suite, scenario, *, completion_for=None, metadata_for=None):
     records = []
     generation_path = {
         "ollama": "/api/chat",
@@ -153,6 +153,7 @@ def endpoint(name, suite, scenario, *, completion_for=None):
                 "body": body,
                 "auth_ok": self.headers.get(credential) == expected,
                 "anthropic_version": self.headers.get("anthropic-version"),
+                "metadata_profile": self.headers.get("x-metadata-profile"),
             }
             records.append(record)
             is_generation = self.path == generation_path
@@ -170,6 +171,8 @@ def endpoint(name, suite, scenario, *, completion_for=None):
                     status, payload = 302, {"error": "fixture redirect"}
                 else:
                     payload = provider_response(name, completion)
+            elif metadata_for is not None:
+                payload = metadata_for(record)
             else:
                 metadata = {
                     "/api/version": {"version": "fixture-1"},
