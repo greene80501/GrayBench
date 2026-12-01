@@ -239,3 +239,21 @@ The experiment made zero model requests.
 | Pinned image | `0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac` |
 | Diagnostic image without the importer | `f708e2ee1c4dcc7948800090b15d7678b42801c5b4e6e19e41277a82a2000986` |
 | Paired verdicts, including authored controls | `8c765253906415c0f18db3dea874c5b710515bcebc2064766e76598e40416ab1` |
+
+## Gemini 3.6 Flash on the shared Hard tasks
+
+The paper reports 308 passes among 755 saved responses over 151 tasks
+(40.8% pass@1). The 143 offline tasks contain all 308 recorded passes
+among 715 responses (43.1%). The GrayBench Native replay passed 362 of those
+same 715 responses (50.6%), a difference of 7.6 percentage points under the
+GrayBench environment and test revision. [Published study](https://arxiv.org/html/2610.28678v1#S4.T2)
+· [Pinned release](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71)
+
+The denominator includes the single timeout on task 140. The archived
+answer initializes an empty list and loops until its length reaches ten
+without changing the list. The exact frozen judge reproduced the timeout
+after 120 seconds and produced the same judgment evidence hash. An authored
+answer passed immediately before and after that replay. The comparison uses
+the original 715 judgments and counts this candidate timeout as non-passing.
+The execution receipts have SHA-256
+`e8bb4a609e489877377e53dd4deda194a52e646c50e0590183f3c8c22f01e628`.

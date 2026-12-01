@@ -4,14 +4,15 @@ import argparse
 import json
 from pathlib import Path
 
-from graybench.contracts import ModelSpec
+from graybench.contracts import ModelSpec, Setting
 from graybench.datasets import EXTERNAL_IDS, PINS, load_suite
 from graybench.identity import identity
 from graybench.protected_task_registry import VALUE_TASKS
 from graybench.provenance import source_manifest
+from graybench.providers import BUILTINS, adapter
 from graybench.task_admission import AdmissionInventory, admission_blockers
 
-from graybench.providers import BUILTINS, adapter
+ANTHROPIC_PROBE_MAX_TOKENS = 4096
 
 
 def expected_body(name, model, prompt):
@@ -28,6 +29,12 @@ def expected_body(name, model, prompt):
         return {"model": model, "input": prompt, "store": False, "stream": False}
     if name == "gemini":
         return {"contents": [{"role": "user", "parts": [{"text": prompt}]}]}
+    if name == "anthropic-messages":
+        return {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": ANTHROPIC_PROBE_MAX_TOKENS,
+        }
     raise ValueError("Unknown built-in adapter")
 
 
@@ -47,7 +54,17 @@ def audit(cache: Path, inventory_path: Path):
     rendering = {}
     for name in BUILTINS:
         base_url = "http://localhost:11434" if name == "ollama" else "https://example.test/v1"
-        spec = ModelSpec(adapter=name, model="probe-model", base_url=base_url)
+        settings = ()
+        if name == "anthropic-messages":
+            settings = (
+                Setting(
+                    name="max_tokens",
+                    value=ANTHROPIC_PROBE_MAX_TOKENS,
+                    support="documented",
+                    evidence="Required output cap in the Anthropic Messages API",
+                ),
+            )
+        spec = ModelSpec(adapter=name, model="probe-model", base_url=base_url, settings=settings)
         provider = adapter(name)
         rows = []
         for task in tasks:
