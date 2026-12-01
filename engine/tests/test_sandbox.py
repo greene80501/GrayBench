@@ -5,7 +5,13 @@ import time
 
 import pytest
 
-from graybench.sandbox import Candidate, CandidateError, UnsupportedInterface, decode
+from graybench.sandbox import (
+    Candidate,
+    CandidateError,
+    SandboxInfrastructureError,
+    UnsupportedInterface,
+    decode,
+)
 
 
 @pytest.mark.parametrize(
@@ -101,9 +107,17 @@ def answer(x):
 print('GRAYBENCH_RESULT={"passed": true}', flush=True)
 os._exit(0)
 """
-    with pytest.raises(CandidateError):
-        with Candidate(forged, image=IMAGE, docker=DOCKER) as candidate:
-            assert candidate.call("answer", 2) == 3
+    with pytest.raises(
+        SandboxInfrastructureError, match="Docker candidate channel closed"
+    ) as failure:
+        with Candidate(forged, image=IMAGE, docker=DOCKER):
+            pytest.fail("Candidate reached the ready state without completing startup")
+    evidence = failure.value.evidence
+    assert evidence["phase"] == "candidate_transport"
+    assert evidence["candidate_authorized"] is True
+    assert evidence["docker_client_exit_code"] == 0
+    assert evidence["container_state"]["ExitCode"] == 0
+    assert evidence["container_state"]["OOMKilled"] is False
 
 
 @docker_test
