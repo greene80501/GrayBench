@@ -19,6 +19,7 @@ from graybench.protected_semantic_judge import (
     TASK62_ORACLE,
     TASK62_ORACLE_V2,
     TASK139_ORACLE,
+    TASK139_ORACLE_V2,
     ProtectedSemanticJudge,
 )
 from graybench.protected_task_registry import VALUE_TASKS, revised_value_task
@@ -199,7 +200,7 @@ def protected_probes(source: JudgeTask, *, oracle: str | None = None) -> tuple[P
             raise ValueError("Unknown task-116 protected oracle for controls")
         return evolution_probes(source)
     if source.public.task_id == "qiskitHumanEval/139":
-        if oracle not in (None, TASK139_ORACLE):
+        if oracle not in (None, TASK139_ORACLE, TASK139_ORACLE_V2):
             raise ValueError("Unknown task-139 protected oracle for controls")
         return (
             Probe("numpy-svd", "pass", "Independent NumPy matrix SVD", _task139_numpy_completion()),

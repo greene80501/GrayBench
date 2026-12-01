@@ -278,3 +278,23 @@ The plan has SHA-256
 `78549282db661a563b043aa540b49b1fb8b8a63dda3659eb29548ace18c3126a`.
 The report has SHA-256
 `20db0036f4ac94f6525b4a4714f74ea29b137df974c788bb8cdbb118b0a56a94`.
+
+### Task 139 Schmidt coefficient rounding
+
+The cross-platform audit found eight false rejections in the v1 shape
+and oracle on Windows. Qiskit's decomposition produced a coefficient of
+1.0000000000000002. The wire contract rejected it before the advertised
+squared-norm tolerance could apply.
+
+The v2 revision accepts finite result components up to 1 + 1e-8 in
+absolute value and positive weights up to that limit. The same norm,
+orthogonality, squared-weight sum and reconstruction checks determine
+correctness. The public prompt and ordered 240 cases per suite stay
+identical. Explicit v1 remains available for historical comparisons.
+
+The v2 schema and oracle matched all 3,944 authored outcomes on both
+Windows and Linux. Six separate fresh-container checks exercised the
+wire and semantic boundaries in Normal and Hard. The earlier frozen v1
+plans retain their original judge and source identities. Full-cohort v2
+qualification and independent review remain pending.
+[Schmidt v2 verification](artifacts/current-protected-review-2026-12-01/schmidt-v2-verification.json)

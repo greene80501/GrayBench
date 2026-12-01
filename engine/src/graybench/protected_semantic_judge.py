@@ -48,6 +48,9 @@ TASK2_ORACLE = "task2-two-qubit-phi-plus-amplitudes-v1"
 TASK62_ORACLE = "task62-bb84-sender-amplitudes-v1"
 TASK62_ORACLE_V2 = "task62-bb84-sender-amplitudes-all-inputs-v2"
 TASK139_ORACLE = "task139-four-qubit-schmidt-terms-v1"
+TASK139_ORACLE_V2 = "task139-four-qubit-schmidt-terms-v2"
+TASK139_TOLERANCE = 1e-8
+TASK139_RESULT_LIMIT_V2 = 1.0 + TASK139_TOLERANCE
 
 
 def task139_case_inputs():
@@ -123,6 +126,7 @@ class ProtectedSemanticTask(Contract):
         "task62-bb84-sender-amplitudes-v1",
         "task62-bb84-sender-amplitudes-all-inputs-v2",
         "task139-four-qubit-schmidt-terms-v1",
+        "task139-four-qubit-schmidt-terms-v2",
         "task116-pauli-evolution-matrix-values-v1",
         "task140-probability-entropy-values-v1",
         "task136-one-qubit-entropy-values-v1",
@@ -144,6 +148,7 @@ class ProtectedSemanticTask(Contract):
             TASK62_ORACLE: "qiskitHumanEval/62",
             TASK62_ORACLE_V2: "qiskitHumanEval/62",
             TASK139_ORACLE: "qiskitHumanEval/139",
+            TASK139_ORACLE_V2: "qiskitHumanEval/139",
             TASK116_ORACLE: "qiskitHumanEval/116",
             TASK140_ORACLE: "qiskitHumanEval/140",
             **QUBIT_TASK_KEYS,
@@ -198,7 +203,7 @@ class ProtectedSemanticTask(Contract):
             observed = tuple((case.case_id, case.call.args) for case in self.cases)
             if observed != expected:
                 raise ValueError("Protected task-62 requires its full frozen case set")
-        if self.oracle == TASK139_ORACLE:
+        if self.oracle in {TASK139_ORACLE, TASK139_ORACLE_V2}:
             expected = tuple(
                 (
                     f"partition-{''.join(map(str, partition))}-state-{index}",
@@ -355,9 +360,11 @@ def _task62_bb84_value(state: object, basis: object, value: object) -> dict:
     }
 
 
-def _task139_schmidt_value(state: object, qargs_b: object, value: object) -> dict:
+def _task139_schmidt_value(
+    state: object, qargs_b: object, value: object, *, result_limit: float = 1.0
+) -> dict:
     """Check a four-qubit Schmidt expansion modulo global phase and basis choice."""
-    tolerance = 1e-8
+    tolerance = TASK139_TOLERANCE
     if (
         type(qargs_b) is not list
         or not 1 <= len(qargs_b) <= 3
@@ -369,7 +376,7 @@ def _task139_schmidt_value(state: object, qargs_b: object, value: object) -> dic
     a_qubits = [qubit for qubit in range(4) if qubit not in b_qubits]
     a_size, b_size = 1 << len(a_qubits), 1 << len(b_qubits)
 
-    def vector(raw: object, size: int) -> list[complex] | None:
+    def vector(raw: object, size: int, limit: float) -> list[complex] | None:
         if type(raw) is not list or len(raw) != size:
             return None
         values = []
@@ -379,7 +386,7 @@ def _task139_schmidt_value(state: object, qargs_b: object, value: object) -> dic
                 or len(pair) != 2
                 or any(
                     type(component) not in (int, float)
-                    or not -1 <= component <= 1
+                    or not -limit <= component <= limit
                     or not math.isfinite(component)
                     for component in pair
                 )
@@ -388,7 +395,7 @@ def _task139_schmidt_value(state: object, qargs_b: object, value: object) -> dic
             values.append(complex(*pair))
         return values
 
-    target = vector(state, 16)
+    target = vector(state, 16, 1.0)
     if target is None or abs(sum(abs(z) ** 2 for z in target) - 1) > tolerance:
         return {"passed": False, "reason": "invalid_state"}
     if type(value) is not list or not 1 <= len(value) <= min(a_size, b_size):
@@ -398,11 +405,11 @@ def _task139_schmidt_value(state: object, qargs_b: object, value: object) -> dic
         if type(raw) is not dict or set(raw) != {"weight", "a", "b"}:
             return {"passed": False, "reason": "invalid_term"}
         weight = raw["weight"]
-        a = vector(raw["a"], a_size)
-        b = vector(raw["b"], b_size)
+        a = vector(raw["a"], a_size, result_limit)
+        b = vector(raw["b"], b_size, result_limit)
         if (
             type(weight) not in (int, float)
-            or not 0 < weight <= 1
+            or not 0 < weight <= result_limit
             or not math.isfinite(weight)
             or a is None
             or b is None
@@ -472,6 +479,7 @@ class ProtectedSemanticJudge:
             TASK62_ORACLE: ("protected_task62.py", "task62_contract_code_sha256"),
             TASK62_ORACLE_V2: ("protected_task62.py", "task62_contract_code_sha256"),
             TASK139_ORACLE: ("protected_task139.py", "task139_contract_code_sha256"),
+            TASK139_ORACLE_V2: ("protected_task139.py", "task139_contract_code_sha256"),
             TASK116_ORACLE: ("protected_task116.py", "task116_contract_code_sha256"),
             TASK140_ORACLE: ("protected_task140.py", "task140_contract_code_sha256"),
             **dict.fromkeys(
@@ -539,8 +547,9 @@ class ProtectedSemanticJudge:
                 result = _task2_phi_value(value)
             elif task.oracle in {TASK62_ORACLE, TASK62_ORACLE_V2}:
                 result = _task62_bb84_value(*case.call.args, value)
-            elif task.oracle == TASK139_ORACLE:
-                result = _task139_schmidt_value(*case.call.args, value)
+            elif task.oracle in {TASK139_ORACLE, TASK139_ORACLE_V2}:
+                limit = TASK139_RESULT_LIMIT_V2 if task.oracle == TASK139_ORACLE_V2 else 1.0
+                result = _task139_schmidt_value(*case.call.args, value, result_limit=limit)
             elif task.oracle == TASK116_ORACLE:
                 result = check_evolution_matrix(*case.call.args, value)
             elif task.oracle == TASK140_ORACLE:

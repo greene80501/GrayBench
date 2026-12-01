@@ -4,6 +4,8 @@ from graybench.contracts import PublicTask
 from graybench.datasets import JudgeTask
 from graybench.protected_semantic_judge import (
     TASK139_ORACLE,
+    TASK139_ORACLE_V2,
+    TASK139_RESULT_LIMIT_V2,
     ProtectedSemanticTask,
     SemanticCase,
     task139_case_inputs,
@@ -35,6 +37,19 @@ REQUIREMENT = (
 
 
 def task139_value_task(source: JudgeTask) -> ProtectedSemanticTask:
+    return _task139_value_task(source, oracle=TASK139_ORACLE, result_limit=1.0)
+
+
+def task139_value_task_v2(source: JudgeTask) -> ProtectedSemanticTask:
+    # The oracle still checks the squared norms and the reconstructed state.
+    return _task139_value_task(
+        source, oracle=TASK139_ORACLE_V2, result_limit=TASK139_RESULT_LIMIT_V2
+    )
+
+
+def _task139_value_task(
+    source: JudgeTask, *, oracle: str, result_limit: float
+) -> ProtectedSemanticTask:
     suite = source.public.suite
     if (
         source.public.task_id != "qiskitHumanEval/139"
@@ -49,11 +64,13 @@ def task139_value_task(source: JudgeTask) -> ProtectedSemanticTask:
         prompt = REQUIREMENT + " Implement `schmidt_terms(state, qargs_B)` in Python."
     number = ValueShape(kind="number", minimum=-1.0, maximum=1.0)
     pair = ValueShape(kind="array", item=number, min_items=2, max_items=2)
-    amplitudes = ValueShape(kind="array", item=pair, min_items=2, max_items=8)
+    result_number = ValueShape(kind="number", minimum=-result_limit, maximum=result_limit)
+    result_pair = ValueShape(kind="array", item=result_number, min_items=2, max_items=2)
+    amplitudes = ValueShape(kind="array", item=result_pair, min_items=2, max_items=8)
     term = ValueShape(
         kind="object",
         properties={
-            "weight": ValueShape(kind="number", minimum=0.0, maximum=1.0),
+            "weight": ValueShape(kind="number", minimum=0.0, maximum=result_limit),
             "a": amplitudes,
             "b": amplitudes,
         },
@@ -84,7 +101,7 @@ def task139_value_task(source: JudgeTask) -> ProtectedSemanticTask:
     )
     return ProtectedSemanticTask(
         contract=contract,
-        oracle=TASK139_ORACLE,
+        oracle=oracle,
         cases=tuple(
             SemanticCase(
                 case_id=f"partition-{''.join(map(str, partition))}-state-{index}",

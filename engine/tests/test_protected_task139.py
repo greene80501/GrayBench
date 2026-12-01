@@ -13,8 +13,8 @@ from graybench.datasets import load_suite
 from graybench.oracle_review import inspect_oracle_review
 from graybench.protected_oracle_review import protected_probes
 from graybench.protected_task_registry import revised_value_task
-from graybench.protected_value_contract import ValueCall
-from graybench.protected_value_runner import ValueRunner
+from graybench.protected_value_contract import ValueCall, validate_value
+from graybench.protected_value_runner import ValueExecution, ValueRunner
 from graybench.provenance import source_manifest
 
 CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
@@ -100,6 +100,65 @@ def test_schmidt_rejects_malformed_and_nonfinite_values_without_crashing():
     assert all(check(target, [0, 1], answer)["passed"] is False for answer in wrong)
 
 
+@pytest.mark.parametrize("suite", ["normal", "hard"])
+@pytest.mark.parametrize("field", ["weight", "a", "b"])
+def test_schmidt_rounding_at_unit_boundary_matches_public_tolerance(monkeypatch, suite, field):
+    pinned = source(suite)
+    task = revised_value_task(pinned)
+    legacy = revised_value_task(pinned, oracle=semantic.TASK139_ORACLE)
+    rounded_one = math.nextafter(1.0, math.inf)
+    weights = rounded_one if field == "weight" else 1.0
+    a, b = basis(0, size=8), basis(0, size=2)
+    if field == "a":
+        a[0] = [-rounded_one, 0.0]
+    if field == "b":
+        b[0] = [0.0, rounded_one]
+    value = [term(weights, a, b)]
+
+    validate_value(value, task.contract.result)
+    with pytest.raises(ValueError):
+        validate_value(value, legacy.contract.result)
+    assert task.oracle == "task139-four-qubit-schmidt-terms-v2"
+    assert task.contract.public == legacy.contract.public
+    assert task.contract.positional == legacy.contract.positional
+    assert task.cases == legacy.cases
+
+    def first_case_response(contract, completion, calls):
+        return ValueExecution("returned", (value,) * len(calls), {})
+
+    runner = ValueRunner(image="sha256:" + "a" * 64)
+    monkeypatch.setattr(runner, "execute", first_case_response)
+    judge = semantic.ProtectedSemanticJudge(runner)
+    v2 = judge.evaluate(task, pinned, "").evidence["case_results"][0]
+    v1 = judge.evaluate(legacy, pinned, "").evidence["case_results"][0]
+    assert v2["passed"] is True
+    assert v1["reason"] == "invalid_term"
+
+
+@pytest.mark.parametrize(
+    ("field", "reason"), [("weight", "invalid_weights"), ("a", "nonunit_vector")]
+)
+def test_schmidt_unit_boundary_does_not_bypass_normalization(monkeypatch, field, reason):
+    pinned = source()
+    task = revised_value_task(pinned)
+    out_of_tolerance = 1.0 + 7.5e-9
+    a, b = basis(0, size=8), basis(0, size=2)
+    if field == "a":
+        a[0] = [out_of_tolerance, 0.0]
+    weight = out_of_tolerance if field == "weight" else 1.0
+    value = [term(weight, a, b)]
+    validate_value(value, task.contract.result)
+    runner = ValueRunner(image="sha256:" + "a" * 64)
+    monkeypatch.setattr(
+        runner,
+        "execute",
+        lambda contract, completion, calls: ValueExecution("returned", (value,) * len(calls), {}),
+    )
+    result = semantic.ProtectedSemanticJudge(runner).evaluate(task, pinned, "")
+    assert result.outcome == "fail"
+    assert result.evidence["case_results"][0]["reason"] == reason
+
+
 def test_schmidt_case_roster_covers_all_ordered_partitions_and_six_states():
     cases = tuple(semantic.task139_case_inputs())
     assert len(cases) == 240
@@ -128,7 +187,7 @@ def test_schmidt_revision_binds_pinned_sources_and_rejects_case_mutation():
         assert "sorted" in task.contract.public.prompt
         assert task.release_eligible is False
         assert len(task.cases) == 240
-        assert revised_value_task(pinned) == task
+        assert revised_value_task(pinned, oracle=semantic.TASK139_ORACLE) == task
         assert revised_value_task(pinned, oracle=task.oracle) == task
         with pytest.raises(ValueError, match="pinned QHE task-139"):
             task139_value_task(pinned.model_copy(update={"canonical_solution": "altered"}))
