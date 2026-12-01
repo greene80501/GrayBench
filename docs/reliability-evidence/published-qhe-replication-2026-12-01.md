@@ -31,6 +31,16 @@ reproduced the error on all 38 with identical answer and test payloads.
 The remaining logs report five fake-backend import failures, five missing
 QASM importers and five undefined entry points. [Published Hard verdicts](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/data/results/gemini-3.6-flash/qiskit_humaneval_hard/results_20260909_142431.json)
 
+All five OpenQASM importer failures came from samples of task 94. The same
+answers and tests passed again in the pinned image. In a derived image with
+identical package inventories and an unusable importer, all five reproduced
+the published missing-library error. The runtime verifier detected the broken
+importer through its OpenQASM 3 round-trip check. Together with the IBM
+Runtime intervention, these controls reproduce 43 of the 53 saved-answer
+disagreements. They establish the effect of those dependencies in GrayBench.
+The complete historical image remains unverified.
+[OpenQASM dependency replay](artifacts/published-qhe-replication-2026-12-01/gemini-hard-qasm-dependency-replay.json)
+
 The fresh run used the Gemini API and published prompt template. Its requests
 specified temperature 0.8 and an 8,192-token cap. Google’s Gemini 3.6 Flash
 documentation says that model ignores the temperature parameter, so the
