@@ -95,6 +95,21 @@ observed verdict. Each evidence link cites the verified case digest. The
 oracle link cites the frozen recipe payload, or its manifest for an oracle
 without a payload. Reviewers assess whether those cases cover the clause.
 
+For controls recorded in separate runs, include all selected task keys in
+one requirement map and repeat `--control-log` for each log in both
+commands. The verifier checks every log against the frozen engine and
+orders their distinct SHA-256 digests in the note. Conflicting records
+for a cited case stop verification. A single distinct log is recorded
+under `control_log_sha256`.
+
+The Task 82 qualification combined the separate Normal and Hard logs.
+Ten recorded cases supported six clause links. Reversing the log order
+produced identical notes, and both earlier single-log notes reproduced
+byte for byte. Two disposable signing keys exercised verification of the
+combined notes. Removing either required log leaves missing evidence.
+Independent task review remains pending. The qualification receipt has
+SHA-256 `16f631aa3f9c52edd82688302e9fb50a7d2329240cbcf29b62612ad50ae9cd24`.
+
 The [Task 66 map](task66-recipe-requirements.json) covers ten clauses in each
 suite. All 20 requirement bindings verified against the isolated Task 66
 log, and a second run produced byte-identical unsigned notes. The note

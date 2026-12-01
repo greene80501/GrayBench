@@ -224,9 +224,9 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
     log_path = tmp_path / "controls.jsonl"
     monkeypatch.setattr(review_tool, "inspect_oracle_review", lambda path, _cache: log)
 
-    def bind():
+    def bind(logs=log_path):
         return review_tool.bind_recipe_requirements(
-            tmp_path, tmp_path, coverage, {task}, report, map_path, log_path
+            tmp_path, tmp_path, coverage, {task}, report, map_path, logs
         )
 
     if changed:
@@ -245,6 +245,30 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             "wrong_mutant_digests": ["3" * 64],
         }
     ]
+
+    other_path = tmp_path / "other-controls.jsonl"
+    logs = {
+        log_path: {**log, "controls": controls[:1]},
+        other_path: {**log, "file_sha256": "6" * 64, "controls": controls[1:]},
+    }
+    monkeypatch.setattr(review_tool, "inspect_oracle_review", lambda path, _cache: logs[path])
+    split = bind((other_path, log_path))
+    assert split["control_log_sha256s"] == ["4" * 64, "6" * 64]
+    assert split["tasks"] == bound["tasks"]
+    assert split == bind((log_path, other_path))
+
+    with pytest.raises(ValueError, match="No matching recorded fail"):
+        bind(log_path)
+    logs[other_path]["source_digest"] = "7" * 64
+    with pytest.raises(ValueError, match="frozen engine source"):
+        bind((log_path, other_path))
+    logs[other_path]["source_digest"] = source
+    logs[other_path]["controls"].append({**controls[0], "actual": "fail"})
+    with pytest.raises(ValueError, match="Conflicting records.*correct"):
+        bind((log_path, other_path))
+    logs[other_path] = log
+    logs[log_path] = log
+    assert bind((other_path, log_path)) == bound
 
 
 def test_replay_bounds_the_supplied_file_size(review_tool, tmp_path, monkeypatch):

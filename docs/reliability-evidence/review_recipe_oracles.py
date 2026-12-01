@@ -61,10 +61,26 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
     mapping = RecipeRequirementMap.model_validate_json(canonical(load_binary_json(raw))).tasks
     if set(mapping) != set(selected):
         raise ValueError("Requirement map must cover the frozen target's selected recipe cards")
-    inspected = inspect_oracle_review(control_log, cache)
-    if inspected["source_digest"] != report["source_digest"]:
-        raise ValueError("Control log differs from the frozen engine source")
-    controls = {item["case_key"]: item for item in inspected["controls"]}
+    paths = (control_log,) if isinstance(control_log, Path) else control_log
+    if not paths:
+        raise ValueError("Supply at least one isolated control log")
+    cited = {
+        f"{task}/{name}"
+        for task, witnesses in mapping.items()
+        for witness in witnesses
+        for name in witness.alternatives + witness.mutants
+    }
+    controls = {}
+    log_digests = set()
+    for path in paths:
+        inspected = inspect_oracle_review(path, cache)
+        if inspected["source_digest"] != report["source_digest"]:
+            raise ValueError("Control log differs from the frozen engine source")
+        log_digests.add(inspected["file_sha256"])
+        for item in inspected["controls"]:
+            key = item["case_key"]
+            if key in cited and controls.setdefault(key, item) != item:
+                raise ValueError(f"Conflicting records for frozen recipe control {key}")
 
     def case_digest(task, name, expected):
         case_key = f"{task}/{name}"
@@ -115,11 +131,11 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
             )
             result.append(linked.model_dump(mode="json"))
         by_task[task] = result
-    return {
-        "requirements_sha256": sha256(raw).hexdigest(),
-        "control_log_sha256": inspected["file_sha256"],
-        "tasks": by_task,
-    }
+    logs = sorted(log_digests)
+    log_binding = (
+        {"control_log_sha256": logs[0]} if len(logs) == 1 else {"control_log_sha256s": logs}
+    )
+    return {"requirements_sha256": sha256(raw).hexdigest(), **log_binding, "tasks": by_task}
 
 
 def recipe_evidence(
@@ -224,7 +240,9 @@ def main():
         options.add_argument(
             "--requirements", type=Path, help="Map from public clauses to controls"
         )
-        options.add_argument("--control-log", type=Path, help="Isolated verdict log for the map")
+        options.add_argument(
+            "--control-log", type=Path, action="append", help="Isolated verdict log (repeatable)"
+        )
         if command == "verify":
             options.add_argument("signers", type=Path)
             options.add_argument("--review", type=Path, nargs=3, action="append", required=True)
