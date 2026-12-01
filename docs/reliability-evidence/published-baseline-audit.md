@@ -372,3 +372,50 @@ checks the links again. Independent reviewer judgment remains required.
 | Isolated verdicts | `5653eb71423c09f12ff17fcdbfca9de3ab9fe9ce3e4fb9d4c9201c72eca9ecbc` |
 | Verified report | `e326a866d9428f99807b59931d2e4684e1c3014e8d7333ea575b6b6b31e1bf14` |
 | Unsigned notes | `f33eca0df00e0e2c4feb3a75574f62ee34d3b40e3ae4074eb1a031e2735e8b99` |
+
+
+### Controls for Protected tasks 9 and 112
+
+The [circuit synthesis audit](audit_circuit_synthesis_controls.py) covers the
+two other tasks whose Native verdicts changed in the test-byte swap. It binds
+controls to the exact Protected Normal and Hard public prompts and judges in
+the same frozen review packet used for tasks 71 and 125.
+
+Task 9 accepted the functional Qiskit constructor and a hand-built circuit
+using split rotations and an equivalent entangling decomposition. Its
+negative controls exercised quantum and classical width, rotation axis,
+parameter order, controlled-X order and partial barriers. Task 112 accepted
+both dense Pauli actions and separately synthesized evolutions. Its negative
+controls exercised term order, qubit order, identity-term global phase,
+exponent sign, classical width and the required circuit return.
+
+Each of the four cards accepted two alternatives and rejected six wrong
+variants. All 32 isolated verdicts matched their frozen expectations. The
+generated requirement map records 24 links from public clauses to outcomes in
+unsigned reviewer notes. Rebuilding the notes produced the same bytes.
+The replay used local Docker and made zero provider requests.
+Independent review of requirement coverage and the task 9 finding remains open.
+
+Run the following from the archived engine directory. Set `AUDIT` to the
+linked script and keep it beside the task 71 and 125 audit and
+`matrix_semantics_controls.py`. Use the exact frozen schema 2 coverage and
+a fresh existing output directory.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" plan \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" run \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" verify \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+```
+
+Select both variants of tasks 9 and 112 in the reviewer target. Supply
+`OUT/requirements.json` and `OUT/controls.jsonl` to the
+[recipe review procedure](signed-admission-reviews.md#bind-isolated-verdicts-to-individual-requirements).
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Frozen plan | `9bc4540a3c21ea9f55d0ad47d3d913bb4a5d3f1ce283e577f8e8129094168e64` |
+| Isolated verdicts | `783052c0101a6c0bf9e9544d47c6523108417fc547b4b9e21a05e910ee17f829` |
+| Unsigned reviewer notes | `bd63c330d23d3117e3611b6cada527a54ac240871bd5430a17bcfe828672df88` |
