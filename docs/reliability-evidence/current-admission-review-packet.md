@@ -177,3 +177,38 @@ A fresh process reproduced the analytic report byte for byte. The Docker
 control log has SHA-256
 `3725b2c9d0d230cb59f65e7064ae9b9d239c465ea70f1334089863adf4577998`.
 The controls used zero provider requests. Independent review remains open.
+
+## State and operator checks across the full case rosters
+
+The [state and operator audit](audit_state_oracles.py) runs the trusted host
+oracles on authored values built with Qiskit 2.4.2 and SciPy. It verifies
+the source, judge and ordered case identities from the private review
+packet before using the cases. The audit made zero provider requests.
+[Qiskit quantum information reference](https://quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/quantum_info)
+
+| Task | Cases per suite | Behavior observed in both suites |
+| --- | ---: | --- |
+| 20 | 210 | Accepted equivalent GHZ global phase. Rejected every wrong wire layout, vector length and norm. |
+| 62 | 1,364 | Accepted equivalent BB84 global phase. Detected the fixture with exactly one wrong state and rejected each state, basis or wire-order mutation wherever it changed the state. |
+| 116 | 80 | Accepted every SciPy matrix exponential. Rejected extra global phase on every input and omitted identity phase on all six affected inputs. |
+| 139 | 240 | Accepted equivalent Schmidt term order and phase, including 76 rotated degenerate bases. Rejected nonorthogonal terms and incorrect normalization. |
+
+All 26,260 decisions over 3,788 inputs matched the authored expectations.
+A fresh process produced a byte-identical report. These checks cover the
+host verdicts. Container execution and independent signoff have their own
+evidence.
+
+From the archived engine directory, set `AUDIT` to the linked script.
+Use the private roster and coverage from the verified review packet.
+
+```sh
+OPENBLAS_NUM_THREADS=1 uv run --locked --extra qiskit python "$AUDIT" plan \
+  PRIVATE_CASES.json COVERAGE.json PLAN.json
+OPENBLAS_NUM_THREADS=1 uv run --locked --extra qiskit python "$AUDIT" run \
+  PRIVATE_CASES.json COVERAGE.json PLAN.json --plan-sha256 PLAN_HASH --output REPORT.json
+```
+
+The plan has SHA-256
+`78549282db661a563b043aa540b49b1fb8b8a63dda3659eb29548ace18c3126a`.
+The report has SHA-256
+`20db0036f4ac94f6525b4a4714f74ea29b137df974c788bb8cdbb118b0a56a94`.
