@@ -325,6 +325,15 @@ reply and competing candidates in the other. The diagnostic made zero
 provider requests.
 [Inline fence diagnostic](artifacts/published-qhe-replication-2026-12-01/gemini-hard-inline-fence-diagnostic.json)
 
+## SDK version sensitivity in archived Native replies
+
+A separate replay selected 24 GPT-4o mini replies that failed to import
+`Aer` from `qiskit` under Qiskit 2.4.2. On Qiskit 0.46.3, every reply
+cleared that import. Six still failed during loading, ten failed after
+reaching the tests and eight passed. The worker, candidate code and
+test bytes stayed fixed across both runtime conditions.
+[SDK version replay](artifacts/native-loading-sdk-replay-2026-12-01/README.md)
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)

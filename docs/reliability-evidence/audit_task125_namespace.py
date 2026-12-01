@@ -95,7 +95,9 @@ def topology(source, worker):
     return plan, selected, {"shared": original, "split_test_globals": split}
 
 
-def run_worker(worker, payload):
+def run_worker(worker, payload, *, image=IMAGE, allow_infrastructure_error=False):
+    if re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None:
+        raise ValueError("Isolated replay requires an immutable image ID")
     name = "graybench-task125-diagnostic-" + uuid4().hex
     command = [
         "docker",
@@ -132,7 +134,7 @@ def run_worker(worker, payload):
         "OMP_NUM_THREADS=1",
         "-w",
         "/tmp",
-        IMAGE,
+        image,
         "sh",
         "-c",
         "python -u /native_worker.py /tmp/graybench-verdict.json "
@@ -149,7 +151,10 @@ def run_worker(worker, payload):
         raise ValueError("Missing or oversized isolated worker result")
     record = json.loads(result.stdout)
     same(record.get("completed"), True, "Worker completion")
-    if record.get("status") not in {"pass", "fail", "candidate_error"}:
+    allowed = {"pass", "fail", "candidate_error"}
+    if allow_infrastructure_error:
+        allowed.add("infrastructure_error")
+    if record.get("status") not in allowed:
         raise ValueError("Isolated worker returned an unresolved outcome")
     return record
 

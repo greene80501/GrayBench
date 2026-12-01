@@ -1,0 +1,76 @@
+{
+  "isolated_worker_executions": 52,
+  "legacy_by_phase_and_outcome": {
+    "candidate": {
+      "candidate_error": 6
+    },
+    "test": {
+      "fail": 10,
+      "pass": 8
+    }
+  },
+  "legacy_by_suite": {
+    "hard": {
+      "candidate_error": 6,
+      "fail": 8,
+      "pass": 5
+    },
+    "normal": {
+      "fail": 2,
+      "pass": 3
+    }
+  },
+  "legacy_exception_type": {
+    "AssertionError": 3,
+    "AttributeError": 1,
+    "ImportError": 3,
+    "ModuleNotFoundError": 9,
+    "none": 8
+  },
+  "legacy_outcomes": {
+    "candidate_error": 6,
+    "fail": 10,
+    "pass": 8
+  },
+  "legacy_stage": {
+    "candidate": 6,
+    "test": 18
+  },
+  "loading_errors_by_group_and_type": {
+    "hard/gemini": {
+      "ImportError": 1
+    },
+    "hard/openai": {
+      "AttributeError": 3,
+      "CircuitError": 2,
+      "ImportError": 41,
+      "ModuleNotFoundError": 15,
+      "NameError": 1,
+      "ValueError": 1
+    },
+    "normal/gemini": {},
+    "normal/openai": {
+      "AttributeError": 7,
+      "CircuitError": 3,
+      "ImportError": 13,
+      "SyntaxError": 2,
+      "TypeError": 9,
+      "ValueError": 3
+    }
+  },
+  "observations_sha256": "1469fb3caddf7c8a19946be8bd61be955b9b565af399596f841d1b6a79a84c79",
+  "plan_sha256": "7ff72abac86f6f156c2646cbc2b029dd3ca8662ffd733269c7fe4aa82d2066f2",
+  "positive_controls_passed_in_both_images": 2,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "root_aer_import_error_reproduced": {
+    "no": 24
+  },
+  "runtime_sha256": "b8d846083f3ec4560a8a13c6d0f3a8c5d1bd9b1eb176c0aabc6a4027e4dabba5",
+  "same_candidate_and_test_pairs": 24,
+  "schema": "graybench_native_loading_dependency_replay_v1",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}
