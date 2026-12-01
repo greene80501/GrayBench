@@ -28,6 +28,28 @@ def test_pinned_runtime_matches_committed_package_fingerprint():
     report = json.loads(result.stdout)
     assert report["status"] == "matching_package_fingerprint"
     assert report["package_counts"] == {"debian": 157, "python": 96}
+    assert report["functional_checks"]["qasm3_roundtrip"] == "passed"
+
+
+@pytest.mark.skipif(
+    not os.environ.get("GRAYBENCH_TEST_BROKEN_QASM_IMAGE"),
+    reason="Needs evaluator with broken importer and identical package metadata",
+)
+def test_runtime_verifier_rejects_unusable_qasm_importer():
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(RUNTIME / "verify_runtime.py"),
+            os.environ["GRAYBENCH_TEST_BROKEN_QASM_IMAGE"],
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2, result.stdout or result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "runtime_probe_failed"
+    assert "qiskit_qasm3_import" in report["stderr_tail"]
 
 
 @pytest.mark.skipif(not os.environ.get("GRAYBENCH_TEST_IMAGE"), reason="Needs pinned image")

@@ -1,6 +1,6 @@
 """Check a local evaluator and optional parser against the pinned package inventories.
 
-This verifies installed versions and a small quantum operation, not image-byte
+This verifies installed versions and representative quantum operations, not image-byte
 identity, build provenance, or the semantic adequacy of benchmark tasks.
 """
 
@@ -29,6 +29,16 @@ print(json.dumps({"python_version": sys.version.split()[0],
                   "numpy_version": numpy.__version__,
                   "scipy_version": scipy.__version__}, sort_keys=True))
 """
+QASM3_SMOKE = """from qiskit import QuantumCircuit, qasm3
+from qiskit.quantum_info import Operator
+
+circuit = QuantumCircuit(2, 2)
+circuit.h(0)
+circuit.cx(0, 1)
+restored = qasm3.loads(qasm3.dumps(circuit))
+if not Operator(restored).equiv(Operator(circuit)):
+    raise RuntimeError("OpenQASM 3 round-trip smoke check failed")
+"""
 
 
 def _run(command: list[str], *, timeout: int = 120) -> str:
@@ -40,6 +50,30 @@ def _package_fingerprint(output: str) -> tuple[int, str]:
     lines = sorted(output.splitlines())
     payload = ("\n".join(lines) + "\n").encode("utf-8")
     return len(lines), hashlib.sha256(payload).hexdigest()
+
+
+def _in_container(image: str, docker: str, *command: str) -> str:
+    return _run(
+        [
+            docker,
+            "run",
+            "--rm",
+            "--pull=never",
+            "--platform",
+            "linux/amd64",
+            "--network",
+            "none",
+            "--read-only",
+            "--tmpfs",
+            "/tmp:rw,nosuid,nodev,size=64m",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            image,
+            *command,
+        ]
+    )
 
 
 def _observe(image: str, docker: str) -> tuple[dict, list[str], list[str]]:
@@ -71,33 +105,12 @@ def _observe(image: str, docker: str) -> tuple[dict, list[str], list[str]]:
     ):
         raise ValueError("Docker did not report the image layers")
 
-    def in_container(*command: str) -> str:
-        return _run(
-            [
-                docker,
-                "run",
-                "--rm",
-                "--pull=never",
-                "--platform",
-                "linux/amd64",
-                "--network",
-                "none",
-                "--read-only",
-                "--tmpfs",
-                "/tmp:rw,nosuid,nodev,size=64m",
-                "--cap-drop",
-                "ALL",
-                "--security-opt",
-                "no-new-privileges",
-                image,
-                *command,
-            ]
-        )
-
-    python_packages = in_container("python", "-m", "pip", "freeze")
+    python_packages = _in_container(image, docker, "python", "-m", "pip", "freeze")
     python_count, python_digest = _package_fingerprint(python_packages)
-    debian_count, debian_digest = _package_fingerprint(in_container("dpkg-query", "-W"))
-    versions = json.loads(in_container("python", "-c", SMOKE))
+    debian_count, debian_digest = _package_fingerprint(
+        _in_container(image, docker, "dpkg-query", "-W")
+    )
+    versions = json.loads(_in_container(image, docker, "python", "-c", SMOKE))
     observed = {
         "platform": platform,
         **versions,
@@ -138,7 +151,11 @@ def inspect(image: str, docker: str, fingerprint: Path, *, parser_image: str | N
         "byte_identical_to_historical_image": "not_established",
         "publication_eligible": False,
     }
-    if parser_image is None or mismatches:
+    if mismatches:
+        return report
+    _in_container(image, docker, "python", "-c", QASM3_SMOKE)
+    report["functional_checks"] = {"bell_state": "passed", "qasm3_roundtrip": "passed"}
+    if parser_image is None:
         return report
 
     parser, _, parser_layers = _observe(parser_image, docker)

@@ -43,7 +43,10 @@ the selected Linux/amd64 image with no network access, a read-only filesystem,
 and a temporary `/tmp` mount. It fingerprints the sorted `pip freeze` and
 `dpkg-query -W` inventories with LF line endings and a final newline, compares
 counts and hashes to `package-fingerprint.json`, and runs a two-qubit Bell-state
-Qiskit smoke test. Given a parser image, it also checks that its layer list
+Qiskit smoke test. When the evaluator fingerprint matches, it exports a circuit
+to OpenQASM 3, imports it using the installed importer, and checks operator
+equivalence. The report records the successful round trip under
+`functional_checks.qasm3_roundtrip`. Given a parser image, it also checks that its layer list
 extends the exact evaluator layers and that the package inventories differ
 only in the Qiskit version, from 2.4.2 to 2.5.2. An observed mismatch exits 1.
 An incomplete Docker or probe result exits 2. A match exits 0 and reports
