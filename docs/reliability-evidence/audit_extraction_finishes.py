@@ -194,7 +194,9 @@ def main():
     args = parser.parse_args()
     raw = (json.dumps(audit(args.archive), sort_keys=True, indent=2) + "\n").encode()
     if args.check:
-        require(args.receipt.read_bytes() == raw, "Extraction finish audit differs")
+        # Git can check out the tracked JSON receipt with Windows line endings.
+        saved = args.receipt.read_bytes().replace(b"\r\n", b"\n")
+        require(saved == raw, "Extraction finish audit differs")
     else:
         with args.receipt.open("xb") as output:
             output.write(raw)
