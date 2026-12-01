@@ -130,6 +130,30 @@ Gemma metadata and a 4,096-token limit. The Qiskit HumanEval run metadata
 leaves the historical checkpoint revision and output cap unspecified.
 Hard is a separate run. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
 
+## Completed Gemma Hard follow-up
+
+The fresh Gemma 3 4B IT run passed **9 of 715** Hard answers (1.26%)
+across the 143 offline tasks. Four task IDs had at least one passing
+sample. The paper recorded one pass on the same IDs (0.14%). The exact
+replay of its saved answers scored zero in the pinned image. The separate
+PennyLane check above reproduced its single published pass.
+
+All fresh replies stopped normally and reached candidate execution. Of the
+706 nonpassing answers, 549 failed during candidate loading and 157 failed
+after reaching the test phase. The fresh-minus-saved replay difference
+was +1.26 percentage points, with a paired task bootstrap interval of
++0.14 to +2.94 points. The fresh run pins the checkpoint and uses a
+4,096-token limit. The historical Hard run leaves its output cap and
+complete execution image unverified.
+[Verified Hard receipt](artifacts/published-qhe-replication-2026-12-01/gemma-hard-verified.json)
+
+The loading failures included 546 import errors and three syntax errors.
+Three removed Qiskit imports account for 408 of the import errors. They were
+the root package's `Aer` (288), `assemble` (67) and `execute` (53).
+[Load error counts](artifacts/published-qhe-replication-2026-12-01/gemma-hard-load-errors.json) ·
+[Qiskit 1.0 release notes](https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/1.0) ·
+[Qiskit 2.0 release notes](https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/2.0)
+
 ## How the released tests and logs differ by suite
 
 The static audit checked all 302 released test scripts and 22,650 recorded

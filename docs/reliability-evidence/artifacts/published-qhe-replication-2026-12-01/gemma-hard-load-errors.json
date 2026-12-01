@@ -1,0 +1,17 @@
+{
+  "candidate_load_errors_by_type": {
+    "ImportError": 482,
+    "ModuleNotFoundError": 64,
+    "SyntaxError": 3
+  },
+  "model": "google/gemma-3-4b-it",
+  "provider_calls_for_analysis": 0,
+  "publication_eligible": false,
+  "removed_qiskit_root_imports": {
+    "Aer": 288,
+    "assemble": 67,
+    "execute": 53
+  },
+  "suite": "hard",
+  "verified_receipt_sha256": "fc940811c7b3cbfbc8e056d88410b61fb373fafda1fe2db3d85af29d589c7119"
+}
