@@ -214,3 +214,28 @@ unreleased request records.
 | Saved-answer replay plan | `9587de9c6e80753f88a79712f15a8127b1f7ac98bd397c56cb3c0ebf30907de5` |
 | Windows-verified verdict log | `59f448f30d50ddd2ca897660002af9e5f9c15709d987bd5853fa9b5a0c954d52` |
 | Timeout and image-dependency check | `7a76f2e3a01a8c64f51ca3743063e2cf38e3ee5814b94e107a4c9e7d9b512572` |
+
+## Quantum Leap Hard dependency check
+
+On the 11 offline Hard tasks with matching prompt text after whitespace
+normalization, entry points, and test syntax trees, every pass/fail
+disagreement for the saved Gemini 3.6 Flash and Claude Opus 4.6 answers
+occurred on task 94. The paper recorded five failures per model. GrayBench
+passed all ten saved answers. [Published study](https://arxiv.org/html/2610.28678v1)
+· [Pinned release](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71)
+
+In an isolated replay of those ten answers, all passed in the pinned image.
+Removing only `qiskit-qasm3-import==0.5.0` made the same pinned test raise
+`MissingOptionalLibraryError` on all ten. A correct authored control passed
+in the pinned image, and an authored answer returning QASM for an empty
+circuit failed the circuit-equivalence assertion. The experiment verifies
+that the test requires the importer. The paper's released result flags give
+no exception details, so its historical failure cause remains unverified.
+The experiment made zero model requests.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Engine source | `c85c6d0aa36c28ae302c79f9f2a444d2100d6ec6de736ae1047f9917a3e9a905` |
+| Pinned image | `0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac` |
+| Diagnostic image without the importer | `f708e2ee1c4dcc7948800090b15d7678b42801c5b4e6e19e41277a82a2000986` |
+| Paired verdicts, including authored controls | `8c765253906415c0f18db3dea874c5b710515bcebc2064766e76598e40416ab1` |
