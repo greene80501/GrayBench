@@ -83,6 +83,45 @@ longest observed case took 1.634 seconds for Normal and 1.270 seconds for
 Hard. The focused suite passed all 26 tests, including a repeat of the
 isolated roster. [Qualification summary](artifacts/task12-isolated-controls-2026-12-01/summary.json)
 
+## Binding the frozen campaign controls
+
+The earlier control log used `raw_or_single_python_fence_v1`. The
+Normal and Hard campaign plans use protocol 3.3 with
+`unique_entrypoint_fence_v4`. The campaign judge manifests differ in
+the extraction policy, so the review verifier rejects the earlier log
+for these plans.
+
+The [campaign control driver](task12_campaign_controls.py) checks each
+frozen judge against its recipe card before launching the same authored
+roster. Both suites passed all 15 valid controls and rejected all 13
+incorrect controls. The [requirement map](task12-recipe-requirements.json)
+links eight clauses in each suite to 25 distinct controls per suite.
+The unsigned notes rebuilt byte for byte. Replacing a passing witness
+with the recorded failing list control also failed verification.
+[Binding summary](artifacts/task12-isolated-controls-2026-12-01/review-binding.json)
+
+Use the frozen Normal and Hard plans and the schema 2 packet built from
+them. From `engine/`, with the pinned image and dataset cache available,
+generate the control log, select both cards and reproduce the unsigned notes.
+
+```sh
+python ../docs/reliability-evidence/task12_campaign_controls.py \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET CONTROLS.jsonl
+python -m graybench.cli admission-review-target PACKET CACHE TARGET.json \
+  --task normal/qiskitHumanEval/12 --task hard/qiskitHumanEval/12
+python ../docs/reliability-evidence/review_recipe_oracles.py \
+  notes PACKET CACHE NORMAL_SETUP.json HARD_SETUP.json TARGET.json NOTES.json \
+  --requirements ../docs/reliability-evidence/task12-recipe-requirements.json \
+  --control-log CONTROLS.jsonl
+```
+
+The clause links cover the recorded witnesses. Reviewers still assess the
+adequacy of those cases, including numeric widths and behavior at the
+tolerance boundary. Keep the frozen packet, control log and unsigned notes
+with the authorized review material.
+
+## Remaining gates
+
 Resource behavior beyond these controls, candidate encoder integrity,
 independent reproduction on a separate host, and human contract and
 oracle review remain open. The condition remains release-ineligible.
