@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
-from pydantic import Field, TypeAdapter
+from pydantic import Field, TypeAdapter, model_validator
 
 from graybench.contracts import Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
@@ -20,10 +20,36 @@ from graybench.protected_value_runner import ValueRunner
 
 MIXED_RECIPE = "mixed-explicit-v1"
 FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
+# The trusted checks in these recipes require a returned value from every candidate call.
+EXPLICIT_RETURN_RECIPES = frozenset(
+    {
+        "qhe27-hadamard-append-dag-graph-v1",
+        "qhe40-trusted-vector-counts-graph-v1",
+        "qhe45-seeded-clifford-tableau-graph-v1",
+        "qhe50-remove-position-graph-v1",
+        "qhe74-split-barriers-graph-v1",
+        "qhe75-trusted-shot-bools-graph-v1",
+        "qhe76-hxh-wire-rewrite-graph-v1",
+        "qhe79-count-instructions-graph-v1",
+        "qhe85-qasm2-export-graph-v1",
+    }
+)
 
 
 class RecipeCondition(Contract):
     recipe: EvaluationRecipe
+    graph_call_exception_policy: Literal["return-required-v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def validate_return_requirement(self) -> RecipeCondition:
+        if (
+            self.graph_call_exception_policy is not None
+            and self.recipe not in EXPLICIT_RETURN_RECIPES
+        ):
+            raise ValueError("Recipe does not support an explicit return requirement")
+        return self
 
 
 class ValueCondition(Contract):
@@ -107,6 +133,11 @@ class MixedTaskJudge:
                     )
                 )
             else:
+                judge_options = {}
+                if condition.graph_call_exception_policy is not None:
+                    judge_options["graph_call_exception_policy"] = (
+                        condition.graph_call_exception_policy
+                    )
                 judge = recipe_judge(
                     condition.recipe,
                     image=image,
@@ -117,6 +148,7 @@ class MixedTaskJudge:
                     parser_image=parser_image if condition.recipe in FILE_RECIPES else None,
                     output_limit=condition_output_limit(condition),
                     extraction=extraction,
+                    **judge_options,
                 )
             self._judges[condition.digest] = judge
 

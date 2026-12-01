@@ -5,11 +5,12 @@ from pathlib import Path
 from textwrap import indent
 
 import pytest
+from pydantic import ValidationError
 
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
 from graybench.evaluation_recipes import recipe_judge
-from graybench.mixed_task_conditions import RecipeCondition, task_key
+from graybench.mixed_task_conditions import MixedTaskJudge, RecipeCondition, task_key
 
 CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
 RUNTIME_IMAGE = os.environ.get("GRAYBENCH_TEST_IMAGE")
@@ -46,6 +47,17 @@ CASES = (
         "return [name for name, cls in inspect.getmembers(fake_provider, inspect.isclass) "
         "if cls is not base and issubclass(cls, base) and operation_name in cls().operation_names]",
     ),
+)
+MIXED_CASES = (
+    (27, "qhe27-hadamard-append-dag-graph-v1"),
+    (40, "qhe40-trusted-vector-counts-graph-v1"),
+    (45, "qhe45-seeded-clifford-tableau-graph-v1"),
+    (50, "qhe50-remove-position-graph-v1"),
+    (74, "qhe74-split-barriers-graph-v1"),
+    (75, "qhe75-trusted-shot-bools-graph-v1"),
+    (76, "qhe76-hxh-wire-rewrite-graph-v1"),
+    (79, "qhe79-count-instructions-graph-v1"),
+    (85, "qhe85-qasm2-export-graph-v1"),
 )
 
 
@@ -112,3 +124,85 @@ def test_required_return_condition_grades_the_candidate_call(
     assert revised_judge.evaluate(task, header + "    return object()\n").outcome == "unsupported"
     answer = task.canonical_solution if correct is None else header + indent(correct, "    ") + "\n"
     assert revised_judge.evaluate(task, answer).outcome == "pass"
+
+
+def test_mixed_return_policy_refuses_unreviewed_recipes():
+    with pytest.raises(ValidationError, match="explicit return requirement"):
+        RecipeCondition(
+            recipe="upstream-graph-delta-v1", graph_call_exception_policy="return-required-v1"
+        )
+
+
+@pytest.mark.skipif(not CACHE, reason="Pinned dataset required")
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("number,recipe", MIXED_CASES)
+def test_mixed_return_policy_freezes_a_new_condition_with_the_same_public_request(
+    model, suite, number, recipe
+):
+    cache = Path(CACHE)
+    source = load_suite(suite, cache)[number]
+    old_condition = RecipeCondition(recipe=recipe)
+    assert old_condition.model_dump(mode="json") == {"recipe": recipe}
+    old = build_setup(
+        "mixed-original",
+        model,
+        (source,),
+        PLAN_IMAGE,
+        task_conditions={task_key(source): old_condition},
+    )
+    new = build_setup(
+        "mixed-required-return",
+        model,
+        (source,),
+        PLAN_IMAGE,
+        task_conditions={
+            task_key(source): RecipeCondition(
+                recipe=recipe, graph_call_exception_policy="return-required-v1"
+            )
+        },
+    )
+    restored = CampaignSetup.model_validate_json(new.model_dump_json())
+    (old_task,) = old.tasks(cache)
+    (new_task,) = restored.tasks(cache)
+    before, _ = old.judge().configuration(old_task)
+    after, manifest = restored.judge().configuration(new_task)
+    assert old_task.revised == new_task.revised
+    assert restored.protocol.request_digests == old.protocol.request_digests
+    assert restored.protocol.task_conditions_digest != old.protocol.task_conditions_digest
+    assert restored.protocol.judge_digest != old.protocol.judge_digest
+    assert "graph_call_exception_policy" not in before
+    assert after.pop("graph_call_exception_policy") == "return-required-v1"
+    assert after == before
+    assert manifest["inner"]["graph_call_exception_policy"] == "return-required-v1"
+
+
+@pytest.mark.skipif(not CACHE or not RUNTIME_IMAGE, reason="Pinned image and dataset required")
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("number,recipe", MIXED_CASES)
+def test_mixed_return_policy_classifies_real_execution_without_relaxing_value_transport(
+    suite, number, recipe
+):
+    source = load_suite(suite, Path(CACHE))[number]
+    old = MixedTaskJudge(
+        {task_key(source): RecipeCondition(recipe=recipe)},
+        image=RUNTIME_IMAGE,
+        extraction="raw_or_single_python_fence_v1",
+    )
+    new = MixedTaskJudge(
+        {
+            task_key(source): RecipeCondition(
+                recipe=recipe, graph_call_exception_policy="return-required-v1"
+            )
+        },
+        image=RUNTIME_IMAGE,
+        extraction="raw_or_single_python_fence_v1",
+    )
+    header = "" if suite == "normal" else f"def {source.public.entry_point}(*args, **kwargs):\n"
+    exception = header + "    raise AttributeError('authored candidate error')\n"
+    assert old.evaluate(old.revise(source), exception).outcome == "unsupported"
+    task = new.revise(source)
+    result = new.evaluate(task, exception)
+    assert result.outcome == "candidate_error"
+    assert "Candidate call raised before returning a value" in result.evidence["inner"]["detail"]
+    assert new.evaluate(task, header + "    return object()\n").outcome == "unsupported"
+    assert new.evaluate(task, task.revised.canonical_solution).outcome == "pass"
