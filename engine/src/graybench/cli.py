@@ -91,9 +91,9 @@ from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_coh
 from graybench.oracle_review import inspect_oracle_review
 from graybench.prompt_study import (
     DEFAULT_METHOD as PROMPT_STUDY_DEFAULT_METHOD,
-    PROMPT_STUDY_METHODS,
 )
 from graybench.prompt_study import (
+    PROMPT_STUDY_METHODS,
     PromptStudyPlan,
     PromptStudyRun,
     make_prompt_study,
@@ -116,6 +116,7 @@ from graybench.reference_scan import (
     run_native_reference_scan,
     run_reference_scan,
 )
+from graybench.response_audit import report_responses
 from graybench.run_abandonment import AbandonmentPlan, abandon_run, plan_abandonment
 from graybench.sample_metrics import (
     SampleMetricsPlan,
@@ -632,7 +633,8 @@ def main():
             command.add_argument(argument, type=Path)
         command.add_argument("--target-setup", type=Path)
     prompt_plan = commands.add_parser(
-        "prompt-study-plan", help="Freeze a code-format study or separate runtime and format factors"
+        "prompt-study-plan",
+        help="Freeze a code-format study or separate runtime and format factors",
     )
     for argument in ("base_setup", "cache", "output_directory"):
         prompt_plan.add_argument(argument, type=Path)
@@ -752,6 +754,11 @@ def main():
     summary = commands.add_parser("summary", help="Report completeness before computing a score")
     summary.add_argument("path", type=Path)
     summary.add_argument("run_id")
+    response_audit = commands.add_parser(
+        "response-audit", help="Audit provider finishes and judgment stages on a retained run"
+    )
+    response_audit.add_argument("path", type=Path)
+    response_audit.add_argument("run_id")
     discover = commands.add_parser("discover", help="Read model/server metadata without generation")
     discover.add_argument("model_spec", type=Path)
     probe = commands.add_parser(
@@ -1954,13 +1961,16 @@ def main():
                 )
         except (OSError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
-    elif args.command in {"verify-ledger", "summary"}:
+    elif args.command in {"verify-ledger", "summary", "response-audit"}:
         if not args.path.is_file():
             parser.error("Ledger does not exist")
         with closing(Ledger(args.path, readonly=True)) as ledger:
-            result = (
-                ledger.verify() if args.command == "verify-ledger" else ledger.summary(args.run_id)
-            )
+            if args.command == "verify-ledger":
+                result = ledger.verify()
+            elif args.command == "summary":
+                result = ledger.summary(args.run_id)
+            else:
+                result = report_responses(ledger, args.run_id)
     elif args.command == "discover":
         spec = ModelSpec.model_validate_json(args.model_spec.read_bytes())
         transport = Transport(spec)

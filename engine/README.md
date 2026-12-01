@@ -793,6 +793,21 @@ remain development-only and do not certify equivalent provider settings. See
 [comparisons](../docs/reliability-evidence/paired-comparisons.md) and the
 [dual-track comparison audit](../docs/reliability-evidence/dual-track-comparison.md).
 
+Use `graybench response-audit LEDGER RUN_ID` to inspect response and judgment
+stages on a retained direct or batch run. It verifies one ledger snapshot and
+keeps all scheduled samples, including those without results. The report counts
+provider finish signals separately from the recorded judge stage and verdict.
+It uses the trusted worker phase where it was retained. Direct captures are
+reparsed when the ledger records a bound HTTP response. Batch diagnostics
+use the reconciled generation and its provider-row digests. Older generations
+without a bound response capture identify their evidence as stored-only.
+The report emits evidence digests and omits the answer and reasoning text.
+Linux and Windows reproduced the same reports for four partial hosted
+Native runs and two completed Protected fixture runs. All 241 stored
+hosted replies recorded ordinary stops. The report identified two
+extraction rejections and 101 candidate-loading errors among them.
+[Portable replay evidence](../docs/reliability-evidence/artifacts/response-audit-2026-12-01/portable-replay.json)
+
 Use `baseline-audit BASELINE.json SETUP.json CACHE AUDIT.json` to check
 published conditions against a frozen plan. It records matching fields,
 differences and unknowns without requiring Docker or an API key. For a baseline

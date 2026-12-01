@@ -1,0 +1,160 @@
+{
+  "analysis_source_digest": "ee40ccc9c3686ea4d557298553da1b41b23c9ba2062e4fe1eaa278384cae94e8",
+  "candidate_executions": 0,
+  "isolated_protected_fixture_runs": {
+    "hard": {
+      "chain_head": "e411a9da4e35f790b2e7ae91ce874952d4896a97d7184948436d2e7b5cc51ee6",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "test": {
+            "fail": 1,
+            "pass": 1
+          }
+        }
+      },
+      "ledger_sha256": "7178d40d3892b9184eea3134f773ced72b29d5b8d2b315e5bfc6d4a77bd7e2b7",
+      "planned_samples": 2,
+      "report_sha256": "ca989edb77b7494f81d7e360977ab2f146055fd4534d872bf7bed4b2a66ff58b"
+    },
+    "normal": {
+      "chain_head": "7d6775a5b393cbd678be99449150efae1ef3796033ff4ba43b6b5fa1bcd2bd6c",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "test": {
+            "fail": 1,
+            "pass": 1
+          }
+        }
+      },
+      "ledger_sha256": "14233d098334757d3b8756102924112da0582fb70a16641583ec0d6fa4ea9d2d",
+      "planned_samples": 2,
+      "report_sha256": "76e77344a8fa1bed6a253c648682ed554438e7b6457b2b2377727d7bd7e5ff5e"
+    }
+  },
+  "provider_requests": 0,
+  "replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "runs": {
+    "hard/gemini": {
+      "chain_head": "a431d9e56ec8bcec2af77f9878f218ba2bcd9743fa0d7c033c56cb2fa221978d",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "candidate": {
+            "candidate_error": 1
+          },
+          "test": {
+            "candidate_error": 2,
+            "fail": 1,
+            "pass": 16
+          }
+        },
+        "unreturned": {
+          "unjudged": {
+            "unjudged": 409
+          }
+        }
+      },
+      "ledger_sha256": "5774862c4e71ece87208a81eecd3bae2fa94d57b891327475d382b76558f6634",
+      "model": "gemini-3.8-flash",
+      "planned_samples": 429,
+      "report_sha256": "e64bd77b0d4039dff7f7265d80be8e0641e7072dbdf4638893c7c04cf82e8df4",
+      "response_states": {
+        "not_dispatched": 408,
+        "returned": 20,
+        "unreturned": 1
+      }
+    },
+    "hard/openai": {
+      "chain_head": "a001adf219948981e3ed19b4cce8bdd4a7c8005250ed3940a64dcc2acb9d624b",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "candidate": {
+            "candidate_error": 63
+          },
+          "test": {
+            "candidate_error": 7,
+            "fail": 13,
+            "pass": 6
+          },
+          "unjudged": {
+            "unjudged": 1
+          }
+        },
+        "unreturned": {
+          "unjudged": {
+            "unjudged": 339
+          }
+        }
+      },
+      "ledger_sha256": "0958b14c991fac8333977ff66c8c745af570f265b1d7fccaf7d6a1da7a0d8230",
+      "model": "gpt-4o-mini-2024-07-18",
+      "planned_samples": 429,
+      "report_sha256": "f547197f40449eecbdf83fdfea95ab06d6cca433813d8a00f70f4851f21b4885",
+      "response_states": {
+        "not_dispatched": 339,
+        "returned": 90
+      }
+    },
+    "normal/gemini": {
+      "chain_head": "f7d07ada4a8fe81a1cee038034b7634f3bba1f0a6374cca09fd24aa8a30aa16c",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "extraction": {
+            "candidate_error": 2
+          },
+          "test": {
+            "pass": 42
+          }
+        },
+        "unreturned": {
+          "unjudged": {
+            "unjudged": 385
+          }
+        }
+      },
+      "ledger_sha256": "e820fcd2a2ea84e459f8970f3caae80010b1a272f35a26da0f04eb8aa16ac2f1",
+      "model": "gemini-3.8-flash",
+      "planned_samples": 429,
+      "report_sha256": "d610c7261ffee94d2ba93d3534b6e8b515892d309f6d63b4518c02d94e06ea3c",
+      "response_states": {
+        "not_dispatched": 384,
+        "returned": 44,
+        "unreturned": 1
+      }
+    },
+    "normal/openai": {
+      "chain_head": "275c91f16b0df707380214be48c11f789a82b2741b5a54653dfd77ae82965e12",
+      "finish_by_judgment": {
+        "ordinary_stop": {
+          "candidate": {
+            "candidate_error": 37
+          },
+          "test": {
+            "candidate_error": 18,
+            "fail": 8,
+            "pass": 23
+          },
+          "unjudged": {
+            "unjudged": 1
+          }
+        },
+        "unreturned": {
+          "unjudged": {
+            "unjudged": 342
+          }
+        }
+      },
+      "ledger_sha256": "8f40b2cc4497eca7048c56fec272cf202ca5b5bf56acefa10a90eb3b1e239159",
+      "model": "gpt-4o-mini-2024-07-18",
+      "planned_samples": 429,
+      "report_sha256": "596d2f283263d4e5957279f405196ebda07485a5eb012959cb915941bf050d30",
+      "response_states": {
+        "not_dispatched": 342,
+        "returned": 87
+      }
+    }
+  },
+  "schema": "graybench_response_audit_portable_replay_v1"
+}
