@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from graybench.identity import canonical
+from graybench.identity import canonical, identity
 from graybench.signed_admission_reviews import AdmissionReviewTarget
 
 
@@ -99,8 +99,9 @@ def test_unsigned_scope_edits_and_notes_races_are_rejected(review_tool, tmp_path
     args = ((tmp_path / "statement", note, tmp_path / "sig"),)
     frozen = tmp_path / "frozen-conditions.json"
 
-    def recipe_evidence(*_args, condition_map):
+    def recipe_evidence(*_args, condition_map, requirements, control_log):
         assert condition_map == frozen
+        assert requirements is control_log is None
         return binding
 
     monkeypatch.setattr(review_tool, "recipe_evidence", recipe_evidence)
@@ -146,6 +147,104 @@ def test_unsigned_scope_edits_and_notes_races_are_rejected(review_tool, tmp_path
     )
     with pytest.raises(ValueError, match="does not bind"):
         review_tool.verify_recipe_reviews(*run_args, **options)
+
+
+@pytest.mark.parametrize("changed", [None, "judge", "outcome", "clause", "source"])
+def test_recipe_requirement_evidence_follows_frozen_controls(
+    review_tool, tmp_path, monkeypatch, changed
+):
+    task = "normal/qiskitHumanEval/66"
+    source = "0" * 64
+    public = "1" * 64
+    manifest = {"track": "w-state-check", "public_contract_digest": public}
+    judge = identity(manifest)
+    oracle = {"test": "isolated test fixture"}
+    clause = "Return a three-qubit circuit."
+    packet = {
+        "schema_version": "2",
+        "source_digest": source,
+        "tasks": {
+            task: {"judge_manifest": manifest, "judge_digest": judge, "trusted_payload": oracle}
+        },
+    }
+    raw = canonical(packet)
+    (tmp_path / "private-recipe-oracles.json").write_bytes(raw)
+    report = {
+        "recipe_oracles_schema_version": "2",
+        "recipe_oracles_sha256": sha256(raw).hexdigest(),
+        "source_digest": source,
+    }
+    coverage = {
+        task: {
+            "protected_public_digest": public,
+            "protected_public": {"prompt": clause},
+            "judge_digest": judge,
+        }
+    }
+    requirements = {
+        "schema_version": "1",
+        "tasks": {
+            task: [
+                {
+                    "requirement_id": "qubit-count",
+                    "public_clause": clause,
+                    "alternatives": ["correct"],
+                    "mutants": ["incorrect"],
+                }
+            ],
+        },
+    }
+    controls = [
+        {
+            "case_key": f"{task}/{name}",
+            "task_key": task,
+            "case_digest": case,
+            "expected": outcome,
+            "actual": outcome,
+            "judge_digest": judge,
+            "judge_manifest_verified": True,
+            "judge_predeclared": True,
+            "public_contract_digest": public,
+        }
+        for name, case, outcome in (("correct", "2" * 64, "pass"), ("incorrect", "3" * 64, "fail"))
+    ]
+    if changed == "judge":
+        controls[0]["judge_digest"] = "9" * 64
+    if changed == "outcome":
+        controls[1]["actual"] = "pass"
+    if changed == "clause":
+        requirements["tasks"][task][0]["public_clause"] = "Return a five-qubit circuit."
+    log = {
+        "source_digest": "8" * 64 if changed == "source" else source,
+        "file_sha256": "4" * 64,
+        "controls": controls,
+    }
+    map_path = tmp_path / "requirements.json"
+    map_path.write_bytes(canonical(requirements))
+    log_path = tmp_path / "controls.jsonl"
+    monkeypatch.setattr(review_tool, "inspect_oracle_review", lambda path, _cache: log)
+
+    def bind():
+        return review_tool.bind_recipe_requirements(
+            tmp_path, tmp_path, coverage, {task}, report, map_path, log_path
+        )
+
+    if changed:
+        with pytest.raises(ValueError, match="frozen|recorded|public prompt"):
+            bind()
+        return
+    bound = bind()
+    assert bound["control_log_sha256"] == log["file_sha256"]
+    assert bound["requirements_sha256"] == sha256(map_path.read_bytes()).hexdigest()
+    assert bound["tasks"][task] == [
+        {
+            "requirement_id": "qubit-count",
+            "public_clause": clause,
+            "oracle_case_digests": [identity(oracle)],
+            "independent_alternative_digests": ["2" * 64],
+            "wrong_mutant_digests": ["3" * 64],
+        }
+    ]
 
 
 def test_replay_bounds_the_supplied_file_size(review_tool, tmp_path, monkeypatch):

@@ -172,5 +172,7 @@ behavior. [Native sampling diagnostic](task66-sampling-diagnostic.md)
 Reviewers can use the [recipe assessment procedure](signed-admission-reviews.md#assess-recipe-tasks)
 with the private recipe packet and isolated verdict log. The schema 1
 target above records the recipe bindings in coverage. A new schema 2
-target includes those bindings on the inventory cards. The requirement
-links and independent review remain open.
+target includes those bindings on the inventory cards. The [requirement map](task66-recipe-requirements.json)
+links ten public clauses per suite to verified controls. The
+[signing procedure](signed-admission-reviews.md#bind-isolated-verdicts-to-individual-requirements)
+replays the map with the control log. Independent review remains open.

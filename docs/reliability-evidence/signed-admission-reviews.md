@@ -83,6 +83,27 @@ the authorized reviewer access policy.
 When the packet was built with `--condition-map FROZEN_CONDITIONS.json`, supply
 the same file to both the `notes` and `verify` commands.
 
+### Bind isolated verdicts to individual requirements
+
+For a schema 2 recipe packet, add `--requirements REQUIREMENTS.json
+--control-log CONTROLS.jsonl` to both commands. The requirement map must cover
+the selected task cards. Each entry quotes a clause from the frozen public
+prompt and names passing alternatives and failed mutants that exercise it.
+The verifier checks the complete control chain, the engine source, the
+predeclared judge, the public contract identity and both the expected and
+observed verdict. Each evidence link cites the verified case digest. The
+oracle link cites the frozen recipe payload, or its manifest for an oracle
+without a payload. Reviewers assess whether those cases cover the clause.
+
+The [Task 66 map](task66-recipe-requirements.json) covers ten clauses in each
+suite. All 20 requirement bindings verified against the isolated Task 66
+log, and a second run produced byte-identical unsigned notes. The note
+SHA-256 is `d968cf44377e7a9be3dcb8fd1281802a1aeb97d15e38beb82b61386de60226c5`.
+Two disposable signing keys exercised the full signing and verification
+path. Verification rejected the same signatures when the requirement
+evidence was omitted. The focused regression passed 34 tests. Independent
+review of the real task cards remains open. [Task 66 isolated evidence](task66-symmetric-w.md#isolated-controls-against-the-frozen-campaign-judges)
+
 ## Verification
 
 The unsigned handoff includes an eight-card target and a Task 139

@@ -1,0 +1,129 @@
+{
+  "schema_version": "1",
+  "tasks": {
+    "normal/qiskitHumanEval/66": [
+      {
+        "requirement_id": "circuit-width",
+        "public_clause": "on exactly three qubits",
+        "alternatives": ["amplitudes"],
+        "mutants": ["four-qubits"]
+      },
+      {
+        "requirement_id": "symmetric-state",
+        "public_clause": "prepares the symmetric state (|001> + |010> + |100>)/sqrt(3)",
+        "alternatives": ["amplitudes","householder","wire-permutation"],
+        "mutants": ["ghz","single-excitation","unequal-populations"]
+      },
+      {
+        "requirement_id": "phase",
+        "public_clause": "An overall global phase is allowed; relative phases must give the specified state.",
+        "alternatives": ["global-phase","controlled-0-phase-0","controlled-1-phase-0"],
+        "mutants": ["relative-i","relative-minus-0","orthogonal-phases","controlled-0-phase-0.37","controlled-1-phase-0.37"]
+      },
+      {
+        "requirement_id": "measure-each-qubit",
+        "public_clause": "then measures each qubit exactly once in the computational basis.",
+        "alternatives": ["named-registers","nested-measurements"],
+        "mutants": ["missing-measurement","repeated-measurement","duplicate-qubit"]
+      },
+      {
+        "requirement_id": "measurement-mapping",
+        "public_clause": "Each qubit must be measured into a distinct classical bit; measurement order, bit mapping and register names are unrestricted.",
+        "alternatives": ["named-registers","nested-measurements"],
+        "mutants": ["shared-classical-bit"]
+      },
+      {
+        "requirement_id": "classical-width",
+        "public_clause": "There may be three to 64 classical bits, including unused bits.",
+        "alternatives": ["named-registers"],
+        "mutants": ["no-bits","too-many-bits"]
+      },
+      {
+        "requirement_id": "terminal-measurement",
+        "public_clause": "No preparation operation may occur after the first measurement. Barriers are allowed anywhere.",
+        "alternatives": ["post-measure-barriers"],
+        "mutants": ["identity-after-measurement","reset-after-measurement"]
+      },
+      {
+        "requirement_id": "preparation-operations",
+        "public_clause": "Numeric unitary Gate operations, resets and Initialize are allowed before measurement.",
+        "alternatives": ["initialize","reset-prefix","bound-parameter"],
+        "mutants": ["unbound","delay"]
+      },
+      {
+        "requirement_id": "composite-expansion",
+        "public_clause": "Generic Gate, Instruction and ControlledGate circuit definitions made of these operations are expanded, including nested final measurements.",
+        "alternatives": ["generic-gate","generic-instruction","nested-measurements","controlled-0-phase-0"],
+        "mutants": ["missing-definition","controlled-0-phase-0.37"]
+      },
+      {
+        "requirement_id": "instruction-budget",
+        "public_clause": "1024 visited instruction entries, including composite entries, are allowed.",
+        "alternatives": ["generic-instruction","controlled-0-phase-0"],
+        "mutants": ["instruction-bound","controlled-instruction-bound"]
+      }
+    ],
+    "hard/qiskitHumanEval/66": [
+      {
+        "requirement_id": "circuit-width",
+        "public_clause": "on exactly three qubits",
+        "alternatives": ["amplitudes"],
+        "mutants": ["four-qubits"]
+      },
+      {
+        "requirement_id": "symmetric-state",
+        "public_clause": "prepares the symmetric state (|001> + |010> + |100>)/sqrt(3)",
+        "alternatives": ["amplitudes","householder","wire-permutation"],
+        "mutants": ["ghz","single-excitation","unequal-populations"]
+      },
+      {
+        "requirement_id": "phase",
+        "public_clause": "An overall global phase is allowed; relative phases must give the specified state.",
+        "alternatives": ["global-phase","controlled-0-phase-0","controlled-1-phase-0"],
+        "mutants": ["relative-i","relative-minus-0","orthogonal-phases","controlled-0-phase-0.37","controlled-1-phase-0.37"]
+      },
+      {
+        "requirement_id": "measure-each-qubit",
+        "public_clause": "then measures each qubit exactly once in the computational basis.",
+        "alternatives": ["named-registers","nested-measurements"],
+        "mutants": ["missing-measurement","repeated-measurement","duplicate-qubit"]
+      },
+      {
+        "requirement_id": "measurement-mapping",
+        "public_clause": "Each qubit must be measured into a distinct classical bit; measurement order, bit mapping and register names are unrestricted.",
+        "alternatives": ["named-registers","nested-measurements"],
+        "mutants": ["shared-classical-bit"]
+      },
+      {
+        "requirement_id": "classical-width",
+        "public_clause": "There may be three to 64 classical bits, including unused bits.",
+        "alternatives": ["named-registers"],
+        "mutants": ["no-bits","too-many-bits"]
+      },
+      {
+        "requirement_id": "terminal-measurement",
+        "public_clause": "No preparation operation may occur after the first measurement. Barriers are allowed anywhere.",
+        "alternatives": ["post-measure-barriers"],
+        "mutants": ["identity-after-measurement","reset-after-measurement"]
+      },
+      {
+        "requirement_id": "preparation-operations",
+        "public_clause": "Numeric unitary Gate operations, resets and Initialize are allowed before measurement.",
+        "alternatives": ["initialize","reset-prefix","bound-parameter"],
+        "mutants": ["unbound","delay"]
+      },
+      {
+        "requirement_id": "composite-expansion",
+        "public_clause": "Generic Gate, Instruction and ControlledGate circuit definitions made of these operations are expanded, including nested final measurements.",
+        "alternatives": ["generic-gate","generic-instruction","nested-measurements","controlled-0-phase-0"],
+        "mutants": ["missing-definition","controlled-0-phase-0.37"]
+      },
+      {
+        "requirement_id": "instruction-budget",
+        "public_clause": "1024 visited instruction entries, including composite entries, are allowed.",
+        "alternatives": ["generic-instruction","controlled-0-phase-0"],
+        "mutants": ["instruction-bound","controlled-instruction-bound"]
+      }
+    ]
+  }
+}
