@@ -1,0 +1,108 @@
+{
+  "control_report": {
+    "control_log_sha256": "9078952762f48867068b42b9546c693572026edec7a58fc1e5b7a3e72165fef8",
+    "controls": 38,
+    "matches": 38,
+    "outcomes": {
+      "hard/qiskitHumanEval/108": {
+        "fail": 14,
+        "pass": 5
+      },
+      "normal/qiskitHumanEval/108": {
+        "fail": 14,
+        "pass": 5
+      }
+    },
+    "plan_sha256": "3bd2de3acedba0530d644cfe2d7a9bc4331d3c6e48eefd84e6d63008b74372bf",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "schema": "frozen-choi-subsystem-controls-v1",
+    "unexpected_outcomes": []
+  },
+  "control_script_sha256": "ecb90eafda0daee273bac9afe721e025a60c2e5027dd876b5594a3e0553663c2",
+  "coverage_sha256": "5663108758b18535cf74994d7c9a55b8abe14f0bbb2d3cf7c07894bff68992f0",
+  "current_engine_source_digest": "7a4cf7ff9645c74407d3cd3a0e93fbff93b3d4352d3f9a772a5aec8c8703563a",
+  "current_grouped_channel": {
+    "hard/qiskitHumanEval/108": {
+      "frozen_case_digest": "e45779beda1e9897c0cebd0984275b7b6c43fefe16a286746a159d9127c751b0",
+      "judge_digest": "7af9ace6e1abc5e71cc3ec1f4d0ed34ef5048464adb0ad7038c8d66543852901",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/108": {
+      "frozen_case_digest": "ec4f8b4b6eb29178b4f844a98082569534fd89dc39fa5ad7d8444d627fef359a",
+      "judge_digest": "88a1b5dc0f01d81c6a7c4f575ef7bc0046c24aa40dbdec4454248c3646cb6383",
+      "outcome": "fail"
+    }
+  },
+  "independent_review_pending": true,
+  "linked_clauses": 18,
+  "prior_engine_source_digest": "d405cc9f415ae8ed61eaf64dfbfb2b6c10563c908577a1bd5b134f99c9260c4b",
+  "prior_grouped_channel": {
+    "candidate_sha256": "77664c3e05d5606074d18bd838124a2a7c00002423109c7dd8fc351de721920a",
+    "cases": {
+      "hard/qiskitHumanEval/108": {
+        "judge_digest": "1d5cc7c247d08475b9f7dac1460550f530777e0f61f79483e377072d795512e6",
+        "outcome": "pass",
+        "public_contract_digest": "d87cee77c443ff5305fefc3d78286ac9fcdc7f57749929a138e4b6383a59a60e"
+      },
+      "normal/qiskitHumanEval/108": {
+        "judge_digest": "b0ed0243b2ed6f88faf22075a08891ae74d4b5800ebcf156d7995bab6e06aa95",
+        "outcome": "pass",
+        "public_contract_digest": "3f6cfa801b42a109cdec8c1064143222940021922933b4b2adae54bf74e455a6"
+      }
+    },
+    "equal_total_shape": [
+      4,
+      4
+    ],
+    "provider_requests": 0,
+    "single_system_split": [
+      4
+    ],
+    "two_qubit_split": [
+      2,
+      2
+    ]
+  },
+  "prior_grouped_channel_baseline_sha256": "c1382a874681572949040f92b284be6f1bb68ca4574c304d626d28024095c725",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "request_comparison": {
+    "changed": {
+      "hard/qiskitHumanEval/108": {
+        "after": {
+          "public_digest": "4efaf0187c305970ca04a8506198d291e99c277543abef793c5926d9ae09ef0e",
+          "wire_digest": "65bdef42bf71ecb760f3dfcda9b0ba4207e2162725310e1d5d5eda287eb164d6"
+        },
+        "before": {
+          "public_digest": "d87cee77c443ff5305fefc3d78286ac9fcdc7f57749929a138e4b6383a59a60e",
+          "wire_digest": "8b5db3cde2d645966f81177d02f192e2f11e555c616157cfcbb961252ed4c16b"
+        }
+      },
+      "normal/qiskitHumanEval/108": {
+        "after": {
+          "public_digest": "a119b66de9af5b7d1ac5fb8904626dc44a768fe04c604e3896a5be068884918c",
+          "wire_digest": "f066044c3f66012e8c05aac6c6e2ea7d5743930473d214dbc775d1008f9adfe9"
+        },
+        "before": {
+          "public_digest": "3f6cfa801b42a109cdec8c1064143222940021922933b4b2adae54bf74e455a6",
+          "wire_digest": "8b5de5533daa46ccbdf8f87ede4900c3626c6aa5df689f56da05a8df379588b6"
+        }
+      }
+    },
+    "current_roster_digest": "e0e27ccbd6ca6618c1f6ea20808904279654eb6f3e7ac20815da7cb078bb4c03",
+    "previous_roster_digest": "033d54ebb18b26a8521bf3ddfee1d0f417fa92de7dc421e2614d0f0e486750b0",
+    "provider_calls": 0,
+    "source_digest": "7a4cf7ff9645c74407d3cd3a0e93fbff93b3d4352d3f9a772a5aec8c8703563a",
+    "unchanged_public_tasks_and_requests": 284
+  },
+  "requirements_sha256": "ce02ada9ce39b8211819404fa6467267382d416d128d58b4a0ee1b7986451a83",
+  "schema": "graybench_choi_subsystem_requirement_controls_v1",
+  "state": "verified",
+  "target_sha256": "b0042f97a0af7c92eda68f8e953cc8ba03c459bc6ebabc299ed4341133e1a214",
+  "unsigned_notes_sha256": "fa166405770898c9b4e1e3b8210537964f9e57fabbfd72c1b343027c1bda88dd",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

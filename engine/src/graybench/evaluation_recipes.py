@@ -58,7 +58,7 @@ from graybench.task14_revision import BellSamplingRequestJudge
 from graybench.task41_revision import PauliSubsystemJudge
 from graybench.task50_revision import RemoveInstructionJudge
 from graybench.task66_revision import WMeasurementJudge
-from graybench.task108_revision import ChoiValuesJudge
+from graybench.task108_revision import CHOI_RECIPES, ChoiValuesJudge
 from graybench.task117_revision import UnitaryBasisJudge
 from graybench.task149_revision import MostCommonBitstringJudge
 from graybench.task150_revision import TRACK as TASK150_TRACK
@@ -205,6 +205,7 @@ EvaluationRecipe = Literal[
     "qhe60-cy-one-cx-graph-v1",
     "qhe108-choi-values-graph-v1",
     "qhe108-choi-values-graph-v2",
+    "qhe108-choi-values-graph-v3",
     "qhe109-equator-coverage-graph-v1",
     "qhe109-equator-coverage-values-v1",
     "qhe110-clifford-list-graph-v2",
@@ -254,8 +255,7 @@ def recipe_output_limit(recipe):
             TASK6_TRACK,
             BASIS_RECIPE,
             TASK150_TRACK,
-            "qhe108-choi-values-graph-v1",
-            "qhe108-choi-values-graph-v2",
+            *CHOI_RECIPES,
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
             "qhe116-evolution-graph-v2",
@@ -317,8 +317,7 @@ class RevisionJudge:
             TASK150_TRACK,
             CLIFFORD_LIST_RECIPE,
             "qhe50-remove-position-graph-v1",
-            "qhe108-choi-values-graph-v1",
-            "qhe108-choi-values-graph-v2",
+            *CHOI_RECIPES,
             "qhe117-unitary-basis-graph-v1",
             "qhe117-unitary-basis-graph-v2",
             "qhe116-evolution-graph-v2",
@@ -455,7 +454,7 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = PauliSubsystemJudge(**kwargs)
     elif recipe == "qhe66-symmetric-w-measurement-graph-v1":
         inner = WMeasurementJudge(**kwargs)
-    elif recipe in ("qhe108-choi-values-graph-v1", "qhe108-choi-values-graph-v2"):
+    elif recipe in CHOI_RECIPES:
         inner = ChoiValuesJudge(track=recipe, **kwargs)
     elif recipe in ("qhe117-unitary-basis-graph-v1", "qhe117-unitary-basis-graph-v2"):
         inner = UnitaryBasisJudge(track=recipe, **kwargs)

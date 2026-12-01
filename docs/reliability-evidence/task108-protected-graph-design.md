@@ -50,6 +50,41 @@ Authored controls in Normal and Hard exercise an ordinary exception, a
 valid Choi return and an unencodable result. The saved-answer replay has
 SHA-256 `371da8948bb524536228864fb47074baf1407c5cb175e82e3ecc88ffe89ac664`.
 
+## Qubit subsystem dimensions
+
+`qhe108-choi-values-graph-v3` specifies the subsystem dimensions of all
+three returns. A two-qubit Choi value has input and output subsystem tuples
+`(2, 2)`. A single four-level subsystem can have the same matrix entries
+and total dimensions `(4, 4)`. Qiskit keeps those two representations
+distinct. [Qiskit 2.4 Choi documentation](https://eu-de.quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/qiskit.quantum_info.Choi)
+
+In both suites, version 2 accepted an authored return with the correct
+matrix and one four-level subsystem. Version 3 checks the tuples returned
+by `input_dims()` and `output_dims()` on each map. The public prompt now
+states this requirement explicitly. The default Protected Normal and Hard
+plans select version 3. Versions 1 and 2 retain their existing prompts and
+checkers for replay.
+
+In the pinned sandbox, version 3 accepted ten correct controls and rejected
+28 incorrect controls across Normal and Hard. The exact grouping witness
+accepted by version 2 failed in both suites. Separate controls reached the
+subsystem assertion at each of the three return positions. Linux and
+Windows reproduced the verified log and the unsigned review notes for 18
+clauses. Only the two Task 108 prompts and requests changed across the two
+full Protected plans. The 284 other prepared requests matched their previous
+versions. All these checks used authored code and zero model requests.
+[Qualification receipt](artifacts/current-protected-review-2026-12-01/choi-subsystems-qualified-controls.json)
+
+The control runner takes the full Normal and Hard setups and the review
+packet's coverage file. From `engine/`, use an empty `OUT` directory and
+pass the printed plan hash to the other two commands.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_choi_subsystem_controls.py plan CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_choi_subsystem_controls.py run CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT --plan-sha256 PLAN_SHA
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_choi_subsystem_controls.py verify CACHE NORMAL_SETUP.json HARD_SETUP.json PACKET/coverage.json OUT --plan-sha256 PLAN_SHA
+```
+
 From `engine/`, a development plan can be frozen with:
 
 ```sh

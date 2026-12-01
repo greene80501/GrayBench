@@ -2,6 +2,7 @@
 
 import importlib.util
 import os
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
 IMAGE = "sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd"
 RECIPE = "qhe108-choi-values-graph-v1"
 RETURN_REQUIRED_RECIPE = "qhe108-choi-values-graph-v2"
+SUBSYSTEM_RECIPE = "qhe108-choi-values-graph-v3"
 
 
 def controls_module():
@@ -85,6 +87,51 @@ def test_task108_return_required_recipe_keeps_requests_and_versions_the_judge(mo
         assert payload["graph_call_exception_policy"] == "return-required-v1"
         assert manifest["inner"]["graph_call_exception_policy"] == "return-required-v1"
     assert "graph_call_exception_policy" not in original.judge().configuration(tasks[0])[0]
+
+
+@pytest.mark.skipif(not CACHE, reason="Pinned source cache required")
+@pytest.mark.parametrize("suite", ["normal", "hard"])
+def test_task108_subsystem_recipe_keeps_the_qubit_partition(suite, model):
+    pytest.importorskip("qiskit")
+    from qiskit.quantum_info import Choi
+
+    cache = Path(CACHE)
+    source = load_suite(suite, cache)[108]
+    previous = build_setup(
+        "choi-returns", model, (source,), IMAGE, evaluation_recipe=RETURN_REQUIRED_RECIPE
+    )
+    current = build_setup(
+        "choi-subsystems", model, (source,), IMAGE, evaluation_recipe=SUBSYSTEM_RECIPE
+    )
+    (prior,), (revised,) = previous.tasks(cache), current.tasks(cache)
+    validate_cohort(current.protocol, (revised,), current.judge())
+    assert current.output_limit == previous.output_limit
+    assert current.protocol.request_digests != previous.protocol.request_digests
+    assert "input_dims() and output_dims() must each be" in revised.public.prompt
+    payload, _ = current.judge().configuration(revised)
+    assert payload["graph_call_exception_policy"] == "return-required-v1"
+
+    def with_subsystems(a, b, changed_return=None, side=None):
+        first, second = Choi(a), Choi(b)
+        values = [first, first.adjoint(), first.compose(second)]
+        size = first.dim[0]
+        qubits = (2,) * (size.bit_length() - 1)
+        return tuple(
+            Choi(
+                value.data,
+                input_dims=(size,) if index == changed_return and side == "input" else qubits,
+                output_dims=(size,) if index == changed_return and side == "output" else qubits,
+            )
+            for index, value in enumerate(values)
+        )
+
+    checker(revised)(with_subsystems)
+    for index in range(3):
+        for side in ("input", "output"):
+            grouped = partial(with_subsystems, changed_return=index, side=side)
+            checker(prior)(grouped)
+            with pytest.raises(AssertionError, match="Incorrect qubit subsystem dimensions"):
+                checker(revised)(grouped)
 
 
 @pytest.mark.skipif(

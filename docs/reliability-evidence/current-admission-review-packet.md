@@ -545,3 +545,12 @@ programs. The verified control log supports 28 clauses and four known
 findings across the four cards. Both platforms reproduced the unsigned
 notes from the frozen packet and log.
 [Conditional preparation controls](conditional-preparation-judges.md#isolated-controls-for-parser-v6)
+
+## Task 108 Choi subsystem requirements
+
+The default Protected plans now select the Task 108 v3 condition for both
+suites. Version 3 rejects the exact single-subsystem answer that version 2
+accepted. The 38 controls matched their predeclared outcomes and the notes
+link 18 clauses to their witnesses. Linux and Windows reproduced the notes.
+The other 284 prepared requests matched those from the preceding plans.
+[Task 108 Choi evidence](task108-protected-graph-design.md#qubit-subsystem-dimensions)

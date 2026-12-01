@@ -10,6 +10,7 @@ from graybench.upstream import UpstreamJudge
 
 TRACK = "qhe108-choi-values-graph-v1"
 RETURN_REQUIRED_TRACK = "qhe108-choi-values-graph-v2"
+SUBSYSTEM_TRACK = "qhe108-choi-values-graph-v3"
 SOURCE_DIGESTS = {
     "normal": "37f0d8dab549f91ee6960add0bfba01135fd36cd05f60f31fc62d738e47c5f9d",
     "hard": "4c80e1d2943add5b96a5ef85f32dda48d4ebddd9738b58d4bb4e2e64e5168e07",
@@ -86,6 +87,23 @@ CHECK = """def check(candidate):
                 'Incorrect Choi value at return position ' + str(index)
             )
 """
+SUBSYSTEM_REQUIREMENT = REQUIREMENT + (
+    " For each returned Choi value, input_dims() and output_dims() must each be a "
+    "tuple of n entries equal to 2."
+)
+SUBSYSTEM_CHECK = CHECK.replace(
+    "            data = np.asarray(value.data)",
+    "            qubit_dims = (2,) * (d.bit_length() - 1)\n"
+    "            assert value.input_dims() == value.output_dims() == qubit_dims, (\n"
+    "                'Incorrect qubit subsystem dimensions at return position ' + str(index)\n"
+    "            )\n"
+    "            data = np.asarray(value.data)",
+)
+CHOI_RECIPES = {
+    TRACK: (REQUIREMENT, CHECK),
+    RETURN_REQUIRED_TRACK: (REQUIREMENT, CHECK),
+    SUBSYSTEM_TRACK: (SUBSYSTEM_REQUIREMENT, SUBSYSTEM_CHECK),
+}
 PINNED_DESCRIPTION = (
     "Initialize Choi matrices for the given data1 and data2 as inputs. Compute data1 "
     "adjoint, and then return the data1 Choi matrix, its adjoint and the composed "
@@ -114,7 +132,10 @@ PINNED_CHECK = """def check(candidate):
 )
 
 
-def revised_task(task: JudgeTask) -> JudgeTask:
+def revised_task(task: JudgeTask, *, track=TRACK) -> JudgeTask:
+    if track not in CHOI_RECIPES:
+        raise ValueError("Unknown Task 108 recipe")
+    requirement, check = CHOI_RECIPES[track]
     suite = task.public.suite
     if suite not in SOURCE_DIGESTS:
         raise ValueError("Expected the exact pinned QHE task-108 source")
@@ -134,15 +155,15 @@ def revised_task(task: JudgeTask) -> JudgeTask:
         "from qiskit.quantum_info import Choi\nimport numpy as np\n"
         "def initialize_adjoint_and_compose(data1: np.ndarray, data2: np.ndarray):\n"
         + '    """'
-        + REQUIREMENT
+        + requirement
         + '"""\n'
         if suite == "normal"
-        else REQUIREMENT + " Implement initialize_adjoint_and_compose(data1, data2) in Python."
+        else requirement + " Implement initialize_adjoint_and_compose(data1, data2) in Python."
     )
     revised = source.model_copy(
         update={
             "public": source.public.model_copy(update={"prompt": prompt}),
-            "upstream_test": CHECK,
+            "upstream_test": check,
         }
     )
     if task.digest not in (source.digest, revised.digest):
@@ -152,7 +173,7 @@ def revised_task(task: JudgeTask) -> JudgeTask:
 
 class ChoiValuesJudge:
     def __init__(self, *, track=TRACK, **kwargs):
-        if track not in (TRACK, RETURN_REQUIRED_TRACK):
+        if track not in CHOI_RECIPES:
             raise ValueError("Unknown Task 108 recipe")
         self.track = track
         if kwargs.pop("protocol", 4) != 4:
@@ -173,15 +194,15 @@ class ChoiValuesJudge:
             protocol=4,
             graph_transport="delta-v1",
             graph_limits=limits,
-            graph_call_exception_policy=RETURN_REQUIRED if track == RETURN_REQUIRED_TRACK else None,
+            graph_call_exception_policy=RETURN_REQUIRED if track != TRACK else None,
             **kwargs,
         )
 
     def revise(self, task):
-        return revised_task(task)
+        return revised_task(task, track=self.track)
 
     def configuration(self, task):
-        if task.digest != revised_task(task).digest:
+        if task.digest != self.revise(task).digest:
             raise ValueError("Revise task 108 before generation and judgment")
         payload, inner = self.inner.configuration(task)
         return payload, {
@@ -193,7 +214,7 @@ class ChoiValuesJudge:
             "task_digest": task.digest,
             "public_task_digest": task.public.digest,
             "public_contract_digest": task.public.digest,
-            "public_contract": REQUIREMENT,
+            "public_contract": CHOI_RECIPES[self.track][0],
             "input_mutation": "permitted; expectations frozen before dispatch",
             "inner": inner,
             "limitations": [
