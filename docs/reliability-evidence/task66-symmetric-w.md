@@ -119,9 +119,59 @@ a nesting off-by-one, a controlled-definition limit bypass and an overly broad
 transport-error classification. These finite tests do not exhaust all correct
 circuits, floating-point behavior or adversarial encoders.
 
-The isolated runner retains all 84 cases and freezes both judge manifests and
-expectations before execution. Its test requires an explicit immutable image and
-remains skipped while Docker is unavailable. Runtime/resource qualification,
-encoder integrity and independent human contract/oracle admission are pending.
-The judge and evidence remain release-ineligible. Host checks and AI review do
-not qualify a headline model score or complete the 151-family overhaul.
+The original host bundle retained all 84 authored cases for isolated replay
+when an immutable image became available.
+
+## Isolated controls against the frozen campaign judges
+
+The [campaign audit](audit_w_state_controls.py) takes the two full offline
+Protected setups and the coverage file from their private review packet. It
+checks each Task 66 source, revised public prompt and judge manifest against
+coverage. The frozen plan records the image, exact judge digests, expected
+outcomes and all 84 authored completion hashes before the first container
+starts. The audit asks for no model responses.
+
+All 84 fresh-container judgments matched their declared outcomes. Each
+suite accepted 16 correct alternatives and rejected 26 incorrect cases.
+The verifier reconstructed the report from the log in a fresh process.
+The isolated replay qualifies these controls against the two frozen judges.
+Independent review and recipe task admission remain open.
+
+| Public condition | Accepted controls | Rejected controls |
+| --- | --- | --- |
+| Three qubits and the symmetric W state, up to global phase | `amplitudes`, `householder`, `global-phase`, `wire-permutation` | `four-qubits`, `ghz`, `unequal-populations`, `relative-i`, `orthogonal-phases` |
+| One terminal measurement per qubit into a distinct bit | `named-registers`, `nested-measurements`, `post-measure-barriers` | `missing-measurement`, `repeated-measurement`, `shared-classical-bit`, `identity-after-measurement` |
+| Initialization, reset and bound unitary operations before measurement | `initialize`, `reset-prefix`, `bound-parameter` | `unbound`, `delay`, `reset-after-measurement` |
+| Expanded generic definitions, with controlled phase and bounded instructions | `generic-gate`, `generic-instruction`, `controlled-0-phase-0`, `controlled-1-phase-0` | `controlled-0-phase-0.37`, `controlled-1-phase-0.37`, `controlled-instruction-bound`, `missing-definition` |
+
+Run from the archived engine with its locked environment. Set `AUDIT` to
+the linked script, `CACHE` to the pinned dataset cache and `OUT` to a fresh
+existing evidence directory. Keep the private setup and coverage files with
+the review packet. Retain the printed plan hash for both later commands.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" plan \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" run \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" verify \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+```
+
+The checker, transport and resource boundaries in this section describe the
+Protected condition. The upstream Native test keeps its original sampling
+behavior. [Native sampling diagnostic](task66-sampling-diagnostic.md)
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Frozen plan | `8ed0342aef5f47ee94676f65416ffa7399e66868509c84c7400dc9c252c044ce` |
+| Isolated verdict log | `7acf0bc1a85dca123afe1ab61c002fa75df604865fabc78a4cf04fa758b10d7c` |
+| Verified report | `938d949b9be57c3aef421b37023c39adefaba668b28cf968d516d8fdf28c6fd5` |
+| Unsigned target for the two recipe cards | `e6a2bc48873b6b53399c3398707d8d13b9b8eb745eb70b5575587379904f6c72` |
+
+Reviewers can use the [recipe assessment procedure](signed-admission-reviews.md#assess-recipe-tasks)
+with the private recipe packet and isolated verdict log. The current packet
+records the exact recipe bindings in coverage. Its inventory card builder
+populates contract and judge fields for the value-task cards. The recipe
+cards therefore retain structural admission blockers even after their
+isolated controls pass.
