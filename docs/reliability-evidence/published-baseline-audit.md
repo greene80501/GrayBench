@@ -325,3 +325,50 @@ python3.12 docs/reliability-evidence/audit_quantum_leap_hard_logs.py INPUTS REPO
 
 A second Python 3.12 process reproduced the report byte for byte. Its
 SHA-256 is `32df731ef8f80a10fb591a5bc1a881c63155733ad1f1f458910aed9135bcb2a7`.
+
+### Controls for the corresponding Protected tasks
+
+The [isolated audit](audit_published_test_differences.py) freezes the exact
+Protected Normal and Hard judges for tasks 71 and 125. For task 71, a candidate
+must use the declared two qubits and the specified operation slots. The test
+includes a numerically equivalent CSX gate, a permuted wrapper, and a copy of
+the sequence with a third wire. For task 125, correct forms include a Gate
+subclass, a phase-equivalent definition, and a conversion that clears its input
+after constructing the gate. The audit also includes a wrong gate that preserves
+shape and a gate constructed after clearing the input. The samples are authored
+controls. The pinned Native results retain the exact original test bytes.
+
+All 58 isolated verdicts matched the frozen expectations. In each suite,
+task 71 accepted five alternatives and rejected seven wrong answers,
+including the three-qubit sequence. Task 125 accepted five alternatives
+and rejected 12 wrong answers, including the shape-only gate and the gate
+constructed after clearing its input. It accepted clearing the input
+after constructing the correct gate. A fresh verifier reproduced the
+summary from the complete verdict log.
+
+From the archived engine, use the locked Python 3.12 environment, the two
+frozen setups, their schema 2 coverage file, and a fresh existing output
+directory. Run the linked script alongside `matrix_semantics_controls.py`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" plan \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" run \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" verify \
+  CACHE NORMAL_SETUP.json HARD_SETUP.json COVERAGE.json OUT --plan-sha256 PLAN_HASH
+```
+
+The [requirement map](task71-and125-recipe-requirements.json) uses the isolated
+verdict log to bind 22 public clauses in unsigned notes for four recipe cards.
+Task 125's known finding and the requirement coverage are available for
+independent adjudication. The
+[recipe signature procedure](signed-admission-reviews.md#bind-isolated-verdicts-to-individual-requirements)
+checks the links again. Independent reviewer judgment remains required.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Frozen plan | `17d80ad6cfb2384807bd708008abf118aa2b41ceffc882513342c434b2665d86` |
+| Isolated verdicts | `5653eb71423c09f12ff17fcdbfca9de3ab9fe9ce3e4fb9d4c9201c72eca9ecbc` |
+| Verified report | `e326a866d9428f99807b59931d2e4684e1c3014e8d7333ea575b6b6b31e1bf14` |
+| Unsigned notes | `f33eca0df00e0e2c4feb3a75574f62ee34d3b40e3ae4074eb1a031e2735e8b99` |
