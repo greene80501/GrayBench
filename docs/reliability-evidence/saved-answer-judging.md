@@ -157,3 +157,69 @@ complete comparison. Every recorded replay event must fall between the end
 of the first reference run and the start of the second. Ordering uses local
 ledger and replay timestamps. The report remains development evidence and
 the verifier makes zero provider requests.
+
+## Protected Normal startup diagnostics
+
+The [startup audit](audit_saved_startup_exits.py) selects every recorded
+early candidate exit from the sealed GPT-4o mini and Gemini 3.8 Flash
+Protected Normal grading logs. The frozen plan binds the exact answer,
+extracted code, original verdict event, and judge evidence for each item.
+The audit replays the answers through the original Docker judge and reads
+the failed worker's bounded diagnostic stream after the process exits.
+It records the exception type and hash of the stream. For import failures,
+it checks whether the extracted candidate code contains the reported
+import at the traceback line. The audit makes zero provider requests.
+
+All 202 replays reproduced the startup exit with exit code 1. The terminal
+exceptions were:
+
+| Model | Startup exits | Unavailable symbol | Unavailable module | Other Python exception |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-4o mini | 200 | 134 | 20 | 46 |
+| Gemini 3.8 Flash | 2 | 2 | 0 | 0 |
+
+For GPT-4o mini, 78 first failures were imports of `qiskit.Aer` and 16
+were lookups under `qiskit.providers.aer`. The 46 other exceptions included
+22 `AttributeError` and 12 `TypeError` exits. The original GPT-4o mini
+grading log separately recorded one answer rejected by extraction. This
+diagnostic records startup behavior with the exact submitted code. Grading
+after changing imports would be a different experiment.
+
+An authored probe in the same image confirmed Qiskit 2.4.2, Aer 0.17.0
+and IBM Runtime 0.45.0. It imported `Aer` and `AerSimulator` from
+`qiskit_aer`. The legacy `qiskit.Aer`, `qiskit.execute`, and
+`qiskit.providers.aer` paths were unavailable in that image.
+
+The original comparison used the same public task text within each pair
+and the same Qiskit 2.4.2 image. Of the 143 public tasks in each Protected
+suite, 114 explicitly give the version as Qiskit 2.4.2. Neither frozen
+Protected Normal provider request has a benchmark-wide system prompt.
+Of the 154 GPT-4o mini import failures, 146 occurred on tasks that gave the
+exact version. The notices and resulting pass rates belong to that frozen
+condition.
+[IBM’s Qiskit migration guide](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-1.0-features)
+
+Use the archived engine and the directory of frozen replay setups, plans
+and verdict logs. The archive directory must contain both original batch
+ledger exports. Keep the script next to `compare_saved_answers.py` and
+use a fresh existing output directory.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" plan \
+  CACHE FROZEN_REPLAYS BATCH_ARCHIVES OUT
+uv run --locked --extra dataset --extra qiskit python "$AUDIT" run \
+  CACHE FROZEN_REPLAYS BATCH_ARCHIVES OUT --plan-sha256 PLAN_HASH
+```
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Startup diagnostic plan | `c0fd21481179b259c366816062c336b28c9145ef5fcda3de19fc4393a412c7de` |
+| Startup diagnostic receipts | `bf9dbab1284335efb5d46e1bc4500cf77fdc44a70a39cb24972238cfe6278d4e` |
+| Startup diagnostic report | `7f8bfdb8beac7b48a3759576ff879c37393b9f783e1c9a94ed24ae1b118f27b5` |
+| Protected Normal paired report with reference verification | `d35ac3415546f57879368af831951d675ad22c10cb5874f6aaa91126f5c18106` |
+
+The paired report reproduced both original model scores from the two
+archived batches and grading logs. The verifier checked all 286 reference
+controls before the replays, all 286 afterward, and the ordering of both
+grading logs between those reference runs. That comparison remains a
+development result.
