@@ -96,6 +96,43 @@ Gemma metadata and a 4,096-token limit. The Qiskit HumanEval run metadata
 leaves the historical checkpoint revision and output cap unspecified.
 Hard is a separate run. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
 
+## How the released tests and logs differ by suite
+
+The static audit checked all 302 released test scripts and 22,650 recorded
+answers from 15 models at the pinned Quantum Leap export revision.
+Each Normal test defines `check(candidate)` and requires its evaluator to
+invoke it. Each Hard script calls its check once at the top level with the
+declared entry point.
+[Released datasets](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71/data/benchmarks)
+
+| Exported evidence | Normal | Hard |
+| --- | ---: | ---: |
+| Tests with a top-level check call | 0/151 | 151/151 |
+| Answer logs with an explicit assertion or test execution error | 0/11,325 | 3,242/11,325 |
+| Pass logs containing a single true value | 6,569 | 3,127 |
+
+For Gemma Normal specifically, the export records 492 passes, 254 import
+errors and nine syntax errors across the full roster. The pass logs store
+only the boolean result. This pattern is consistent with an execution path
+that loads the Normal test script and leaves its check uncalled. The
+historical runner could invoke the check separately, and the released result
+records leave that step unverified. The controlled invocation replay above
+demonstrates the effect on selected cases.
+[Released answer logs](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content) ·
+[Verified log audit](artifacts/published-qhe-replication-2026-12-01/published-test-logs.json)
+
+Use the replication archive's `source/` directory, which contains the
+pinned manifest, released tasks and answer exports. The verifier checks
+the exact input bytes and recomputes the category counts without executing
+candidate code or making model requests.
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_qhe_published_test_logs.py \
+  REPLICATION_ARCHIVE/source \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/published-test-logs.json --check
+```
+
 ## Haiku last-code-block replay
 
 I applied the generic LiveCodeBench chat rule, which takes the text between
