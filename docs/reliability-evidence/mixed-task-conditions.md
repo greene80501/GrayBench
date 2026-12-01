@@ -41,6 +41,12 @@ prior frozen packet byte for byte. Windows and Linux rebuilt the same 12
 packet files and reproduced the control plan.
 [Recipe evidence receipt](artifacts/current-protected-review-2026-12-01/mixed-recipe-task-bindings.json)
 
+Each of those 12 cards also ran its frozen positive and negative controls
+in the pinned sandbox. All 12 references passed and all 12 negative
+controls failed. Linux and Windows verified the task, public contract,
+judge and expected outcome on every saved receipt.
+[Isolated control receipt](artifacts/current-protected-review-2026-12-01/repaired-recipe-controls.json)
+
 ## Return requirements
 
 Some graph recipes support `"graph_call_exception_policy": "return-required-v1"`.

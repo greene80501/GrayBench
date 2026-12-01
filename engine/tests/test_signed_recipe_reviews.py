@@ -149,7 +149,21 @@ def test_unsigned_scope_edits_and_notes_races_are_rejected(review_tool, tmp_path
         review_tool.verify_recipe_reviews(*run_args, **options)
 
 
-@pytest.mark.parametrize("changed", [None, "judge", "outcome", "clause", "source"])
+@pytest.mark.parametrize(
+    "changed",
+    [
+        None,
+        "judge",
+        "outcome",
+        "clause",
+        "source",
+        "bind-finding",
+        "missing-finding",
+        "unknown-finding",
+        "wrong-requirement",
+        "duplicate-requirement",
+    ],
+)
 def test_recipe_requirement_evidence_follows_frozen_controls(
     review_tool, tmp_path, monkeypatch, changed
 ):
@@ -160,6 +174,8 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
     judge = identity(manifest)
     oracle = {"test": "isolated test fixture"}
     clause = "Return a three-qubit circuit."
+    finding = "Upstream accepted a circuit with the wrong width"
+    finding_digest = sha256(finding.encode()).hexdigest()
     packet = {
         "schema_version": "2",
         "source_digest": source,
@@ -179,6 +195,7 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             "protected_public_digest": public,
             "protected_public": {"prompt": clause},
             "judge_digest": judge,
+            "known_findings": [finding],
         }
     }
     requirements = {
@@ -194,6 +211,21 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             ],
         },
     }
+    if changed in (
+        "bind-finding",
+        "missing-finding",
+        "unknown-finding",
+        "wrong-requirement",
+        "duplicate-requirement",
+    ):
+        finding_key = "b" * 64 if changed == "unknown-finding" else finding_digest
+        links = ["different-task"] if changed == "wrong-requirement" else ["qubit-count"]
+        if changed == "duplicate-requirement":
+            links.append(links[0])
+        requirements["schema_version"] = "2"
+        requirements["finding_requirements"] = {
+            task: {} if changed == "missing-finding" else {finding_key: links}
+        }
     controls = [
         {
             "case_key": f"{task}/{name}",
@@ -229,7 +261,15 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             tmp_path, tmp_path, coverage, {task}, report, map_path, logs
         )
 
-    if changed:
+    if changed in {"missing-finding", "unknown-finding"}:
+        with pytest.raises(ValueError, match="cover the frozen known findings"):
+            bind()
+        return
+    if changed in {"wrong-requirement", "duplicate-requirement"}:
+        with pytest.raises(ValueError, match="cite distinct verified requirements"):
+            bind()
+        return
+    if changed in {"judge", "outcome", "clause", "source"}:
         with pytest.raises(ValueError, match="frozen|recorded|public prompt"):
             bind()
         return
@@ -245,6 +285,17 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             "wrong_mutant_digests": ["3" * 64],
         }
     ]
+    if changed == "bind-finding":
+        assert bound["finding_evidence"] == {
+            task: {
+                finding_digest: {
+                    "finding": finding,
+                    "requirement_ids": ["qubit-count"],
+                }
+            }
+        }
+    else:
+        assert "finding_evidence" not in bound
 
     other_path = tmp_path / "other-controls.jsonl"
     logs = {

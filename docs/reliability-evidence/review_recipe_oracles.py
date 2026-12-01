@@ -7,8 +7,6 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from build_current_admission_review import RECIPE_ORACLES_FILE, replay_packet, write_json
-from pydantic import Field
-
 from graybench.binary_comparison import load_binary_json
 from graybench.bundle_signature import read_regular_file
 from graybench.contracts import Contract
@@ -21,6 +19,7 @@ from graybench.signed_admission_reviews import (
     verify_admission_reviews,
 )
 from graybench.task_admission import RequirementEvidence
+from pydantic import Field, model_validator
 
 NOTES_METHOD = "recipe-review-notes-v1"
 COVERAGE_LIMIT = 16 * 1024 * 1024
@@ -28,6 +27,8 @@ RECIPE_LIMIT = 64 * 1024 * 1024
 REQUIREMENTS_LIMIT = 4 * 1024 * 1024
 
 ControlName = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")]
+FindingDigest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+RequirementNames = Annotated[tuple[ControlName, ...], Field(min_length=1)]
 
 
 class RequirementWitnesses(Contract):
@@ -38,8 +39,38 @@ class RequirementWitnesses(Contract):
 
 
 class RecipeRequirementMap(Contract):
-    schema_version: Literal["1"]
+    schema_version: Literal["1", "2"]
     tasks: dict[str, Annotated[tuple[RequirementWitnesses, ...], Field(min_length=1)]]
+    finding_requirements: dict[str, dict[FindingDigest, RequirementNames]] | None = None
+
+    @model_validator(mode="after")
+    def validate_finding_scope(self):
+        if self.schema_version == "1":
+            if "finding_requirements" in self.model_fields_set:
+                raise ValueError("Finding requirements need a schema 2 map")
+        elif self.finding_requirements is None or set(self.finding_requirements) != set(self.tasks):
+            raise ValueError("Finding requirements must cover the selected recipe cards")
+        return self
+
+
+def bind_known_findings(finding_requirements, coverage, bound_requirements):
+    by_task = {}
+    for task, links in sorted(finding_requirements.items()):
+        frozen = {
+            sha256(finding.encode("utf-8")).hexdigest(): finding
+            for finding in coverage[task]["known_findings"]
+        }
+        if set(links) != set(frozen):
+            raise ValueError(f"Finding links must cover the frozen known findings for {task}")
+        requirements = {item["requirement_id"] for item in bound_requirements[task]}
+        by_task[task] = {}
+        for digest, names in sorted(links.items()):
+            if len(set(names)) != len(names) or set(names) - requirements:
+                raise ValueError(
+                    f"Finding links must cite distinct verified requirements for {task}"
+                )
+            by_task[task][digest] = {"finding": frozen[digest], "requirement_ids": sorted(names)}
+    return by_task
 
 
 def bind_recipe_requirements(packet, cache, coverage, selected, report, requirements, control_log):
@@ -58,15 +89,15 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
         raise ValueError("Private recipes differ from the frozen packet version or source")
     recipes = recipe_packet["tasks"]
     raw = read_regular_file(requirements, limit=REQUIREMENTS_LIMIT, label="Recipe requirement map")
-    mapping = RecipeRequirementMap.model_validate_json(canonical(load_binary_json(raw))).tasks
-    if set(mapping) != set(selected):
+    mapping = RecipeRequirementMap.model_validate_json(canonical(load_binary_json(raw)))
+    if set(mapping.tasks) != set(selected):
         raise ValueError("Requirement map must cover the frozen target's selected recipe cards")
     paths = (control_log,) if isinstance(control_log, Path) else control_log
     if not paths:
         raise ValueError("Supply at least one isolated control log")
     cited = {
         f"{task}/{name}"
-        for task, witnesses in mapping.items()
+        for task, witnesses in mapping.tasks.items()
         for witness in witnesses
         for name in witness.alternatives + witness.mutants
     }
@@ -102,7 +133,7 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
         return found["case_digest"]
 
     by_task = {}
-    for task, witnesses in sorted(mapping.items()):
+    for task, witnesses in sorted(mapping.tasks.items()):
         recipe = recipes[task]
         manifest = recipe["judge_manifest"]
         if not identity(manifest) == recipe["judge_digest"] == coverage[task]["judge_digest"]:
@@ -135,7 +166,12 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
     log_binding = (
         {"control_log_sha256": logs[0]} if len(logs) == 1 else {"control_log_sha256s": logs}
     )
-    return {"requirements_sha256": sha256(raw).hexdigest(), **log_binding, "tasks": by_task}
+    result = {"requirements_sha256": sha256(raw).hexdigest(), **log_binding, "tasks": by_task}
+    if mapping.finding_requirements is not None:
+        result["finding_evidence"] = bind_known_findings(
+            mapping.finding_requirements, coverage, by_task
+        )
+    return result
 
 
 def recipe_evidence(

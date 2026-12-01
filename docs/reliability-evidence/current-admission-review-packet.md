@@ -318,12 +318,14 @@ qualification process exits. Plan preparation and verification made zero
 model requests.
 [Full-cohort planning and review receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-full-plans.json)
 
-The Schmidt v2 Hard preflight accepted all 143 references and rejected all
-143 negative controls. Its 24 fresh value controls returned all 3,840
-scheduled isolated calls. Linux and Windows independently reproduced the
-verdict audit from the sealed ledger. Normal is a separate in-progress
-preflight.
-[Schmidt v2 Hard sealed receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-hard-preflight.json)
+Both Schmidt v2 preflights accepted all 143 references and rejected all
+143 negative controls per suite. Their 48 fresh value controls returned
+all 7,680 scheduled isolated calls with zero worker startup rechecks.
+Linux and Windows independently reproduced the 572-verdict audit from
+the sealed ledgers. The receipts bind the archived Schmidt v2 engine
+source, the two plans and their evaluator and parser images. The run
+made zero model requests.
+[Schmidt v2 full sealed receipt](artifacts/current-protected-review-2026-12-01/schmidt-v2-full-preflight.json)
 
 ### Requirement evidence for circuit synthesis
 

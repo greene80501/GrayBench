@@ -154,8 +154,8 @@ def test_recipe_packet_binds_the_frozen_private_input(
     }
     for name in shared_names - {"report.json"}:
         assert (
-            sha256((legacy_recipe / name).read_bytes()).hexdigest()
-            == sha256((legacy / name).read_bytes()).hexdigest()
+            sha256(readable_path(legacy_recipe / name).read_bytes()).hexdigest()
+            == sha256(readable_path(legacy / name).read_bytes()).hexdigest()
         ), name
     assert (
         module.replay_packet(
