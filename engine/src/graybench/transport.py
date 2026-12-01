@@ -143,6 +143,9 @@ class Transport:
     def _redact(self, value: str) -> str:
         return value.replace(self.secret, "[REDACTED]") if self.secret else value
 
+    def _error_text(self, detail: str) -> str:
+        return self._redact(detail).encode("utf-8", errors="backslashreplace").decode("utf-8")
+
     def _preflight_request(
         self,
         request: httpx.Request,
@@ -329,7 +332,7 @@ class Transport:
         except (httpx.HTTPError, ValueError) as exc:
             # Never replay a timeout: the server may already have generated and charged an answer.
             evidence["error_type"] = type(exc).__name__
-            evidence["error"] = self._redact(str(exc))
+            evidence["error"] = self._error_text(str(exc))
             evidence["partial_response_bytes"] = len(decoded_received)
             evidence["partial_wire_bytes"] = len(received) if wire_available else None
         evidence["latency_seconds"] = time.perf_counter() - started
@@ -397,9 +400,11 @@ class Transport:
             if not isinstance(raw, dict):
                 raise ValueError("Response must be a JSON object")
             generation = adapter.parse(raw)
-        except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
+            # Validate the persisted representation while the HTTP capture is still available.
+            canonical(generation.model_dump(mode="json"))
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError, RecursionError) as exc:
             evidence["error_type"] = type(exc).__name__
-            evidence["error"] = self._redact(str(exc))
+            evidence["error"] = self._error_text(str(exc))
             return Delivery("ambiguous", status, evidence)
         return Delivery("returned", status, evidence, generation)
 
@@ -464,7 +469,12 @@ class Transport:
                     _omit_metadata_credential(evidence)
                     detail = evidence["error"]
                 result.append(
-                    Observation(name=path, status="error", detail=detail, evidence=evidence)
+                    Observation(
+                        name=path,
+                        status="error",
+                        detail=self._error_text(detail),
+                        evidence=evidence,
+                    )
                 )
         if not result:
             result.append(

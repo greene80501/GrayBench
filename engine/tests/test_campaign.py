@@ -1,3 +1,6 @@
+from contextlib import closing
+from hashlib import sha256
+
 import httpx
 import pytest
 
@@ -141,3 +144,43 @@ def test_empty_answer_and_permanent_rejection_are_never_retried(ledger, protocol
     assert runner.step()["state"] == ("generation_complete" if status == 200 else "stopped")
     assert len(calls) == 1
     runner.transport.client.close()
+
+
+@pytest.mark.parametrize(
+    "message,metadata,error",
+    [
+        (rb'{"role":"assistant","content":"\ud800"}', b"", "UnicodeEncodeError"),
+        (b'{"role":"assistant","content":"pass"}', b',"eval_count":NaN', "ValueError"),
+        (b'{"role":"assistant","content":"pass"}', rb',"\ud800":0,"\ud800":1', "ValueError"),
+    ],
+    ids=["non-scalar-text", "nonfinite-usage", "duplicate-non-scalar-key"],
+)
+def test_unusable_response_retains_http_receipt_without_replay(
+    ledger, protocol, task, message, metadata, error
+):
+    calls = []
+    body = b'{"model":"test-model","done":true,"message":' + message + metadata + b"}"
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(200, content=body)
+
+    runner = setup(ledger, protocol, task, handler)
+    with runner.transport.client:
+        result = runner.step()
+        assert result["delivery"] == "ambiguous"
+        with closing(Ledger(ledger.path)) as restored:
+            restored.verify()
+            row = restored.db.execute(
+                "SELECT kind,http_status,evidence FROM deliveries WHERE attempt_id=?",
+                (result["attempt_id"],),
+            ).fetchone()
+            assert row["kind"] == "ambiguous" and row["http_status"] == 200
+            capture = restored.blob(row["evidence"])
+            assert capture["response_body"].encode("utf-8") == body
+            assert capture["decoded_body_sha256"] == sha256(body).hexdigest()
+            assert capture["error_type"] == error
+            resumed = GenerationRunner(restored, runner.run_id, runner.requests, runner.transport)
+            assert resumed.step() == {"state": "stopped", "reason": "unresolved_delivery"}
+            assert not restored.db.execute("SELECT 1 FROM generations").fetchone()
+        assert len(calls) == 1

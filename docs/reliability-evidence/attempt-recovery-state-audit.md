@@ -117,3 +117,23 @@ receipt still blocks scoring. This path sends no new generation request.
 Earlier ledgers retain their original protocol and eligibility. The added
 append-only table is optional when reading those ledgers. Paired plans must
 agree on both metadata policies.
+
+
+## Successful HTTP responses with unusable generation data
+
+The transport checks that the parsed generation can be serialized into
+the ledger while the HTTP response is still available. A serialization
+or parsing error records an ambiguous delivery with the HTTP status,
+response capture and diagnostic. The response capture follows the usual
+credential redaction policy. Diagnostic text escapes non-scalar Unicode
+so an error message itself can enter the ledger.
+
+Local HTTP fixtures exercised a non-scalar code point in answer text,
+non-finite token usage and a duplicate non-scalar JSON member. Each HTTP
+200 receipt kept its exact bytes and body digest. A new ledger connection
+verified the stored receipt and stopped at `unresolved_delivery` after
+one request. No generation or benchmark verdict was recorded. Model
+discovery also retains malformed JSON as an error observation.
+
+The focused provider, ledger and batch suites passed 134 tests on Windows
+and 134 on isolated Linux. The checks used local fixtures.

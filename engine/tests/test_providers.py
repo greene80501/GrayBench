@@ -159,8 +159,9 @@ def test_duplicate_provider_answer_key_is_ambiguous_and_retained(model, task):
     assert "Duplicate provider JSON key" in result.evidence["error"]
 
 
-def test_duplicate_discovery_key_is_not_an_observed_model_identity(model):
-    response = '{"name":"first","name":"second"}'
+@pytest.mark.parametrize("key", ["name", r"\ud800"])
+def test_duplicate_discovery_key_is_not_an_observed_model_identity(model, key):
+    response = f'{{"{key}":"first","{key}":"second"}}'
     with httpx.Client(
         transport=httpx.MockTransport(lambda _: httpx.Response(200, text=response))
     ) as client:
@@ -168,6 +169,7 @@ def test_duplicate_discovery_key_is_not_an_observed_model_identity(model):
     assert len(observations) == 4
     assert all(observation.status == "error" for observation in observations)
     assert all("Duplicate provider JSON key" in observation.detail for observation in observations)
+    assert all(observation.detail.encode("utf-8") for observation in observations)
     assert all(observation.evidence["response_body"] == response for observation in observations)
 
 
