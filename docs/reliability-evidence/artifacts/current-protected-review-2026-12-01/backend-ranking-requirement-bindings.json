@@ -1,0 +1,71 @@
+{
+  "accepted_alternatives": 4,
+  "cards": [
+    "hard/qiskitHumanEval/102",
+    "hard/qiskitHumanEval/104",
+    "normal/qiskitHumanEval/102",
+    "normal/qiskitHumanEval/104"
+  ],
+  "control_log_sha256": "a4058d928a5df25c57ae328e37f8c440d9619f8ce6840fde94bf3674f8db0ddf",
+  "controls": 22,
+  "controls_matching_expectation": 22,
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "independent_review": false,
+  "matching_failure_reasons": 18,
+  "native_calibration": {
+    "constant_only_answers_accepted_by_upstream_tests": 4,
+    "matched_frozen_controls": 8,
+    "native_plan_sha256": "c34b77e721623d1afb6cde98e33e363840338ff2d2df05b6b723d3161d63eb63",
+    "recorded_cases": [
+      {
+        "case_id": "normal/qiskitHumanEval/102/historical-constant",
+        "completion_sha256": "20bc8680bfd2f1e8bb90082a0a5c77dd14f9a22dfb747f0ac23f51ef808c662f",
+        "evidence_sha256": "db555bd4274216788729b1fe009ab07040f54d69dac38cc7974b4f0a8fbeb6c5",
+        "expected": "pass",
+        "judge_digest": "4102ede8b2e1733c3693e689997c96753d8904a79804764e288afe41493217c6",
+        "observed": "pass",
+        "role": "known_incorrect_constant"
+      },
+      {
+        "case_id": "normal/qiskitHumanEval/104/historical-constant",
+        "completion_sha256": "2240439150c8f0136e2d2073dd7b1d6633f0a906175e9d011789888c465bb648",
+        "evidence_sha256": "a0c19cfcc5dc6e329df69616557ca8c20385ecc1eed8b65edc6431222c3b483d",
+        "expected": "pass",
+        "judge_digest": "4bb5f7f4c47ff1a5b568f44b5ae5b877a43fbb6ca05686c10033e494e992ef10",
+        "observed": "pass",
+        "role": "known_incorrect_constant"
+      },
+      {
+        "case_id": "hard/qiskitHumanEval/102/historical-constant",
+        "completion_sha256": "f0c000936d2caf07982a0ccd723c7669c71cfc2ec320b432ffbbd3a8fe51207c",
+        "evidence_sha256": "afe8afd067640d8422c933a469fe6b8f5b1a7c3651c9e38acedc85f5d951fbaf",
+        "expected": "pass",
+        "judge_digest": "e0cb792d70b28d11d77cd3f316516fd1f8b29f9a5ce4a34ee9ed44308028b9d7",
+        "observed": "pass",
+        "role": "known_incorrect_constant"
+      },
+      {
+        "case_id": "hard/qiskitHumanEval/104/historical-constant",
+        "completion_sha256": "d29510e4624d65b8ea430d1d84468e0d83e0de450d1a05407992f5ad071e58c0",
+        "evidence_sha256": "0405ba79b3f288cd05d850eb0e171a134a5d2b9e9417c932ab6b15afa199ff15",
+        "expected": "pass",
+        "judge_digest": "f5bd42e9e4ec6d3a7bbd81d12751c425cd7e4a3a733838bf8be77ed45467fd81",
+        "observed": "pass",
+        "role": "known_incorrect_constant"
+      }
+    ]
+  },
+  "notes_replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "notes_sha256": "3aa21a015f22e2008edfd7979875a20e2121d16312a9b2cba0f5b59f12e7efb2",
+  "protected_plan_sha256": "352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "requirements_sha256": "e91495d83e918d4daedaa7c976e0e4feff561f906fd1f16da1fa0848546b1241",
+  "review_target_sha256": "e8fb0e2b697822eb18beb3fdec263ef361dc05bdd8849a1b33bf31635db9375e",
+  "source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c",
+  "verified_requirement_links": 16,
+  "wrong_witness_rejected": true
+}

@@ -76,3 +76,28 @@ returned a constant ranking, supplied incomplete or altered circuits, or
 changed a cost failed. The verification made zero model requests.
 Independent admission remains pending.
 [Isolated control receipt](artifacts/current-protected-review-2026-12-01/backend-ranking-controls.json)
+
+### Requirement links for independent review
+
+The requirement map binds 16 public clauses on the four task cards to
+isolated evidence. For task 102, it covers the returned pair, the winning
+name, the complete backend dictionary and the pinned instruction metric.
+For task 104, it covers the returned pair, maximum cost, complete backend
+dictionary and preservation of logical action.
+
+Four transpilation alternatives passed. All 18 wrong controls failed at
+the intended check. The reviewer notes bind the exact control log, public
+contract and judge identities. Windows and Linux rebuilt those notes byte
+for byte. The verifier also rejected an attempt to cite a failed control
+as a passing witness. Independent assessment remains pending.
+[Requirement map](backend-ranking-recipe-requirements.json) ·
+[Verification receipt](artifacts/current-protected-review-2026-12-01/backend-ranking-requirement-bindings.json)
+
+### Native calibration on the same runtime
+
+The two current Native plans matched all eight frozen controls for tasks
+102 and 104. Their pinned tests also accepted all four additional constant
+answers across the two suites. The exact Native verdicts therefore preserve
+the original checkers' behavior on these controls. The Protected checkers
+require compiled circuit artifacts and rejected the constant-only answers.
+[Paired calibration receipt](artifacts/current-protected-review-2026-12-01/backend-ranking-requirement-bindings.json)
