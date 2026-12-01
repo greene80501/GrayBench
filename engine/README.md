@@ -19,8 +19,9 @@ this development condition still needs isolated qualification and independent ad
 The separate [Task 12 complete-operator condition](../docs/reliability-evidence/task12-explicit-operator.md)
 resolves an ambiguous Bell-preparation prompt with an explicit full-matrix contract.
 It uses logical numeric values without hidden array-ownership requirements and
-publicly specifies phase alignment. Host controls pass; isolated qualification
-and independent admission remain pending, so it is release-ineligible.
+publicly specifies phase alignment. All 56 authored semantic controls matched
+their expected verdicts in the pinned Linux evaluator. Further runtime
+qualification and independent admission remain open.
 
 The separate [Task 41 subsystem condition](../docs/reliability-evidence/task41-explicit-subsystems.md)
 resolves conflicting Pauli labels and a previously undisclosed qubit placement.

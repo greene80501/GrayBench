@@ -73,7 +73,17 @@ launching any candidate. Its 56 cases comprise 30 passes and 26 failures. Two
 additional object-array cases appear only in the host codec screen as unsupported;
 an unsupported transport outcome is not silently counted as an oracle rejection.
 
-Docker remains unavailable. The full isolated semantic roster, resource calibration,
-adversarial encoder controls and independent human contract/oracle admission must
-still pass before release. The judge therefore always reports `release_eligible=false`
-and unqualified runtime status. There are no new model generations or model scores.
+On December 1, 2026, a clean export of commit
+`da8358d74946060618fb4bac1eadf77726d44ecd` ran the complete predeclared
+roster on the pinned Linux evaluator. Normal and Hard each accepted all 15
+valid controls and rejected all 13 incorrect controls. All 56 cases
+recorded one candidate call and a trusted terminal verdict. The run used
+120-second candidate and judge limits and a 1 MiB output limit. The
+longest observed case took 1.634 seconds for Normal and 1.270 seconds for
+Hard. The focused suite passed all 26 tests, including a repeat of the
+isolated roster. [Qualification summary](artifacts/task12-isolated-controls-2026-12-01/summary.json)
+
+Resource behavior beyond these controls, candidate encoder integrity,
+independent reproduction on a separate host, and human contract and
+oracle review remain open. The condition remains release-ineligible.
+The qualification used authored controls and made zero model requests.

@@ -62,14 +62,14 @@ and independently admitted evidence.
 
 ## Task 2: Qualify isolated semantics and resource behavior
 
-- [ ] Confirm a working Docker engine without bypassing the existing repair refusal.
-- [ ] Select and record the exact qualified Python/Qiskit image and resource limits.
-- [ ] Run `task12_controls.py --cache <cache> --image sha256:<digest> --output <fresh-path>`.
+- [x] Confirm a working Docker engine without bypassing the existing repair refusal.
+- [x] Select and record the exact qualified Python/Qiskit image and resource limits.
+- [x] Run `task12_controls.py --cache <cache> --image sha256:<digest> --output <fresh-path>`.
   Preserve the predeclared 30-pass/26-fail roster and two declared judge manifests.
-- [ ] Inspect terminal captures, one-call counts, resource/timeout outcomes and
+- [x] Inspect terminal captures, one-call counts, resource/timeout outcomes and
   complete evidence chains. A mismatched, incomplete or unsupported semantic case
   does not qualify the condition.
-- [ ] Run the gated test with `GRAYBENCH_TASK12_TEST_IMAGE` set to that exact image.
+- [x] Run the gated test with `GRAYBENCH_TASK12_TEST_IMAGE` set to that exact image.
 - [ ] Separately record outside-domain codec behavior; do not insert unsupported
   cases into an oracle-rejection count.
 - [ ] Add meaningful isolated adversarial controls that attempt to alter the
