@@ -19,7 +19,7 @@ RECIPES = {
     18: "qhe18-sydney-ghz-readout-graph-v1",
     19: "qhe19-toronto-ghz-compilation-graph-v1",
     21: "qhe21-oslo-dense-bell-graph-v1",
-    22: "qhe22-auckland-alap-schedule-graph-v1",
+    22: "qhe22-auckland-alap-schedule-graph-v2",
     25: "qhe25-lookahead-logical-routing-graph-v1",
 }
 ARGS = {16: "circuit", 18: "", 19: "", 21: "", 22: "circuit=None", 25: "coupling"}

@@ -17,7 +17,7 @@ from graybench.providers import adapter
 
 RECIPES = {
     28: "qhe28-bell-basis-histogram-graph-v1",
-    29: "qhe29-athens-layout-figure-graph-v1",
+    29: "qhe29-athens-layout-figure-graph-v2",
     30: "qhe30-bell-density-city-graph-v1",
     32: "qhe32-bell-observable-vector-graph-v1",
     123: "qhe123-calibration-error-map-graph-v1",

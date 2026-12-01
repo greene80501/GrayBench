@@ -15,7 +15,7 @@ from graybench.mixed_task_conditions import RecipeCondition, task_key
 from graybench.providers import adapter
 
 RECIPES = {
-    103: "qhe103-fake-operation-catalog-graph-v1",
+    103: "qhe103-fake-operation-catalog-graph-v2",
     114: "qhe114-directed-coupling-map-graph-v1",
     115: "qhe115-target-placements-graph-v1",
     124: "qhe124-cairo-noise-channels-graph-v1",
