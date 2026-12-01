@@ -312,6 +312,13 @@ class UpstreamJudge:
                     return
 
         def finish(outcome, evidence, *, terminal=None):
+            if candidate is not None:
+                try:
+                    candidate.close()
+                except SandboxInfrastructureError as exc:
+                    outcome = "infrastructure_error"
+                    evidence = {**evidence, "runtime_failure": exc.evidence}
+                    terminal = None
             return Judgment(
                 outcome,
                 digest,

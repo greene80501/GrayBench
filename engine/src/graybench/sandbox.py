@@ -34,13 +34,25 @@ from graybench.graph_rpc import (
 )
 from graybench.value_wire import encode
 
+_STREAM_CLOSED = object()
+
+
+def _write_message(stream, message):
+    remaining = memoryview(message)
+    while remaining:
+        written = stream.write(remaining)
+        if type(written) is not int or not 0 < written <= len(remaining):
+            raise OSError("Candidate request write made no progress")
+        remaining = remaining[written:]
+    stream.flush()
+
 
 class CandidateError(RuntimeError):
     pass
 
 
 class SandboxInfrastructureError(RuntimeError):
-    """Runtime bootstrap failed before candidate execution was authorized."""
+    """An observed runtime or transport failure leaves the sample unscored."""
 
     def __init__(self, message, evidence):
         super().__init__(message)
@@ -242,7 +254,6 @@ class Candidate:
         args = [
             self.docker,
             "run",
-            "--rm",
             "--pull=never",
             "-i",
             "--name",
@@ -281,6 +292,7 @@ class Candidate:
             "-u",
             "/input/worker.py",
         ]
+        self.candidate_authorized = False
         try:
             self.control = ContainerControl(runtime)
             self.control.create_workspace(self.workspace)
@@ -307,10 +319,11 @@ class Candidate:
                     expected["anchors"] = graph_manifest
                 if self._receive() != expected:
                     raise CandidateError("Runtime did not initialize the startup protocol")
-            except (CandidateError, TimeoutError) as exc:
+            except (CandidateError, TimeoutError, SandboxInfrastructureError) as exc:
                 raise SandboxInfrastructureError(
                     "Candidate runtime bootstrap failed",
                     {
+                        **(exc.evidence if isinstance(exc, SandboxInfrastructureError) else {}),
                         "phase": "bootstrap",
                         "candidate_authorized": False,
                         "error_type": type(exc).__name__,
@@ -323,10 +336,10 @@ class Candidate:
             self.active_started = now
             self.deadline = now + timeout
             try:
-                self.process.stdin.write(
-                    json.dumps({"protocol": protocol, "start": True}).encode() + b"\n"
+                _write_message(
+                    self.process.stdin,
+                    json.dumps({"protocol": protocol, "start": True}).encode() + b"\n",
                 )
-                self.process.stdin.flush()
             except OSError as exc:
                 raise SandboxInfrastructureError(
                     "Candidate start channel failed",
@@ -338,11 +351,12 @@ class Candidate:
                         "observed_stderr": self.stderr.decode(errors="replace"),
                     },
                 ) from exc
+            self.candidate_authorized = True
             if self._receive() != {"protocol": protocol, "ready": True}:
                 raise CandidateError("Candidate did not initialize the value protocol")
             self._pause()
-        except BaseException:
-            self.close()
+        except BaseException as exc:
+            self._close_after_failure(exc)
             raise
 
     def _control(self, operation):
@@ -355,7 +369,15 @@ class Candidate:
             else:
                 raise ValueError("Unsupported lifecycle operation")
         except Exception as exc:
-            raise RuntimeError("Candidate container lifecycle operation failed") from exc
+            raise SandboxInfrastructureError(
+                "Candidate container lifecycle operation failed",
+                {
+                    "phase": "candidate_lifecycle",
+                    "candidate_authorized": self.candidate_authorized,
+                    "operation": operation,
+                    "error_type": type(exc).__name__,
+                },
+            ) from exc
 
     def _pause(self):
         if self.paused:
@@ -392,9 +414,12 @@ class Candidate:
         # Buffer raw pipe reads while keeping both the frame and cumulative byte checks.
         with BufferedReader(self.process.stdout, buffer_size=64 * 1024) as output:
             while True:
-                line = output.readline(self.limit + 1)
+                try:
+                    line = output.readline(self.limit + 1)
+                except OSError:
+                    line = b""
                 if not line:
-                    self._queue(CandidateError("Candidate exited before returning a value"))
+                    self._queue(_STREAM_CLOSED)
                     return
                 if self.stopping.is_set() or self.wire_exceeded.is_set():
                     continue  # Drain so Docker can close the attached process.
@@ -405,6 +430,9 @@ class Candidate:
                         CandidateInterfaceError("Candidate wire output exceeds transport limit")
                     )
                     continue
+                if not line.endswith(b"\n"):
+                    self._queue(_STREAM_CLOSED)
+                    return
                 self._queue(line)
 
     def _read_stderr(self):
@@ -420,6 +448,48 @@ class Candidate:
                 self.exceeded.set()
                 self._queue(CandidateError("Candidate diagnostic output limit exceeded"))
 
+    def _closed_channel(self, channel):
+        evidence = {
+            "phase": "candidate_transport" if self.candidate_authorized else "bootstrap",
+            "candidate_authorized": self.candidate_authorized,
+            "channel": channel,
+        }
+        try:
+            client_exit = self.process.wait(timeout=1)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            client_exit = None
+            evidence["client_wait_error_type"] = type(exc).__name__
+        evidence["docker_client_exit_code"] = client_exit
+        try:
+            state = self.control.client.inspect_container(self.name)["State"]
+            evidence["container_state"] = {
+                key: state.get(key)
+                for key in ("Status", "Running", "Paused", "ExitCode", "OOMKilled")
+            }
+            evidence["container_state"]["reported_error"] = state.get("Error") != ""
+        except Exception as exc:
+            evidence["inspection_error_type"] = type(exc).__name__
+        else:
+            # Keep the stopped container until cleanup so Docker can attest its exit.
+            if (
+                channel == "response"
+                and self.candidate_authorized
+                and state.get("Status") == "exited"
+                and state.get("Running") is False
+                and state.get("Paused") is False
+                and state.get("Error") == ""
+                and type(client_exit) is int
+                and client_exit >= 0
+                and type(state.get("ExitCode")) is int
+                and state["ExitCode"] == client_exit
+                and type(state.get("OOMKilled")) is bool
+                and (0 < client_exit < 125 or state["OOMKilled"])
+            ):
+                if state["OOMKilled"]:
+                    return CandidateError("Docker reported a candidate container memory kill")
+                return CandidateError("Candidate exited before returning a value")
+        return SandboxInfrastructureError("Docker candidate channel closed", evidence)
+
     def _receive(self):
         remaining = self.deadline - time.monotonic()
         if remaining <= 0:
@@ -432,6 +502,8 @@ class Candidate:
             raise CandidateInterfaceError("Candidate wire output exceeds transport limit")
         if self.exceeded.is_set():
             raise CandidateError("Candidate output limit exceeded")
+        if message is _STREAM_CLOSED:
+            raise self._closed_channel("response")
         if isinstance(message, Exception):
             raise message
         try:
@@ -497,8 +569,8 @@ class Candidate:
             # Freeze all processes while the trusted judge evaluates the returned value.
             self._pause()
             return response
-        except BaseException:
-            self.close()
+        except BaseException as exc:
+            self._close_after_failure(exc)
             raise
 
     def call_graph(self, entry_point, graph, *, discard_result=False, batch=False):
@@ -530,8 +602,8 @@ class Candidate:
             response = self._exchange(request)
             self._pause()
             return response
-        except BaseException:
-            self.close()
+        except BaseException as exc:
+            self._close_after_failure(exc)
             raise
 
     def _exchange(self, request):
@@ -539,9 +611,8 @@ class Candidate:
 
         def send():
             try:
-                self.process.stdin.write(request)
-                self.process.stdin.flush()
-            except (BrokenPipeError, OSError) as exc:
+                _write_message(self.process.stdin, request)
+            except OSError as exc:
                 write_errors.append(exc)
 
         sender = threading.Thread(target=send, daemon=True)
@@ -549,9 +620,17 @@ class Candidate:
         sender.start()
         sender.join(timeout=max(0, self.deadline - time.monotonic()))
         if sender.is_alive():
-            raise TimeoutError("Candidate did not accept call input before the deadline")
+            raise SandboxInfrastructureError(
+                "Candidate request delivery could not be confirmed before the deadline",
+                {
+                    "phase": "candidate_transport",
+                    "channel": "request",
+                    "candidate_authorized": self.candidate_authorized,
+                    "reason": "request_delivery_timeout",
+                },
+            )
         if write_errors:
-            raise CandidateError("Candidate closed its input") from write_errors[0]
+            raise self._closed_channel("request") from write_errors[0]
         response = self._receive()
         if (
             type(response) is not dict
@@ -587,42 +666,75 @@ class Candidate:
             raise CandidateError("Unexpected candidate envelope fields")
         return response
 
+    def _close_after_failure(self, failure):
+        try:
+            self.close()
+        except SandboxInfrastructureError as exc:
+            if not isinstance(failure, SandboxInfrastructureError):
+                raise
+            failure.evidence["cleanup_errors"] = exc.evidence["cleanup_errors"]
+
     def close(self):
         if self.closed:
             return
         self.closed = True
         self.stopping.set()
-        if self.process is not None:
+
+        errors = {}
+
+        def attempt(name, operation, *args, **kwargs):
             try:
-                subprocess.run(
-                    [self.docker, "rm", "--force", self.name],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    timeout=15,
-                    env=self.docker_env,
-                )
-            except (OSError, subprocess.TimeoutExpired):
-                pass
-            if self.process.poll() is None:
-                self.process.kill()
-            self.process.wait(timeout=10)
+                operation(*args, **kwargs)
+            except Exception as exc:
+                errors[name] = type(exc).__name__
+                return False
+            return True
+
+        reaped = False
+        if self.process is not None:
+
+            def stop_client():
+                if self.process.poll() is None:
+                    self.process.kill()
+                self.process.wait(timeout=10)
+
+            # Reap the process issuing docker run before removing its container.
+            reaped = attempt("docker_client", stop_client)
+        if self.control is not None:
+            if self.process is not None:
+                attempt("container", lambda: self.control.remove_container(self.name))
+            if self.workspace_created:
+                attempt("workspace", lambda: self.control.remove_workspace(self.workspace))
+            attempt("control_connection", self.control.close)
+        if self.process is not None:
             if self.active_started is not None:
                 self.active_seconds += time.monotonic() - self.active_started
                 self.active_started = None
-            for reader in self.readers:
-                reader.join(timeout=2)
-            for stream in (self.process.stdin, self.process.stdout, self.process.stderr):
-                stream.close()
-        self.directory.cleanup()
-        if self.control is not None:
-            try:
-                if self.workspace_created:
-                    self.control.remove_workspace(self.workspace)
-            finally:
-                self.control.close()
+            if not reaped:
+                reaped = attempt("docker_client_reap", self.process.wait, timeout=2)
+            if reaped:
+                for reader in self.readers:
+                    attempt("reader", reader.join, timeout=2)
+
+                def close_pipe(name):
+                    getattr(self.process, name).close()
+
+                for pipe in ("stdin", "stdout", "stderr"):
+                    attempt(pipe, close_pipe, pipe)
+            else:
+                errors["client_pipes"] = "DockerClientStillRunning"
+        attempt("temporary_directory", self.directory.cleanup)
+        if errors:
+            raise SandboxInfrastructureError(
+                "Candidate cleanup incomplete",
+                {"phase": "candidate_cleanup", "cleanup_errors": errors},
+            )
 
     def __enter__(self):
         return self
 
-    def __exit__(self, *_):
-        self.close()
+    def __exit__(self, _type, error, _traceback):
+        if error is None:
+            self.close()
+        else:
+            self._close_after_failure(error)

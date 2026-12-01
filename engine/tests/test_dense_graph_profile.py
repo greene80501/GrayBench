@@ -3,8 +3,10 @@
 import io
 import json
 import os
+import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,7 +21,13 @@ from graybench.graph_delta import DeltaGraphArena
 from graybench.graph_limits import GraphLimits, transport_record, validate_transport
 from graybench.graph_numeric import geometry
 from graybench.graph_wire import GraphArena
-from graybench.sandbox import Candidate, CandidateError, CandidateInterfaceError
+from graybench.sandbox import (
+    _STREAM_CLOSED,
+    Candidate,
+    CandidateError,
+    CandidateInterfaceError,
+    SandboxInfrastructureError,
+)
 
 IMAGE = "sha256:" + "a" * 64
 MIB = 1024 * 1024
@@ -192,7 +200,112 @@ def test_candidate_stdout_reads_large_lines_in_chunks_and_enforces_the_cumulativ
     candidate._read_stdout()
     assert messages[0] == frame
     assert isinstance(messages[1], CandidateInterfaceError)
-    assert isinstance(messages[2], CandidateError)
+    assert messages[2] is _STREAM_CLOSED
     assert len(messages) == 3
     assert candidate.wire_exceeded.is_set()
     assert pipe.reads < 50
+
+
+def test_candidate_stdout_routes_truncated_frame_to_closed_channel():
+    candidate = Candidate.__new__(Candidate)
+    candidate.process = SimpleNamespace(stdout=io.BytesIO(b'{"protocol": 4'))
+    candidate.limit = 1024
+    candidate.stopping = threading.Event()
+    candidate.wire_exceeded = threading.Event()
+    messages = []
+    candidate._queue = messages.append
+
+    candidate._read_stdout()
+
+    assert messages == [_STREAM_CLOSED]
+
+
+def test_candidate_retries_short_request_writes():
+    data = bytearray()
+
+    def write(chunk):
+        written = min(3, len(chunk))
+        data.extend(chunk[:written])
+        return written
+
+    candidate = Candidate.__new__(Candidate)
+    candidate.protocol = 3
+    candidate.sequence = 1
+    candidate.readers = []
+    candidate.deadline = time.monotonic() + 2
+    candidate.process = SimpleNamespace(stdin=SimpleNamespace(write=write, flush=lambda: None))
+    candidate._receive = lambda: {
+        "protocol": 3,
+        "sequence": 1,
+        "value": None,
+        "args_after": {},
+        "kwargs_after": {},
+    }
+    frame = b'{"sequence": 1}\n'
+
+    candidate._exchange(frame)
+
+    assert data == frame
+
+
+def test_candidate_cleanup_still_reaps_and_cleans_after_poll_error():
+    def failed_poll():
+        raise OSError("Lost local process handle")
+
+    def timed_out_wait(timeout):
+        raise subprocess.TimeoutExpired("fixture", timeout)
+
+    services = []
+    candidate = Candidate.__new__(Candidate)
+    candidate.closed = False
+    candidate.stopping = threading.Event()
+    candidate.name = candidate.workspace = "test-candidate"
+    candidate.workspace_created = True
+    candidate.active_started = None
+    candidate.process = SimpleNamespace(poll=failed_poll, wait=timed_out_wait)
+    candidate.control = SimpleNamespace(
+        remove_container=lambda _name: services.append("container"),
+        remove_workspace=lambda _name: services.append("workspace"),
+        close=lambda: services.append("control"),
+    )
+    candidate.directory = SimpleNamespace(cleanup=lambda: services.append("temporary_directory"))
+
+    with pytest.raises(SandboxInfrastructureError) as exc:
+        candidate.close()
+
+    assert services == ["container", "workspace", "control", "temporary_directory"]
+    assert exc.value.evidence["cleanup_errors"]["docker_client_reap"] == "TimeoutExpired"
+
+
+@pytest.mark.parametrize(
+    ("channel", "client_exit", "container_exit", "oom_killed", "expected"),
+    [
+        ("response", 1, 1, False, CandidateError),
+        ("response", 0, 0, False, SandboxInfrastructureError),
+        ("request", 1, 1, False, SandboxInfrastructureError),
+        ("response", 1, 2, False, SandboxInfrastructureError),
+        ("response", 125, 125, False, SandboxInfrastructureError),
+        ("response", 137, 137, False, SandboxInfrastructureError),
+        ("response", 137, 137, True, CandidateError),
+    ],
+)
+def test_closed_channel_checks_the_daemons_exit_state(
+    channel, client_exit, container_exit, oom_killed, expected
+):
+    state = {
+        "Status": "exited",
+        "Running": False,
+        "Paused": False,
+        "ExitCode": container_exit,
+        "Error": "",
+        "OOMKilled": oom_killed,
+    }
+    candidate = Candidate.__new__(Candidate)
+    candidate.name = "test-candidate"
+    candidate.candidate_authorized = True
+    candidate.process = SimpleNamespace(wait=lambda timeout: client_exit)
+    candidate.control = SimpleNamespace(
+        client=SimpleNamespace(inspect_container=lambda name: {"State": state})
+    )
+
+    assert type(candidate._closed_channel(channel)) is expected

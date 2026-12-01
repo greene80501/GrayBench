@@ -193,6 +193,7 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
 
     monkeypatch.setattr(protected_value_runner.ValueRunner, "execute", trusted_value_only)
     allowlisted_graph_code = set()
+    active_graph_workers = set()
     active_graph_config = None
 
     def check_docker_env(options):
@@ -240,7 +241,10 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
                 module,
                 str(directory),
             ]
-        return subprocess.Popen([sys.executable, "-u", *arguments], **options)
+        process = subprocess.Popen([sys.executable, "-u", *arguments], **options)
+        if entrypoint == "/input/worker.py":
+            active_graph_workers.add(command[command.index("--name") + 1])
+        return process
 
     def cleanup(command, **options):
         assert command[:3] == [runtime, "rm", "--force"]
@@ -254,6 +258,7 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         return SimpleNamespace(
             create_workspace=lambda _name: None,
             remove_workspace=lambda _name: None,
+            remove_container=active_graph_workers.remove,
             pause=lambda _name: None,
             unpause=lambda _name: None,
             close=lambda: None,
@@ -272,6 +277,7 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
     monkeypatch.setattr(sandbox, "ContainerControl", workspace_control)
     runtime_stopped = {"state": "stopped", "reason": "fixture_image_unavailable"}
     available = False
+
     def preflight(*_args):
         return None if available else runtime_stopped
 
@@ -456,5 +462,6 @@ def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
         assert graph_capture["evidence"]["calls"] == 1
         assert "Incorrect prepared basis state" in graph_capture["evidence"]["detail"]
     bundle = tmp_path / "bundle"
+    assert not active_graph_workers
     exported = export_ledger_bundle(db_path, bundle)
     assert verify_ledger_bundle(bundle)["manifest_sha256"] == exported["manifest_sha256"]

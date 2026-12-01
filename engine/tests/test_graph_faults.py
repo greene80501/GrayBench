@@ -4,14 +4,87 @@ import os
 
 import pytest
 
+from graybench.container_control import ContainerControl
 from graybench.contracts import Generation, PublicTask
 from graybench.datasets import JudgeTask
 from graybench.providers import Ollama
+from graybench.sandbox import Candidate
 from graybench.upstream import UpstreamJudge
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("GRAYBENCH_TEST_IMAGE"), reason="Requires pinned Docker image"
 )
+
+
+@pytest.mark.parametrize("channel", ["response", "request"])
+def test_docker_client_disconnect_withholds_the_candidate_verdict(monkeypatch, channel):
+    original = Candidate.call_graph
+
+    def disconnected(candidate, *args, **kwargs):
+        candidate.process.kill()
+        candidate.process.wait(timeout=5)
+        state = candidate.control.client.inspect_container(candidate.name)["State"]
+        assert state["Running"] and state["Paused"]
+        if channel == "response":
+            return candidate._receive()
+        return original(candidate, *args, **kwargs)
+
+    monkeypatch.setattr(Candidate, "call_graph", disconnected)
+    result = evaluate(
+        "def check(candidate):\n    assert candidate(1) == 1",
+        "def answer(value): return value",
+    )
+    assert result.outcome == "infrastructure_error", result
+    failure = result.evidence["runtime_failure"]
+    assert failure["phase"] == "candidate_transport"
+    assert failure["channel"] == channel
+    assert failure["candidate_authorized"] is True
+
+
+@pytest.mark.parametrize("protocol", [3, 4])
+def test_incomplete_attached_request_ends_as_transport_failure(monkeypatch, protocol):
+    def cut_request(candidate, _request):
+        with candidate.process.stdin as channel:
+            channel.write(b'{"protocol":')
+        return candidate._receive()
+
+    monkeypatch.setattr(Candidate, "_exchange", cut_request)
+    result = evaluate(
+        "def check(candidate):\n    assert candidate(1) == 1",
+        "def answer(value): return value",
+        protocol=protocol,
+    )
+    assert result.outcome == "infrastructure_error", result
+    evidence = result.evidence["runtime_failure"]
+    assert evidence["channel"] == "response"
+    assert evidence["container_state"]["ExitCode"] == 125
+
+
+def test_failed_container_cleanup_preserves_workspace_cleanup_and_withholds_score(monkeypatch):
+    remove_container = ContainerControl.remove_container
+    remove_workspace = ContainerControl.remove_workspace
+    observed = []
+
+    def lose_container_receipt(control, name):
+        remove_container(control, name)
+        raise OSError("injected loss of container cleanup receipt")
+
+    def track_workspace_cleanup(control, name):
+        remove_workspace(control, name)
+        observed.append("workspace_removed")
+
+    monkeypatch.setattr(ContainerControl, "remove_container", lose_container_receipt)
+    monkeypatch.setattr(ContainerControl, "remove_workspace", track_workspace_cleanup)
+    result = evaluate(
+        "def check(candidate):\n    assert candidate(1) == 1",
+        "def answer(value): return value",
+    )
+    assert observed == ["workspace_removed"]
+    assert result.outcome == "infrastructure_error", result
+    assert result.evidence["runtime_failure"] == {
+        "phase": "candidate_cleanup",
+        "cleanup_errors": {"container": "OSError"},
+    }
 
 
 @pytest.mark.parametrize(
@@ -40,7 +113,7 @@ def check(candidate):
     assert "injected trusted bridge failure" in result.evidence["detail"]
 
 
-def evaluate(test, code):
+def evaluate(test, code, *, protocol=4):
     task = JudgeTask(
         public=PublicTask(
             suite="hard",
@@ -57,7 +130,7 @@ def evaluate(test, code):
     return UpstreamJudge(
         image=os.environ["GRAYBENCH_TEST_IMAGE"],
         docker=os.environ.get("GRAYBENCH_DOCKER", "docker"),
-        protocol=4,
+        protocol=protocol,
     ).evaluate(task, code)
 
 

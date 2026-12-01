@@ -13,6 +13,15 @@ execution. Each attempt receives a fresh random session token; it is independent
 of private test contents. The frozen configuration identity stays stable across
 attempts, while evidence records the token and actual runtime task-payload digest.
 
+If the attached Docker client loses its request or response stream, the
+supervisor reads the exit status and container state before removing the
+container. After candidate authorization, a closed response stream with a
+matching ordinary nonzero exit is a candidate error. Docker-reported
+container memory kills have their own diagnostic. Failed request delivery,
+a truncated response with unavailable exit evidence, and unattributed
+exits leave the sample unscored as infrastructure errors. The supervisor
+records Docker and cleanup failures in the judgment evidence.
+
 Calls carry args/kwargs in one graph. Responses carry those same argument roots,
 result, exception_args and every previously exported object. Root identity, root
 kinds, keyword keys, protocol/session/sequence, schema and graph constraints are

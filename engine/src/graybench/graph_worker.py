@@ -22,6 +22,17 @@ from graybench.graph_rpc import (
 from graybench.graph_wire import GraphArena, GraphLimits
 
 
+def _read_request(line):
+    # An interrupted host connection may leave a partial line before EOF.
+    # Use a reserved exit status so it cannot be mistaken for a candidate error.
+    if not line.endswith("\n"):
+        raise SystemExit(125)
+    try:
+        return json.loads(line)
+    except json.JSONDecodeError:
+        raise SystemExit(125) from None
+
+
 def execute_positional_batch(entry_point, args, kwargs):
     """Validate every case before invoking the candidate's ordinary function."""
     if type(args) is not tuple or len(args) != 1 or type(kwargs) is not dict or kwargs:
@@ -67,8 +78,8 @@ def main():
         file=channel,
         flush=True,
     )
-    if json.loads(sys.stdin.readline()) != {"protocol": 4, "start": True}:
-        raise ValueError("Missing candidate start authorization")
+    if _read_request(sys.stdin.readline()) != {"protocol": 4, "start": True}:
+        raise SystemExit(125)
     with contextlib.redirect_stdout(sys.stderr):
         source = Path("/input/candidate.py").read_text(encoding="utf-8")
         exec(compile(source, "candidate.py", "exec"), namespace)
@@ -76,7 +87,7 @@ def main():
     sequence = 0
     for line in sys.stdin:
         phase = "decoding"
-        request = json.loads(line)
+        request = _read_request(line)
         try:
             batch = request.get("batch", False)
             fields(

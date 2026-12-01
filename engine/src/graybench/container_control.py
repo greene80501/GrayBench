@@ -37,6 +37,12 @@ class ContainerControl:
         except docker.errors.NotFound:
             pass  # An already-absent temporary volume satisfies cleanup.
 
+    def remove_container(self, name):
+        try:
+            self.client.remove_container(name, force=True)
+        except docker.errors.NotFound:
+            pass  # An already-absent candidate container satisfies cleanup.
+
     def capture_artifact(self, container, name, *, limit=MAX_ARTIFACT_BYTES):
         validate_name(name)
         if type(limit) is not int or not 0 < limit <= MAX_ARTIFACT_BYTES:
