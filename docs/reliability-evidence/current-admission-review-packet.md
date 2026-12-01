@@ -158,6 +158,16 @@ cards pending requirement evidence and independent review. It also records
 case packets through the authorized reviewer handoff.
 [Unsigned handoff verification](artifacts/current-protected-review-2026-12-01/target-coverage.json)
 
+### Requirement evidence for six recipe task families
+
+The current frozen judges reproduced 172 previously authored controls for
+tasks 12, 66, 71 and 125. Those controls and the 22 ranking controls for
+tasks 102 and 104 bind 74 public clauses on 12 cards across Normal and
+Hard. Windows rebuilt the Linux notes byte for byte with the three control
+logs in reverse order. Independent review of the clauses and remaining
+task cards is pending.
+[Combined requirement receipt](artifacts/current-protected-review-2026-12-01/combined-recipe-requirement-bindings.json)
+
 ## Requirement evidence for four value task families
 
 The [control auditor](audit_value_requirements.py) links 32 public clauses

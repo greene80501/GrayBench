@@ -1,0 +1,34 @@
+{
+  "cards": 12,
+  "independent_review": false,
+  "isolated_controls": 194,
+  "linked_clauses": 74,
+  "mapping_sha256": "d7b19d9ce7f2c91d90a84c9c7794ef4f15c04111c685f9e1ff0a0eed83408560",
+  "new_control_logs": {
+    "hard": {
+      "controls_matching_expectation": 86,
+      "expected_failures": 49,
+      "expected_passes": 37,
+      "file_sha256": "98477abab360ec5ed166c779ef513bf58e3874af6da44f57cd50b038c863eeb0"
+    },
+    "normal": {
+      "controls_matching_expectation": 86,
+      "expected_failures": 49,
+      "expected_passes": 37,
+      "file_sha256": "e856d53ea49944e4cac2ba7ba1abf1df32aae8d779bf14481f14af9958f54cfc"
+    }
+  },
+  "notes_replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "notes_sha256": "723989861ed72bcc4b8e683a264ff462f160021b78acd56808e5bcf0e3d4aaae",
+  "protected_design_sha256": "352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "ranking_control_log_sha256": "a4058d928a5df25c57ae328e37f8c440d9619f8ce6840fde94bf3674f8db0ddf",
+  "review_manifest_sha256": "f0bef8eda0255e667a81ad01c2e150569fa6ee16da77b89970475b1c8bbb5343",
+  "review_target_sha256": "4c8a3adc27f73a3ff05f55aadb548a1ab31418374553da3bd3f2ea9e56a4affb",
+  "source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c",
+  "source_log_order_reversed_on_replay": true
+}

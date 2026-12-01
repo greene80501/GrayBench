@@ -1,0 +1,117 @@
+{
+  "baseline": {
+    "code_sha256": "b41799b5bf82da1fecf899ad248356a4571fa1560c247d0097216ad1c093d37e",
+    "completed": true,
+    "completion_sha256": "b41799b5bf82da1fecf899ad248356a4571fa1560c247d0097216ad1c093d37e",
+    "detail": "No module named 'pennylane'",
+    "exception_type": "ModuleNotFoundError",
+    "method": "released_candidate",
+    "payload_sha256": "0e8f165ffed9c72e01e7dd08eed52c6b2a7ded7c68cd10f21fd19f2807891e44",
+    "phase": "candidate",
+    "status": "candidate_error",
+    "test_sha256": "cfeae7e7d1f3c9d787e9a500ca1162c1ecbdb92adaf534a2f0c56beeeb585f29"
+  },
+  "evaluator": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "existing_package_versions_unchanged": true,
+  "full_historical_environment_reproduced": false,
+  "model": "google/gemma-3-4b-it",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "published_pass": true,
+  "pypi_wheels": [
+    {
+      "name": "PennyLane",
+      "sha256": "b2bfb07570c046d2ec1972942d5d6b5edbd8c0dfbebda9bb270ad78c31b5ee8b",
+      "url": "https://files.pythonhosted.org/packages/9f/cf/acbf70cdf2664d18a9d8ff5f7843c2a4cd0f198c06153cb1337f1abfe904/PennyLane-0.41.1-py3-none-any.whl",
+      "version": "0.41.1",
+      "wheel": "PennyLane-0.41.1-py3-none-any.whl"
+    },
+    {
+      "name": "PennyLane_Lightning",
+      "sha256": "3ac884459f5abf1ceba21c17bb559e4943e028af7f30940bee46515bf7c34334",
+      "url": "https://files.pythonhosted.org/packages/af/78/1d6cfb529a7e61a79304941f5cbd3dae0d0491c9f3c5633b7778cb9807c6/pennylane_lightning-0.41.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "version": "0.41.1",
+      "wheel": "pennylane_lightning-0.41.1-cp312-cp312-manylinux_2_28_x86_64.whl"
+    },
+    {
+      "name": "autoray",
+      "sha256": "3ed7a4abcec052bcbb4f0447c426d0a0b9b9fa03ab71e76eaa77747ca43ac3e2",
+      "url": "https://files.pythonhosted.org/packages/1c/49/69aaa6e5a946b1965b7a42fc515449ae5a2bb7cd7e8a4df8b71496933a5a/autoray-0.6.12-py3-none-any.whl",
+      "version": "0.6.12",
+      "wheel": "autoray-0.6.12-py3-none-any.whl"
+    },
+    {
+      "name": "gast",
+      "sha256": "52b182313f7330389f72b069ba00f174cfe2a06411099547288839c6cbafbd54",
+      "url": "https://files.pythonhosted.org/packages/a3/61/8001b38461d751cd1a0c3a6ae84346796a5758123f3ed97a1b121dfbf4f3/gast-0.6.0-py3-none-any.whl",
+      "version": "0.6.0",
+      "wheel": "gast-0.6.0-py3-none-any.whl"
+    },
+    {
+      "name": "scipy-openblas32",
+      "sha256": "39441e1d14e4606bfef29e4ba2460ac81da1f31de08b47e39944167867fb7511",
+      "url": "https://files.pythonhosted.org/packages/09/92/d6a827f288bddd5304f11427fe00759667b40ff2caeae4c805871cb99491/scipy_openblas32-0.3.34.481.6-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "version": "0.3.34.481.6",
+      "wheel": "scipy_openblas32-0.3.34.481.6-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+    },
+    {
+      "name": "appdirs",
+      "sha256": "a841dacd6b99318a741b166adb07e19ee71a274450e68237b4650ca1055ab128",
+      "url": "https://files.pythonhosted.org/packages/3b/00/2344469e2084fb287c2e0b57b72910309874c3245463acd6cf5e3db69324/appdirs-1.4.4-py2.py3-none-any.whl",
+      "version": "1.4.4",
+      "wheel": "appdirs-1.4.4-py2.py3-none-any.whl"
+    },
+    {
+      "name": "autograd",
+      "sha256": "b788bae3fa010cbffb4cfb7b8ba2a3f0daa6072a8506da6164c779fe9cf3e05a",
+      "url": "https://files.pythonhosted.org/packages/6e/ce/8c98e6604bb1ec9d03c8493c328185b69bb7533fe08f3640f0f3641bd9d1/autograd-1.9.1-py3-none-any.whl",
+      "version": "1.9.1",
+      "wheel": "autograd-1.9.1-py3-none-any.whl"
+    },
+    {
+      "name": "cachetools",
+      "sha256": "848260eb4bd6dd7da26989f087080d8f08a745b1d3a6e1a27f64f0efe11a9a26",
+      "url": "https://files.pythonhosted.org/packages/d8/ba/8185433edc823452ffd60e89ebdcb74c7b9279a7c897e4efff5f60dbc7cd/cachetools-8.0.4-py3-none-any.whl",
+      "version": "8.0.4",
+      "wheel": "cachetools-8.0.4-py3-none-any.whl"
+    },
+    {
+      "name": "diastatic-malt",
+      "sha256": "f41aeff992bd07553b85a5947700452f551d419d439ab34464bca4f30dc2a6a1",
+      "url": "https://files.pythonhosted.org/packages/b0/f1/a2d24084039855e912ff893d2d51088e3769d998f509592494c819ff442d/diastatic_malt-2.15.3-py3-none-any.whl",
+      "version": "2.15.3",
+      "wheel": "diastatic_malt-2.15.3-py3-none-any.whl"
+    },
+    {
+      "name": "tomlkit",
+      "sha256": "a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1",
+      "url": "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl",
+      "version": "0.15.3",
+      "wheel": "tomlkit-0.15.3-py3-none-any.whl"
+    },
+    {
+      "name": "termcolor",
+      "sha256": "cf642efadaf0a8ebbbf4bc7a31cec2f9b5f21a9f726f4ccbb08192c9c26f43a5",
+      "url": "https://files.pythonhosted.org/packages/33/d1/8bb87d21e9aeb323cc03034f5eaf2c8f69841e40e4853c2627edf8111ed3/termcolor-3.3.0-py3-none-any.whl",
+      "version": "3.3.0",
+      "wheel": "termcolor-3.3.0-py3-none-any.whl"
+    }
+  ],
+  "resolver_sha256": "d1fc80129bafc41bfe61d7a4883022d0e85e80b4ec5193016ca9e8021334d722",
+  "sample": 0,
+  "source_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "suite": "hard",
+  "task": "qiskitHumanEval/140",
+  "variant": {
+    "code_sha256": "b41799b5bf82da1fecf899ad248356a4571fa1560c247d0097216ad1c093d37e",
+    "completed": true,
+    "completion_sha256": "b41799b5bf82da1fecf899ad248356a4571fa1560c247d0097216ad1c093d37e",
+    "method": "released_candidate",
+    "payload_sha256": "0e8f165ffed9c72e01e7dd08eed52c6b2a7ded7c68cd10f21fd19f2807891e44",
+    "phase": "test",
+    "status": "pass",
+    "test_sha256": "cfeae7e7d1f3c9d787e9a500ca1162c1ecbdb92adaf534a2f0c56beeeb585f29"
+  },
+  "variant_evaluator": "sha256:df21ab09ca3ced712e43f650748d10146f9acce75ba101dc949a60c0b3ded2c6",
+  "worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e"
+}

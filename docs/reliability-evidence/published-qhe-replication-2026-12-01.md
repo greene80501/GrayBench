@@ -95,6 +95,19 @@ and accepted an incorrect control on that task in both suites. The audit
 keeps the complete predeclared cohort in each result. Task validity and
 independent review still govern release eligibility.
 
+## Gemma Hard dependency check
+
+The only published Gemma Hard pass was task 140, sample 0. The saved
+answer imports PennyLane before reaching the test. The pinned GrayBench
+image rejected it during loading because the package was unavailable.
+Adding PennyLane 0.41.1 and its dependencies to a separate image let the
+unchanged answer pass the unchanged test. The paired replay preserved the
+worker, candidate and test digests and all installed package versions from
+the base image. The complete historical environment and the effect on other
+answers remain unverified.
+[PennyLane release](https://pypi.org/project/pennylane/0.41.1/) ·
+[Paired environment receipt](artifacts/published-qhe-replication-2026-12-01/gemma-hard-pennylane-sensitivity.json)
+
 ## Completed Gemma Normal follow-up
 
 The fresh local Gemma 3 4B IT run passed **79 of 715** Normal answers (11.05%).
