@@ -1,0 +1,26 @@
+{
+  "schema_version": "1",
+  "id": "novo-claude-haiku-4-5-normal",
+  "source_url": "https://arxiv.org/html/2603.22184#S4.T3",
+  "source_location": "Table 3, Haiku 4.5 row, zero-shot column",
+  "source_accessed": "2026-12-01",
+  "model_label": "Haiku 4.5",
+  "score_percent": 49.7,
+  "metric_label": "pass@1",
+  "conditions": {
+    "suite": "normal",
+    "task_count": 151,
+    "prompt_template": "The zero-shot model receives the task prompt alone.",
+    "tests": "Pass@1 scored by the study's Qiskit HumanEval test harness with a ten-minute attempt timeout."
+  },
+  "source_notes": [
+    {
+      "url": "https://arxiv.org/html/2603.22184#S3",
+      "observation": "The study separates zero-shot generation, retrieval and execution-feedback repair."
+    },
+    {
+      "url": "https://arxiv.org/html/2603.22184#S4",
+      "observation": "The paper identifies the Haiku 4.5 family and benchmark size. Exact model snapshot, task revision, extraction, generation controls and evaluator versions remain undisclosed."
+    }
+  ]
+}

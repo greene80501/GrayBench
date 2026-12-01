@@ -12,6 +12,17 @@ pin its public dataset by SHA-256. [QHE paper](https://arxiv.org/html/2406.14712
 [IBM table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models) ·
 [ScienceEval table](https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/README.md#-evaluation-results)
 
+The December 1 records add [Novo et al.'s zero-shot Haiku 4.5 result](baselines/novo-claude-haiku-4-5-normal.json),
+the IBM greedy-decoding GPT-OSS 20B results for
+[Normal](baselines/ibm-verifiable-rewards-gpt-oss-20b-normal.json) and
+[Hard](baselines/ibm-verifiable-rewards-gpt-oss-20b-hard.json), and the Quantum
+Leap Gemma 3 4B IT results for
+[Normal](baselines/quantum-leap-gemma-3-4b-it-normal.json) and
+[Hard](baselines/quantum-leap-gemma-3-4b-it-hard.json).
+The per-study records keep unknown model revisions, generation settings and
+evaluator identities explicit. The local offline cohort has 143 tasks per suite.
+Exact matched comparisons require per-task outcomes for the 143 shared IDs.
+
 ## Run the audit
 
 From `engine/` with the pinned dataset cache and a current frozen setup:
