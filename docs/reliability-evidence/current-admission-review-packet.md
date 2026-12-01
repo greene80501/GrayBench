@@ -126,6 +126,24 @@ passed 54 tests.
 | Unsigned review target | `a914de08b289d011eea758a4bd194287fbdf4eef6e9f41ac0faef659e58eb7b3` |
 | Focused regression JUnit | `ab03f2c938a8552c7ee34c2126065bc1051eb220fbd3a292bc818dc39ac0e4da` |
 
+## Current Protected Normal and Hard packet
+
+The December 1 packet binds the two full preflight plans to the pinned
+evaluator and QPY parser images with `unique_entrypoint_fence_v5`. Its
+coverage records 24 value cards, 262 recipe cards and 16 external-service
+exclusions. Windows and Linux produced the same 12 files byte for byte.
+Replanning with the Anthropic Messages fixture in place of Ollama changed
+the provider request digests while preserving both cohort and judge
+identities. The reconstructed packet still matched all 12 files.
+[Verification receipt](artifacts/current-protected-review-2026-12-01/summary.json)
+
+The local request audit checked all six built-in adapters on the original
+302 tasks and the 286 routed Protected tasks. Every prepared body matched
+the declared public prompt and adapter-specific fields. This covered
+3,528 prepared requests. The review builds and request audit made zero
+provider calls. The packet is ready for independent review and the
+checkpointed control phases retain their own qualification results.
+
 ## Requirement evidence for four value task families
 
 The [control auditor](audit_value_requirements.py) links 32 public clauses
