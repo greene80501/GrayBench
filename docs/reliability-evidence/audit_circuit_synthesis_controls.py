@@ -8,11 +8,12 @@ from pathlib import Path
 
 from audit_published_test_differences import FrozenJudge, body_completion, verify
 from graybench.campaign_runner import bind_campaign_runtime
-from graybench.cli import _load_analysis_setup
 from graybench.identity import canonical, identity
 from graybench.mixed_task_conditions import task_key
 from graybench.oracle_review import Probe, run_review
 from graybench.provenance import source_manifest
+
+from graybench.cli import _load_analysis_setup
 
 MANUAL_SU2 = """from qiskit import QuantumCircuit
 from qiskit.circuit import ParameterVector
@@ -110,7 +111,10 @@ def probes(source):
             (
                 "reverse-cx-order",
                 "Reverses the two noncommuting controlled-X operations.",
-                "circuit.h(2)\n        circuit.cz(1, 2)\n        circuit.h(2)\n        circuit.cx(0, 1)",
+                (
+                    "circuit.h(2)\n        circuit.cz(1, 2)\n"
+                    "        circuit.h(2)\n        circuit.cx(0, 1)"
+                ),
                 "circuit.cx(0, 1)\n        circuit.cx(1, 2)",
             ),
             (
@@ -248,7 +252,7 @@ REQUIREMENTS = {
 }
 
 
-def prepare(args, docker):
+def prepare(args, docker, requirement_definitions, probes_for, schema, script):
     coverage_bytes = args.coverage.read_bytes()
     coverage = json.loads(coverage_bytes)
     source_digest = source_manifest()["digest"]
@@ -262,7 +266,7 @@ def prepare(args, docker):
             raise ValueError(f"Expected the full offline {suite} cohort")
         indexed = {task_key(task): task for task in tasks}
         judge = setup.judge(docker)
-        for number, clauses in REQUIREMENTS.items():
+        for number, clauses in requirement_definitions.items():
             key = f"{suite}/qiskitHumanEval/{number}"
             task = indexed[key]
             _, manifest = judge.configuration(task)
@@ -295,7 +299,10 @@ def prepare(args, docker):
             ]
             if any(clause not in task.public.prompt for _, clause, _, _ in clauses):
                 raise ValueError(f"Unknown public clause for {key}")
-            for probe in probes(task.source):
+            for probe in probes_for(task.source):
+                case_key = f"{key}/{probe.name}"
+                if case_key in cases:
+                    raise ValueError(f"Duplicate witness {case_key}")
                 case_digest = identity(
                     {
                         "task_digest": task.source.digest,
@@ -304,16 +311,16 @@ def prepare(args, docker):
                         "completion": probe.completion,
                     }
                 )
-                cases[f"{key}/{probe.name}"] = {
+                cases[case_key] = {
                     "case_digest": case_digest,
                     "expectation": probe.expectation,
                 }
     requirements_bytes = canonical({"schema_version": "1", "tasks": requirements})
     plan = {
-        "schema": "frozen-circuit-synthesis-controls-v1",
+        "schema": schema,
         "source_digest": source_digest,
         "coverage_sha256": sha256(coverage_bytes).hexdigest(),
-        "script_sha256": sha256(Path(__file__).read_bytes()).hexdigest(),
+        "script_sha256": sha256(script.read_bytes()).hexdigest(),
         "support_sha256": sha256(
             Path(__file__).with_name("audit_published_test_differences.py").read_bytes()
         ).hexdigest(),
@@ -321,6 +328,8 @@ def prepare(args, docker):
         "conditions": conditions,
         "cases": cases,
     }
+    if script != Path(__file__):
+        plan["framework_sha256"] = sha256(Path(__file__).read_bytes()).hexdigest()
     return plan, requirements_bytes, FrozenJudge(bound), sources, manifests
 
 
@@ -329,8 +338,15 @@ def write_new(path, content):
         stream.write(content)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(
+    *,
+    requirement_definitions=REQUIREMENTS,
+    probes_for=probes,
+    schema="frozen-circuit-synthesis-controls-v1",
+    script=Path(__file__),
+    description=__doc__,
+):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("mode", choices=("plan", "run", "verify"))
     for arg in ("cache", "normal", "hard", "coverage", "out"):
         parser.add_argument(arg, type=Path)
@@ -338,7 +354,9 @@ def main():
     args = parser.parse_args()
     with ExitStack() as resources:
         docker = bind_campaign_runtime("docker", resources) if args.mode == "run" else "docker"
-        plan, requirements, judge, sources, manifests = prepare(args, docker)
+        plan, requirements, judge, sources, manifests = prepare(
+            args, docker, requirement_definitions, probes_for, schema, script
+        )
         plan_bytes = canonical(plan)
         digest = sha256(plan_bytes).hexdigest()
         plan_path = args.out / "plan.json"
@@ -359,7 +377,7 @@ def main():
                 sources,
                 judge,
                 args.out / "controls.jsonl",
-                probes_for=probes,
+                probes_for=probes_for,
                 declared_judges=manifests,
             )
         report = canonical(verify(args, plan, digest))

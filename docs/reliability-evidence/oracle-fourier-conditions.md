@@ -53,3 +53,41 @@ and request bodies matched the previous setup.
 - Worker control report SHA-256 `70dbdd1196fdc25af5f0aec70e8b33bb98df4d0d615a3559ef29756a1263d3de`
 - Normal roster SHA-256 `6815aa6c0da0ccc3cfd0c315e89a60b217a3c3f9761570d13b0069db193a4c7c`
 - Hard roster SHA-256 `18bc09fe03140329bd5fe64e647eee6b4d8ea8bfd5e364001b8ec7c7bb4dfb97`
+
+## Requirement controls for the frozen Protected plans
+
+The [control auditor](audit_oracle_fourier_controls.py) freezes 60
+authored answers for Tasks 23, 24, 36, 65 and 78 in Normal and Hard.
+Its requirement map quotes 40 selected clauses from the frozen public
+prompts and pairs them with passing alternatives and incorrect controls.
+The checks exercise input-wire preservation, balanced and unbalanced
+classifications, bit order, Fourier sign, gate arity and the zero-width
+condition. The alternatives include explicit Fourier circuits and
+independent truth-table and phase-kickback classifiers.
+
+Use the two frozen setups and the `coverage.json` from the corresponding
+[review packet](current-admission-review-packet.md#protected-review-targets-on-the-current-source).
+Set `AUDITOR` to the linked script and create an empty directory at `OUT`.
+Run from the exact archived engine source. Windows can use an LF archive
+to reproduce the hashes of the audit scripts.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python "$AUDITOR" plan \
+  CACHE NORMAL.json HARD.json COVERAGE.json "$OUT"
+uv run --locked --extra dataset --extra qiskit python "$AUDITOR" run \
+  CACHE NORMAL.json HARD.json COVERAGE.json "$OUT" --plan-sha256 PLAN_HASH
+uv run --locked --extra dataset --extra qiskit python "$AUDITOR" verify \
+  CACHE NORMAL.json HARD.json COVERAGE.json "$OUT" --plan-sha256 PLAN_HASH
+```
+
+The `run` command executes the authored answers in the frozen evaluator.
+The `verify` command replays the receipt checks from the retained control
+log. Use `requirements.json` and `controls.jsonl` to prepare unsigned
+notes for the ten selected cards. Independent assessment and signatures
+follow the [recipe review procedure](signed-admission-reviews.md#bind-isolated-verdicts-to-individual-requirements).
+
+The host graph check accepted all 20 alternatives and rejected all 40
+incorrect controls. Windows reproduced the Linux plan and requirements
+byte for byte and rejected a changed plan hash. The host check and planning
+made zero provider requests. The sandbox replay is queued separately.
+[Frozen plan and host check receipt](artifacts/current-protected-review-2026-12-01/oracle-fourier-frozen-controls.json)
