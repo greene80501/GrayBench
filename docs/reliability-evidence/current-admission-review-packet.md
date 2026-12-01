@@ -413,7 +413,7 @@ Docker comparison tests using saved test-fixture replies. The planning
 comparison and the Docker checks made zero model API calls.
 [Verification receipt](artifacts/current-protected-review-2026-12-01/provider-limit-two-track-plans.json)
 
-### Native controls on the current source
+### Native controls on the provider-limit revision
 
 Both full Native preflights completed. Normal used the literal prompt
 continuation rule and Hard used the version 5 chat extraction rule. Each
@@ -428,15 +428,28 @@ exercise the execution path and a basic wrong answer on each task.
 Requirement-level test coverage and independent review remain open.
 [Native control receipt](artifacts/current-protected-review-2026-12-01/native-current-full-preflight.json)
 
-### Protected review targets on the current source
+### Protected controls and review targets on the provider-limit revision
 
 The verified review packet covers 286 offline task cards and records
 16 external-service exclusions across Normal and Hard. The packet
 regenerated the 3,840 private value calls and 262 recipe payloads from
 the prior Schmidt v2 packet byte for byte. Linux and Windows verified
 12 packet files and reproduced the unsigned recipe notes. Independent
-review and current-source full execution evidence remain pending.
+review remains pending.
 [Protected review packet receipt](artifacts/current-protected-review-2026-12-01/protected-current-review-targets.json)
+
+Both Protected suites completed their frozen controls. Each accepted
+143 reference answers and rejected 143 deliberately wrong controls.
+The fresh value path returned all 7,680 scheduled calls. Linux and
+Windows verified the sealed ledgers and checked every outcome against
+the frozen plans. No model requests were made.
+[Provider-limit Protected qualification](artifacts/current-protected-review-2026-12-01/provider-limit-protected-full-preflight.json)
+
+The same revision matched 20 positive and 40 negative oracle and Fourier
+controls for Tasks 23, 24, 36, 65 and 78 across both suites. The replay
+bound 40 public requirement clauses to their verified control outcomes.
+Linux and Windows reproduced the same unsigned reviewer notes.
+[Oracle and Fourier control receipt](artifacts/current-protected-review-2026-12-01/oracle-fourier-qualified-controls.json)
 
 ## Full-suite plans after compatible endpoint metadata support
 
@@ -463,3 +476,24 @@ Windows verified all 12 packet files and produced identical unsigned
 recipe notes. The targets cover 286 offline cards and identify the 16
 external-service exclusions. Independent assessment remains pending.
 [Refreshed review packet receipt](artifacts/current-protected-review-2026-12-01/compatible-metadata-review-packet.json)
+
+## Full-suite plans after the response audit
+
+The engine with `response-audit` rebuilt four offline plans across Native
+and Protected. All 572 prepared requests matched the provider-limit plans
+in body, path, headers and public prompt. All 1,144 authored controls
+produced the same executable code and public prefix. Each of the 12
+corrected Protected judge manifests binds the exact task and public
+contract. The evaluator and parser image IDs match the earlier plans.
+
+Windows and Linux reproduced the projections and verified the four
+sealed starting ledgers from saved controls. The checks used zero model
+requests. The sandbox qualifications use those same frozen plans.
+[Current-source starting ledger verification](artifacts/current-protected-review-2026-12-01/latest-two-track-starting-ledgers.json)
+
+The current Protected reviewer packet covers all 286 offline task cards
+and lists the 16 external-service exclusions. Its 3,840 private value calls,
+262 trusted recipe payloads and 286 public prompts matched the preceding
+packet. Linux and Windows reproduced all 12 files. Independent review
+remains open.
+[Current-source reviewer packet verification](artifacts/current-protected-review-2026-12-01/latest-full-protected-review-packet.json)

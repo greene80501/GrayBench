@@ -1,0 +1,25 @@
+{
+  "cards": 10,
+  "control_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d",
+  "controls": 60,
+  "coverage_sha256": "0d210ab3b0ff42deddccffc7940f35e1e331837bb75c05a20831b9b674e28f01",
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "independent_review_pending": true,
+  "linked_clauses": 40,
+  "observed_outcomes": {
+    "fail": 40,
+    "pass": 20
+  },
+  "plan_sha256": "ff97884f554b5634560289502197a78efec01da132fe0a20c5a75e691e3451e9",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_sha256": "b50a7c77e7b7464780558f7b27db02d5a08a6c61e5da2f721d5a57cc6cc360e6",
+  "review_target_sha256": "20642b73298ac33504a36ec9ec2dd24c637ec25a9ea4e0c942cdf28b84f936b3",
+  "schema": "graybench_oracle_fourier_requirement_controls_v1",
+  "state": "verified",
+  "unsigned_notes_sha256": "9cf6c20ed740c5b42f42032743714e8cffe7912214de992dcc58d25e6cd81efd",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}
