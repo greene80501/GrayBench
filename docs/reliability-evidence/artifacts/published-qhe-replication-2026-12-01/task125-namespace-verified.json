@@ -1,0 +1,118 @@
+{
+  "auditor_sha256": "f0d89b986dbdfdedd5da92fd3cda16ef0fe06fa7873164ee53b901d6332ca886",
+  "cases": 46,
+  "docker_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "duplicate_run_rejected_before_docker": true,
+  "historical_namespace_proven": false,
+  "isolated_outcomes": {
+    "shared_pass/split_same_name_error": 46
+  },
+  "isolated_outcomes_by_model": {
+    "Claude Fable 5.1": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Claude Opus 4.6": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "GPT-5": {
+      "shared_pass/split_same_name_error": 3
+    },
+    "GPT-6 Astra": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Gemini 3 Flash": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Gemini 3.1 Pro Preview": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Gemini 3.6 Flash": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Granite-3.2-8B-Qiskit": {
+      "shared_pass/split_same_name_error": 2
+    },
+    "Mistral-3.2-24B-Qiskit": {
+      "shared_pass/split_same_name_error": 3
+    },
+    "Muse-Glimmer-30B": {
+      "shared_pass/split_same_name_error": 5
+    },
+    "Quantum RAG": {
+      "shared_pass/split_same_name_error": 1
+    },
+    "Qwen2.5-Coder-14B-Qiskit": {
+      "shared_pass/split_same_name_error": 2
+    }
+  },
+  "judged_pairs_sha256": "fcba27ecbb135c51f53248366e11ab8c5cebab7de71e2da18f55467032e1ffbb",
+  "plan_sha256": "7968c8948b81dd438b51b796a63a5e381b5f92522cd56b7bf8e1a00308984092",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "published_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "published_source_manifest_sha256": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+  "published_task_outcomes_by_model": {
+    "Claude Fable 5.1": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Claude Opus 4.6": {
+      "reported_missing_with_module_definition": 5
+    },
+    "GPT-5": {
+      "other_published_failure": 2,
+      "reported_missing_with_module_definition": 3
+    },
+    "GPT-6 Astra": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Gemini 3 Flash": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Gemini 3.1 Pro Preview": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Gemini 3.6 Flash": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Gemma-3-4B-IT": {
+      "other_published_failure": 5
+    },
+    "Granite-3.2-8B-Qiskit": {
+      "other_published_failure": 3,
+      "reported_missing_with_module_definition": 2
+    },
+    "LLaMA-3.1-8B": {
+      "other_published_failure": 5
+    },
+    "Mistral-3.2-24B-Qiskit": {
+      "other_published_failure": 2,
+      "reported_missing_with_module_definition": 3
+    },
+    "Mistral-7B-Instruct-v0.3": {
+      "other_published_failure": 5
+    },
+    "Muse-Glimmer-30B": {
+      "reported_missing_with_module_definition": 5
+    },
+    "Quantum RAG": {
+      "other_published_failure": 4,
+      "reported_missing_with_module_definition": 1
+    },
+    "Qwen2.5-Coder-14B-Qiskit": {
+      "other_published_failure": 3,
+      "reported_missing_with_module_definition": 2
+    }
+  },
+  "report_sha256": "de9c759e3cec37cf23e54e5eb56545dfa49f8b4e9e7b0366089d500cbf87a15d",
+  "schema": "qhe_task125_namespace_diagnostic_v1",
+  "selected_models": 12,
+  "test_sha256": "f55347ba8586b5b75a31fb6931c5914dad96c394bf21a6d556b7eb65f71ebd54",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "workers": {
+    "shared": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e",
+    "split_test_globals": "2b050c143d1844018323e650c4ed11f2b91dd0db637ba115abce7284ea6f7580"
+  }
+}

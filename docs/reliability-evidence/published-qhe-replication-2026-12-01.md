@@ -64,6 +64,43 @@ measures the effect of switching answer sets with the judge held fixed.
 The published answer export and hosted model metadata leave the cause
 of that change unresolved. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
 
+### Why task 125 produces a missing-function error
+
+On Hard task 125, the published logs report the same missing-function
+error on 46 replies from 12 models. Every one of those exported replies
+defines the required function at module scope. Inside the test, the first
+call uses the supplied candidate argument and the second call looks up
+the function by its global name. Task 125 is the only released checker
+with that direct entry-point call in either suite.
+
+I replayed those 46 candidates in the pinned image with identical
+candidate and test bytes. The shared-namespace worker passed all 46.
+Giving the test function a separate globals dictionary reproduced the
+published error on all 46, including all five Gemini 3.6 Flash replies.
+The experiments reproduce those error messages without establishing
+which namespace the historical runner used.
+
+The [namespace auditor](audit_task125_namespace.py) freezes the two
+worker identities, published test and 46 candidate payloads before
+execution. Linux and Windows independently verified the same saved
+receipts. Those receipts record 92 isolated executions and zero provider
+requests. The offline verifier uses the frozen case order on either
+platform.
+
+[Verification receipt](artifacts/published-qhe-replication-2026-12-01/task125-namespace-verified.json)
+· [Released Hard tasks and results](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71/data)
+
+From the archived engine directory on the Docker host, set SOURCE to the
+verified replication archive's `source` directory, WORKER to the pinned
+Native worker, and OUT to a fresh directory. Use the plan hash printed by
+the first command.
+
+```sh
+uv run --locked python ../docs/reliability-evidence/audit_task125_namespace.py plan SOURCE WORKER OUT
+uv run --locked python ../docs/reliability-evidence/audit_task125_namespace.py run SOURCE WORKER OUT --plan-sha256 PLAN_SHA256
+uv run --locked python ../docs/reliability-evidence/audit_task125_namespace.py verify SOURCE WORKER OUT --plan-sha256 PLAN_SHA256
+```
+
 ## Gemma, Haiku and GPT-OSS
 
 - **Gemma 3 4B IT.** On shared Normal answers the published labels give
