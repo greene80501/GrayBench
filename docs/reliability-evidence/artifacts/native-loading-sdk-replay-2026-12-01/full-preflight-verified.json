@@ -1,0 +1,285 @@
+{
+  "initial_legacy": {
+    "cases": 572,
+    "legacy_reference_gate": "blocked",
+    "modern_reference_gate": "passed",
+    "plan_sha256": "1c629573a2b4a020a7f05ea19b28f8deb242e16eef8b5c93f91f359cb1d2f7c0",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "receipts_sha256": "852c724a1541b7842e56efd5b905e4781ca94813774f62524b2db947e347d9e3",
+    "schema": "graybench_native_sdk_reference_preflight_v1",
+    "suites": {
+      "hard": {
+        "expected_and_observed": {
+          "fail/fail": 143,
+          "pass/candidate_error": 42,
+          "pass/fail": 11,
+          "pass/pass": 90
+        },
+        "reference_exception_types": {
+          "ImportError": 7,
+          "MissingOptionalLibraryError": 2,
+          "ModuleNotFoundError": 43,
+          "TypeError": 1
+        },
+        "reference_failure_phases": {
+          "candidate": 40,
+          "test": 13
+        },
+        "unexpected_task_count": 53
+      },
+      "normal": {
+        "expected_and_observed": {
+          "fail/candidate_error": 40,
+          "fail/fail": 103,
+          "pass/candidate_error": 42,
+          "pass/fail": 11,
+          "pass/pass": 90
+        },
+        "reference_exception_types": {
+          "ImportError": 7,
+          "MissingOptionalLibraryError": 2,
+          "ModuleNotFoundError": 43,
+          "TypeError": 1
+        },
+        "reference_failure_phases": {
+          "candidate": 40,
+          "test": 13
+        },
+        "unexpected_task_count": 53
+      }
+    }
+  },
+  "initial_legacy_image": "sha256:9ec6c6a9c9c2aecaa79dd1dce59aba1fc96f2078a4da329b344bd8447dfed3ad",
+  "legacy_with_prerequisites": {
+    "cases": 572,
+    "legacy_reference_gate": "blocked",
+    "modern_reference_gate": "passed",
+    "plan_sha256": "f442e52570136cdbe623d6fe85339ef8ccd9e0ab34ca9595da2964f15c9a17cd",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "receipts_sha256": "f18fcbf06992ee076ab98db36fbf353b3677a4910f3a2fb1106a654428abb2fd",
+    "schema": "graybench_native_sdk_reference_preflight_v1",
+    "suites": {
+      "hard": {
+        "expected_and_observed": {
+          "fail/fail": 143,
+          "pass/candidate_error": 33,
+          "pass/fail": 12,
+          "pass/pass": 98
+        },
+        "reference_exception_types": {
+          "AccountNotFoundError": 1,
+          "AssertionError": 1,
+          "AttributeError": 3,
+          "ImportError": 18,
+          "MissingOptionalLibraryError": 1,
+          "ModuleNotFoundError": 1,
+          "TypeError": 20
+        },
+        "reference_failure_phases": {
+          "candidate": 14,
+          "test": 31
+        },
+        "unexpected_task_count": 45
+      },
+      "normal": {
+        "expected_and_observed": {
+          "fail/candidate_error": 14,
+          "fail/fail": 129,
+          "pass/candidate_error": 33,
+          "pass/fail": 12,
+          "pass/pass": 98
+        },
+        "reference_exception_types": {
+          "AccountNotFoundError": 1,
+          "AssertionError": 1,
+          "AttributeError": 3,
+          "ImportError": 18,
+          "MissingOptionalLibraryError": 1,
+          "ModuleNotFoundError": 1,
+          "TypeError": 20
+        },
+        "reference_failure_phases": {
+          "candidate": 14,
+          "test": 31
+        },
+        "unexpected_task_count": 45
+      }
+    }
+  },
+  "legacy_with_prerequisites_image": "sha256:08dee4f148e2e1e38a2c11b7d62f60ffc5d302bd088c4506b2bd7717e338fd5b",
+  "modern_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "modern_preflight_receipt_sha256": "d456230b1f6e92481c558b2ad0c40c221678a430991afbf4d35035415ae3b04b",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "same_exact_case_roster": true,
+  "schema": "graybench_native_sdk_preflight_comparison_v1",
+  "source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "suites": {
+    "hard": {
+      "earlier_pkg_resources_to_outcome": {
+        "candidate_error": 27,
+        "fail": 10,
+        "pass": 6
+      },
+      "reference_outcome_transition": {
+        "candidate_error/candidate_error": 33,
+        "candidate_error/fail": 2,
+        "candidate_error/pass": 7,
+        "fail/fail": 10,
+        "fail/pass": 1,
+        "pass/pass": 90
+      },
+      "remaining_reference_error_details": {
+        "AccountNotFoundError": 1,
+        "AssertionError": 1,
+        "AttributeError": 3,
+        "BitArray from qiskit.primitives": 1,
+        "FakeAlgiers from qiskit_ibm_runtime.fake_provider": 1,
+        "FakeKyiv from qiskit_ibm_runtime.fake_provider": 1,
+        "FakeKyoto from qiskit_ibm_runtime.fake_provider": 3,
+        "FakeOsaka from qiskit_ibm_runtime.fake_provider": 1,
+        "SamplerOptions from qiskit_ibm_runtime": 2,
+        "SamplerOptions from qiskit_ibm_runtime.options": 3,
+        "StatevectorSampler from qiskit.primitives": 3,
+        "efficient_su2 from qiskit.circuit.library": 3,
+        "qiskit.primitives.containers": 1,
+        "seaborn": 1,
+        "unexpected_keyword_max_block_width": 1,
+        "unexpected_keyword_mode": 19
+      },
+      "remaining_reference_failure_task_ids": [
+        "qiskitHumanEval/1",
+        "qiskitHumanEval/9",
+        "qiskitHumanEval/14",
+        "qiskitHumanEval/15",
+        "qiskitHumanEval/16",
+        "qiskitHumanEval/22",
+        "qiskitHumanEval/24",
+        "qiskitHumanEval/28",
+        "qiskitHumanEval/31",
+        "qiskitHumanEval/32",
+        "qiskitHumanEval/33",
+        "qiskitHumanEval/34",
+        "qiskitHumanEval/35",
+        "qiskitHumanEval/37",
+        "qiskitHumanEval/40",
+        "qiskitHumanEval/47",
+        "qiskitHumanEval/48",
+        "qiskitHumanEval/51",
+        "qiskitHumanEval/52",
+        "qiskitHumanEval/53",
+        "qiskitHumanEval/54",
+        "qiskitHumanEval/55",
+        "qiskitHumanEval/56",
+        "qiskitHumanEval/63",
+        "qiskitHumanEval/64",
+        "qiskitHumanEval/66",
+        "qiskitHumanEval/68",
+        "qiskitHumanEval/72",
+        "qiskitHumanEval/73",
+        "qiskitHumanEval/75",
+        "qiskitHumanEval/86",
+        "qiskitHumanEval/88",
+        "qiskitHumanEval/96",
+        "qiskitHumanEval/100",
+        "qiskitHumanEval/101",
+        "qiskitHumanEval/102",
+        "qiskitHumanEval/103",
+        "qiskitHumanEval/104",
+        "qiskitHumanEval/121",
+        "qiskitHumanEval/123",
+        "qiskitHumanEval/128",
+        "qiskitHumanEval/131",
+        "qiskitHumanEval/132",
+        "qiskitHumanEval/148",
+        "qiskitHumanEval/149"
+      ]
+    },
+    "normal": {
+      "earlier_pkg_resources_to_outcome": {
+        "candidate_error": 27,
+        "fail": 10,
+        "pass": 6
+      },
+      "reference_outcome_transition": {
+        "candidate_error/candidate_error": 33,
+        "candidate_error/fail": 2,
+        "candidate_error/pass": 7,
+        "fail/fail": 10,
+        "fail/pass": 1,
+        "pass/pass": 90
+      },
+      "remaining_reference_error_details": {
+        "AccountNotFoundError": 1,
+        "AssertionError": 1,
+        "AttributeError": 3,
+        "BitArray from qiskit.primitives": 1,
+        "FakeAlgiers from qiskit_ibm_runtime.fake_provider": 1,
+        "FakeKyiv from qiskit_ibm_runtime.fake_provider": 1,
+        "FakeKyoto from qiskit_ibm_runtime.fake_provider": 3,
+        "FakeOsaka from qiskit_ibm_runtime.fake_provider": 1,
+        "SamplerOptions from qiskit_ibm_runtime": 2,
+        "SamplerOptions from qiskit_ibm_runtime.options": 3,
+        "StatevectorSampler from qiskit.primitives": 3,
+        "efficient_su2 from qiskit.circuit.library": 3,
+        "qiskit.primitives.containers": 1,
+        "seaborn": 1,
+        "unexpected_keyword_max_block_width": 1,
+        "unexpected_keyword_mode": 19
+      },
+      "remaining_reference_failure_task_ids": [
+        "qiskitHumanEval/1",
+        "qiskitHumanEval/9",
+        "qiskitHumanEval/14",
+        "qiskitHumanEval/15",
+        "qiskitHumanEval/16",
+        "qiskitHumanEval/22",
+        "qiskitHumanEval/24",
+        "qiskitHumanEval/28",
+        "qiskitHumanEval/31",
+        "qiskitHumanEval/32",
+        "qiskitHumanEval/33",
+        "qiskitHumanEval/34",
+        "qiskitHumanEval/35",
+        "qiskitHumanEval/37",
+        "qiskitHumanEval/40",
+        "qiskitHumanEval/47",
+        "qiskitHumanEval/48",
+        "qiskitHumanEval/51",
+        "qiskitHumanEval/52",
+        "qiskitHumanEval/53",
+        "qiskitHumanEval/54",
+        "qiskitHumanEval/55",
+        "qiskitHumanEval/56",
+        "qiskitHumanEval/63",
+        "qiskitHumanEval/64",
+        "qiskitHumanEval/66",
+        "qiskitHumanEval/68",
+        "qiskitHumanEval/72",
+        "qiskitHumanEval/73",
+        "qiskitHumanEval/75",
+        "qiskitHumanEval/86",
+        "qiskitHumanEval/88",
+        "qiskitHumanEval/96",
+        "qiskitHumanEval/100",
+        "qiskitHumanEval/101",
+        "qiskitHumanEval/102",
+        "qiskitHumanEval/103",
+        "qiskitHumanEval/104",
+        "qiskitHumanEval/121",
+        "qiskitHumanEval/123",
+        "qiskitHumanEval/128",
+        "qiskitHumanEval/131",
+        "qiskitHumanEval/132",
+        "qiskitHumanEval/148",
+        "qiskitHumanEval/149"
+      ]
+    }
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}
