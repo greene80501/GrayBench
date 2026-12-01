@@ -23,6 +23,20 @@ CASES = (
         "from qiskit.quantum_info import Statevector\nreturn Statevector.from_instruction(circuit)",
     ),
     (
+        22,
+        "qhe22-auckland-alap-schedule-graph-v1",
+        "qhe22-auckland-alap-schedule-graph-v2",
+        "circuit=None",
+        None,
+    ),
+    (
+        29,
+        "qhe29-athens-layout-figure-graph-v1",
+        "qhe29-athens-layout-figure-graph-v2",
+        "physical=(0, 1)",
+        None,
+    ),
+    (
         103,
         "qhe103-fake-operation-catalog-graph-v1",
         "qhe103-fake-operation-catalog-graph-v2",
@@ -68,6 +82,14 @@ def test_required_return_condition_versions_judging_with_the_same_model_input(
     assert "graph_call_exception_policy" not in old_payload
     assert new_payload["graph_call_exception_policy"] == "return-required-v1"
     assert manifest["inner"]["graph_call_exception_policy"] == "return-required-v1"
+    if number in (22, 29):
+        explicit = recipe_judge(
+            original, image=PLAN_IMAGE, graph_call_exception_policy="return-required-v1"
+        )
+        payload, _ = explicit.configuration(old_task.revised)
+        assert payload["graph_call_exception_policy"] == "return-required-v1"
+        with pytest.raises(ValueError, match="return policy"):
+            recipe_judge(revised, image=PLAN_IMAGE, graph_call_exception_policy=None)
 
 
 @pytest.mark.skipif(not CACHE or not RUNTIME_IMAGE, reason="Pinned image and dataset required")
@@ -88,4 +110,5 @@ def test_required_return_condition_grades_the_candidate_call(
     assert result.outcome == "candidate_error"
     assert "Candidate call raised before returning a value" in result.evidence["inner"]["detail"]
     assert revised_judge.evaluate(task, header + "    return object()\n").outcome == "unsupported"
-    assert revised_judge.evaluate(task, header + indent(correct, "    ") + "\n").outcome == "pass"
+    answer = task.canonical_solution if correct is None else header + indent(correct, "    ") + "\n"
+    assert revised_judge.evaluate(task, answer).outcome == "pass"

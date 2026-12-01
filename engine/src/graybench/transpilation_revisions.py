@@ -3,11 +3,14 @@
 from pathlib import Path
 from textwrap import indent
 
+from graybench.graph_rpc import RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.seeded_count_revisions import LIMIT, LIMITS
 from graybench.upstream import UpstreamJudge
+
+RETURN_REQUIRED_RECIPE = "qhe22-auckland-alap-schedule-graph-v2"
 
 TRANSPILATION_RECIPES = {
     "qhe35-seeded-auckland-estimation-graph-v1": (
@@ -46,6 +49,7 @@ TRANSPILATION_RECIPES = {
         "transpile_circuit_alap",
         "circuit=None",
     ),
+    RETURN_REQUIRED_RECIPE: (22, "transpile_circuit_alap", "circuit=None"),
     "qhe25-lookahead-logical-routing-graph-v1": (
         25,
         "passmanager_Lookahead",
@@ -485,6 +489,10 @@ class TranspilationJudge:
     def __init__(self, recipe, **kwargs):
         self.recipe = recipe
         self.number, _, _ = TRANSPILATION_RECIPES[recipe]
+        if recipe == RETURN_REQUIRED_RECIPE:
+            policy = kwargs.setdefault("graph_call_exception_policy", RETURN_REQUIRED)
+            if policy != RETURN_REQUIRED:
+                raise ValueError("Task 22 requires its frozen return policy")
         if (
             kwargs.pop("protocol", 4) != 4
             or kwargs.pop("graph_transport", "delta-v1") != "delta-v1"

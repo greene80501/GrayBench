@@ -3,11 +3,14 @@
 from pathlib import Path
 from textwrap import indent
 
+from graybench.graph_rpc import RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.seeded_count_revisions import LIMIT, LIMITS
 from graybench.upstream import UpstreamJudge
+
+RETURN_REQUIRED_RECIPE = "qhe29-athens-layout-figure-graph-v2"
 
 VISUAL_RECIPES = {
     "qhe28-bell-basis-histogram-graph-v1": (
@@ -20,6 +23,7 @@ VISUAL_RECIPES = {
         "plot_circuit_layout_bell",
         "physical=(0, 1)",
     ),
+    RETURN_REQUIRED_RECIPE: (29, "plot_circuit_layout_bell", "physical=(0, 1)"),
     "qhe30-bell-density-city-graph-v1": (
         30,
         "plot_circuit_layout_bell",
@@ -282,6 +286,10 @@ class BellVisualizationJudge:
     def __init__(self, recipe, **kwargs):
         self.recipe = recipe
         self.number, _, _ = VISUAL_RECIPES[recipe]
+        if recipe == RETURN_REQUIRED_RECIPE:
+            policy = kwargs.setdefault("graph_call_exception_policy", RETURN_REQUIRED)
+            if policy != RETURN_REQUIRED:
+                raise ValueError("Task 29 requires its frozen return policy")
         if (
             kwargs.pop("protocol", 4) != 4
             or kwargs.pop("graph_transport", "delta-v1") != "delta-v1"
