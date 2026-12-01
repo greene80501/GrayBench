@@ -139,3 +139,41 @@ The verdict log has SHA-256
 `7fb88079a55ba117c1dafe8c285f76a936743aafcb506f3c8b18af39d5de2ef1`.
 The mapping covers the named clauses on these eight cards. Independent
 review and the remaining task mappings are still open.
+
+
+## Requirements at entropy and entanglement thresholds
+
+The [threshold audit](audit_thresholds.py) uses independent analytic
+entropy values for diagonal one-qubit states, two-qubit Schmidt states
+and their classical mixtures. It also uses uniform distributions with
+dyadic probabilities. It freezes the expected decisions before invoking
+the host oracles. Entanglement of formation on each pure fixture is the
+entropy of a reduced state. The mutual information calculation accounts
+for both reduced states and the joint state.
+[Wootters' definition](https://arxiv.org/abs/quant-ph/9709029) ·
+[Qiskit quantum information reference](https://quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/quantum_info)
+
+All 93 analytic checks agreed with the frozen rules. Four cases crossed a
+numerical guard and received unresolved verdicts. A separate Docker replay
+matched all 70 predeclared controls for tasks 136, 137, 138 and 140 in the
+two suites. It used the exact judge manifests from the current review packet.
+The trusted trials reject equality for the strict entropy and mutual
+information rules. The entanglement-of-formation trial at one bit passes
+the inclusive rule. The retained records bind 32 selected clauses across
+the eight cards to authored witnesses and the trusted input cases.
+
+From the archived engine directory, set `AUDIT` to the linked script.
+Use a fresh output path and retain the plan hash printed by the first
+command.
+
+```sh
+uv run --locked --extra qiskit python "$AUDIT" plan PLAN.json
+uv run --locked --extra qiskit python "$AUDIT" run PLAN.json --sha256 PLAN_SHA256 --output REPORT.json
+```
+
+The analytic plan has SHA-256
+`a05e07dbd5144853ea79f815464bfef5f593968823bade6042c61c9925e345ba`.
+A fresh process reproduced the analytic report byte for byte. The Docker
+control log has SHA-256
+`3725b2c9d0d230cb59f65e7064ae9b9d239c465ea70f1334089863adf4577998`.
+The controls used zero provider requests. Independent review remains open.
