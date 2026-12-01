@@ -1,0 +1,25 @@
+{
+  "effective_sampling": "not_attested",
+  "engine_source_digest": "67bef36efa16c9f2e3f5ca75ff4ceeae87d8e609f5153f7e2694cdc3784fc74f",
+  "negative_plan_rejected": true,
+  "output_token_budget": 8192,
+  "provider_calls": 0,
+  "scope": "Offline CLI planning and inline batch request rendering",
+  "suites": {
+    "hard": {
+      "batch_input_sha256": "1a63d2361d102e4a8b041e9f74e2137dfa4b8db2cb8ed8f7c965716c47c24e98",
+      "batch_request_count": 143,
+      "plan_sha256": "d1d44b4bef5fded913339c8fb0c7bfeea3508a763740451d5afcafb52117dcd6",
+      "request_manifest_digest": "b27ae93bc62f6606b80b872cb2931dc827f58444d31439274346947156a7db9a",
+      "sync_request_count": 143
+    },
+    "normal": {
+      "batch_input_sha256": "dc9d5e686dea8fa7c77e6aa5628e57350ac1c361fc338b37faf9ae8121aca55d",
+      "batch_request_count": 143,
+      "plan_sha256": "09f55aaf440f25a1b04c56e61666b7c21667a4326785e00e8adae7f1ff6f4224",
+      "request_manifest_digest": "2cc9f7bd97eac0d6b59bbb6ab5d7d41426c593c846c632119b07aa2ca3a97e8a",
+      "sync_request_count": 143
+    }
+  },
+  "tested_model": "gemini-3.6-flash"
+}

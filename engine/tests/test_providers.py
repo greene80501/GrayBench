@@ -78,6 +78,58 @@ def test_chat_response_requires_assistant_role(name, role):
         adapter(name).parse({"choices": [{"message": message, "finish_reason": "stop"}]})
 
 
+@pytest.mark.parametrize(
+    "model_id",
+    ("gemini-3.5-flash-lite", "models/gemini-3.6-flash", "gemini-3.8-flash"),
+)
+@pytest.mark.parametrize(("name", "value"), (("temperature", 0.0), ("topP", 0.95), ("topK", 1)))
+def test_gemini_rejects_ignored_sampling_on_affected_google_models(task, model_id, name, value):
+    model = ModelSpec(
+        adapter="gemini",
+        model=model_id,
+        base_url="https://generativelanguage.googleapis.com/v1beta",
+        settings=(Setting(name=name, value=value, support="verified", evidence="HTTP accepted"),),
+    )
+    with pytest.raises(CapabilityError, match=f"does not apply {name}"):
+        Gemini().prepare(model, task, None)
+
+
+@pytest.mark.parametrize(
+    ("model_id", "endpoint"),
+    (
+        ("gemini-2.5-flash", "https://generativelanguage.googleapis.com/v1beta"),
+        ("gemini-3.6-flash", "http://localhost:8765/v1beta"),
+    ),
+)
+def test_gemini_preserves_other_endpoint_sampling_requests(task, model_id, endpoint):
+    model = ModelSpec(
+        adapter="gemini",
+        model=model_id,
+        base_url=endpoint,
+        settings=(
+            Setting(name="temperature", value=0.2, support="documented", evidence="Model docs"),
+        ),
+    )
+    prepared = Gemini().prepare(model, task, None)
+    assert prepared.body["generationConfig"] == {"temperature": 0.2}
+    assert prepared.setting_evidence == model.settings
+
+
+def test_gemini_can_use_affected_google_model_with_provider_sampling_defaults(task):
+    model = ModelSpec(
+        adapter="gemini",
+        model="models/gemini-3.6-flash",
+        base_url="https://generativelanguage.googleapis.com/v1beta",
+        settings=(
+            Setting(name="maxOutputTokens", value=8192, support="documented", evidence="Model docs"),
+        ),
+    )
+    prepared = Gemini().prepare(model, task, None)
+    assert prepared.path == "/models/gemini-3.6-flash:generateContent"
+    assert prepared.body["generationConfig"] == {"maxOutputTokens": 8192}
+    assert prepared.setting_evidence == model.settings
+
+
 def test_gemini_text_response_requires_model_role():
     with pytest.raises(ResponseError, match="model role"):
         Gemini().parse(

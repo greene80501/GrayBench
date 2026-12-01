@@ -43,12 +43,23 @@ setting marked unknown, ignored, unsupported, or absent from the profile.
 An existing `Setting.support: verified` requires a saved accepted-request
 probe; the word describes request support only, not effective decoding.
 
-This distinction matters across provider versions. Google's
-[Gemini 3.8 Flash migration guide](https://ai.google.dev/gemini-api/docs/generate-content/latest-model)
-instructs clients to remove temperature, top-p, and top-k overrides for that
-exact model. A generic `generationConfig` schema is not enough to infer that
-those controls are effective for it. GrayBench keeps model-specific judgments
-in the supplied profile rather than a universal Gemini adapter allowlist.
+On Google's Gemini API, the adapter rejects `temperature`, `topP` and
+`topK` for `gemini-3.5-flash-lite`, `gemini-3.6-flash` and
+`gemini-3.8-flash`. The check applies during request preparation, including
+plans and capability probes. A prior HTTP acceptance cannot override it.
+Requests that omit these controls use provider-default sampling and may
+still set a documented output budget. The saved model specification,
+prepared request and response remain the evidence of what was requested
+and observed. Use the archived adapter revision to replay historical
+request preparation. [Gemini 3.6 guide](https://aistudio.google.com/docs/whats-new-gemini-3.6#sampling-parameter-deprecation)
+· [Gemini 3.8 guide](https://aistudio.google.com/docs/whats-new-gemini-3.8#migrate-to-gemini-3-8-flash)
+
+An offline check rejected a Gemini 3.6 Flash Native plan that requested
+temperature. With the same model and provider-default sampling, planning
+froze 143 requests per suite and rendered all 286 into inline batch input.
+Each preserved its public task prompt and requested token cap. The check
+made zero provider calls.
+[Planning receipt](artifacts/gemini-sampling-preflight-2026-12-01/summary.json)
 
 `summary` emits the frozen profile and digest with status
 `operator_evidence_recorded`, or `missing` when no profile was supplied. It

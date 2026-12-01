@@ -8,7 +8,7 @@ from abc import ABC, abstractmethod
 from copy import deepcopy
 from importlib.metadata import entry_points
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from graybench.adapter_provenance import adapter_code_digest
 from graybench.contracts import Generation, ModelSpec, PreparedRequest, PublicTask
@@ -329,6 +329,30 @@ class Gemini(Adapter):
             "thinkingConfig",
         }
     )
+
+    # Google documents these exact Gemini API releases as ignoring these
+    # controls or rejecting requests that contain them.
+    # https://aistudio.google.com/docs/whats-new-gemini-3.6
+    # https://aistudio.google.com/docs/whats-new-gemini-3.8
+    _MODELS_WITHOUT_SAMPLING_CONTROLS = frozenset(
+        {"gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"}
+    )
+
+    def settings(self, spec: ModelSpec) -> dict:
+        settings = super().settings(spec)
+        model = spec.model.removeprefix("models/")
+        if (
+            model in self._MODELS_WITHOUT_SAMPLING_CONTROLS
+            and urlsplit(spec.base_url).hostname == "generativelanguage.googleapis.com"
+        ):
+            ignored = settings.keys() & {"temperature", "topP", "topK"}
+            if ignored:
+                controls = ", ".join(sorted(ignored))
+                raise CapabilityError(
+                    f"The Gemini API does not apply {controls} for {model}. "
+                    "Remove the controls to use provider-default sampling."
+                )
+        return settings
 
     def auth_headers(self, secret):
         return {"x-goog-api-key": secret} if secret else {}
