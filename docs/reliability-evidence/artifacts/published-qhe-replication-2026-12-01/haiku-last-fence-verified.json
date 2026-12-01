@@ -1,0 +1,29 @@
+{
+  "answers": 143,
+  "baseline_outcomes": {
+    "candidate_error": 63,
+    "fail": 24,
+    "pass": 56
+  },
+  "cases_sha256": "bf06d038080f4e3a5e6305c9a56329b53b46848ffddda3a5b3edf871741be467",
+  "gained_from_extraction_rejections": 9,
+  "gained_passes": 9,
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "input_receipt_digest": "3b66902b79311111ff9bc7455c98693795f08ecdac6e7d9d7ce1b9c98e4ea327",
+  "last_fence_outcomes": {
+    "candidate_error": 88,
+    "fail": 24,
+    "pass": 31
+  },
+  "livecodebench_source": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+  "lost_passes": 34,
+  "model": "claude-haiku-4-5-20251001",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "replay_dispositions": {
+    "changed_worker_payload": 143
+  },
+  "suite": "normal",
+  "verified_replay_receipt_digest": "412f96db515d1df79aad3a6b0db2f5d295f2bd53a30ea53e08e7d873c14be35b",
+  "worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e"
+}

@@ -96,6 +96,38 @@ Gemma metadata and a 4,096-token limit. The Qiskit HumanEval run metadata
 leaves the historical checkpoint revision and output cap unspecified.
 Hard is a separate run. [Paper provenance](https://arxiv.org/html/2610.28678v1#A1.SS2)
 
+## Haiku last-code-block replay
+
+I applied the generic LiveCodeBench chat rule, which takes the text between
+the final two lines containing triple backticks, to the same 143 Haiku
+Normal replies. The test then used GrayBench's Normal assembly and the
+same pinned Native worker, test bytes and evaluator image. It scored all
+changed worker payloads once without contacting Anthropic.
+[LiveCodeBench extraction rule](https://github.com/LiveCodeBench/LiveCodeBench/blob/28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24/lcb_runner/utils/extraction_utils.py#L2-L15)
+
+| Extraction rule | Passes on 143 saved replies |
+| --- | ---: |
+| GrayBench unique entry point | 56 (39.16%) |
+| Last delimiter pair, followed by GrayBench Normal assembly | 31 (21.68%) |
+
+The last-block rule recovered nine passes from replies with competing
+definitions and lost 34 passes. These replies were collected with the
+original Qiskit task prompt. LiveCodeBench asks for fenced code using its
+own prompt. The replay measures the effect of transferring only its
+extraction rule to this reply set.
+[Verified replay receipt](artifacts/published-qhe-replication-2026-12-01/haiku-last-fence-verified.json)
+
+The replay verifier reconstructs the selected text and digests of both
+worker payloads for every task. It checks each changed judgment against its
+exact payload and recomputes the paired pass counts from the retained archive.
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_haiku_last_fence.py \
+  REPLICATION_ARCHIVE \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/haiku-last-fence-verified.json --check
+```
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
