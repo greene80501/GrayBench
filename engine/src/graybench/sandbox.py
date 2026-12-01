@@ -26,6 +26,12 @@ from graybench.docker_runtime import (
     bind_local_docker,
     prepare_readonly_bind_tree,
 )
+from graybench.graph_rpc import (
+    GraphReturnContractError,
+    known_return_contract_error,
+    validate_call_exception_policy,
+    validate_call_return_policy,
+)
 from graybench.value_wire import encode
 
 
@@ -43,6 +49,10 @@ class SandboxInfrastructureError(RuntimeError):
 
 class CandidateInterfaceError(CandidateError):
     """Untrusted codec diagnostic requiring adjudication, never a scored verdict."""
+
+
+class CandidateReturnError(CandidateError):
+    """A diagnostic for a type mismatch covered by the frozen return contract."""
 
 
 class UnsupportedInterface(RuntimeError):
@@ -86,6 +96,7 @@ class Candidate:
         graph_limits=None,
         graph_batch: str = "none",
         graph_call_exception_policy: str | None = None,
+        graph_call_return_policy: str | None = None,
     ):
         if type(protocol) is not int or protocol not in (3, 4):
             raise ValueError("Unknown candidate protocol")
@@ -97,11 +108,14 @@ class Candidate:
             raise ValueError("Graph protocol requires session and bootstrap manifest")
         self.protocol, self.graph_session = protocol, graph_session
         from graybench.graph_limits import STANDARD_GRAPH_PROFILE, GraphLimits, transport_record
-        from graybench.graph_rpc import validate_call_exception_policy
 
         validate_call_exception_policy(
             graph_call_exception_policy, protocol=protocol, batch_mode=graph_batch
         )
+        validate_call_return_policy(
+            graph_call_return_policy, protocol=protocol, batch_mode=graph_batch
+        )
+        self.graph_call_return_policy = graph_call_return_policy
         if graph_batch not in ("none", "positional-batch-v1"):
             raise ValueError("Unknown graph batch mode")
         if protocol != 4 and (
@@ -185,6 +199,11 @@ class Candidate:
                         **(
                             {"graph_call_exception_policy": graph_call_exception_policy}
                             if graph_call_exception_policy is not None
+                            else {}
+                        ),
+                        **(
+                            {"graph_call_return_policy": graph_call_return_policy}
+                            if graph_call_return_policy is not None
                             else {}
                         ),
                     }
@@ -549,6 +568,13 @@ class Candidate:
                 raise CandidateInterfaceError(
                     str(response["error"]) + ": " + str(response["detail"])
                 )
+            if (
+                response["phase"] == "return_contract"
+                and self.graph_call_return_policy is not None
+                and response["error"] == GraphReturnContractError.__name__
+                and known_return_contract_error(self.graph_call_return_policy, response["detail"])
+            ):
+                raise CandidateReturnError("Graph return contract: " + response["detail"])
             if response["phase"] != "execution":
                 raise CandidateError("Invalid candidate error phase")
             raise CandidateError(str(response["error"]) + ": " + str(response["detail"]))

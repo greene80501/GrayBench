@@ -3,7 +3,7 @@
 from pathlib import Path
 from textwrap import indent
 
-from graybench.graph_rpc import RETURN_REQUIRED
+from graybench.graph_rpc import BACKEND_RANKING_COST, BACKEND_RANKING_NAME, RETURN_REQUIRED
 from graybench.identity import identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
@@ -11,6 +11,10 @@ from graybench.seeded_count_revisions import LIMIT, LIMITS
 from graybench.upstream import UpstreamJudge
 
 RETURN_REQUIRED_RECIPE = "qhe22-auckland-alap-schedule-graph-v2"
+BACKEND_RANKING_RETURN_POLICIES = {
+    "qhe102-verified-backend-instruction-ranking-graph-v1": BACKEND_RANKING_NAME,
+    "qhe104-verified-backend-qft-cost-graph-v1": BACKEND_RANKING_COST,
+}
 
 TRANSPILATION_RECIPES = {
     "qhe35-seeded-auckland-estimation-graph-v1": (

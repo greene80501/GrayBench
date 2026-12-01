@@ -21,13 +21,14 @@ from graybench.docker_runtime import (
     prepare_readonly_bind_tree,
 )
 from graybench.extraction import EXTRACTION_POLICIES, extract
-from graybench.graph_rpc import validate_call_exception_policy
+from graybench.graph_rpc import validate_call_exception_policy, validate_call_return_policy
 from graybench.identity import canonical, identity
 from graybench.judge import Judgment, ProtectedJudge
 from graybench.sandbox import (
     Candidate,
     CandidateError,
     CandidateInterfaceError,
+    CandidateReturnError,
     SandboxInfrastructureError,
 )
 from graybench.trusted_observation import BOUND_POLICIES, POLICIES, POLICY_FIELD
@@ -67,6 +68,7 @@ class UpstreamJudge:
         graph_limits=None,
         graph_batch="none",
         graph_call_exception_policy=None,
+        graph_call_return_policy=None,
         trusted_observation_policy=None,
         result_policy=None,
         extraction: ExtractionPolicy = "raw_or_single_python_fence_v1",
@@ -95,6 +97,9 @@ class UpstreamJudge:
         validate_call_exception_policy(
             graph_call_exception_policy, protocol=protocol, batch_mode=graph_batch
         )
+        validate_call_return_policy(
+            graph_call_return_policy, protocol=protocol, batch_mode=graph_batch
+        )
         if protocol != 4 and (
             graph_transport != "snapshot-v1"
             or graph_state_limit is not None
@@ -106,6 +111,7 @@ class UpstreamJudge:
             raise ValueError("Expected an explicit GraphLimits resource contract")
         self.graph_batch = graph_batch
         self.graph_call_exception_policy = graph_call_exception_policy
+        self.graph_call_return_policy = graph_call_return_policy
         self.graph_transport = (
             transport_record(
                 graph_transport,
@@ -154,6 +160,8 @@ class UpstreamJudge:
                 payload["graph_batch"] = self.graph_batch
             if self.graph_call_exception_policy is not None:
                 payload["graph_call_exception_policy"] = self.graph_call_exception_policy
+            if self.graph_call_return_policy is not None:
+                payload["graph_call_return_policy"] = self.graph_call_return_policy
         if self.trusted_observation_policy is not None:
             payload[POLICY_FIELD] = self.trusted_observation_policy
         if self.result_policy is not None:
@@ -215,6 +223,11 @@ class UpstreamJudge:
                     **(
                         {"graph_call_exception_policy": self.graph_call_exception_policy}
                         if self.graph_call_exception_policy is not None
+                        else {}
+                    ),
+                    **(
+                        {"graph_call_return_policy": self.graph_call_return_policy}
+                        if self.graph_call_return_policy is not None
                         else {}
                     ),
                     "graph_limits": payload["graph_limits"],
@@ -469,6 +482,7 @@ class UpstreamJudge:
                     try:
                         if candidate is None:
                             exception_policy = self.graph_call_exception_policy
+                            return_policy = self.graph_call_return_policy
                             candidate = Candidate(
                                 extracted.code,
                                 public_prefix=extracted.public_prefix,
@@ -488,6 +502,11 @@ class UpstreamJudge:
                                         **(
                                             {"graph_call_exception_policy": exception_policy}
                                             if exception_policy is not None
+                                            else {}
+                                        ),
+                                        **(
+                                            {"graph_call_return_policy": return_policy}
+                                            if return_policy is not None
                                             else {}
                                         ),
                                     }
@@ -514,6 +533,8 @@ class UpstreamJudge:
                             "outcome": "unsupported",
                             "detail": str(exc),
                         }
+                    except CandidateReturnError as exc:
+                        response = {"sequence": sequence, "outcome": "fail", "detail": str(exc)}
                     except CandidateError as exc:
                         response = {
                             "sequence": sequence,

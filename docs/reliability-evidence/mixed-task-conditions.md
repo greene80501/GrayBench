@@ -27,21 +27,30 @@ one entry.
 
 Some graph recipes support `"graph_call_exception_policy": "return-required-v1"`.
 The example condition map selects it for tasks 27, 40, 45, 50, 74, 75, 76, 79,
-85, 94, 95, 99, 110, 117, 120, 125 and 147 in both suites. Their trusted
-checks consume the candidate's return value on every call. Under this
-condition, an ordinary exception raised before the call returns is a
-candidate error. A returned value outside the
-graph schema remains unsupported. This option is bound into the condition
+85, 88, 94, 95, 99, 102, 104, 110, 117, 120, 121, 125, 135 and 147 in both
+suites. Their trusted checks consume the candidate's return value on every
+call. Under this condition, an ordinary exception raised before the call
+returns is a candidate error. A returned value outside the graph schema
+remains unsupported. This option is bound into the condition
 and judge digests. The public requests and the trusted test code are identical
 across the two conditions.
 
-The pinned sandbox checks covered both suites for all 17 recipes. Each
-check accepted a valid reference answer, recorded a raised `AttributeError`
-as a candidate error, and left a returned plain Python object unsupported.
-Separate targeted replays resolved all 26 recorded GPT-4o mini Protected
-Hard exception-transport errors and two Gemini 3.8 Flash errors as
-candidate errors. These replays selected recorded transport errors for
-diagnosis and have no cohort score.
+For tasks 102 and 104, `graph_call_return_policy` also binds the exact
+return types already checked by the backend-ranking oracle. A returned
+pair must be a built-in tuple or list and its circuits must be in a
+built-in dictionary. Task 102 also requires a built-in string for the
+backend name. The judge records a failing verdict when any of these types
+is wrong. The graph codec still processes the contents of a valid envelope.
+For task 104 the trusted oracle continues to check the cost against the
+pinned reference and accepts its existing integral types.
+
+Pinned sandbox checks covered both suites for the 17 original recipes and
+the five added recipes. The checks used valid references, raised exceptions
+and returned objects without graph encodings. A targeted Protected Hard
+replay resolved 26 saved GPT-4o mini responses as candidate errors. Another
+replayed nine saved Gemini 3.8 Flash responses and recorded six candidate
+errors and three failures of the exact backend-ranking return contract.
+Both diagnostic replays used previously unresolved responses.
 
 ```sh
 graybench campaign-plan MODEL.json CACHE SETUP.json --image sha256:IMAGE_ID \

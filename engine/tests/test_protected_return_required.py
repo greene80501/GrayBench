@@ -58,13 +58,16 @@ MIXED_CASES = (
     (76, "qhe76-hxh-wire-rewrite-graph-v1"),
     (79, "qhe79-count-instructions-graph-v1"),
     (85, "qhe85-qasm2-export-graph-v1"),
+    (88, "qhe88-conditional-measurement-graph-v1"),
     (94, "qhe94-qasm3-export-graph-v1"),
     (95, "qhe95-remove-barriers-graph-v1"),
     (99, "qhe99-remove-unbound-gates-graph-v1"),
     (110, "qhe110-clifford-list-graph-v2"),
     (117, "qhe117-unitary-basis-graph-v2"),
     (120, "qhe120-diagonal-graph-v2"),
+    (121, "qhe121-conditional-correction-graph-v1"),
     (125, "qhe125-gate-action-graph-v1"),
+    (135, "qhe135-readout-probabilities-graph-v1"),
     (147, "qhe147-controlled-y-graph-v1"),
 )
 # These controls implement the strengthened contracts, including nested barriers
@@ -125,6 +128,22 @@ from qiskit.quantum_info import Operator
 return UnitaryGate(Operator(circ).data)""",
     ),
 }
+RANKING_CASES = (
+    (
+        102,
+        "qhe102-verified-backend-instruction-ranking-graph-v1",
+        "backend-ranking-name-v1",
+        "class BackendName(str): pass\nreturn BackendName('fake_kyiv'), {}",
+        "return 'fake_kyiv', {'fake_kyiv': object()}",
+    ),
+    (
+        104,
+        "qhe104-verified-backend-qft-cost-graph-v1",
+        "backend-ranking-cost-v1",
+        "class CircuitMapping(dict): pass\nreturn 0, CircuitMapping()",
+        "return 0, {'fake_osaka': object()}",
+    ),
+)
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned dataset required")
@@ -196,6 +215,26 @@ def test_mixed_return_policy_refuses_unreviewed_recipes():
     with pytest.raises(ValidationError, match="explicit return requirement"):
         RecipeCondition(
             recipe="upstream-graph-delta-v1", graph_call_exception_policy="return-required-v1"
+        )
+    with pytest.raises(ValueError, match="explicit return requirement"):
+        recipe_judge(
+            "qhe131-fake-backend-info-graph-v1",
+            image=PLAN_IMAGE,
+            graph_call_exception_policy="return-required-v1",
+        )
+
+
+def test_ranking_return_contract_refuses_the_wrong_recipe():
+    with pytest.raises(ValidationError, match="does not support the graph return contract"):
+        RecipeCondition(
+            recipe="qhe104-verified-backend-qft-cost-graph-v1",
+            graph_call_return_policy="backend-ranking-name-v1",
+        )
+    with pytest.raises(ValueError, match="does not support the graph return contract"):
+        recipe_judge(
+            "upstream-graph-delta-v1",
+            image=PLAN_IMAGE,
+            graph_call_return_policy="backend-ranking-name-v1",
         )
 
 
@@ -278,3 +317,68 @@ def test_mixed_return_policy_classifies_real_execution_without_relaxing_value_tr
         answer = signature + indent(body, "    ") + "\n"
     verdict = new.evaluate(task, answer)
     assert verdict.outcome == "pass", verdict.evidence.get("inner", {}).get("detail")
+
+
+@pytest.mark.skipif(not CACHE, reason="Pinned dataset required")
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("number,recipe,policy,_bad,_unencodable", RANKING_CASES)
+def test_ranking_return_contract_freezes_the_policy_and_keeps_requests(
+    model, suite, number, recipe, policy, _bad, _unencodable
+):
+    cache = Path(CACHE)
+    source = load_suite(suite, cache)[number]
+    key = task_key(source)
+    old, new = (
+        build_setup(
+            "ranking-return-contract",
+            model,
+            (source,),
+            PLAN_IMAGE,
+            task_conditions={key: condition},
+        )
+        for condition in (
+            RecipeCondition(recipe=recipe),
+            RecipeCondition(recipe=recipe, graph_call_return_policy=policy),
+        )
+    )
+    restored = CampaignSetup.model_validate_json(new.model_dump_json())
+    (old_task,) = old.tasks(cache)
+    (new_task,) = restored.tasks(cache)
+    before, _ = old.judge().configuration(old_task)
+    after, manifest = restored.judge().configuration(new_task)
+    assert old_task.revised == new_task.revised
+    assert old.protocol.request_digests == restored.protocol.request_digests
+    assert old.protocol.judge_digest != restored.protocol.judge_digest
+    assert after.pop("graph_call_return_policy") == policy and after == before
+    assert manifest["inner"]["graph_call_return_policy"] == policy
+
+
+@pytest.mark.skipif(not CACHE or not RUNTIME_IMAGE, reason="Pinned image and dataset required")
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("number,recipe,policy,bad,unencodable", RANKING_CASES)
+def test_ranking_return_contract_rejects_wrong_types_and_preserves_transport_errors(
+    suite, number, recipe, policy, bad, unencodable
+):
+    source = load_suite(suite, Path(CACHE))[number]
+    key = task_key(source)
+    old, new = (
+        MixedTaskJudge(
+            {key: condition},
+            image=RUNTIME_IMAGE,
+            extraction="raw_or_single_python_fence_v1",
+        )
+        for condition in (
+            RecipeCondition(recipe=recipe),
+            RecipeCondition(recipe=recipe, graph_call_return_policy=policy),
+        )
+    )
+    header = "" if suite == "normal" else f"def {source.public.entry_point}(circuit=None):\n"
+    invalid_answer = header + indent(bad, "    ") + "\n"
+    assert old.evaluate(old.revise(source), invalid_answer).outcome == "unsupported"
+    task = new.revise(source)
+    rejected = new.evaluate(task, invalid_answer)
+    assert rejected.outcome == "fail", rejected.evidence.get("inner", {}).get("detail")
+    assert "return contract" in rejected.evidence["inner"]["detail"]
+    answer = header + indent(unencodable, "    ") + "\n"
+    assert new.evaluate(task, answer).outcome == "unsupported"
+    assert new.evaluate(task, task.revised.canonical_solution).outcome == "pass"

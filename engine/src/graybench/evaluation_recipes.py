@@ -60,7 +60,11 @@ from graybench.task149_revision import MostCommonBitstringJudge
 from graybench.task150_revision import TRACK as TASK150_TRACK
 from graybench.task150_revision import ConditionalLoopJudge
 from graybench.transform_revisions import TRANSFORM_RECIPES, TransformJudge
-from graybench.transpilation_revisions import TRANSPILATION_RECIPES, TranspilationJudge
+from graybench.transpilation_revisions import (
+    BACKEND_RANKING_RETURN_POLICIES,
+    TRANSPILATION_RECIPES,
+    TranspilationJudge,
+)
 from graybench.trusted_sampling_revisions import SAMPLING_RECIPES, TrustedSamplingJudge
 from graybench.uniform_batch_revisions import UNIFORM_BATCH_RECIPES, UniformBatchJudge
 from graybench.upstream import UpstreamJudge
@@ -339,6 +343,9 @@ class RevisionJudge:
 
 def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
     kwargs.setdefault("timeout", 120.0)
+    return_policy = kwargs.get("graph_call_return_policy")
+    if return_policy is not None and BACKEND_RANKING_RETURN_POLICIES.get(recipe) != return_policy:
+        raise ValueError("Recipe does not support the graph return contract")
     if parser_image is not None and recipe not in (
         "task82-file-semantic-v1",
         "task82-file-semantic-v2",

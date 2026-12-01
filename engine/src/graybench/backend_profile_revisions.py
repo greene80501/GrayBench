@@ -261,6 +261,11 @@ class BackendProfileJudge:
     def __init__(self, recipe, **kwargs):
         self.recipe = recipe
         self.number, _, _ = BACKEND_RECIPES[recipe]
+        if recipe == "qhe103-fake-operation-catalog-graph-v2":
+            if kwargs.setdefault("graph_call_exception_policy", RETURN_REQUIRED) != RETURN_REQUIRED:
+                raise ValueError("Task 103 requires its frozen return policy")
+        elif self.number != 135 and kwargs.get("graph_call_exception_policy") is not None:
+            raise ValueError("Backend profile does not support an explicit return requirement")
         if (
             kwargs.pop("protocol", 4) != 4
             or kwargs.pop("graph_transport", "delta-v1") != "delta-v1"
@@ -276,9 +281,6 @@ class BackendProfileJudge:
             graph_transport="delta-v1",
             graph_limits=LIMITS,
             output_limit=LIMIT,
-            graph_call_exception_policy=(
-                RETURN_REQUIRED if recipe == "qhe103-fake-operation-catalog-graph-v2" else None
-            ),
             **kwargs,
         )
 

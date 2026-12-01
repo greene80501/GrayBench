@@ -1,8 +1,16 @@
 """Closed protocol4 roots and basic value-exception contract."""
 
+from typing import Literal
+
 from graybench.circuit_wire import WireError, fields
 
 RETURN_REQUIRED = "return-required-v1"
+BACKEND_RANKING_NAME = "backend-ranking-name-v1"
+BACKEND_RANKING_COST = "backend-ranking-cost-v1"
+GraphCallReturnPolicy = Literal["backend-ranking-name-v1", "backend-ranking-cost-v1"]
+PAIR_REQUIRED = "Expected a plain pair for the backend ranking"
+CIRCUITS_REQUIRED = "Expected a plain dictionary of compiled circuits"
+NAME_REQUIRED = "Expected a plain string for the backend name"
 
 EXCEPTIONS = {
     cls.__name__: cls
@@ -23,6 +31,35 @@ EXCEPTIONS = {
 def validate_call_exception_policy(policy, *, protocol, batch_mode):
     if policy is not None and (policy != RETURN_REQUIRED or protocol != 4 or batch_mode != "none"):
         raise ValueError("A required return needs graph protocol 4 and individual calls")
+
+
+class GraphReturnContractError(ValueError):
+    """A return is already ruled out by the selected oracle's exact type checks."""
+
+
+def validate_call_return_policy(policy, *, protocol, batch_mode):
+    if policy is not None and (
+        policy not in (BACKEND_RANKING_NAME, BACKEND_RANKING_COST)
+        or protocol != 4
+        or batch_mode != "none"
+    ):
+        raise ValueError("A graph return contract needs a known policy and individual graph calls")
+
+
+def check_call_return(value, policy):
+    if type(value) not in (tuple, list) or len(value) != 2:
+        raise GraphReturnContractError(PAIR_REQUIRED)
+    claim, circuits = value
+    if type(circuits) is not dict:
+        raise GraphReturnContractError(CIRCUITS_REQUIRED)
+    if policy == BACKEND_RANKING_NAME and type(claim) is not str:
+        raise GraphReturnContractError(NAME_REQUIRED)
+
+
+def known_return_contract_error(policy, detail):
+    return detail in (PAIR_REQUIRED, CIRCUITS_REQUIRED) or (
+        policy == BACKEND_RANKING_NAME and detail == NAME_REQUIRED
+    )
 
 
 def exception_name(exc):

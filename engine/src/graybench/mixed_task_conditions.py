@@ -11,12 +11,14 @@ from graybench.contracts import Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.evaluation_recipes import EvaluationRecipe, recipe_judge, recipe_output_limit
 from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
+from graybench.graph_rpc import GraphCallReturnPolicy
 from graybench.identity import identity
 from graybench.ledger import StateError
 from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
 from graybench.protected_task_registry import revised_value_task
 from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.protected_value_runner import ValueRunner
+from graybench.transpilation_revisions import BACKEND_RANKING_RETURN_POLICIES
 
 MIXED_RECIPE = "mixed-explicit-v1"
 FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
@@ -32,13 +34,17 @@ EXPLICIT_RETURN_RECIPES = frozenset(
         "qhe76-hxh-wire-rewrite-graph-v1",
         "qhe79-count-instructions-graph-v1",
         "qhe85-qasm2-export-graph-v1",
+        "qhe88-conditional-measurement-graph-v1",
         "qhe94-qasm3-export-graph-v1",
         "qhe95-remove-barriers-graph-v1",
         "qhe99-remove-unbound-gates-graph-v1",
+        *BACKEND_RANKING_RETURN_POLICIES,
         "qhe110-clifford-list-graph-v2",
         "qhe117-unitary-basis-graph-v2",
         "qhe120-diagonal-graph-v2",
+        "qhe121-conditional-correction-graph-v1",
         "qhe125-gate-action-graph-v1",
+        "qhe135-readout-probabilities-graph-v1",
         "qhe147-controlled-y-graph-v1",
     }
 )
@@ -49,14 +55,22 @@ class RecipeCondition(Contract):
     graph_call_exception_policy: Literal["return-required-v1"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    graph_call_return_policy: GraphCallReturnPolicy | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
-    def validate_return_requirement(self) -> RecipeCondition:
+    def validate_graph_policies(self) -> RecipeCondition:
         if (
             self.graph_call_exception_policy is not None
             and self.recipe not in EXPLICIT_RETURN_RECIPES
         ):
             raise ValueError("Recipe does not support an explicit return requirement")
+        if (
+            self.graph_call_return_policy is not None
+            and BACKEND_RANKING_RETURN_POLICIES.get(self.recipe) != self.graph_call_return_policy
+        ):
+            raise ValueError("Recipe does not support the graph return contract")
         return self
 
 
@@ -146,6 +160,8 @@ class MixedTaskJudge:
                     judge_options["graph_call_exception_policy"] = (
                         condition.graph_call_exception_policy
                     )
+                if condition.graph_call_return_policy is not None:
+                    judge_options["graph_call_return_policy"] = condition.graph_call_return_policy
                 judge = recipe_judge(
                     condition.recipe,
                     image=image,
