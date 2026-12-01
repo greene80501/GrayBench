@@ -886,12 +886,15 @@ adjudication; this command cannot synthesize them.
 ```sh
 uv run graybench reference-scan CACHE NEW_OUTPUT --image sha256:IMAGE_ID --offline --bridge-protocol 4
 uv run graybench reference-inspect NEW_OUTPUT
-uv run --extra qiskit --extra dataset pytest
+uv run --locked --extra qiskit --extra dataset --group qualification python -m pytest
 uv run ruff check src tests
 uv run ruff format --check src tests
 ```
 
 Replace the uppercase placeholders. Add `--docker PATH` when Docker is not on PATH.
+
+The qualification group supplies the pinned host-side Qiskit test
+dependencies, including the OpenQASM 3 importer.
 The reference CLI selects full snapshots for protocol 4; delta reference probes
 currently use the Python API described in the delta document. Output files are
 reserved exclusively and are never overwritten. A pending invocation needs
