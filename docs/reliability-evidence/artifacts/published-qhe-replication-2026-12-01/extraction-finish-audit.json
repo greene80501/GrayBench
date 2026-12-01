@@ -1,0 +1,165 @@
+{
+  "candidate_executions": 0,
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "extraction_policies": [
+    "unique_entrypoint_fence_v4",
+    "unique_entrypoint_fence_v5"
+  ],
+  "haiku_model": "claude-haiku-4-5-20251001",
+  "input_file_count": 3793,
+  "input_receipts_digest": "ca8270dbc1c7faf7197daac9bb3f86c0a4396d1a20b38ae176e7cf69106787ea",
+  "native_worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "runs": {
+    "gemini/hard": {
+      "extraction_comparison": {
+        "both_rejected": 36,
+        "same_program": 679
+      },
+      "extraction_reasons_by_finish": {
+        "MAX_TOKENS": {
+          "Ambiguous fence delimiters": 32,
+          "Expected one unambiguous entry-point Python code block": 2
+        },
+        "STOP": {
+          "Ambiguous fence delimiters": 2
+        }
+      },
+      "rejected_answers_with_multiple_entrypoint_definitions": {},
+      "rejected_empty_answer_channels": {},
+      "responses": 715,
+      "saved_passes": 440,
+      "verdict_stages_by_finish": {
+        "MAX_TOKENS": {
+          "candidate/candidate_error": 12,
+          "entry_point/candidate_error": 1,
+          "extraction/candidate_error": 34,
+          "test/pass": 1
+        },
+        "STOP": {
+          "candidate/candidate_error": 25,
+          "extraction/candidate_error": 2,
+          "test/candidate_error": 68,
+          "test/fail": 133,
+          "test/pass": 439
+        }
+      }
+    },
+    "gemini/normal": {
+      "extraction_comparison": {
+        "both_rejected": 14,
+        "same_program": 701
+      },
+      "extraction_reasons_by_finish": {
+        "MAX_TOKENS": {
+          "Ambiguous fence delimiters": 13,
+          "Expected one unambiguous entry-point Python code block": 1
+        }
+      },
+      "rejected_answers_with_multiple_entrypoint_definitions": {
+        "different_function_ast": 1
+      },
+      "rejected_empty_answer_channels": {},
+      "responses": 715,
+      "saved_passes": 542,
+      "verdict_stages_by_finish": {
+        "MAX_TOKENS": {
+          "candidate/candidate_error": 11,
+          "extraction/candidate_error": 14,
+          "test/fail": 1
+        },
+        "STOP": {
+          "candidate/candidate_error": 2,
+          "test/candidate_error": 31,
+          "test/fail": 114,
+          "test/pass": 542
+        }
+      }
+    },
+    "gpt-oss/hard": {
+      "extraction_comparison": {
+        "both_rejected": 10,
+        "same_program": 133
+      },
+      "extraction_reasons_by_finish": {
+        "length": {
+          "Empty answer": 10
+        }
+      },
+      "rejected_answers_with_multiple_entrypoint_definitions": {},
+      "rejected_empty_answer_channels": {
+        "thinking_only": 10
+      },
+      "responses": 143,
+      "saved_passes": 37,
+      "verdict_stages_by_finish": {
+        "length": {
+          "extraction/candidate_error": 10
+        },
+        "stop": {
+          "candidate/candidate_error": 42,
+          "test/candidate_error": 32,
+          "test/fail": 22,
+          "test/pass": 37
+        }
+      }
+    },
+    "gpt-oss/normal": {
+      "extraction_comparison": {
+        "both_rejected": 7,
+        "same_program": 136
+      },
+      "extraction_reasons_by_finish": {
+        "length": {
+          "Empty answer": 7
+        }
+      },
+      "rejected_answers_with_multiple_entrypoint_definitions": {},
+      "rejected_empty_answer_channels": {
+        "thinking_only": 7
+      },
+      "responses": 143,
+      "saved_passes": 57,
+      "verdict_stages_by_finish": {
+        "length": {
+          "extraction/candidate_error": 7
+        },
+        "stop": {
+          "candidate/candidate_error": 4,
+          "test/candidate_error": 54,
+          "test/fail": 21,
+          "test/pass": 57
+        }
+      }
+    },
+    "haiku/normal": {
+      "extraction_comparison": {
+        "both_rejected": 33,
+        "same_program": 110
+      },
+      "extraction_reasons_by_finish": {
+        "end_turn": {
+          "Expected one unambiguous entry-point Python code block": 33
+        }
+      },
+      "rejected_answers_with_multiple_entrypoint_definitions": {
+        "different_function_ast": 32,
+        "same_function_ast": 1
+      },
+      "rejected_empty_answer_channels": {},
+      "responses": 143,
+      "saved_passes": 56,
+      "verdict_stages_by_finish": {
+        "end_turn": {
+          "candidate/candidate_error": 2,
+          "extraction/candidate_error": 33,
+          "test/candidate_error": 28,
+          "test/fail": 24,
+          "test/pass": 56
+        }
+      }
+    }
+  },
+  "schema": "graybench_qhe_extraction_finish_audit_v1"
+}

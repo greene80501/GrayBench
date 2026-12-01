@@ -223,6 +223,39 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/audit_haiku_
   ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/haiku-last-fence-verified.json --check
 ```
 
+## Extraction rejections and provider finish reasons
+
+The offline verifier replayed the v4 and v5 parsers on 1,859 saved replies.
+Both assembled the same source for 1,759 replies and rejected the same 100.
+The report binds the saved requests, provider responses, extracted programs
+and prior evaluator receipts. It records the provider finish reason separately
+from extraction and test outcomes.
+
+| Reply set | Saved replies | Rejected at extraction | Recorded finish on rejected replies |
+| --- | ---: | ---: | --- |
+| Gemini 3.6 Flash Normal | 715 | 14 | 14 output limit |
+| Gemini 3.6 Flash Hard | 715 | 36 | 34 output limit, 2 ordinary stops |
+| GPT-OSS 20B Normal | 143 | 7 | 7 output limit |
+| GPT-OSS 20B Hard | 143 | 10 | 10 output limit |
+| Haiku 4.5 Normal | 143 | 33 | 33 ordinary stops |
+
+Both Gemini Hard ordinary-stop replies combined prose and an inline opening
+fence. All 17 GPT-OSS rejections had thinking text and empty final answer
+content. All 33 Haiku rejections contained competing visible definitions,
+and the function ASTs differed in 32. The saved Gemini Hard receipts also
+include one output-limit response that passed the tests. The finish reason
+helps explain a failure and does not by itself determine correctness.
+
+The [verified receipt](artifacts/published-qhe-replication-2026-12-01/extraction-finish-audit.json)
+can be rebuilt without provider calls or candidate execution.
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_extraction_finishes.py \
+  REPLICATION_ARCHIVE \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/extraction-finish-audit.json --check
+```
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
