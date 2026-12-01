@@ -164,7 +164,8 @@ def frozen_judge(suite, track, model, cache):
         return build_protected_setup(
             "batch-protected-value", model, cohort, (task,), cache=cache, repeats=2
         )
-    task = load_suite(suite, cache)[0]
+    task_number = 34 if track == "protected-sampler" else 0
+    task = load_suite(suite, cache)[task_number]
     if track == "native":
         cohort = freeze_native_cohort(
             (task,),
@@ -183,7 +184,11 @@ def frozen_judge(suite, track, model, cache):
         (task,),
         IMAGE,
         repeats=2,
-        evaluation_recipe="qhe0-size-domain-v1",
+        evaluation_recipe=(
+            "qhe34-trusted-algiers-bell-batch-graph-v1"
+            if track == "protected-sampler"
+            else "qhe0-size-domain-v1"
+        ),
         extraction="unique_entrypoint_fence_v4",
         protocol_version="3.3",
     )
@@ -198,6 +203,7 @@ def frozen_judge(suite, track, model, cache):
         for track in ("native", "protected", "protected-value")
     ]
     + [
+        pytest.param("hard", "protected-sampler", None, id="protected-sampler-hard"),
         pytest.param("normal", "native", "before", id="failed-before"),
         pytest.param("normal", "native", "after", id="failed-after"),
     ],
@@ -243,6 +249,11 @@ def test_imported_batch_runs_real_pinned_judges(ledger, suite, track, failed_pha
         from loopback_campaign_support import answer
 
         candidates = (answer(suite, True), answer(suite, False))
+    if track == "protected-sampler":
+        candidates = (
+            task.canonical_solution,
+            f"def {public.entry_point}(sample=None):\n    return {{}}\n",
+        )
     binding, _evaluate = prepare_sentinel(setup, (task,), cache)
     expected_outcomes = ("fail", "pass") if failed_phase == "before" else ("pass", "fail")
     controls = tuple(

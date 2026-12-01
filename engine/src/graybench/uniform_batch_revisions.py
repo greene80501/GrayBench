@@ -1,9 +1,10 @@
 """Pinned plans for controlled uniform and batch sampling exercises."""
 
+import json
 from pathlib import Path
 from textwrap import indent
 
-from graybench.identity import identity
+from graybench.identity import canonical, identity
 from graybench.judge import Judgment
 from graybench.provenance import source_manifest
 from graybench.seeded_count_revisions import LIMIT, LIMITS, PACKAGES
@@ -271,7 +272,8 @@ class UniformBatchJudge:
             "task_digest": task.digest,
             "public_contract_digest": task.public.digest,
             "public_contract": contract(self.number),
-            "sampler": sampler_spec(self.number),
+            # The checker uses the Python spec. Receipts validate its canonical JSON projection.
+            "sampler": json.loads(canonical(sampler_spec(self.number))),
             "inner": inner,
             "release_eligible": False,
         }
