@@ -42,9 +42,9 @@ def test_recipe_packet_binds_the_frozen_private_input(
     if use_frozen_map:
         frozen = {key: condition.model_dump(mode="json") for key, condition in conditions.items()}
         for suite in ("normal", "hard"):
-            frozen[f"{suite}/qiskitHumanEval/11"]["recipe"] = "qhe11-statevector-action-graph-v2"
+            frozen[f"{suite}/qiskitHumanEval/11"]["recipe"] = "qhe11-statevector-action-graph-v1"
             frozen[f"{suite}/qiskitHumanEval/103"]["recipe"] = (
-                "qhe103-fake-operation-catalog-graph-v2"
+                "qhe103-fake-operation-catalog-graph-v1"
             )
         map_path = tmp_path / ("frozen-" + "conditions" * 10) / "conditions.json"
         readable_map = readable_path(map_path)
@@ -89,13 +89,20 @@ def test_recipe_packet_binds_the_frozen_private_input(
             coverage_record["condition_map_sha256"] == sha256(readable_map.read_bytes()).hexdigest()
         )
         assert coverage["hard/qiskitHumanEval/11"]["condition"] == {
-            "recipe": "qhe11-statevector-action-graph-v2"
+            "recipe": "qhe11-statevector-action-graph-v1"
         }
     else:
         assert (
             coverage_record["checked_in_condition_map_sha256"]
             == sha256(module.CONDITIONS.read_bytes()).hexdigest()
         )
+        for suite in ("normal", "hard"):
+            assert coverage[f"{suite}/qiskitHumanEval/11"]["condition"] == {
+                "recipe": "qhe11-statevector-action-graph-v2"
+            }
+            assert coverage[f"{suite}/qiskitHumanEval/103"]["condition"] == {
+                "recipe": "qhe103-fake-operation-catalog-graph-v2"
+            }
     assert record["source_digest"] == coverage_record["engine_source_digest"]
     assert record["coverage_sha256"] == sha256(coverage_bytes).hexdigest()
     assert report["recipe_oracles_sha256"] == sha256(raw).hexdigest()

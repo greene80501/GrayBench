@@ -27,13 +27,18 @@ one entry.
 
 Some graph recipes support `"graph_call_exception_policy": "return-required-v1"`.
 The example condition map selects it for tasks 26, 27, 28, 30, 40, 45, 50, 51,
-55, 74, 75, 76, 79, 85, 88, 94, 95, 99, 102, 104, 110, 117, 120, 121, 123,
-125, 135 and 147 in both suites. Their trusted checks consume the candidate's
+55, 74, 75, 76, 79, 85, 88, 94, 95, 99, 100, 102, 104, 110, 112, 117, 120,
+121, 123, 125, 135 and 147 in both suites. Their trusted checks consume the candidate's
 return value on every call. An ordinary exception raised before the call
 returns is a candidate error. A returned value outside the graph schema
 remains unsupported. This option is bound into the condition
 and judge digests. The public requests and the trusted test code are identical
 across the two conditions.
+
+Tasks 11 and 103 select the version 2 recipes in the example condition map.
+Those versions require a normal return from every call. Both recipe versions
+use the same prompts and trusted checks. A frozen plan can still select the
+earlier recipe versions explicitly.
 
 For task 26, the trusted check calls the candidate once and verifies the
 returned DAG. An exception prevents that check from succeeding in either
