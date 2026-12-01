@@ -1,0 +1,78 @@
+{
+  "model": "gemini-3.6-flash",
+  "model_calls": 0,
+  "pinned_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "publication_eligible": false,
+  "published_cause_counts": {
+    "circ_to_gate_undefined": 5,
+    "fake_backend_import_failure": 5,
+    "ibm_runtime_missing": 38,
+    "qasm_importer_missing": 5
+  },
+  "published_source_manifest_sha256": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+  "published_source_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "remaining_cases": [
+    {
+      "local_status": "pass",
+      "payload_sha256": "23c120596e206c2ec7121938f38668f4b92f259e628636b5d25d4ecb96b54470",
+      "published_error": "undefined_entry_point",
+      "released_definition_line": 5,
+      "released_entry_point": "circ_to_gate",
+      "released_top_level_check_line": 26,
+      "sample": 0,
+      "task_id": "qiskitHumanEval/125"
+    },
+    {
+      "local_status": "pass",
+      "payload_sha256": "f73166d4cceb989bc5d935820c838ba6d476e9f82d26bef090cf13e3c7310838",
+      "published_error": "undefined_entry_point",
+      "released_definition_line": 5,
+      "released_entry_point": "circ_to_gate",
+      "released_top_level_check_line": 26,
+      "sample": 1,
+      "task_id": "qiskitHumanEval/125"
+    },
+    {
+      "local_status": "pass",
+      "payload_sha256": "b177669f114cc13445fb7d3b0d7fb7c73756a1a2fa07d5b3a8adc9fa97b798cd",
+      "published_error": "undefined_entry_point",
+      "released_definition_line": 5,
+      "released_entry_point": "circ_to_gate",
+      "released_top_level_check_line": 26,
+      "sample": 2,
+      "task_id": "qiskitHumanEval/125"
+    },
+    {
+      "local_status": "pass",
+      "payload_sha256": "d73018024ac87e6eb843004c62347510c0bc3b6e40d8e60ae31cb55dc1b8408a",
+      "published_error": "undefined_entry_point",
+      "released_definition_line": 5,
+      "released_entry_point": "circ_to_gate",
+      "released_top_level_check_line": 26,
+      "sample": 3,
+      "task_id": "qiskitHumanEval/125"
+    },
+    {
+      "local_status": "pass",
+      "payload_sha256": "ec66bb4e0b3009c087b3791d7e11c517c5b02b371d09280c09630edf9b4bbf12",
+      "published_error": "undefined_entry_point",
+      "released_definition_line": 5,
+      "released_entry_point": "circ_to_gate",
+      "released_top_level_check_line": 26,
+      "sample": 4,
+      "task_id": "qiskitHumanEval/125"
+    }
+  ],
+  "replays": {
+    "fake_backend_plan_sha256": "b8dbe2edf13bb27d27c6e528eb3aba8f732ef69b2d1b793bdf455b0accfc7abe",
+    "fake_backend_verdicts_sha256": "5e5bef0675728b1d24aedeb4e8b4a284daa4a06b3164f836f39aeb7a69691c1c",
+    "image_without_qiskit_ibm_runtime": "sha256:b0b93c2919e09615e32cf09983e5042476147a4b759f8ab8325049a7721cf207",
+    "qasm_report_sha256": "0501555dd36cde6cf4fe77797a1bd3863163b8177be06e2fb2ace5cedf35891c",
+    "runtime_report_sha256": "49277a44b0b2e2ab2fd2553b97ca6666e64f72ded246a306cdb649cb03f2e497"
+  },
+  "reproduced_dependency_failures": 48,
+  "source_receipt_digest": "58ffdfe1779221e5c71c4bc04a080a98cbba4309c59ae5109114b5208b774a7a",
+  "suite": "hard",
+  "unchanged_archived_results_replayed": 53,
+  "unchanged_native_worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e"
+}

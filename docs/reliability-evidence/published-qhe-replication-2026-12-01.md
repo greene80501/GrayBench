@@ -35,11 +35,22 @@ All five OpenQASM importer failures came from samples of task 94. The same
 answers and tests passed again in the pinned image. In a derived image with
 identical package inventories and an unusable importer, all five reproduced
 the published missing-library error. The runtime verifier detected the broken
-importer through its OpenQASM 3 round-trip check. Together with the IBM
-Runtime intervention, these controls reproduce 43 of the 53 saved-answer
-disagreements. They establish the effect of those dependencies in GrayBench.
-The complete historical image remains unverified.
+importer through its OpenQASM 3 round-trip check.
 [OpenQASM dependency replay](artifacts/published-qhe-replication-2026-12-01/gemini-hard-qasm-dependency-replay.json)
+
+Disabling IBM Runtime also reproduced the five logged fake-backend import
+failures on tasks 19, 22 and 102 with identical candidate and test bytes.
+Those candidates use the IBM Runtime fake-provider module with a legacy
+Qiskit fallback. The exact missing imports occurred on the fallback path.
+Together the dependency interventions reproduce 48 of the 53 saved-answer
+disagreements. The complete historical image remains unverified.
+
+The remaining five disagreements all came from task 125. Each released
+answer defines `circ_to_gate` at module scope, and the released test calls
+`check(circ_to_gate)` at module scope. All five pass the exact Native replay.
+The historical logs say the function was undefined. The released artifacts
+leave that historical execution path unresolved.
+[Combined Hard discrepancy audit](artifacts/published-qhe-replication-2026-12-01/gemini-hard-disagreement-attribution.json)
 
 The fresh run used the Gemini API and published prompt template. Its requests
 specified temperature 0.8 and an 8,192-token cap. Google’s Gemini 3.6 Flash
