@@ -226,6 +226,15 @@ fixture, one stayed pending, and a supplied rejection took precedence.
 Changed notes and a replacement evidence chain failed verification.
 [Admission verification receipt](artifacts/holdout-admission-smoke-2026-12-01.json)
 
+The current installed wheel repeated that qualification on a synthetic
+Normal and Hard task pair. Linux ran all six controls and Windows
+reconstructed the identical admission target from the sealed receipts.
+The fixture stayed pending with one disposable signer and was admitted
+with two. All 44 selected installed holdout and signed-review checks passed
+on Windows, including the private-roster test with the pinned cache.
+An independently authored split and reviewer assessments remain pending.
+[Current installed qualification](artifacts/installed-holdout-admission-1328ce-2026-12-02.json)
+
 ## Plan, run and verify the admitted cohort
 
 The holdout campaign uses the usual model spec and response ledger. The

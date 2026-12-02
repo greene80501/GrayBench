@@ -1,0 +1,40 @@
+{
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "engine_wheel_sha256": "65c8e0cfcb6c78fe65a3c56426eca46235e53c6bd8112d8f5db6fb512071c952",
+  "fixture_only": true,
+  "identical_admission_target": "5eda0382c4863f49ccf85f69159f777dd88f3d857feba6b11b99c946136641e8",
+  "independent_reviewer_signatures": 0,
+  "one_disposable_approval_state": "awaiting_approvals",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "sandbox_qualification": {
+    "completed_controls": 6,
+    "completed_without_candidate_call": 0,
+    "evidence_chain_head": "e531a3a3a50fae2774c3973d164b992aa086b50607c62425daa9ed505230bc0b",
+    "evidence_sha256": "2cbd63c195f6341cb27742263bcd165c9d41174fb0745cef656f3af9137e9633",
+    "mismatched_controls": 0,
+    "outcomes": {
+      "fail": 2,
+      "pass": 4
+    },
+    "plan_digest": "8031db02951479c2da75ffd07d55edb9dc2443caa76f25f70fdd6c1cee3096f0",
+    "planned_controls": 6,
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "review_target_digest": "5a45972daea4927c172be9eb7afa08d44ef82e05298b1106bfff1d911c92fa12",
+    "state": "passed"
+  },
+  "target_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "two_disposable_approvals_state": "admitted",
+  "windows_installed_checks": {
+    "junit_sha256": {
+      "cached-case.xml": "8707ca16102babf4569b2e0409ce5a4f6b6f17050dbda47cf5033790c18c0662",
+      "junit.xml": "9b87db4ef851542ab1c73317b5053f5e795ded0b8ec646d43fe7969a619e55df"
+    },
+    "passing": 44,
+    "unresolved_skips": 0
+  }
+}
