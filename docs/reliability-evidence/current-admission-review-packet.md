@@ -308,6 +308,16 @@ The plan has SHA-256
 The report has SHA-256
 `20db0036f4ac94f6525b4a4714f74ea29b137df974c788bb8cdbb118b0a56a94`.
 
+The installed-engine replay exposed a version mismatch in the audit.
+It applied the original Schmidt result limit to the revised oracle's
+case roster and rejected a valid coefficient of 1.0000000000000002.
+The audit now selects the exact oracle named in the frozen manifest,
+as the benchmark judge already does. Both installed packages reproduced
+all 26,260 expected decisions over 3,788 inputs, with byte-identical
+reports. A regression test exercises both versioned limits at the
+unit boundary.
+[Installed host verification](artifacts/current-installed-state-oracles-2026-12-01.json)
+
 ### Task 139 Schmidt coefficient rounding
 
 The cross-platform audit found eight false rejections in the v1 shape
@@ -641,6 +651,19 @@ Linux and Windows prepared the same 1,812 requests from six adapters
 and 302 pinned task records. Each request carried the exact published
 task text in its user input. The audit used no model requests.
 [Adapter rendering receipt](artifacts/current-protected-review-2026-12-01/external-replay-adapter-rendering.json)
+
+### Pauli evolution absolute error
+
+The Task 116 judge matched all 34 authored controls across Normal and
+Hard. At a declared complex-entry absolute tolerance of `1e-10`, both
+suites accepted the perturbation of about `5e-11` on all 80 inputs and
+rejected the perturbation of about `2e-10` on those same inputs. The other
+controls exercise valid implementations, tensor order, time direction,
+global phase and the required matrix format. Windows verified the Linux
+log using the exact current engine. The unsigned requirement map and
+raw controls are retained under
+`outputs/current-engine-review-controls-20261201/evolution/`.
+[Task 116 controls](artifacts/current-pauli-tolerance-controls-2026-12-01.json)
 
 ## Task 108 Choi subsystem requirements
 

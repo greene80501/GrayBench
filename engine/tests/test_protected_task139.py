@@ -1,5 +1,6 @@
 """Task 139's value revision checks Schmidt mathematics, not Qiskit object identity."""
 
+import importlib.util
 import math
 import os
 from itertools import permutations
@@ -55,6 +56,41 @@ def test_schmidt_accepts_product_basis_with_sorted_subsystem_order():
     answer = [term(1.0, basis(0), basis(2))]
     assert check(state((4, 1, 0)), [2, 0], answer)["passed"] is True
     assert check(state((4, 1, 0)), [2, 0], [term(1, basis(0), basis(1))])["passed"] is False
+
+
+@pytest.mark.parametrize(
+    ("oracle", "accepted"),
+    ((semantic.TASK139_ORACLE, False), (semantic.TASK139_ORACLE_V2, True)),
+)
+def test_state_oracle_audit_respects_frozen_schmidt_result_limit(monkeypatch, oracle, accepted):
+    pytest.importorskip("qiskit")
+    path = Path(__file__).resolve().parents[2] / "docs/reliability-evidence/audit_state_oracles.py"
+    spec = importlib.util.spec_from_file_location("audit_state_oracles", path)
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+
+    amplitude = math.nextafter(1.0, math.inf)
+    rounded_answer = [term(amplitude, basis(0), basis(0))]
+    task = "normal/qiskitHumanEval/139"
+    monkeypatch.setitem(
+        audit.GENERATORS, 139, lambda *_: {"rounded-answer": (rounded_answer, accepted)}
+    )
+    case = {
+        "case_id": "rounded-unit-coefficient",
+        "digest": "a" * 64,
+        "call": {"args": [state((0, 1, 0)), [0, 1]], "kwargs": {}},
+    }
+    result = audit.run(
+        {
+            task: {
+                "judge_manifest": {"oracle": oracle},
+                "protected_judge_digest": "b" * 64,
+                "cases": [case],
+            }
+        }
+    )
+    expected = "accepted" if accepted else "rejected"
+    assert result[task]["outcomes"]["rounded-answer"][expected] == [case["digest"]]
 
 
 def test_schmidt_accepts_reordered_phased_and_rotated_degenerate_terms():

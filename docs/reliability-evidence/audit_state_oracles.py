@@ -4,22 +4,31 @@ import argparse
 import json
 import math
 from collections import Counter
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
-from graybench.evolution_value import check_evolution_matrix
+from qiskit import QuantumCircuit
+from qiskit import __version__ as qiskit_version
+from qiskit.quantum_info import Pauli, Statevector, schmidt_decomposition
+from scipy.linalg import expm
+
+from graybench.evolution_value import TASK116_ORACLE, check_evolution_matrix
 from graybench.identity import canonical, identity
 from graybench.protected_semantic_judge import (
+    TASK20_ORACLE,
+    TASK20_ORACLE_V2,
+    TASK62_ORACLE,
+    TASK62_ORACLE_V2,
+    TASK139_ORACLE,
+    TASK139_ORACLE_V2,
+    TASK139_RESULT_LIMIT_V2,
     _task20_ghz_value,
     _task62_bb84_value,
     _task139_schmidt_value,
 )
 from graybench.provenance import source_manifest
-from qiskit import QuantumCircuit
-from qiskit import __version__ as qiskit_version
-from qiskit.quantum_info import Pauli, Statevector, schmidt_decomposition
-from scipy.linalg import expm
 
 FAMILIES = (20, 62, 116, 139)
 
@@ -171,18 +180,15 @@ GENERATORS = dict(
         strict=True,
     )
 )
-ORACLES = dict(
-    zip(
-        FAMILIES,
-        (
-            _task20_ghz_value,
-            _task62_bb84_value,
-            check_evolution_matrix,
-            _task139_schmidt_value,
-        ),
-        strict=True,
-    )
-)
+ORACLES = {
+    20: {TASK20_ORACLE: _task20_ghz_value, TASK20_ORACLE_V2: _task20_ghz_value},
+    62: {TASK62_ORACLE: _task62_bb84_value, TASK62_ORACLE_V2: _task62_bb84_value},
+    116: {TASK116_ORACLE: check_evolution_matrix},
+    139: {
+        TASK139_ORACLE: _task139_schmidt_value,
+        TASK139_ORACLE_V2: partial(_task139_schmidt_value, result_limit=TASK139_RESULT_LIMIT_V2),
+    },
+}
 
 
 def prepare(roster_path, coverage_path):
@@ -204,6 +210,8 @@ def prepare(roster_path, coverage_path):
             continue
         declared = row["judge_manifest"]
         published = coverage["tasks"][key]
+        if declared.get("oracle") not in ORACLES[number]:
+            raise ValueError(f"Unexpected frozen oracle for {key}")
         if declared["source_task_digest"] != published["source_task_digest"] or (
             identity(declared) != row["protected_judge_digest"]
             or published["judge_digest"] != row["protected_judge_digest"]
@@ -229,7 +237,11 @@ def prepare(roster_path, coverage_path):
         "roster_sha256": sha256(raw_roster).hexdigest(),
         "coverage_sha256": sha256(raw_coverage).hexdigest(),
         "tasks": {
-            k: {"judge": r["protected_judge_digest"], "cases": len(r["cases"])}
+            k: {
+                "judge": r["protected_judge_digest"],
+                "oracle": r["judge_manifest"]["oracle"],
+                "cases": len(r["cases"]),
+            }
             for k, r in scopes.items()
         },
     }
@@ -240,6 +252,7 @@ def run(scopes):
     report = {}
     for key, task in scopes.items():
         number = int(key.rsplit("/", 1)[1])
+        oracle = ORACLES[number][task["judge_manifest"]["oracle"]]
         outcomes, failures = {}, Counter()
         maxima = {}
         for case in task["cases"]:
@@ -247,7 +260,7 @@ def run(scopes):
             if case["call"]["kwargs"]:
                 raise ValueError("Unexpected keyword arguments in trusted case")
             for name, (value, expected) in GENERATORS[number](*args).items():
-                result = ORACLES[number](*args, value)
+                result = oracle(*args, value)
                 if result["passed"] is not expected:
                     raise ValueError(
                         f"{key} {case['case_id']} {name} differs from the reference: {result}"

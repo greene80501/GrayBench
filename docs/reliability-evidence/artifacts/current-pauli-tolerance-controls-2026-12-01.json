@@ -1,0 +1,48 @@
+{
+  "control_count": 34,
+  "control_log_sha256": "673f46318e7e3efa4658144afba884b5db5abb9b4530e22d55e8f0a1cfbffc7e",
+  "matched": 34,
+  "outcomes": {
+    "candidate_error": 4,
+    "fail": 22,
+    "pass": 8
+  },
+  "provider_requests": 0,
+  "requirements_sha256": "3f3cc33242e87fa885a180daf0c450a24b4da0d9279b9e50f121eaf5980daa7d",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "status": "authored controls verified against the frozen current judge",
+  "tolerance_controls": [
+    {
+      "calls": 80,
+      "case_key": "normal/qiskitHumanEval/116/inside-absolute-error",
+      "max_absolute_error": 5.000000413701855e-11,
+      "min_absolute_error": 4.9999782092413625e-11,
+      "outcome": "pass"
+    },
+    {
+      "calls": 80,
+      "case_key": "normal/qiskitHumanEval/116/outside-absolute-error",
+      "max_absolute_error": 2.000000165480742e-10,
+      "min_absolute_error": 1.9999979450346927e-10,
+      "outcome": "fail"
+    },
+    {
+      "calls": 80,
+      "case_key": "hard/qiskitHumanEval/116/inside-absolute-error",
+      "max_absolute_error": 5.000000413701855e-11,
+      "min_absolute_error": 4.9999782092413625e-11,
+      "outcome": "pass"
+    },
+    {
+      "calls": 80,
+      "case_key": "hard/qiskitHumanEval/116/outside-absolute-error",
+      "max_absolute_error": 2.000000165480742e-10,
+      "min_absolute_error": 1.9999979450346927e-10,
+      "outcome": "fail"
+    }
+  ],
+  "validation_hosts": [
+    "Linux",
+    "Windows"
+  ]
+}
