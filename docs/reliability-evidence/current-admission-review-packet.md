@@ -359,6 +359,31 @@ current engine source. In the reconciled worklist, 180 offline cards
 still have no control receipts, including 20 with documented findings.
 [Matrix and circuit receipt](artifacts/protected-matrix-controls-2026-12-02.json)
 
+### Protected input preservation and routing
+
+The current Native sandbox ran 12 authored controls against the exact
+pinned tests for Tasks 147 and 148. Both suites accepted a fixed
+controlled-Y circuit that discarded the supplied input and a routed
+circuit that moved a gate to the wrong wire. Both suites also accepted the
+references and rejected the known wrong controls used to calibrate their
+test path.
+
+The corresponding Protected conditions ran 32 controls across both
+suites. The revised checkers accepted 14 correct alternatives and
+rejected 18 incorrect results. Task 147 rejected an answer that discarded
+the supplied operations while keeping the circuit width. Task 148
+rejected a changed spectator wire with the same gate count, a wrong
+CX direction and altered parameters or same-wire order. The independent
+routers completed all 11 calls per passing answer.
+
+Linux executed the controls. Linux and Windows verified the Protected
+packet and linked 16 public requirements and four documented findings.
+The packet contains 246 controls on 36 current-source cards. The
+reconciled worklist still has 176 offline cards without control
+receipts, including 16 with documented findings. Native and Protected
+use their respective frozen prompts and interfaces for these diagnostics.
+[Circuit preservation and routing receipt](artifacts/protected-routing-controls-2026-12-02.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
