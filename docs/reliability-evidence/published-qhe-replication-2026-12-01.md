@@ -8,6 +8,71 @@ contains 143 tasks per suite after the eight external-service exclusions.
 [Quantum Leap Table 2](https://arxiv.org/html/2610.28678v1#S4.T2) ·
 [Released artifacts](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71)
 
+## Alignment with GrayBench's pinned task revisions
+
+The published export and GrayBench's pinned datasets have the same 151
+task IDs per suite. The table describes the 143 offline IDs in each.
+The matched columns require the exact public prompt text and entry point.
+
+| Test source comparison | Normal | Hard | Normal, matched | Hard, matched |
+| --- | ---: | ---: | ---: | ---: |
+| Byte-identical | 13 | 13 | 11 | 11 |
+| Python syntax trees match after clearing assertion messages | 117 | 115 | 108 | 111 |
+| Other changes in the test syntax tree | 13 | 15 | 8 | 11 |
+| Total | 143 | 143 | 127 | 133 |
+
+The middle row classifies source differences. Assertion messages can change
+what happens when a check fails. The auditor changes only its temporary
+syntax trees. All runtime replays use the unmodified source of the selected
+revision. For example, the two versions of Task 125 refer to the function
+under test differently inside the checker. The revisions of Task 104 even
+specify different entry points. The paper's generation wrapper and historical
+runtime are additional comparison conditions.
+
+Windows and Linux reproduced the same receipt from the published manifest and
+the two pinned dataset digests. The receipt lists the changed task IDs and
+covers both the full and offline rosters. [Alignment receipt](artifacts/published-qhe-replication-2026-12-01/task-alignment.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_task_alignment.py \
+  REPLICATION_ARCHIVE PINNED_CACHE \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/task-alignment.json --check
+```
+
+### Test revision replay on matched prompts
+
+All five released Gemini 3.6 Flash answers for each of the 19 matched tasks
+in the last test category were graded with the exact pinned test bytes.
+The other side of each comparison uses the earlier Native replay of the
+same exported code and exact released test bytes. Both sides use the
+same worker, evaluator image, function name and exception policy.
+
+| Suite | Saved answers | Passes with released tests | Passes with pinned tests | Gained | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Normal | 40 | 22 | 28 | 6 | 0 |
+| Hard | 55 | 29 | 29 | 5 | 5 |
+
+Task 71's published test expects a circuit with three qubits. The pinned
+test expects two. On Hard Task 9, the pinned test checks the returned
+circuit's barriers, and all five saved answers failed that assertion.
+The unchanged total for the Hard subset therefore masks ten individual
+verdict changes. This experiment covers the specified source changes
+on matching tasks. It leaves the effects of different public prompts
+and of assertion-message changes unmeasured.
+
+The plan was written before execution and contains the exact input receipt
+and payload hashes. Linux ran the 95 isolated judgments. Linux and Windows
+reconstructed the plan and verified all the saved verdicts. The retained
+plan and logs are under `REPLICATION_ARCHIVE/matched-test-revision-diagnostic/`.
+The experiment made zero provider requests. [Replay receipt](artifacts/published-qhe-replication-2026-12-01/test-revision-replay.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_test_revision.py \
+  verify REPLICATION_ARCHIVE PINNED_CACHE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
+```
+
 ## Gemini 3.6 Flash
 
 | Pass@1 condition | Normal | Hard |
