@@ -1,0 +1,30 @@
+{
+  "bundle_manifest_sha256": "4200a2d46977838a6419ae4db5ebe8ef9d2e4a3e30186bcd908846dadb8e9722",
+  "candidate_max_elapsed_ns": 793004501,
+  "candidate_median_elapsed_ns": 70737204,
+  "candidate_timed_case_count": 3840,
+  "control_kinds": {
+    "fresh_value": 24,
+    "recipe": 262
+  },
+  "controls": {
+    "fail": 143,
+    "pass": 143
+  },
+  "engine_source_digest": "0ce627be69a4eab47fdb9f1e2039a2d17e9ad46e4b3f6ef25fabfb6e29c3b5b4",
+  "fresh_value_case_outcomes": {
+    "returned": 3840
+  },
+  "fresh_value_startup_rechecks": 0,
+  "frozen_controls_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614",
+  "ledger_chain": "ad5ddf2f8123a785297cab7b4edeb7267eeb36c4bf0d77d25b2a601f91a8efb1",
+  "plan_digest": "b013e2b4909eee6c15e65377d4a1ae75bd5bc8188bfe3dcd6a161e793ef5878c",
+  "provider_requests": 0,
+  "run_id": "5d4444d0c3d744baa68ea2b967c7e85d",
+  "seal_record_sha256": "23be551354ce34fefe859e015dec65324684a5f645308cfe04d319abde8f95b5",
+  "suite": "normal",
+  "tasks": 143,
+  "terminal_result_sha256": "904a7f646020d705f964b820aa14cbf2247c9d7e295538057ebb6a4bcc72267e",
+  "track": "protected",
+  "verified_on": "Windows"
+}

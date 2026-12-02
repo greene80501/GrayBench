@@ -1,0 +1,61 @@
+{
+  "candidate_executions": 0,
+  "controls": 1144,
+  "current_projection_sha256": "00cb0e3e4ce37f3879fe5d6426ea7dcb3126d287cb394539ac037075427fcc4d",
+  "current_source": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "earlier_projection_sha256": "6b159026c498406382cd37cb3865603e6bdb848ab5662eca348131e202b3eca6",
+  "earlier_source": "0ce627be69a4eab47fdb9f1e2039a2d17e9ad46e4b3f6ef25fabfb6e29c3b5b4",
+  "groups": {
+    "native/hard": {
+      "controls": 286,
+      "current_setup_digest": "c75d7f0bdaa269ef8b94c19ba226512a532a7ac8b1506b179785cc88b5fb5071",
+      "earlier_setup_digest": "65772e0963770f2305678f0533f81a699b1527905108bf6468dbd2124d988cb9",
+      "frozen_controls_sha256": "1ad75486d88b9fe967dc1b8f9ee2cee2431b9616c5e66f112519fa33c589ba80",
+      "judge_ids_changed": 143,
+      "provenance_fields": {
+        "cohort_digest": 143
+      },
+      "request_ids_changed": 143,
+      "tasks": 143
+    },
+    "native/normal": {
+      "controls": 286,
+      "current_setup_digest": "5cb58ba106687cfe92a9d1c36e1b8c5418b75c64e5aa89ec6b8931c27d17694d",
+      "earlier_setup_digest": "b726ba11ae7f9856a4429b73529f7c0ce6bdaa17fbf76c370274dddc65729266",
+      "frozen_controls_sha256": "3d5fd83bc443c39691a3f72964f7a0adaafd28406a7ed068a354d5274d6b012e",
+      "judge_ids_changed": 143,
+      "provenance_fields": {
+        "cohort_digest": 143
+      },
+      "request_ids_changed": 143,
+      "tasks": 143
+    },
+    "protected/hard": {
+      "controls": 286,
+      "current_setup_digest": "4256857536cd7839a2fd149e3e2a54828fb0d526eb5b4fdc56517fe5fd2574f6",
+      "earlier_setup_digest": "e08c7e38fb0d1bee078c69a08dbbef991d34d8b1e9ac52ee4d6f9f40813c7c70",
+      "frozen_controls_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf",
+      "judge_ids_changed": 131,
+      "provenance_fields": {
+        "source": 131
+      },
+      "request_ids_changed": 143,
+      "tasks": 143
+    },
+    "protected/normal": {
+      "controls": 286,
+      "current_setup_digest": "358db2a7d786798e07df0efdb4d864b43d6ddd333aee80704cf2097dfc324922",
+      "earlier_setup_digest": "ea02d97d70c661de84e7f2b166d423ef263262fa7f40ddc282cb2a0ddb0c6d63",
+      "frozen_controls_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614",
+      "judge_ids_changed": 131,
+      "provenance_fields": {
+        "source": 131
+      },
+      "request_ids_changed": 143,
+      "tasks": 143
+    }
+  },
+  "projection_script_sha256": "f7e90e116b268a979e4810eac9f10b1b2787780731f0972ef3f3b9a0a7170ce2",
+  "provider_requests": 0,
+  "tasks": 572
+}

@@ -62,6 +62,34 @@ calling workspace. The complete report SHA-256 is
 incomplete report SHA-256 is
 `323d0c741882fbcc08d115def82ca6c3ff71a47b89f0025e07f4939f543bf3f2`.
 
+## Local GPT-OSS 20B pilot
+
+The December 1 pilot froze four development tasks before dispatch. In each
+suite, it selected the first archived ordinary stop with final text and the
+first archived output-limit response with an empty final answer. It sent the
+original pinned task prompts on their own. Both stages requested a context
+window of 24,576 tokens, temperature 0, top-k 1 and medium reasoning. The
+planner verified that the HTTP requests varied only in `num_predict`.
+The two stages used the same server-observed Ollama model digest.
+
+| Requested cap | Ordinary stops | Output-limit finishes | Extracted answers |
+| --- | ---: | ---: | ---: |
+| 8,192 | 4/4 | 0/4 | 4/4 |
+| 16,384 | 4/4 | 0/4 | 4/4 |
+
+All four pairs had identical final answer bytes. The two tasks that hit
+8,192 tokens in the earlier run stopped at 792 and 1,334 tokens in both
+pilot stages. The archived requests used the paper's prompt wrapper and a
+12,288-token context. This pilot leaves the effect of each historical
+setting unresolved. It measures generation and extraction on four
+development tasks and makes zero hosted API requests.
+
+The [verification receipt](artifacts/local-gpt-oss-budget-pilot-2026-12-01.json)
+records the selection rule, prior request digests, exact plan, model
+observations, both sealed ledger anchors and the offline extraction
+audit. The retained inputs and the launch script are under
+`outputs/local-gpt-oss-cap-pilot-20261201/` in the benchmark workspace.
+
 [chat]: https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
 [responses]: https://developers.openai.com/api/docs/guides/reasoning?api-mode=responses&site_locale=en
 [gemini]: https://aistudio.google.com/api-reference/generate-content

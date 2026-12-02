@@ -588,6 +588,32 @@ findings across the four cards. Both platforms reproduced the unsigned
 notes from the frozen packet and log.
 [Conditional preparation controls](conditional-preparation-judges.md#isolated-controls-for-parser-v6)
 
+## Task 140 v2 qualification and external replay revision
+
+On the Task 140 v2 engine, Protected Normal accepted all 143 positive
+controls and rejected all 143 negative controls. Windows replayed the
+sealed Linux ledger. All 3,840 calls in the 24 structured value controls
+returned without a startup recheck. The remaining 262 controls exercised
+the recipe judges. [Protected Normal receipt](artifacts/current-protected-review-2026-12-01/task140-v2-protected-normal.json)
+
+The engine with external-answer replay rebuilt all four offline plans.
+The comparison matched all 572 public tasks, prepared request bodies,
+endpoint paths and public headers. All 1,144 authored controls produced
+the same executable input and public prefix. The runtime and private
+judge input digests also matched. Native judge identities changed with
+their cohort provenance. The recipe judge identities changed with their
+full engine source manifests. Both metadata changes were checked against
+the respective frozen source or cohort before comparing the remaining
+manifest fields. This comparison used no Docker or provider calls.
+[Source comparison receipt](artifacts/current-protected-review-2026-12-01/external-replay-source-comparison.json)
+
+The regenerated unsigned packet for this engine verified all 12 files.
+It binds 286 offline cards, 3,840 private value calls and 262 recipe
+payloads to the new source, with 16 service-dependent cards listed
+separately. The packet retains 82 historical controls. Current-source
+control logs and independent assessments remain open.
+[Review packet receipt](artifacts/current-protected-review-2026-12-01/external-replay-review-packet.json)
+
 ## Task 108 Choi subsystem requirements
 
 The default Protected plans now select the Task 108 v3 condition for both

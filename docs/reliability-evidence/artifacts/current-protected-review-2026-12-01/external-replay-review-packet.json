@@ -1,0 +1,41 @@
+{
+  "bundle_verification": {
+    "audit_sha256": "29cf432214a57b79b640229ce6bb84e86e86049329095400c4374be11bbc0140",
+    "control_count": 82,
+    "covered_task_count": 12,
+    "declared_frozen_judge_control_count": 0,
+    "different_source_bound_control_count": 0,
+    "different_source_bound_task_keys": [],
+    "false_pass_count": 8,
+    "false_rejection_count": 0,
+    "independent_review": false,
+    "inventory_source_bound_control_count": 0,
+    "inventory_source_bound_task_keys": [],
+    "inventory_source_matches_running_source": true,
+    "manifest_sha256": "d1f63d429462761a9e1bf51bd157b40bcfa4687b010971a8cb4c1e4021d46a6a",
+    "publication_eligible": false,
+    "uncovered_task_count": 290,
+    "verified": true
+  },
+  "prompt_and_cases_verified": {
+    "bound_current_source_controls": 0,
+    "coverage_sha256": "7fb644501a12e057f0ed0e3f34246c265a314a43a90c0dc28fb8781714e28e52",
+    "files_verified": 12,
+    "historical_controls": 82,
+    "manifest_sha256": "d1f63d429462761a9e1bf51bd157b40bcfa4687b010971a8cb4c1e4021d46a6a",
+    "population": {
+      "excluded_external_service": 16,
+      "pending_independent_review": 286
+    },
+    "private_calls": 3840,
+    "private_cases_sha256": "e0e4084134db0a1a4826acee335eabdeaf960e24c274ac9e980a0b148d1fdea2",
+    "publication_eligible": false,
+    "recipe_cards": 262,
+    "recipe_oracles_schema_version": "2",
+    "recipe_oracles_sha256": "05075ac0bc69b49d55b025a368a9454101970064c15d7703a22e6b785c35a13c",
+    "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+    "target_sha256": "73ea7e76d366c98e0527dece806031e0ddeff7ebe524f9f933bcc8f23b328157",
+    "value_cards": 24
+  },
+  "provider_requests": 0
+}
