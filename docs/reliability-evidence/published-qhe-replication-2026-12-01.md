@@ -190,9 +190,14 @@ with that direct entry-point call in either suite.
 I replayed those 46 candidates in the pinned image with identical
 candidate and test bytes. The shared-namespace worker passed all 46.
 Giving the test function a separate globals dictionary reproduced the
-published error on all 46, including all five Gemini 3.6 Flash replies.
-The experiments reproduce those error messages without establishing
-which namespace the historical runner used.
+published error on all 46. The five Gemini 3.6 Flash payload hashes match
+the five task 125 records in the combined Hard discrepancy audit. Together
+with the 48 dependency cases, this accounts for all 53 published error
+signatures in controlled replays.
+
+The historical Qiskit HumanEval runner and image remain unverified. The
+released scoring_v2 workers are documented for QuantumBenchEval T2 and T6.
+[Published replay scope](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/scoring_v2/README.md)
 
 The [namespace auditor](audit_task125_namespace.py) freezes the two
 worker identities, published test and 46 candidate payloads before
