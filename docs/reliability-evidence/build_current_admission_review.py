@@ -135,6 +135,7 @@ def build(
     include_recipe_oracles=False,
     condition_map=None,
     recipe_schema_version=RECIPE_SCHEMA_VERSION,
+    control_logs=(),
 ):
     if recipe_schema_version not in ("1", RECIPE_SCHEMA_VERSION):
         raise ValueError("Unsupported recipe oracle packet version")
@@ -194,7 +195,7 @@ def build(
 
     with tempfile.TemporaryDirectory(prefix=".review-", dir=output.parent) as temporary:
         staging = Path(temporary) / "packet"
-        staging.mkdir(mode=0o700 if include_recipe_oracles else 0o777)
+        staging.mkdir(mode=0o700 if include_recipe_oracles or control_logs else 0o777)
         inventory_file = write_json(staging, "inventory.json", inventory.model_dump(mode="json"))
         review_paths = []
         for entry in archived["reviews"]:
@@ -205,12 +206,43 @@ def build(
             with path.open("xb") as stream:
                 stream.write(raw)
             review_paths.append(path)
+        current_reviews = {}
+        for input_path in control_logs:
+            raw = read_regular_file(
+                readable_path(input_path), limit=64 * 1024**2, label="Current oracle control log"
+            )
+            digest = sha256(raw)
+            if digest in current_reviews:
+                raise ValueError("Duplicate current oracle control log")
+            name = f"current-control-{digest}.jsonl"
+            with (staging / name).open("xb") as stream:
+                stream.write(raw)
+            current_reviews[digest] = {"file": name, "bytes": len(raw), "sha256": digest}
+        added_reviews = [current_reviews[digest] for digest in sorted(current_reviews)]
+        review_paths.extend(staging / entry["file"] for entry in added_reviews)
         audit = audit_control_coverage(inventory, cache, tuple(review_paths))
+        current_observations = [
+            control
+            for task in audit["tasks"]
+            for control in task["controls"]
+            if control["artifact_file_sha256"] in current_reviews
+        ]
+        if any(
+            artifact["source_digest"] != source
+            for artifact in audit["artifacts"]
+            if artifact["file_sha256"] in current_reviews
+        ) or any(not row["declared_frozen_judge_matches_card"] for row in current_observations):
+            raise ValueError("Current controls must match the campaign source and frozen judges")
         audit_file = write_json(staging, "audit.json", audit)
         manifest = write_json(
             staging,
             "manifest.json",
-            {**archived, "inventory": inventory_file, "audit": audit_file},
+            {
+                **archived,
+                "inventory": inventory_file,
+                "audit": audit_file,
+                "reviews": [*archived["reviews"], *added_reviews],
+            },
         )
         coverage = write_json(
             staging,
@@ -251,7 +283,7 @@ def build(
             "population": dict(Counter(row["disposition"] for row in review_rows.values())),
             "value_cards": checks["tasks"],
             "private_calls": sum(checks["oracle_cases_by_task"].values()),
-            "historical_controls": audit["control_count"],
+            "historical_controls": verified_archive["control_count"],
             "bound_current_source_controls": verified["inventory_source_bound_control_count"],
             "manifest_sha256": manifest["sha256"],
             "target_sha256": target_file["sha256"],
@@ -259,6 +291,14 @@ def build(
             "coverage_sha256": coverage["sha256"],
             "publication_eligible": False,
         }
+        if added_reviews:
+            report["current_controls"] = {
+                "logs": len(added_reviews),
+                "observations": len(current_observations),
+                "unexpected_outcomes": sum(
+                    row["actual"] != row["expected"] for row in current_observations
+                ),
+            }
         if include_recipe_oracles:
             recipe_oracles = write_json(
                 staging,
@@ -280,7 +320,16 @@ def build(
     return report
 
 
-def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False, condition_map=None):
+def replay_packet(
+    cache,
+    normal,
+    hard,
+    packet,
+    *,
+    include_recipe_oracles=False,
+    condition_map=None,
+    control_logs=(),
+):
     packet = readable_path(packet)
     recipe_schema_version = RECIPE_SCHEMA_VERSION
     if include_recipe_oracles:
@@ -299,6 +348,7 @@ def replay_packet(cache, normal, hard, packet, *, include_recipe_oracles=False, 
             include_recipe_oracles=include_recipe_oracles,
             condition_map=condition_map,
             recipe_schema_version=recipe_schema_version,
+            control_logs=control_logs,
         )
         files = tuple(rebuilt.iterdir())
         for file in files:
@@ -324,6 +374,13 @@ def main():
         action="store_true",
         help="Include exact private trusted payloads and judge manifests for recipe conditions",
     )
+    parser.add_argument(
+        "--control-log",
+        type=Path,
+        action="append",
+        default=[],
+        help="Include a current-source oracle-review log bound to the frozen task cards",
+    )
     args = parser.parse_args()
     operation = replay_packet if args.check else build
     report = operation(
@@ -333,6 +390,7 @@ def main():
         args.output,
         include_recipe_oracles=args.include_recipe_oracles,
         condition_map=args.condition_map,
+        control_logs=args.control_log,
     )
     print(json.dumps(report, indent=2))
 

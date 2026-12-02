@@ -105,6 +105,35 @@ These Git options apply to the export command.
 git -c core.autocrlf=false -c core.eol=lf archive --format=tar --output=graybench-review-source.tar COMMIT
 ```
 
+## Include current sandbox controls
+
+Pass `--control-log` for each fresh oracle-review log you want to include.
+Each log must come from the same engine source and every observation must
+match the exact judge declared on its task card. Include the recipe oracles
+when adding recipe controls. The packet keeps the original log bytes under
+hash-based names listed in `manifest.json`. The report counts historical
+controls separately and records any unexpected outcomes in the new logs.
+
+The bundle verifier replays the included logs directly from the packet.
+For a full rebuild, pass the included log paths with `--check`, along with
+the frozen plans and any custom condition map.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py \
+  CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json REVIEW_PACKET \
+  --include-recipe-oracles --control-log CURRENT_CONTROLS.jsonl
+uv run --locked --extra dataset --extra qiskit graybench admission-bundle-verify REVIEW_PACKET CACHE
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py \
+  CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json REVIEW_PACKET \
+  --include-recipe-oracles --check --control-log REVIEW_PACKET/current-control-SHA256.jsonl
+```
+
+The current packet contains 82 historical controls and 66 controls bound
+to the current judges on six density-task cards. Linux and Windows produced
+the same 13 files. The rebuild also reproduced the earlier 12-file packet
+and rejected a valid log from a different judge configuration.
+[Current control packet receipt](artifacts/current-admission-controls-2026-12-01.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
@@ -567,3 +596,11 @@ accepted. The 38 controls matched their predeclared outcomes and the notes
 link 18 clauses to their witnesses. Linux and Windows reproduced the notes.
 The other 284 prepared requests matched those from the preceding plans.
 [Task 108 Choi evidence](task108-protected-graph-design.md#qubit-subsystem-dimensions)
+
+## Current Linux engine regression
+
+The archived engine at `f57d3df` passed 3,996 tests with 411 skips and
+zero failures or errors on Python 3.12.14. Docker integration was disabled
+for this regression. The density controls above exercised the pinned
+sandbox separately.
+[Linux regression receipt](artifacts/full-engine-f57d3df-2026-12-01.json)
