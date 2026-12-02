@@ -1,0 +1,149 @@
+{
+  "cards": 6,
+  "cards_without_controls_and_with_known_findings": 20,
+  "cards_without_controls_in_reconciled_packets": 180,
+  "control_auditor_sha256": {
+    "audit_diagonal_input_preservation_v2.py": "defafe5155cb2891f98e10ee3f08216eaa213e9605808ffaa8d63e33605918eb",
+    "audit_documented_matrix_controls.py": "20e78ce00da7fea231f622ca21ab965ed6744b1d061a3a842fae9860a0e80c08",
+    "matrix_semantics_controls.py": "d001ed1f86d9aad19ab7e0f61b8c39088d9c043d8a098f33092c731669103aa1",
+    "task117_protected_graph.py": "3526ac349992707381e72b61a0e05aabc3b87752e91de37712b53b29141a9ba6"
+  },
+  "cross_platform_receipt_sha256": "125948672f3a0eb99f0554ae799f51c64110d78a6be8bdf8a3e94c0c8a8317b2",
+  "current_source_cards": 32,
+  "current_source_controls": 214,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "findings_linked": 6,
+  "matrix_control_executions": 62,
+  "notes_sha256": "8ced1df6f210b689075ea5cddec10ec48331cfd64cd93b7cf2f79d32494001f2",
+  "observed_outcomes": {
+    "candidate_error": 2,
+    "fail": 36,
+    "pass": 24
+  },
+  "observed_verdicts_sha256": "ee8def76d25207566640f4bdb35c893e994688c1fbd565e78a8aa4addc8b69d9",
+  "packet_files_verified": 18,
+  "packet_manifest_sha256": "46cd78db059dc687ba247a09eabb87bb3e01dd32af27fb3d0e5c4fc3b47ccc51",
+  "preliminary_diagonal_probe_log_sha256": "ad70074dccf2fc357cce1d02b664677bc049a8e6b9f383c2dc3d364d7eb3a330",
+  "preliminary_diagonal_probe_note": "The preliminary candidate used a tuple rejected by DiagonalGate before it returned. Its two candidate errors are retained separately from the 62 qualified controls. The supplemental list-based control failed the trusted diagonal-value check at the correct width.",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "release_readiness_sha256": "2689237f54cd2f25dcf926f6b6d02d73b5f9b70d4752f04c8702cca42d1141cd",
+  "requirement_links": 24,
+  "schema": "graybench_protected_documented_matrix_findings_v1",
+  "selected_witnesses": {
+    "hard/qiskitHumanEval/117/constant-cx": {
+      "calls": 1,
+      "detail": "Returned circuit does not represent the supplied unitary",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/117/definition-depth-15": {
+      "calls": 15,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/117/reset": {
+      "calls": 1,
+      "detail": "Expected unitary gates or barriers",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/120/fixed-example": {
+      "calls": 2,
+      "detail": "Wrong circuit width",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/120/fixed-phases-with-correct-width": {
+      "calls": 2,
+      "detail": "Incorrect diagonal",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/120/normalized-diagonal": {
+      "calls": 12,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/145/elementary": {
+      "calls": 13,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/145/raises-at-zero": {
+      "calls": 1,
+      "detail": "unsupported width",
+      "outcome": "candidate_error"
+    },
+    "hard/qiskitHumanEval/145/stateful-width-three": {
+      "calls": 13,
+      "detail": "Incorrect inverse Fourier action at width 3",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/145/wrong-zero-width": {
+      "calls": 1,
+      "detail": "Incorrect qubit count for width 0",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/117/constant-cx": {
+      "calls": 1,
+      "detail": "Returned circuit does not represent the supplied unitary",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/117/definition-depth-15": {
+      "calls": 15,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/117/reset": {
+      "calls": 1,
+      "detail": "Expected unitary gates or barriers",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/120/fixed-example": {
+      "calls": 2,
+      "detail": "Wrong circuit width",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/120/fixed-phases-with-correct-width": {
+      "calls": 2,
+      "detail": "Incorrect diagonal",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/120/normalized-diagonal": {
+      "calls": 12,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/145/elementary": {
+      "calls": 13,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/145/raises-at-zero": {
+      "calls": 1,
+      "detail": "unsupported width",
+      "outcome": "candidate_error"
+    },
+    "normal/qiskitHumanEval/145/stateful-width-three": {
+      "calls": 13,
+      "detail": "Incorrect inverse Fourier action at width 3",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/145/wrong-zero-width": {
+      "calls": 1,
+      "detail": "Incorrect qubit count for width 0",
+      "outcome": "fail"
+    }
+  },
+  "target_digest": "e3e78eb35076c972a87493f198117d04e9bd7e47a55eaaa68004f19062391536",
+  "verified_matrix_log_sha256s": [
+    "cd0b31fc2409f6ca14f6f5820b746b4c0c6806f958f02ca1ce4bc37b110d9803",
+    "ecfa25192d164de06999da3ac309191a26a5b352d8419a5d3bd75d7f8c26eaa9"
+  ],
+  "verified_matrix_plan_sha256s": [
+    "ae7a49ee9aba5c3968e09ffbd4fd6c3327eb0f3a095be0d8075000854fdb692f",
+    "568d82f74df6d09a3eb2b4a71bb14e182e21cba78ca8d65939cdab6cf4d93115"
+  ],
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "1096d9ff01f0554e2c35d2d716bb0af24a3345e167b1c87d8492e5f29b2185eb"
+}

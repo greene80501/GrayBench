@@ -1,0 +1,67 @@
+{
+  "adapter_rendering": {
+    "anthropic-messages": {
+      "request_manifest_digest": "fa1a12e4986d75ebb43a90fb4cbc699c09194ed30cefc5f63bbd8e9d26095ccd",
+      "requests": 302
+    },
+    "gemini": {
+      "request_manifest_digest": "e3f0ed3c45b5adca8d54ba16b0afa82dd588993e2a0893622c00a8a2e5e983a1",
+      "requests": 302
+    },
+    "ollama": {
+      "request_manifest_digest": "3853158f590449330c575b55ecdba639f2c099013504749b6dcb02e4388d25d8",
+      "requests": 302
+    },
+    "openai-chat": {
+      "request_manifest_digest": "77650c54b59f98f9745f09835818ded94751846fdc7f1148b49081ab15c281eb",
+      "requests": 302
+    },
+    "openai-compatible-chat": {
+      "request_manifest_digest": "60d0fbfe78127a8dac43e6a6160c0c9411baf35e23495798e42338a9ab653926",
+      "requests": 302
+    },
+    "openai-responses": {
+      "request_manifest_digest": "b79a5e90cd80656bf6b7dcaab4f07dd60d645d87573664a5bd7c71c1232799af",
+      "requests": 302
+    }
+  },
+  "admission": {
+    "cards": 302,
+    "cards_with_protected_judge": 286,
+    "cards_with_public_contract": 286,
+    "cards_with_review": 0,
+    "cards_without_structural_blockers": 0,
+    "inventory_digest": "829300bdfc231d9cc220d49913b3e5266f91f35ee1684a3e8641128bb5d99551",
+    "inventory_matches_current_source": true,
+    "inventory_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+    "publication_eligible": false
+  },
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "kind": "graybench_current_release_audit_v1",
+  "offline_tasks_per_suite": 143,
+  "protected_value_task_families": [
+    "qiskitHumanEval/116",
+    "qiskitHumanEval/136",
+    "qiskitHumanEval/137",
+    "qiskitHumanEval/138",
+    "qiskitHumanEval/139",
+    "qiskitHumanEval/140",
+    "qiskitHumanEval/142",
+    "qiskitHumanEval/143",
+    "qiskitHumanEval/144",
+    "qiskitHumanEval/2",
+    "qiskitHumanEval/20",
+    "qiskitHumanEval/62"
+  ],
+  "provider_requests": 0,
+  "reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "scope": "local pinned data and adapter preparation; no model or Docker call",
+  "suite_tasks": {
+    "hard": 151,
+    "normal": 151
+  },
+  "verification_input_sha256": "2689237f54cd2f25dcf926f6b6d02d73b5f9b70d4752f04c8702cca42d1141cd"
+}

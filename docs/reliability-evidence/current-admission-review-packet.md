@@ -336,6 +336,29 @@ uv run --locked --extra dataset --extra qiskit python \
   --plan-sha256 "$PLAN_SHA256"
 ```
 
+### Protected matrix and circuit controls
+
+The pinned sandbox ran 62 controls on Tasks 117, 120 and 145 in both
+suites. It accepted 24 correct alternatives, rejected 36 incorrect
+results through trusted checks and recorded two expected candidate
+errors for answers that raised at width zero.
+
+Task 117 accepted a CX-basis decomposition nested to the allowed depth of
+16 and rejected a constant circuit and a circuit containing a reset.
+On Task 120, the earlier fixed-diagonal control failed the width check.
+The supplemental control kept the correct width and failed with
+`Incorrect diagonal` in both suites. The phase-normalized answer
+completed all 12 calls in each suite. On Task 145, the judge rejected
+a one-qubit result for zero qubits and a different result on the
+second call at width three.
+
+Linux executed the controls. Linux and Windows reproduced the 18-file
+packet, with unsigned evidence linking 24 public clauses and six
+documented findings. It includes 214 controls on 32 cards tied to the
+current engine source. In the reconciled worklist, 180 offline cards
+still have no control receipts, including 20 with documented findings.
+[Matrix and circuit receipt](artifacts/protected-matrix-controls-2026-12-02.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
@@ -987,6 +1010,13 @@ audit made zero API calls and measured request preparation for original
 prompts. The same-source inventory has 286 offline Protected task and judge
 bindings and zero signed reviews.
 [Prompt fidelity receipt](artifacts/current-original-prompt-release-audit-61be7-2026-12-01.json)
+
+The same audit reproduced all 1,812 request preparations after the
+Task 113 engine revision. Both platforms regenerated the current
+inventory digest and found 286 offline Protected task and judge
+bindings and zero signed reviews. The inventory remains ineligible for
+publication.
+[Current prompt and inventory receipt](artifacts/current-original-prompt-release-audit-1328ce-2026-12-02.json)
 
 ## Current Linux engine regression
 
