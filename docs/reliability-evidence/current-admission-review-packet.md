@@ -1270,3 +1270,30 @@ OUTPUT` command. Name the output `retained-gate-value-controls.json` and
 place it beside a copy of the runner and its support scripts. The `plan`,
 `run` and `verify` commands use the two frozen setups, coverage file and
 pinned dataset cache.
+
+## Retained circuit and protocol controls
+
+The current sandbox replayed 212 controls from the retained worker archives.
+It matched 210 historical verdicts and linked those passing and failing
+pairs to 104 public requirements. The checks cover backend compilation,
+sampling, instruction counts, dynamic measurements, QASM conversion,
+state preparation and reversible truth tables. Windows rebuilt both
+candidate selections and reproduced the verdicts and unsigned notes.
+
+The two differing verdicts came from the same Kyoto graph-state alternative
+in Normal and Hard. Its large floating-point angle is about
+`7.38e-6` from the nearest Clifford phase, outside the current public
+`1e-10` tolerance. Separate controls passed with a phase distance near
+`5e-11` and failed with a phase distance near `5e-9` in both suites.
+The receipt retains the historical disagreements and binds the boundary
+controls to the two Kyoto cards.
+
+The reconciled worklist now has targeted controls on 210 cards from the
+current source and 74 from earlier judges with verified matching execution
+inputs. Task 62 in Normal and Hard remains open. These checks exercised
+selected requirements on each card. Independent signed assessment is
+pending for the entire offline cohort. All controls used zero model requests.
+[Circuit and protocol runner](audit_retained_circuit_protocol_controls.py) ·
+[Basis and serialization runner](audit_retained_basis_serialization_controls.py) ·
+[Kyoto phase runner](audit_kyoto_phase_controls.py) ·
+[Verification receipt](artifacts/protected-retained-protocol-review-1328ce-2026-12-02.json)
