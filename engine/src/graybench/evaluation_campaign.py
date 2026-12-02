@@ -4,13 +4,14 @@ This validates identities, not test adequacy. Reviewed eligibility and publicati
 remain separate requirements; a bound development cohort does not become certified.
 """
 
-from graybench.contracts import Generation, Protocol
+from graybench.contracts import PRIVATE_HOLDOUT_TRACK, Generation, Protocol
 from graybench.datasets import JudgeTask
 from graybench.identity import canonical, identity
 from graybench.judgment_evidence import validate_judgment_result
 from graybench.ledger import Ledger, StateError
 from graybench.providers import adapter
 from graybench.upstream import UpstreamJudge
+from graybench.upstream_evidence import count_holdout_returned_calls
 
 
 def cohort_identities(tasks: tuple[JudgeTask, ...], judge: UpstreamJudge) -> dict:
@@ -143,6 +144,12 @@ class JudgmentRunner:
                     completion=generation.text,
                     require_completion=protocol.judgment_evidence_policy is not None,
                 )
+                if (
+                    protocol.track == PRIVATE_HOLDOUT_TRACK
+                    and result.outcome in {"pass", "fail"}
+                    and not count_holdout_returned_calls(result.evidence)
+                ):
+                    raise StateError("A holdout verdict requires a returned candidate call")
                 outcome = result.outcome
                 evidence = {"task_judge_digest": result.judge_digest, "judgment": result.evidence}
             except Exception as exc:
@@ -172,7 +179,7 @@ class UpstreamCampaign:
     accepted only when their track and all cohort/request identities match.
     """
 
-    def __init__(self, ledger, run_id, tasks, judge, transport):
+    def __init__(self, ledger, run_id, tasks, judge, transport, *, holdout_admission=None):
         from graybench.campaign import GenerationRunner
 
         protocol = ledger.protocol(run_id)
@@ -184,7 +191,9 @@ class UpstreamCampaign:
             for task in tasks
         }
         self.judgments = JudgmentRunner(ledger, run_id, tasks, judge)
-        self.generations = GenerationRunner(ledger, run_id, requests, transport)
+        self.generations = GenerationRunner(
+            ledger, run_id, requests, transport, holdout_admission=holdout_admission
+        )
 
     def step(self):
         self.generations.ledger.verify()

@@ -8,8 +8,10 @@ from contextlib import ExitStack, closing
 from pathlib import Path
 
 from graybench.campaign_setup import CampaignSetup, validate_host
+from graybench.contracts import PRIVATE_HOLDOUT_TRACK
 from graybench.docker_runtime import DockerRuntime, bind_local_docker
 from graybench.evaluation_campaign import UpstreamCampaign
+from graybench.holdout_campaign import HoldoutCampaignSetup, VerifiedHoldout
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
 from graybench.native_campaign import NativeCampaign, NativeCampaignSetup
@@ -48,9 +50,13 @@ def bind_campaign_runtime(docker, resources: ExitStack) -> DockerRuntime:
 
 
 def unavailable_runtime(setup, docker):
-    if isinstance(setup, CampaignSetup):
+    if isinstance(setup, (CampaignSetup, HoldoutCampaignSetup)):
         images = [setup.image]
-        if setup.parser_image is not None and setup.parser_image != setup.image:
+        if (
+            isinstance(setup, CampaignSetup)
+            and setup.parser_image is not None
+            and setup.parser_image != setup.image
+        ):
             images.append(setup.parser_image)
     else:
         images = [setup.cohort.image]
@@ -111,6 +117,7 @@ def run_campaign(
     *,
     docker: str = "docker",
     max_steps: int | None = None,
+    holdout: VerifiedHoldout | None = None,
     _step_only: bool = False,
 ) -> dict:
     if max_steps is not None and max_steps < 1:
@@ -121,6 +128,7 @@ def run_campaign(
     setup_type = {
         "qhe-pinned-native-v1": NativeCampaignSetup,
         "graybench-protected-semantic-v1": ProtectedCampaignSetup,
+        PRIVATE_HOLDOUT_TRACK: HoldoutCampaignSetup,
     }.get(protocol.track, CampaignSetup)
     setup = setup_type.model_validate_json(canonical(context["setup"]))
     if setup.protocol != protocol:
@@ -132,6 +140,12 @@ def run_campaign(
         "steps_called": 0,
         "summary": summary,
     }
+    if isinstance(setup, HoldoutCampaignSetup):
+        if not isinstance(holdout, VerifiedHoldout):
+            return {**initial, "state": "stopped", "reason": "holdout_admission_required"}
+        setup.validate_for_run(holdout)
+    elif holdout is not None:
+        raise StateError("Holdout admission cannot authorize another campaign track")
     if summary["complete"]:
         return {**initial, "state": "complete"}
     blockers = (
@@ -188,6 +202,16 @@ def run_campaign(
             campaign = NativeCampaign(ledger, run_id, setup, cache, transport, docker=runtime)
         elif isinstance(setup, ProtectedCampaignSetup):
             campaign = ProtectedCampaign(ledger, run_id, setup, cache, transport, docker=runtime)
+        elif isinstance(setup, HoldoutCampaignSetup):
+            holdout.preflight.judge.docker = runtime
+            campaign = UpstreamCampaign(
+                ledger,
+                run_id,
+                holdout.tasks,
+                holdout.preflight.judge,
+                transport,
+                holdout_admission=holdout.binding,
+            )
         else:
             campaign = UpstreamCampaign(
                 ledger, run_id, setup.tasks(cache), setup.judge(runtime), transport

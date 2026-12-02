@@ -183,6 +183,73 @@ def validate_host(context):
         raise StateError("Host runtime or source changed since campaign creation")
 
 
+def freeze_campaign_protocol(
+    name,
+    model,
+    tasks,
+    judge,
+    *,
+    repeats,
+    system_prompt,
+    extraction,
+    protocol_version,
+    model_observation_timing=None,
+    capability_probes=(),
+    task_conditions_digest=None,
+    offline_suite=None,
+    holdout_admission_digest=None,
+):
+    require_credential_scope_for_new_run(model, system_prompt=system_prompt)
+    binding = cohort_identities(tasks, judge)
+    source = source_manifest()["digest"]
+    provider = adapter(model.adapter)
+    if model.metadata_identity is not None:
+        prepared_discovery(model, provider)
+    verify_probe_bundle(model, capability_probes, provider)
+    adapter_manifest = adapter_code_manifest(provider)
+    adapter_digest = identity(adapter_manifest)
+    requests = {}
+    for task in tasks:
+        request = provider.prepare(model, task.public, system_prompt)
+        if request.adapter_code_digest != adapter_digest:
+            raise StateError("Adapter code changed during campaign planning")
+        requests[f"{task.public.suite}/{task.public.task_id}"] = request.digest
+    return Protocol(
+        schema_version=protocol_version,
+        predispatch_metadata_policy=(
+            PREDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
+        ),
+        postdispatch_metadata_policy=(
+            POSTDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
+        ),
+        model_observation_timing=(
+            model_observation_timing or ModelObservationTiming()
+            if protocol_version == "3.3"
+            else model_observation_timing
+        ),
+        name=name,
+        track=getattr(judge, "track", "upstream"),
+        model=model,
+        repeats=repeats,
+        system_prompt=system_prompt,
+        extraction=extraction,
+        retry=RetryPolicy(max_attempts=1, statuses=(), delays_seconds=()),
+        task_keys=tuple(requests),
+        request_digests=requests,
+        dataset_digest=binding["dataset_digest"],
+        task_conditions_digest=task_conditions_digest,
+        mixed_offline_suite=offline_suite,
+        holdout_admission_digest=holdout_admission_digest,
+        judge_digest=binding["judge_digest"],
+        runtime_digest=binding["runtime_digest"],
+        generation_code_digest=source,
+        adapter_code_manifest=adapter_manifest,
+        # Conservatively bind all engine sources, including summary/metric implementation.
+        analysis_digest=source,
+        judgment_evidence_policy=POLICY,
+    )
+
+
 def build_setup(
     name: str,
     model: ModelSpec,
@@ -230,54 +297,21 @@ def build_setup(
         output_limit = max(map(condition_output_limit, task_conditions.values()))
         judge = MixedTaskJudge(task_conditions, **options)
     tasks = revised_tasks(tasks, judge)
-    binding = cohort_identities(tasks, judge)
-    source = source_manifest()["digest"]
-    provider = adapter(model.adapter)
-    if model.metadata_identity is not None:
-        prepared_discovery(model, provider)
-    verify_probe_bundle(model, capability_probes, provider)
-    adapter_manifest = adapter_code_manifest(provider)
-    adapter_digest = identity(adapter_manifest)
-    requests = {}
-    for task in tasks:
-        request = provider.prepare(model, task.public, system_prompt)
-        if request.adapter_code_digest != adapter_digest:
-            raise StateError("Adapter code changed during campaign planning")
-        requests[f"{task.public.suite}/{task.public.task_id}"] = request.digest
-    protocol = Protocol(
-        schema_version=protocol_version,
-        predispatch_metadata_policy=(
-            PREDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
-        ),
-        postdispatch_metadata_policy=(
-            POSTDISPATCH_METADATA_POLICY if protocol_version == "3.3" else None
-        ),
-        model_observation_timing=(
-            model_observation_timing or ModelObservationTiming()
-            if protocol_version == "3.3"
-            else model_observation_timing
-        ),
-        name=name,
-        track=getattr(judge, "track", "upstream"),
-        model=model,
+    protocol = freeze_campaign_protocol(
+        name,
+        model,
+        tasks,
+        judge,
         repeats=repeats,
         system_prompt=system_prompt,
         extraction=extraction,
-        retry=RetryPolicy(max_attempts=1, statuses=(), delays_seconds=()),
-        task_keys=tuple(requests),
-        request_digests=requests,
-        dataset_digest=binding["dataset_digest"],
+        protocol_version=protocol_version,
+        model_observation_timing=model_observation_timing,
+        capability_probes=capability_probes,
         task_conditions_digest=(
             identity(condition_record(task_conditions)) if task_conditions is not None else None
         ),
-        mixed_offline_suite=offline_suite,
-        judge_digest=binding["judge_digest"],
-        runtime_digest=binding["runtime_digest"],
-        generation_code_digest=source,
-        adapter_code_manifest=adapter_manifest,
-        # Conservatively bind all engine sources, including summary/metric implementation.
-        analysis_digest=source,
-        judgment_evidence_policy=POLICY,
+        offline_suite=offline_suite,
     )
     setup = CampaignSetup(
         protocol=protocol,

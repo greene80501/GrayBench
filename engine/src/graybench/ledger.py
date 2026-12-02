@@ -20,7 +20,9 @@ from graybench.checkout_provenance import checkout_from_context
 from graybench.contracts import (
     POSTDISPATCH_METADATA_POLICY,
     PREDISPATCH_METADATA_POLICY,
+    PRIVATE_HOLDOUT_TRACK,
     Generation,
+    HoldoutAdmissionBinding,
     ModelSpec,
     PreparedRequest,
     Protocol,
@@ -463,7 +465,7 @@ class Ledger:
             protocol.model.metadata_identity is not None
             or protocol.task_conditions_digest is not None
             or protocol.mixed_offline_suite is not None
-            or protocol.track == "qhe-pinned-native-v1"
+            or protocol.track in {"qhe-pinned-native-v1", PRIVATE_HOLDOUT_TRACK}
         ):
             protocol = Protocol.model_validate_json(protocol.model_dump_json())
         if protocol.model.capability_profile is not None:
@@ -473,6 +475,7 @@ class Ledger:
         setup = context.get("setup") if type(context) is dict else None
         try:
             protocol.verified_task_conditions(setup)
+            protocol.verified_holdout_admission(setup)
             native_cohort = verified_native_cohort(protocol, setup, protocol.digest)
             if native_cohort is not None:
                 validate_native_creation_pin(native_cohort)
@@ -561,9 +564,12 @@ class Ledger:
             "SELECT 1 FROM attempt_observations WHERE attempt_id=? AND phase='post'", (attempt_id,)
         ).fetchone():
             raise StateError("Post observation already bound")
-        if require_unused_recheck and self.db.execute(
-            "SELECT 1 FROM post_metadata_gateway_failures WHERE attempt_id=?", (attempt_id,)
-        ).fetchone():
+        if (
+            require_unused_recheck
+            and self.db.execute(
+                "SELECT 1 FROM post_metadata_gateway_failures WHERE attempt_id=?", (attempt_id,)
+            ).fetchone()
+        ):
             raise StateError("Post metadata gateway recheck already authorized")
         return attempt
 
@@ -935,6 +941,7 @@ class Ledger:
         request: PreparedRequest,
         *,
         pre_observation_id: int | None = None,
+        holdout_admission: HoldoutAdmissionBinding | None = None,
     ) -> str:
         """Commit dispatch intent before touching the network. Pending delivery stops resume."""
         with self.transaction():
@@ -946,6 +953,12 @@ class Ledger:
                 raise StateError(blocker)
             protocol = self.protocol(sample["run_id"])
             self.require_protocol_serialization_stable(sample["run_id"], protocol)
+            if protocol.track == PRIVATE_HOLDOUT_TRACK:
+                frozen = protocol.verified_holdout_admission(
+                    self.context(sample["run_id"]).get("setup")
+                )
+                if holdout_admission != frozen:
+                    raise StateError("Dispatch requires the frozen private holdout admission")
             reject_model_credential(
                 protocol.model, request.model_dump(mode="json"), "attempt request"
             )
@@ -1424,9 +1437,26 @@ class Ledger:
         checkout = checkout_from_context(context, protocol.generation_code_digest)
         recipe = declared_setup.get("evaluation_recipe") if type(declared_setup) is dict else None
         task_conditions = protocol.verified_task_conditions(declared_setup)
-        native_cohort = verified_native_cohort(
-            protocol, declared_setup, recorded_protocol_digest
-        )
+        holdout = protocol.verified_holdout_admission(declared_setup)
+        holdout_summary = {}
+        if holdout is not None:
+            suites = {}
+            for suite in ("normal", "hard"):
+                group = [item for item in per_task if item["task_key"].startswith(f"{suite}/")]
+                planned = len(group) * protocol.repeats
+                passes = sum(item["passes"] for item in group)
+                suites[suite] = {
+                    "tasks": len(group),
+                    "planned_samples": planned,
+                    "passes": None if quarantined else passes,
+                    "pass_at_1": passes / planned if complete else None,
+                }
+            holdout_summary = {
+                "holdout_admission_digest": holdout.digest,
+                "holdout_target_digest": holdout.target_digest,
+                "holdout_suites": suites,
+            }
+        native_cohort = verified_native_cohort(protocol, declared_setup, recorded_protocol_digest)
         capability = protocol.model.capability_profile
         probe_status = _probe_artifact_status(protocol, declared_setup)
         return {
@@ -1436,6 +1466,7 @@ class Ledger:
             "evaluation_recipe": recipe,
             **({"task_conditions": task_conditions} if task_conditions is not None else {}),
             "track": protocol.track,
+            **holdout_summary,
             **({"generation_checkout": checkout} if checkout is not None else {}),
             "extraction_policy": protocol.extraction,
             **(

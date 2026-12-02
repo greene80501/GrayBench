@@ -95,9 +95,8 @@ def test_admission_requires_complete_exact_qualification(qualified_controls, cap
     assert b"return value" not in admission.read_bytes()
 
 
-def test_admission_replays_qualification_and_independent_signatures(
-    qualified_controls, tmp_path, capsys
-):
+@pytest.fixture
+def signed_controls(qualified_controls, tmp_path):
     invoke, inputs, evidence, admission = qualified_controls
     executable = shutil.which("ssh-keygen")
     if executable is None:
@@ -153,9 +152,14 @@ def test_admission_replays_qualification_and_independent_signatures(
         reviews.append(("--review", statement, notes, signature))
     signers.write_bytes(b"".join(trust))
 
+    return invoke, inputs, evidence, result["target_digest"], signers, reviews
+
+
+def test_admission_replays_qualification_and_independent_signatures(signed_controls, capsys):
+    invoke, inputs, evidence, target_digest, signers, reviews = signed_controls
     proof = invoke("holdout-admission-verify", *inputs, signers, *reviews[1], *reviews[0])
     assert proof["status"] == "admitted"
-    assert proof["target_digest"] == result["target_digest"]
+    assert proof["target_digest"] == target_digest
     assert proof["publication_eligible"] is False
     pending = invoke("holdout-admission-verify", *inputs, signers, *reviews[0])
     assert pending["status"] == "awaiting_approvals"

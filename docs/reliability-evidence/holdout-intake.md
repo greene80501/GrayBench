@@ -216,9 +216,8 @@ It reports `admitted` with at least two approval signatures from distinct
 trusted principals and keys. A supplied rejection takes precedence, and a
 signer who is a declared task author is ineligible. Keep the policy, signed
 statements and original evidence for replay. The proof covers admission of
-the exact qualified cohort. A future provider run must additionally bind its
-model and request plan, establish timing, and enforce the admission at
-dispatch. Publication eligibility remains a separate review.
+the exact qualified cohort. Publication eligibility remains a separate
+review.
 
 Linux built the target after running all six controls for a synthetic pair
 in the pinned sandbox. Windows replayed those judgments and rebuilt the
@@ -226,3 +225,39 @@ same target bytes. With disposable keys, two approvals admitted the
 fixture, one stayed pending, and a supplied rejection took precedence.
 Changed notes and a replacement evidence chain failed verification.
 [Admission verification receipt](artifacts/holdout-admission-smoke-2026-12-01.json)
+
+## Plan, run and verify the admitted cohort
+
+The holdout campaign uses the usual model spec and response ledger. The
+planner freezes both variants of every family, the exact provider request
+digests, and the qualified evaluator. It binds the signer policy bytes and
+the verified reviewer signatures to the run. Only the public task prompt
+and frozen model settings enter the generation request. The split, tests,
+reference answers, controls and review files stay local.
+
+```bash
+inputs=(PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json EVIDENCE.jsonl ADMISSION.json ALLOWED_SIGNERS)
+reviews=(--review STATEMENT.json NOTES.json STATEMENT.json.sig --review SECOND.json SECOND_NOTES.json SECOND.json.sig)
+uv run --locked --extra dataset graybench holdout-campaign-plan "${inputs[@]}" MODEL.json SETUP.json --name HOLDOUT "${reviews[@]}"
+uv run --locked --extra dataset graybench holdout-campaign-create "${inputs[@]}" SETUP.json RUN.sqlite "${reviews[@]}"
+uv run --locked --extra dataset graybench holdout-campaign-run "${inputs[@]}" RUN.sqlite RUN_ID "${reviews[@]}"
+uv run --locked --extra dataset graybench holdout-campaign-verify "${inputs[@]}" RUN.sqlite RUN_ID "${reviews[@]}"
+```
+
+Pass the same `--development` arguments used to screen the split to all
+four commands. Plan and create run offline. Run and resume replay admission
+before opening transport, require the frozen local evaluator, and record
+the exact attempts and model observations. Add `--max-steps 1` to advance
+one step. Report verification opens the ledger read-only and replays the
+proof and stored judgments offline. It reports Normal and Hard separately.
+Both suites must have scored outcomes before pass@1 is reported.
+
+In the pinned sandbox, a synthetic pair produced a passing Normal answer
+and a failing Hard answer. A recording local endpoint received two
+generation requests matching the frozen public request bodies. Changing the
+reviewer policy bytes stopped dispatch on resume. Restoring them completed
+the ledger without repeating its first sample. Windows reproduced the
+Linux report without contacting the endpoint. Independently authored
+tasks, authentic reviews and preregistered timing remain necessary for a
+release comparison.
+[Campaign verification receipt](artifacts/holdout-campaign-smoke-2026-12-01.json)

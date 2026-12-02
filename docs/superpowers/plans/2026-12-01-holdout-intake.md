@@ -40,6 +40,6 @@ Implement the dataset separation check in [the reliability plan](../../RELIABILI
 
 ## Prospective campaign
 
-- [ ] Use the verified admission digest to bind a private cohort, immutable judge configuration and public request roster in a new campaign scope.
-- [ ] Check the evidence again before dispatch or resume. Reuse the existing generation and judgment ledgers and keep private inputs out of provider requests.
-- [ ] Verify with a local recording endpoint that a mismatched admission stops before any requests and that a complete run executes and reports both suites.
+- [x] Use the verified admission digest to bind a private cohort, immutable judge configuration and public request roster in a new campaign scope.
+- [x] Check the evidence again before dispatch or resume. Reuse the existing generation and judgment ledgers and keep private inputs out of provider requests.
+- [x] Verify with a local recording endpoint that a mismatched admission stops before any requests and that a complete run executes and reports both suites.

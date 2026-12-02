@@ -6,7 +6,7 @@ component of the campaign, not task eligibility certification or a complete scor
 """
 
 from graybench.adapter_provenance import adapter_code_manifest
-from graybench.contracts import PreparedRequest
+from graybench.contracts import PRIVATE_HOLDOUT_TRACK, HoldoutAdmissionBinding, PreparedRequest
 from graybench.identity import identity
 from graybench.ledger import Ledger, StateError
 from graybench.model_discovery import PREDISPATCH_METADATA_UNAVAILABLE, observe_run
@@ -22,9 +22,12 @@ class GenerationRunner:
         run_id: str,
         requests: dict[str, PreparedRequest],
         transport: Transport,
+        *,
+        holdout_admission: HoldoutAdmissionBinding | None = None,
     ):
         self.ledger, self.run_id = ledger, run_id
         self.requests, self.transport = dict(requests), transport
+        self.holdout_admission = holdout_admission
 
     def step(self) -> dict:
         self.ledger.verify()
@@ -33,6 +36,11 @@ class GenerationRunner:
         if blocker := self.ledger.sentinel_work_blocker(self.run_id):
             return {"state": "stopped", "reason": blocker}
         protocol = self.ledger.protocol(self.run_id)
+        if protocol.track == PRIVATE_HOLDOUT_TRACK and (
+            self.holdout_admission is None
+            or self.holdout_admission.digest != protocol.holdout_admission_digest
+        ):
+            return {"state": "stopped", "reason": "holdout_admission_required"}
         if source_manifest()["digest"] != protocol.generation_code_digest:
             raise StateError("Generation source differs from frozen experiment")
         if protocol.adapter_code_manifest is not None and identity(
@@ -83,6 +91,11 @@ class GenerationRunner:
                 pre_observation_id=pre_observation.get("observation_id")
                 if protocol.schema_version in {"3.2", "3.3"}
                 else None,
+                **(
+                    {"holdout_admission": self.holdout_admission}
+                    if self.holdout_admission is not None
+                    else {}
+                ),
             )
             try:
                 delivery = self.transport.generate(request, adapter(protocol.model.adapter))

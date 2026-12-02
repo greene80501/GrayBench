@@ -364,6 +364,15 @@ class ModelObservationTiming(Contract):
 
 PREDISPATCH_METADATA_POLICY = "read_only_gateway_recheck_v1"
 POSTDISPATCH_METADATA_POLICY = "read_only_gateway_recheck_v1"
+PRIVATE_HOLDOUT_TRACK = "graybench-private-holdout-v1"
+
+
+class HoldoutAdmissionBinding(Contract):
+    target_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    preflight_plan_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    qualification_evidence_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    allowed_signers_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    signed_reviews_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 class Protocol(Contract):
@@ -375,6 +384,7 @@ class Protocol(Contract):
         "robustness",
         "qhe-pinned-native-v1",
         "graybench-protected-semantic-v1",
+        "graybench-private-holdout-v1",
     ]
     # Absent fields are omitted to preserve historical protocol identities.
     native_cohort_digest: str | None = Field(
@@ -400,6 +410,9 @@ class Protocol(Contract):
     )
     protected_excluded: dict[str, str] | None = Field(
         default=None, exclude_if=lambda value: value is None
+    )
+    holdout_admission_digest: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=lambda value: value is None
     )
     dataset_digest: str = Field(pattern="^[0-9a-f]{64}$")
     task_conditions_digest: str | None = Field(
@@ -536,7 +549,35 @@ class Protocol(Contract):
                 raise ValueError("Protected exclusions must cover all unscheduled suite tasks")
         elif any(value is not None for value in protected_fields):
             raise ValueError("Protected cohort fields require the protected track")
+        if self.track == PRIVATE_HOLDOUT_TRACK:
+            normal = {key[7:] for key in self.task_keys if key.startswith("normal/")}
+            hard = {key[5:] for key in self.task_keys if key.startswith("hard/")}
+            if not normal or normal != hard or len(self.task_keys) != 2 * len(normal):
+                raise ValueError("Private holdout schedules require paired Normal and Hard tasks")
+            if (
+                self.schema_version != "3.3"
+                or self.holdout_admission_digest is None
+                or self.system_prompt is not None
+                or self.judgment_evidence_policy is None
+                or self.retry != RetryPolicy(max_attempts=1, statuses=(), delays_seconds=())
+            ):
+                raise ValueError(
+                    "Private holdout requires bound admission and task-only single dispatch"
+                )
+        elif self.holdout_admission_digest is not None:
+            raise ValueError("Holdout admission requires the private holdout track")
         return self
+
+    def verified_holdout_admission(self, setup: dict | None) -> HoldoutAdmissionBinding | None:
+        record = setup.get("holdout_admission") if type(setup) is dict else None
+        if self.track != PRIVATE_HOLDOUT_TRACK and record is None:
+            return None
+        if not isinstance(record, dict) or setup.get("protocol") != self.model_dump(mode="json"):
+            raise ValueError("Missing or invalid frozen holdout admission")
+        binding = HoldoutAdmissionBinding.model_validate(record)
+        if binding.digest != self.holdout_admission_digest:
+            raise ValueError("Holdout admission differs from the frozen campaign")
+        return binding
 
     def verified_task_conditions(self, setup: dict | None) -> dict | None:
         conditions = setup.get("task_conditions") if type(setup) is dict else None
@@ -595,6 +636,8 @@ class BatchProtocol(Contract):
 
     @model_validator(mode="after")
     def bind_provider(self) -> "BatchProtocol":
+        if self.evaluation.track == PRIVATE_HOLDOUT_TRACK:
+            raise ValueError("Private holdout requires the admission-checked synchronous runner")
         model = self.evaluation.model
         provider, endpoint = BATCH_ADAPTERS[self.generation.route]
         if model.adapter != provider:

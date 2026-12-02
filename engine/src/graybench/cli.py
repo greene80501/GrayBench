@@ -84,6 +84,11 @@ from graybench.holdout_admission import (
     make_holdout_admission_target,
     verify_holdout_admission,
 )
+from graybench.holdout_campaign import (
+    HoldoutCampaignSetup,
+    build_holdout_setup,
+    replay_campaign_admission,
+)
 from graybench.holdout_preflight import (
     DEFAULT_EXTRACTION as HOLDOUT_PREFLIGHT_EXTRACTION,
 )
@@ -647,6 +652,78 @@ def _holdout_admission(args):
     return {**result, "target_digest": target.digest, "publication_eligible": False}
 
 
+def _holdout_campaign(args):
+    verified = replay_campaign_admission(
+        args.holdout,
+        args.cache,
+        args.report,
+        args.target,
+        args.controls,
+        args.plan,
+        args.evidence,
+        args.admission,
+        args.allowed_signers,
+        args.review,
+        development=args.development,
+    )
+    if args.command == "holdout-campaign-plan":
+        setup = build_holdout_setup(
+            args.name,
+            ModelSpec.model_validate_json(args.model_spec.read_bytes()),
+            verified,
+            repeats=args.repeats,
+            capability_probes=tuple(
+                CapabilityProbe.model_validate_json(path.read_bytes())
+                for path in args.capability_probe
+            ),
+        )
+        with args.output.open("xb") as stream:
+            stream.write(canonical(setup.model_dump(mode="json")))
+        return {
+            "setup_digest": setup.digest,
+            "holdout_admission_digest": verified.binding.digest,
+            "planned_samples": len(setup.protocol.task_keys) * setup.protocol.repeats,
+            "provider_requests": 0,
+            "publication_eligible": False,
+        }
+    if args.command == "holdout-campaign-create":
+        setup = HoldoutCampaignSetup.model_validate_json(args.setup.read_bytes())
+        setup.validate_for_run(verified)
+        context = execution_context(setup)
+        with closing(Ledger(args.ledger)) as ledger:
+            run_id = ledger.create_run(setup.protocol, context)
+        return {
+            "run_id": run_id,
+            "holdout_admission_digest": verified.binding.digest,
+            "provider_requests": 0,
+            "publication_eligible": False,
+        }
+    if not args.ledger.is_file():
+        raise ValueError("Ledger does not exist")
+    if args.command == "holdout-campaign-verify":
+        with closing(Ledger(args.ledger, readonly=True)) as ledger:
+            context = ledger.context(args.run_id)
+            setup = HoldoutCampaignSetup.model_validate_json(canonical(context["setup"]))
+            if setup.protocol != ledger.protocol(args.run_id):
+                raise StateError("Stored holdout setup differs from the ledger protocol")
+            setup.validate_for_run(verified)
+            return {
+                "summary": ledger.summary(args.run_id),
+                "admission_verified": True,
+                "provider_requests": 0,
+                "publication_eligible": False,
+            }
+    with closing(Ledger(args.ledger)) as ledger:
+        return run_campaign(
+            ledger,
+            args.run_id,
+            args.cache,
+            docker=args.docker,
+            max_steps=args.max_steps,
+            holdout=verified,
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description="GrayBench 3 replacement engine (development)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -716,7 +793,27 @@ def main():
     admission_verify = commands.add_parser(
         "holdout-admission-verify", help="Verify independent signatures on the qualified holdout"
     )
-    for operation in (admission_target, admission_verify):
+    holdout_plan = commands.add_parser(
+        "holdout-campaign-plan", help="Freeze private holdout requests after replaying admission"
+    )
+    holdout_create = commands.add_parser(
+        "holdout-campaign-create", help="Create a ledger for a signed private holdout"
+    )
+    holdout_run = commands.add_parser(
+        "holdout-campaign-run", help="Replay admission and run or resume a private holdout"
+    )
+    holdout_campaign_verify = commands.add_parser(
+        "holdout-campaign-verify",
+        help="Replay admission and check a private campaign ledger offline",
+    )
+    for operation in (
+        admission_target,
+        admission_verify,
+        holdout_plan,
+        holdout_create,
+        holdout_run,
+        holdout_campaign_verify,
+    ):
         for name in (
             "holdout",
             "cache",
@@ -729,15 +826,22 @@ def main():
         ):
             operation.add_argument(name, type=Path)
         operation.add_argument("--development", type=Path, action="append", default=[])
-    admission_verify.add_argument("allowed_signers", type=Path)
-    admission_verify.add_argument(
-        "--review",
-        nargs=3,
-        type=Path,
-        action="append",
-        required=True,
-        metavar=("STATEMENT", "NOTES", "SIGNATURE"),
-    )
+    for operation in (
+        admission_verify,
+        holdout_plan,
+        holdout_create,
+        holdout_run,
+        holdout_campaign_verify,
+    ):
+        operation.add_argument("allowed_signers", type=Path)
+        operation.add_argument(
+            "--review",
+            nargs=3,
+            type=Path,
+            action="append",
+            required=True,
+            metavar=("STATEMENT", "NOTES", "SIGNATURE"),
+        )
     admission_verify.add_argument("--verify-at", help="Operator-selected UTC time YYYYMMDDHHMMSSZ")
     admission_statement = commands.add_parser(
         "holdout-admission-statement",
@@ -748,6 +852,18 @@ def main():
     admission_statement.add_argument("decision", choices=("approve", "reject"))
     admission_statement.add_argument("notes", type=Path)
     admission_statement.add_argument("output", type=Path)
+    holdout_plan.add_argument("model_spec", type=Path)
+    holdout_plan.add_argument("output", type=Path)
+    holdout_plan.add_argument("--name", required=True)
+    holdout_plan.add_argument("--repeats", type=int, default=1)
+    holdout_plan.add_argument("--capability-probe", type=Path, action="append", default=[])
+    holdout_create.add_argument("setup", type=Path)
+    holdout_create.add_argument("ledger", type=Path)
+    for operation in (holdout_run, holdout_campaign_verify):
+        operation.add_argument("ledger", type=Path)
+        operation.add_argument("run_id")
+    holdout_run.add_argument("--docker", default="docker")
+    holdout_run.add_argument("--max-steps", type=int)
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
     )
@@ -1517,6 +1633,16 @@ def main():
         try:
             result = _holdout_admission(args)
         except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.command in {
+        "holdout-campaign-plan",
+        "holdout-campaign-create",
+        "holdout-campaign-run",
+        "holdout-campaign-verify",
+    }:
+        try:
+            result = _holdout_campaign(args)
+        except (OSError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
     elif args.command == "baseline-audit":
         baseline_bytes = args.baseline.read_bytes()

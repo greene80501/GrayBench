@@ -116,6 +116,15 @@ def validate_returned_graph_exchange(sequence, item):
         raise ValueError("Invalid successful graph reply for trusted observation")
 
 
+def count_holdout_returned_calls(evidence):
+    calls, transcript = evidence.get("calls"), evidence.get("transcript")
+    if type(calls) is not int or type(transcript) is not list or calls != len(transcript):
+        raise ValueError("Holdout verdict is missing its returned call evidence")
+    for sequence, exchange in enumerate(transcript, 1):
+        validate_returned_graph_exchange(sequence, exchange)
+    return calls
+
+
 def verify_judgment(outcome: str, evidence: dict) -> dict:
     """Check local byte/outcome consistency, not author authenticity."""
     if type(evidence) is not dict:

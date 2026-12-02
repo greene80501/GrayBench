@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, TypeAdapter
 
-from graybench.contracts import Contract, ExtractionPolicy
+from graybench.contracts import PRIVATE_HOLDOUT_TRACK, Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.extraction import extract
 from graybench.graph_rpc import RETURN_REQUIRED
@@ -22,7 +22,7 @@ from graybench.provenance import source_manifest
 from graybench.reference_scan import inspect_reference_scan, run_evidence_cases
 from graybench.signed_admission_reviews import Digest, load_canonical_record
 from graybench.upstream import UpstreamJudge
-from graybench.upstream_evidence import validate_returned_graph_exchange
+from graybench.upstream_evidence import count_holdout_returned_calls
 
 PURPOSE = "private holdout preflight"
 EVENT_LIMIT = 256 * 1024**2
@@ -68,6 +68,10 @@ class HoldoutPreflightPlan(Contract):
 CONTROL_FILE = TypeAdapter(Annotated[tuple[HoldoutControl, ...], Field(min_length=1)])
 
 
+class HoldoutJudge(UpstreamJudge):
+    track = PRIVATE_HOLDOUT_TRACK
+
+
 @dataclass(frozen=True)
 class _BoundControl:
     frozen: FrozenHoldoutControl
@@ -79,7 +83,7 @@ class _BoundControl:
 class PreparedHoldoutPreflight:
     plan: HoldoutPreflightPlan
     controls: tuple[_BoundControl, ...]
-    judge: UpstreamJudge
+    judge: HoldoutJudge
     split: HoldoutSplit
 
 
@@ -167,7 +171,7 @@ def prepare_holdout_preflight(
     manifest = replay_holdout_review_subject(target, split, cache, report, development=development)
     authored, controls_digest = _read_private(controls, CONTROL_FILE, "Private holdout controls")
     tasks = {task_key(task): task for family in manifest.families for task in family.tasks}
-    judge = UpstreamJudge(
+    judge = HoldoutJudge(
         image=image,
         docker=docker,
         timeout=judge_timeout,
@@ -248,18 +252,8 @@ def _event_check(plan, controls, empty_calls):
                 or evidence.get("extracted_code_sha256") != item.frozen.extracted_code_sha256
             ):
                 raise ValueError("Holdout verdict differs from the frozen public task or program")
-            if outcome in {"pass", "fail"}:
-                calls, transcript = evidence.get("calls"), evidence.get("transcript")
-                if (
-                    type(calls) is not int
-                    or type(transcript) is not list
-                    or calls != len(transcript)
-                ):
-                    raise ValueError("Holdout verdict is missing its returned call evidence")
-                for sequence, exchange in enumerate(transcript, 1):
-                    validate_returned_graph_exchange(sequence, exchange)
-                if calls == 0:
-                    empty_calls.add(item.frozen.key)
+            if outcome in {"pass", "fail"} and not count_holdout_returned_calls(evidence):
+                empty_calls.add(item.frozen.key)
             completed += 1
 
     return check

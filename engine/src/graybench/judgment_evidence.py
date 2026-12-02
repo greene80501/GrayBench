@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 
+from graybench.contracts import PRIVATE_HOLDOUT_TRACK
 from graybench.identity import canonical, identity
 from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
@@ -25,7 +26,11 @@ from graybench.protected_value_contract import (
     value_check_outcome,
     value_payload,
 )
-from graybench.upstream_evidence import OUTCOMES, verify_review_judgment
+from graybench.upstream_evidence import (
+    OUTCOMES,
+    count_holdout_returned_calls,
+    verify_review_judgment,
+)
 
 POLICY = "cohort-bound-v1"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -463,4 +468,10 @@ def campaign_judgment_binding(
         completion=completion,
         require_completion=protocol.judgment_evidence_policy is not None,
     )
+    if (
+        protocol.track == PRIVATE_HOLDOUT_TRACK
+        and outcome in {"pass", "fail"}
+        and not count_holdout_returned_calls(evidence["judgment"])
+    ):
+        raise ValueError("A holdout verdict requires a returned candidate call")
     return "bound"
