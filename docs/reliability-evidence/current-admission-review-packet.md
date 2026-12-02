@@ -306,6 +306,36 @@ updated worklist records 194 cards without controls in the reconciled
 packets, including 34 cards with known findings.
 [Current controls and review receipt](artifacts/protected-known-circuit-findings-2026-12-01.json)
 
+### Protected sampling controls
+
+The pinned sandbox ran 50 controls on Tasks 1, 14, 37 and 132 in both
+suites. All 16 references and correct alternatives passed. All 34
+incorrect answers failed. The controls exercise shot counts, circuit
+phase, ordered samples, and the ordering and provenance of batch results.
+The passing controls record 272 completed exchanges and 57,676 shot
+strings, including the evaluator's calibration samples.
+
+Linux and Windows reproduced the 16-file verification packet. Its
+unsigned notes link 34 public clauses and eight documented findings on
+eight cards to control outcomes. Verification rejected a changed Bell
+bitstring and a swap in calibration result order. The packet includes
+152 controls on 26 cards tied to the current engine source. In the
+reconciled worklist, 186 offline cards still have no control receipts,
+including 26 with documented findings.
+[Sampling receipt](artifacts/protected-sampling-controls-2026-12-02.json)
+
+Run the offline verification from `engine/` with the pinned dataset cache.
+Set `ARCHIVE` to the extracted review archive and use the
+`control_plan_sha256` from the sampling receipt for `PLAN_SHA256`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python \
+  "$ARCHIVE/auditors/audit_documented_sampling_controls.py" verify "$CACHE" \
+  "$ARCHIVE/protected-plans/normal-v2-plan.json" "$ARCHIVE/protected-plans/hard-v2-plan.json" \
+  "$ARCHIVE/sampling-review-packet/coverage.json" "$ARCHIVE/documented-sampling-controls" \
+  --plan-sha256 "$PLAN_SHA256"
+```
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
@@ -959,7 +989,14 @@ include two legacy canonical graph cases for Task 116's unsupported
 `PySliceContainer` representation. The current Task 116 value judge
 has its own sandbox control log above. The two added Schmidt audit
 regression cases passed in separate Linux and Windows runs.
-[Full current-engine regression](artifacts/full-engine-8246869-2026-12-01.json)
+[Full external-replay engine regression](artifacts/full-engine-8246869-2026-12-01.json)
+
+After the Task 113 graph revision, the engine at `0168aed` passed 4,011
+tests with 443 skips and zero failures or errors on Python 3.12.14.
+The run used Qiskit 2.4.2 and the pinned dataset with Docker integration
+disabled. The separate Task 113 qualification exercised the pinned
+sandbox.
+[Latest Linux regression receipt](artifacts/full-engine-linux-1328ce-2026-12-01.json)
 
 ## Windows OpenQASM regression
 
