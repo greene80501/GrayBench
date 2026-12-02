@@ -1226,3 +1226,24 @@ in the admission packet.
 [Protected preflight receipt](artifacts/protected-current-preflight-1328ce-2026-12-02.json) ·
 [Native preflight receipt](artifacts/native-current-preflight-1328ce-2026-12-02.json) ·
 [Signed review workflow](signed-admission-reviews.md)
+
+## Protected rotation checks
+
+The frozen recipes for Tasks 7, 8, 13 and 38 matched 62 authored verdicts
+across Normal and Hard. They accepted 20 valid controls and rejected 42
+deliberately wrong answers. The checks exercise symbolic parameter identity,
+zero and negative angles, numerical tolerance, the complete one-qubit
+operator, and the ordering and direction of controlled rotations. Task 7
+accepted an eight-level wrapper and rejected a nine-level wrapper. Task 13
+accepted a dense unitary and an Euler decomposition, then rejected an
+operator that preserves the action on the zero state while changing the
+action on the one state.
+
+Four cases in the initial trial used an invalid gate conversion for a
+circuit containing a barrier. The corrected plan uses an instruction
+wrapper. The receipt preserves both plan identities and records 42 selected
+requirement links across eight task cards. Linux ran the sandbox controls
+and Windows reproduced the verdicts and unsigned notes. The reconciled
+worklist has 154 offline cards without targeted control receipts.
+[Control runner](audit_rotation_controls.py) ·
+[Rotation verification receipt](artifacts/protected-rotation-controls-1328ce-2026-12-02.json)
