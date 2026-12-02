@@ -3,8 +3,9 @@
 GrayBench runs Qiskit HumanEval code-generation experiments in Normal and Hard.
 The Python 3.12 engine records the model, requests, responses, evaluation
 environment, and judgments so each run can be replayed and audited.
-It supports OpenAI, Gemini, Ollama, compatible Chat Completions endpoints,
-and [additional adapters](engine/README.md#campaigns-and-provenance).
+The qualified evaluator image pins Qiskit 2.4.2. The engine supports OpenAI,
+Gemini, Anthropic, Ollama, and compatible Chat Completions endpoints.
+[Provider and adapter configuration](engine/README.md#campaigns-and-provenance)
 
 | Track | What it evaluates |
 | --- | --- |
@@ -18,11 +19,13 @@ In the checked-in Protected plans, the public prompt differs from Native for
 own. Within a paired comparison, GrayBench checks that both models receive the
 same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
 
-Both tracks completed offline preflight on Linux with a passing and a failing
-authored control for every Normal and Hard task. Windows and Linux verified
-the sealed evidence. Requirement-level review and independent admission remain open.
-[Current preflight evidence](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
-[Docker qualification](engine/runtime/README.md#current-engine-docker-qualification) ·
+Both tracks matched a passing and a failing authored control for every offline
+Normal and Hard task. Linux executed the preflight and both Linux and Windows
+verified the sealed results. The Protected handoff adds targeted control
+evidence for all 286 offline task cards. Independent review and validation on
+an independently authored holdout remain open.
+[Current qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
+[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
 For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
