@@ -267,14 +267,14 @@ def gap_terms(comparison, fresh):
     return result
 
 
-def runtime_intervention(evidence, newly_passing):
+def runtime_intervention(evidence, newly_passing, receipt_name="gemini-hard-ibm-runtime-replay.json"):
     from audit_quantum_leap_hard_logs import log_cause
 
     causes = Counter(log_cause(answer.get("logs"), False)
                      for _, answer in newly_passing.values())
     target = {key for key, (_, answer) in newly_passing.items()
               if log_cause(answer.get("logs"), False) == "ibm_runtime_missing"}
-    run = evidence.json("gemini-hard-ibm-runtime-replay.json")
+    run = evidence.json(receipt_name)
     observed = set()
     outcomes = Counter()
     for case in run["cases"]:

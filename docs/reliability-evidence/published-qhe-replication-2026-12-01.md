@@ -220,6 +220,31 @@ uv run --locked python ../docs/reliability-evidence/audit_task125_namespace.py r
 uv run --locked python ../docs/reliability-evidence/audit_task125_namespace.py verify SOURCE WORKER OUT --plan-sha256 PLAN_SHA256
 ```
 
+### Why Normal scores differ on the same saved answers
+
+On the 715 shared Normal samples, 380 passed both evaluations and 152
+passed neither. Another 80 passed only in GrayBench and 103 passed only in
+the paper. The net difference of 23 passes masks 183 verdict changes.
+
+All 80 newly passing samples had the same published missing IBM Runtime
+error. With candidate and test bytes held fixed, the same runtime-removal
+image used for Hard reproduced that error before the tests on all 80.
+All 103 published-only passes loaded in GrayBench and then failed during
+test execution. The released records leave the historical test invocation
+unverified. Linux ran the 80 dependency interventions and both Linux and
+Windows verified the frozen plan and saved receipts. No model calls were
+needed.
+[Normal dependency replay](artifacts/published-qhe-replication-2026-12-01/gemini-normal-runtime-replay.json)
+
+From the installed engine environment, verify the retained receipts with
+the replication archive root and pinned Native worker.
+
+```sh
+python docs/reliability-evidence/replay_gemini_normal_runtime.py verify \
+  REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
+```
+
+
 ## Gemma, Haiku and GPT-OSS
 
 - **Gemma 3 4B IT.** On shared Normal answers the published labels give

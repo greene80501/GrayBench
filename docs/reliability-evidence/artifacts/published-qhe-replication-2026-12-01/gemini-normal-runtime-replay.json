@@ -1,0 +1,36 @@
+{
+  "verification": {
+    "historical_environment_proven": false,
+    "intervention": {
+      "outcomes_without_runtime": {
+        "candidate_error": 80
+      },
+      "paired_missing_runtime_failures": 80,
+      "published_log_causes": {
+        "ibm_runtime_missing": 80
+      }
+    },
+    "model": "gemini-3.6-flash",
+    "paired_verdicts": {
+      "both_nonpassing": 152,
+      "both_pass": 380,
+      "graybench_only": 80,
+      "published_only": 103
+    },
+    "plan_sha256": "29557b4d34b7501b14047848b7b6d64a4c0a531f7068e3229a705e0fb94c4b30",
+    "provider_requests": 0,
+    "published_only_by_test_phase": {
+      "test": 103
+    },
+    "published_source_manifest_sha256": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+    "result_sha256": "385b3900937f6324564a16b13b08191faa3880e81b17087bb9a3e997b44bb0c8",
+    "schema": "graybench_qhe_normal_runtime_replay_v1",
+    "without_runtime_phase_counts": {
+      "candidate": 80
+    }
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}
