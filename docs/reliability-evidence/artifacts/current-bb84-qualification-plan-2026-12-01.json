@@ -1,0 +1,27 @@
+{
+  "auditor_sha256": "7d8c3a17c764f1621814adada1db20c58c6248f049c52abd011fa265c0c088c1",
+  "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "plan_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_current_bb84_planning_v1",
+  "suites": {
+    "hard": {
+      "calls_per_semantic_control": 1364,
+      "controls": 12,
+      "judge_digest": "21214a60baac009a818baa751e1c77fec1ad32711b962c23e070ec54ea321c85",
+      "plan_sha256": "a67e51fe64951b47fb18f697ca681088fd23fb1ff4690136da50af735cc84f55",
+      "requirements_sha256": "de98bb732316c6ab4abbd66e231b62ea480b30117ec599c8b3e358ed71576037"
+    },
+    "normal": {
+      "calls_per_semantic_control": 1364,
+      "controls": 12,
+      "judge_digest": "56f8fc4f23f439f79ea76667b275e661252dac390acbd232641996277680b7aa",
+      "plan_sha256": "b215f1815135bb0f76dcfca75ac9bf28326f4551f1a67e28549c9d8ad1cf17b0",
+      "requirements_sha256": "2be9f32a83c3cf8b1c65712d1c7fe4e303cbf266033d6688d94cba056d6640ad"
+    }
+  }
+}

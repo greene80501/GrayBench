@@ -28,3 +28,29 @@ The [preserved control bundle](artifacts/task62-protected-value-2026-09-28/READM
 The revision is available for explicit development selection, with `release_eligible: false`. The task-62 admission finding remains unresolved for the pinned native task; this new condition also lacks independent fixture and oracle reviews, full-domain proof, and release authorization. Finite authored controls can find mistakes but cannot establish 100% semantic accuracy. The prior task-2/20 control logs bind their historical judge source, which differs from this source revision, and are not silently promoted to current task-62 evidence.
 
 The state and basis convention follows [IBM Quantum's BB84 module](https://quantum.cloud.ibm.com/learning/en/modules/computer-science/quantum-key-distribution); amplitude index ordering follows [IBM's Qiskit bit-ordering guide](https://quantum.cloud.ibm.com/docs/en/guides/bit-ordering). These sources establish the stated conventions, not GrayBench's release readiness.
+
+## Current sandbox qualification plan
+
+The current Normal and Hard setups freeze a fresh candidate container per
+case. The planner independently enumerates all 1,364 valid binary state and
+basis inputs and checks that the frozen judge covers them exactly. It
+records 12 controls per suite, with separate logs of four controls each.
+Successful serialization reaches the semantic judge across the entire
+domain. A malformed-output control can stop at its first candidate error.
+
+The controls include an analytic construction, Qiskit's construction, an
+equivalent global phase, wrong state and basis logic, reversed wire order,
+and wrong length, norm and nonfinite components. A dedicated check requires
+the input-specific mutant to fail at exactly the width-four input omitted
+by v1. Both platforms reproduced the frozen plans and requirement maps.
+The sandbox executions started with those exact plans. Their outcomes
+remain pending. [Planning receipt](artifacts/current-bb84-qualification-plan-2026-12-01.json)
+
+Run from the engine directory. Prepare a fresh output directory for each
+suite and pass its matching frozen Protected setup.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_bb84_value_tasks.py plan normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_bb84_value_tasks.py run normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_bb84_value_tasks.py verify normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT
+```
