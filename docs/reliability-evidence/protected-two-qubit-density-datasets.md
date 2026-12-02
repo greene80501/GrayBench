@@ -97,5 +97,34 @@ uv run --locked --extra dataset --extra qiskit graybench admission-control-audit
 
 [Isolated boundary receipt](artifacts/density-dataset-boundaries-2026-12-01.json)
 
+## Physical and numeric encoding limits
+
+The pinned sandbox matched 72 additional outcomes across the six cards.
+It accepted tuple returns and states with deviations of `5e-13`. It
+rejected deviations of `2e-12` under the public `1e-12` tolerance.
+The replay checked the exact trace, conjugacy, imaginary diagonal and
+minimum-eigenvalue rejection reasons for every frozen call. Booleans,
+nonfinite components and values outside the public range produced
+candidate format errors.
+
+From `engine/`, run and verify the new controls against the pinned source.
+The verifier can produce the expanded map from the preserved earlier map.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_physical_limits.py \
+  run CACHE PHYSICAL_CONTROLS.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_physical_limits.py \
+  verify CACHE PHYSICAL_CONTROLS.jsonl --write-requirements REQUIREMENTS.json
+```
+
+Build the current review packet with both control logs, passing one
+`--control-log` per file. Use the expanded requirement map with the
+[value review workflow](signed-admission-reviews.md#assess-value-tasks).
+The expanded notes bind 36 public clauses across the six cards. Linux
+and Windows produced the same map, target, notes and 14 packet files.
+The notes verifier rejected the earlier packet when it lacked the new
+physical-limit evidence.
+[Physical-limit receipt](artifacts/density-physical-limits-2026-12-01.json)
+
 [Task 137 and 138 upstream diagnostic](task137-138-density-oracle-review.md) ·
 [Task 144 upstream diagnostic](task144-concurrence-oracle-review.md)
