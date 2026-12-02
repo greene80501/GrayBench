@@ -1,0 +1,35 @@
+{
+  "summary_sha256": "132d7d0144b03b406c1ee2655ade56c9f046a983d3b19e22f2227e69a2ae53ff",
+  "verification": {
+    "frozen_plan_sha256": "2088cfd7d6976b367b5e6f6d402c2734c48dca10b834acdbc546536a4ac94bfe",
+    "historical_runner_proven": false,
+    "invocation_only_on_published_pass_test_failures": [
+      {
+        "count": 103,
+        "phase": "test",
+        "status": "pass"
+      }
+    ],
+    "isolated_worker_calls": 818,
+    "joint_remaining_disagreements": [],
+    "joint_vs_published": {
+      "both_nonpassing": 232,
+      "both_pass": 483,
+      "graybench_only": 0,
+      "published_only": 0
+    },
+    "original_replay_vs_published": {
+      "both_nonpassing": 152,
+      "both_pass": 380,
+      "graybench_only": 80,
+      "published_only": 103
+    },
+    "provider_requests": 0,
+    "receipt_set_sha256": "efe8648e3b0f1f5b01be72ff4a5bbb6c1270f33c175dba753a8442ed36cda1f0",
+    "schema": "graybench_qhe_gemini_normal_invocation_diagnostic_v1"
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

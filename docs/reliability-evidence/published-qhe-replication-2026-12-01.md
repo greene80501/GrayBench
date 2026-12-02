@@ -245,6 +245,30 @@ python docs/reliability-evidence/replay_gemini_normal_runtime.py verify \
 ```
 
 
+### Normal checker invocation replay
+
+A second frozen experiment kept the candidate code, Normal test bytes and
+worker inputs unchanged. Its only worker change omitted the explicit call
+to `check(candidate)` after loading the Normal test. With IBM Runtime still
+installed, all 103 published-only answers returned a pass under this
+load-only diagnostic.
+
+On all 715 shared samples, the combined intervention loaded the test
+without calling its checker and used the image with IBM Runtime removed.
+It reproduced **every published pass/fail label** on those saved
+answers, including all 483 passes and 232 non-passes. This reproduces the
+published labels under the two documented changes. The identity and
+behavior of the historical runner remain unverified.
+
+Linux executed the 818 isolated calls. Linux and Windows reconstructed
+the frozen plan and verified every receipt. The experiment made zero
+model requests. [Checker invocation receipt](artifacts/published-qhe-replication-2026-12-01/gemini-normal-invocation-replay.json)
+
+```sh
+python docs/reliability-evidence/replay_gemini_normal_invocation.py verify \
+  REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
+```
+
 ## Gemma, Haiku and GPT-OSS
 
 - **Gemma 3 4B IT.** On shared Normal answers the published labels give
