@@ -325,6 +325,8 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
 def test_replay_bounds_the_supplied_file_size(review_tool, tmp_path, monkeypatch):
     import build_current_admission_review as builder
 
+    manifest = b'{"reviews":[]}'
+
     def tiny_packet(
         _cache,
         _normal,
@@ -334,11 +336,14 @@ def test_replay_bounds_the_supplied_file_size(review_tool, tmp_path, monkeypatch
         include_recipe_oracles,
         condition_map,
         recipe_schema_version,
+        control_logs,
     ):
         assert include_recipe_oracles
         assert condition_map is None
         assert recipe_schema_version == "1"
+        assert control_logs == ()
         output.mkdir()
+        (output / "manifest.json").write_bytes(manifest)
         (output / "coverage.json").write_bytes(b"{}")
         (output / "report.json").write_bytes(b"{}")
         return {}
@@ -346,10 +351,11 @@ def test_replay_bounds_the_supplied_file_size(review_tool, tmp_path, monkeypatch
     monkeypatch.setattr(builder, "build", tiny_packet)
     packet = tmp_path / "packet"
     packet.mkdir()
+    (packet / "manifest.json").write_bytes(manifest)
     (packet / "coverage.json").write_bytes(b"{}")
     (packet / "report.json").write_bytes(b"{}")
     arguments = (tmp_path, tmp_path, tmp_path, packet)
-    assert review_tool.replay_packet(*arguments, include_recipe_oracles=True)["files_verified"] == 2
+    assert review_tool.replay_packet(*arguments, include_recipe_oracles=True)["files_verified"] == 3
     (packet / "coverage.json").write_bytes(b"{} ")
     with pytest.raises(ValueError, match="size limit"):
         review_tool.replay_packet(*arguments, include_recipe_oracles=True)
