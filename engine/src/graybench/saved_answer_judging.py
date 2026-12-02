@@ -1,14 +1,18 @@
 """Evaluate an immutable set of saved generations without a model transport."""
 
+import hashlib
 import sqlite3
 from collections import Counter
 from contextlib import ExitStack, closing, contextmanager
+from functools import partial
 from typing import Annotated, Literal
 
 from pydantic import Field
 
 from graybench.batch_journal import BatchJournal
 from graybench.batch_results import completed_batch_import
+from graybench.binary_comparison import load_binary_json
+from graybench.bundle_signature import read_regular_file
 from graybench.campaign_runner import bind_campaign_runtime, unavailable_runtime
 from graybench.comparison import frozen_public_tasks
 from graybench.contracts import Contract, Generation, PreparedRequest
@@ -24,8 +28,10 @@ from graybench.reference_scan import inspect_reference_scan, run_evidence_cases
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 PURPOSE = "saved answer judgments; development only"
+EXTERNAL_PURPOSE = "external answer judgments; development only"
 SCORABLE = frozenset({"pass", "fail", "candidate_error", "timeout"})
 MAX_EVENT_BYTES = 256 * 1024 * 1024
+MAX_EXPORT_BYTES = 64 * 1024 * 1024
 
 
 class ArchiveSlot(Contract):
@@ -54,6 +60,75 @@ class SavedAnswerPlan(Contract):
     source_batch: BatchArchiveBinding | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+
+
+class ExternalTaskAnswers(Contract):
+    task_key: str
+    task_prompt: str
+    completions: tuple[str | None, ...]
+
+
+class ExternalAnswerExport(Contract):
+    format: Literal["graybench-external-answer-export-v1"]
+    source: str = Field(min_length=1, max_length=4096)
+    model_label: str = Field(min_length=1, max_length=1024)
+    tasks: tuple[ExternalTaskAnswers, ...]
+
+
+class ExternalAnswerSlot(Contract):
+    sample_id: str
+    task_key: str
+    replicate: int = Field(ge=0)
+    completion_sha256: Digest | None
+
+
+class ExternalAnswerPlan(Contract):
+    method: Literal["external-answer-judging-v1"] = "external-answer-judging-v1"
+    export_sha256: Digest
+    source: str
+    model_label: str
+    target_setup_digest: Digest
+    engine_source_digest: Digest
+    slots: tuple[ExternalAnswerSlot, ...] = Field(min_length=1)
+
+
+def external_answer_snapshot(path, setup, tasks):
+    raw = read_regular_file(path, limit=MAX_EXPORT_BYTES, label="External answer export")
+    export = ExternalAnswerExport.model_validate_json(canonical(load_binary_json(raw)))
+    protocol = setup.protocol
+    public = frozen_public_tasks(protocol, tasks)
+    if tuple(row.task_key for row in export.tasks) != protocol.task_keys:
+        raise StateError("External export differs from the ordered task roster")
+    slots, texts = [], {}
+    for row in export.tasks:
+        if row.task_prompt != public[row.task_key].prompt:
+            raise StateError(
+                f"External export differs from the public task prompt for {row.task_key}"
+            )
+        if len(row.completions) != protocol.repeats:
+            raise StateError(f"External export differs from the replicate count for {row.task_key}")
+        for replicate, text in enumerate(row.completions):
+            sample_id = f"{row.task_key}:{replicate}"
+            digest = None
+            if text is not None:
+                digest = completion_binding(text)["completion_sha256"]
+                texts[sample_id] = text
+            slots.append(
+                ExternalAnswerSlot(
+                    sample_id=sample_id,
+                    task_key=row.task_key,
+                    replicate=replicate,
+                    completion_sha256=digest,
+                )
+            )
+    return ExternalAnswerPlan(
+        export_sha256=hashlib.sha256(raw).hexdigest(),
+        source=export.source,
+        model_label=export.model_label,
+        target_setup_digest=setup.digest,
+        engine_source_digest=source_manifest()["digest"],
+        slots=tuple(slots),
+    ), texts
 
 
 def _require_matching_generation(source, target):
@@ -236,6 +311,14 @@ def saved_answer_snapshot(path, run_id, setup, tasks):
         )
 
 
+def _bind_replay_judge(setup, tasks, cache, docker):
+    binding, evaluate = prepare_judge(setup, tasks, cache, docker=docker)
+    for field in ("dataset_digest", "judge_digest", "runtime_digest"):
+        if binding[field] != getattr(setup.protocol, field):
+            raise StateError("Destination judge differs from the frozen cohort")
+    return binding["judges"], evaluate
+
+
 @contextmanager
 def _bind_saved_answers(plan, path, setup, tasks, cache, *, docker="docker"):
     with saved_answer_snapshot(path, plan.source_run_id, setup, tasks) as (current, read):
@@ -243,12 +326,19 @@ def _bind_saved_answers(plan, path, setup, tasks, cache, *, docker="docker"):
             raise StateError(
                 "Archive or destination setup differs from the frozen saved-answer plan"
             )
-        binding, evaluate = prepare_judge(setup, tasks, cache, docker=docker)
-        for field in ("dataset_digest", "judge_digest", "runtime_digest"):
-            if binding[field] != getattr(setup.protocol, field):
-                raise StateError("Destination judge differs from the frozen cohort")
+        judges, evaluate = _bind_replay_judge(setup, tasks, cache, docker)
         roster = {slot.sample_id: slot for slot in plan.slots if slot.generation_digest is not None}
-        yield roster, read, binding["judges"], evaluate
+        yield roster, read, judges, evaluate
+
+
+@contextmanager
+def _bind_external_answers(plan, path, setup, tasks, cache, *, docker="docker"):
+    current, texts = external_answer_snapshot(path, setup, tasks)
+    if current != plan:
+        raise StateError("Export or destination setup differs from the frozen external answer plan")
+    judges, evaluate = _bind_replay_judge(setup, tasks, cache, docker)
+    roster = {slot.sample_id: slot for slot in plan.slots if slot.completion_sha256 is not None}
+    yield roster, lambda slot: texts[slot.sample_id], judges, evaluate
 
 
 def _validate_verdict(slot, text, judges, outcome, digest, evidence):
@@ -263,7 +353,7 @@ def _validate_verdict(slot, text, judges, outcome, digest, evidence):
     )
 
 
-def _saved_answer_event_check(plan, roster, read, judges):
+def _saved_answer_event_check(plan, roster, read, judges, purpose=PURPOSE):
     tasks = {key: slot.digest for key, slot in roster.items()}
     selection = {"plan_digest": plan.digest}
     ordered = tuple(tasks)
@@ -273,7 +363,7 @@ def _saved_answer_event_check(plan, roster, read, judges):
         nonlocal completed
         if event["kind"] == "header":
             if (
-                event["purpose"] != PURPOSE
+                event["purpose"] != purpose
                 or event["selection"] != selection
                 or event["source"] != source_manifest()
                 or event["source"]["digest"] != plan.engine_source_digest
@@ -298,22 +388,18 @@ def _saved_answer_event_check(plan, roster, read, judges):
     return check
 
 
-def _inspect_saved_answers(plan, path, roster, read, judges):
+def _inspect_saved_answers(plan, path, roster, read, judges, purpose=PURPOSE):
     scan = inspect_reference_scan(
         path,
-        check_event=_saved_answer_event_check(plan, roster, read, judges),
+        check_event=_saved_answer_event_check(plan, roster, read, judges, purpose),
         max_event_bytes=MAX_EVENT_BYTES,
         allow_resume=True,
     )
     outcomes = Counter(scan["results"].values())
-    transitions = Counter(
-        f"{roster[key].original_outcome or 'unjudged'} -> {outcome}"
-        for key, outcome in scan["results"].items()
-    )
     fraction = None
     if scan["complete"] and len(roster) == len(plan.slots) and outcomes.keys() <= SCORABLE:
         fraction = outcomes["pass"] / len(plan.slots)
-    return {
+    report = {
         "plan_digest": plan.digest,
         "evidence_complete": scan["complete"],
         "evidence_sha256": scan["file_sha256"],
@@ -323,9 +409,27 @@ def _inspect_saved_answers(plan, path, roster, read, judges):
         "returned_samples": len(roster),
         "judged_samples": len(scan["results"]),
         "outcome_counts": dict(outcomes),
-        "verdict_transitions": dict(transitions),
-        "saved_answer_pass_fraction": fraction,
         "publication_eligible": False,
+    }
+    if isinstance(plan, ExternalAnswerPlan):
+        return {
+            **report,
+            "export_sha256": plan.export_sha256,
+            "source": plan.source,
+            "model_label": plan.model_label,
+            "generation_provenance": "exporter_declared",
+            "provider_requests": 0,
+            "external_answer_pass_fraction": fraction,
+        }
+    return {
+        **report,
+        "verdict_transitions": dict(
+            Counter(
+                f"{roster[key].original_outcome or 'unjudged'} -> {outcome}"
+                for key, outcome in scan["results"].items()
+            )
+        ),
+        "saved_answer_pass_fraction": fraction,
     }
 
 
@@ -345,6 +449,32 @@ def _replay_worker_lock(path):
 def run_saved_answers(
     plan, path, setup, tasks, cache, output, *, docker="docker", resume_from=None
 ):
+    return _run_answer_replay(
+        plan,
+        partial(_bind_saved_answers, plan, path, setup, tasks, cache),
+        setup,
+        output,
+        docker=docker,
+        resume_from=resume_from,
+        purpose=PURPOSE,
+    )
+
+
+def run_external_answers(
+    plan, path, setup, tasks, cache, output, *, docker="docker", resume_from=None
+):
+    return _run_answer_replay(
+        plan,
+        partial(_bind_external_answers, plan, path, setup, tasks, cache),
+        setup,
+        output,
+        docker=docker,
+        resume_from=resume_from,
+        purpose=EXTERNAL_PURPOSE,
+    )
+
+
+def _run_answer_replay(plan, bind, setup, output, *, docker, resume_from, purpose):
     # Keep one path for both the lease and I/O. Resolve the output's directory only,
     # so the exclusive create still rejects an existing symlink at the destination.
     output = readable_path(output.parent.resolve() / output.name)
@@ -358,9 +488,7 @@ def run_saved_answers(
             runtime = bind_campaign_runtime(docker, resources)
         except OSError:
             blocked = {"state": "stopped", "reason": "local_docker_context_required"}
-        roster, read, judges, evaluate = resources.enter_context(
-            _bind_saved_answers(plan, path, setup, tasks, cache, docker=runtime)
-        )
+        roster, read, judges, evaluate = resources.enter_context(bind(docker=runtime))
         if not roster:
             return {"state": "stopped", "reason": "no_returned_answers"}
         if blocked := blocked or unavailable_runtime(setup, runtime):
@@ -382,16 +510,21 @@ def run_saved_answers(
             [(key, slot.digest, slot) for key, slot in roster.items()],
             assess,
             output,
-            purpose=PURPOSE,
+            purpose=purpose,
             selection={"plan_digest": plan.digest},
             expected_source_digest=plan.engine_source_digest,
             max_event_bytes=MAX_EVENT_BYTES,
             resume_from=resume_from,
-            check_resume_event=_saved_answer_event_check(plan, roster, read, judges),
+            check_resume_event=_saved_answer_event_check(plan, roster, read, judges, purpose),
         )
-        return _inspect_saved_answers(plan, output, roster, read, judges)
+        return _inspect_saved_answers(plan, output, roster, read, judges, purpose)
 
 
 def verify_saved_answers(plan, path, setup, tasks, cache, evidence):
     with _bind_saved_answers(plan, path, setup, tasks, cache) as (roster, read, judges, _):
         return _inspect_saved_answers(plan, evidence, roster, read, judges)
+
+
+def verify_external_answers(plan, path, setup, tasks, cache, evidence):
+    with _bind_external_answers(plan, path, setup, tasks, cache) as (roster, read, judges, _):
+        return _inspect_saved_answers(plan, evidence, roster, read, judges, EXTERNAL_PURPOSE)

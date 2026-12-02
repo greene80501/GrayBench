@@ -569,3 +569,84 @@ def test_offline_saved_answer_comparison_checks_both_archives(
     with pytest.raises(StateError, match="evidence differs"):
         comparator.main(list(map(str, args)))
     assert not invalid.exists()
+
+
+@pytest.mark.parametrize("suite", ["normal", "hard"])
+def test_external_export_replay_without_provider_ledger(saved_run, monkeypatch, suite):
+    seed, target, invoke, calls, paths = saved_run
+    database, cache, setup_path, plan_path, evidence = paths
+    task, _ = seed(suite, 0, 0)
+    target(task)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    export_path = plan_path.with_name("external.json")
+    export = {
+        "format": "graybench-external-answer-export-v1",
+        "source": "Example external harness export",
+        "model_label": "unobserved/local-model",
+        "tasks": [{
+            "task_key": f"{suite}/{task.public.task_id}",
+            "task_prompt": task.public.prompt,
+            "completions": [task.canonical_solution, ""],
+        }],
+    }
+    original = canonical(export)
+    export_path.write_bytes(original)
+    planned = invoke("external-answer-plan", export_path, setup_path, cache, plan_path)
+    anchor = ("--plan-digest", planned["plan_digest"])
+    args = (export_path, plan_path, setup_path, cache, evidence, *anchor)
+    report = invoke("external-answer-run", *args)
+    assert calls == [task.canonical_solution, ""]
+    assert invoke("external-answer-verify", *args) == report
+    assert report["evidence_complete"]
+    assert report["model_label"] == "unobserved/local-model"
+    assert report["external_answer_pass_fraction"] == 0.5
+    assert report["outcome_counts"] == {"pass": 1, "candidate_error": 1}
+    assert report["provider_requests"] == 0
+    assert report["publication_eligible"] is False
+    assert export_path.read_bytes() == original
+
+    export_path.write_bytes(original + b" ")
+    with pytest.raises(StateError, match="Export or destination"):
+        invoke("external-answer-verify", *args)
+    export_path.write_bytes(original)
+    with pytest.raises(ValueError, match="plan digest"):
+        invoke("external-answer-verify", *args[:-1], "a" * 64)
+
+
+def test_external_export_checks_exact_prompt_and_complete_roster(saved_run, monkeypatch):
+    seed, target, invoke, calls, paths = saved_run
+    _, cache, setup_path, plan_path, evidence = paths
+    task, _ = seed("normal", 0, 0)
+    target(task)
+    monkeypatch.setattr("graybench.saved_answer_judging.unavailable_runtime", lambda *_: None)
+    export_path = plan_path.with_name("external.json")
+    row = {
+        "task_key": f"normal/{task.public.task_id}",
+        "task_prompt": task.public.prompt + " ",
+        "completions": [task.canonical_solution, None],
+    }
+    export = {
+        "format": "graybench-external-answer-export-v1",
+        "source": "Example external harness export",
+        "model_label": "unknown",
+        "tasks": [row],
+    }
+    export_path.write_bytes(canonical(export))
+    with pytest.raises(StateError, match="public task prompt"):
+        invoke("external-answer-plan", export_path, setup_path, cache, plan_path)
+    row["task_prompt"] = task.public.prompt
+    row["completions"].pop()
+    export_path.write_bytes(canonical(export))
+    with pytest.raises(StateError, match="replicate count"):
+        invoke("external-answer-plan", export_path, setup_path, cache, plan_path)
+    row["completions"].append(None)
+    export_path.write_bytes(canonical(export))
+    plan = invoke("external-answer-plan", export_path, setup_path, cache, plan_path)
+    report = invoke(
+        "external-answer-run", export_path, plan_path, setup_path, cache, evidence,
+        "--plan-digest", plan["plan_digest"],
+    )
+    assert calls == [task.canonical_solution]
+    assert report["returned_samples"] == 1
+    assert report["planned_samples"] == 2
+    assert report["external_answer_pass_fraction"] is None

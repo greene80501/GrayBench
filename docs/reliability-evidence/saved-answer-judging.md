@@ -101,6 +101,85 @@ with one skip. The fixture ran zero containers and made zero model
 requests. [Hosted archive records](hosted-generation-conformance-2026-09-27.md) ·
 [Ollama archive record](ollama-generation-conformance-2026-09-27.md)
 
+## Replay an external export
+
+Use `external-answer-plan` with a Native or Protected destination setup
+when the source harness supplies answer text outside a GrayBench ledger.
+Create the setup with the task set, repeats, parser and runtime you want
+to replay. Its model configuration serves only to build the destination
+setup. The model label in the report comes from the export.
+
+The export is one UTF-8 JSON file with these fields. This example shows
+one task and two sample slots.
+
+```json
+{
+  "format": "graybench-external-answer-export-v1",
+  "source": "Citation or identifying description of the original export",
+  "model_label": "Model label from the exporter",
+  "tasks": [
+    {
+      "task_key": "normal/qiskitHumanEval/0",
+      "task_prompt": "Exact public task prompt from the original data",
+      "completions": ["Original returned answer text", null]
+    }
+  ]
+}
+```
+
+List tasks in the frozen setup order. Each task needs exactly the frozen
+number of completions in sample order. Use `null` for a missing response
+and `""` for a response that returned empty text. Copy the source prompt
+without trimming whitespace. Copy the answer text as it was exported.
+When an export contains extracted code only, describe that in `source`.
+The destination parser receives the supplied text verbatim.
+
+```sh
+graybench external-answer-plan EXPORT.json SETUP.json CACHE PLAN.json
+graybench external-answer-run EXPORT.json PLAN.json SETUP.json CACHE VERDICTS.jsonl --plan-digest PLAN_DIGEST
+graybench external-answer-verify EXPORT.json PLAN.json SETUP.json CACHE VERDICTS.jsonl --plan-digest PLAN_DIGEST
+```
+
+Save the digest printed by planning before running the judge. The plan
+binds the exact export bytes, every sample, the destination setup and
+the engine. Run uses the destination's normal sandbox and image checks.
+Verify reconstructs the bindings offline. After an interruption, run
+again with a new verdict file and `--resume-from VERDICTS.jsonl`.
+
+The report attributes model and source details to the exporter. A
+matched public task prompt verifies which task the exported answer
+belongs to. Provider-side prompts, model identity and decoding still
+require separate evidence. The external pass fraction describes the
+frozen replay cohort and is withheld for missing or unresolved samples.
+These development scores use zero model requests.
+
+### Sandbox verification
+
+The December 1 check selected the 11 offline task IDs per suite whose
+published prompt and test bytes both matched the pinned Qiskit
+HumanEval data. It replayed all five exported Gemini 3.6 Flash
+candidates for each of those tasks. The Native sandbox used Python
+3.12.14 and Qiskit 2.4.2 with the v6 parser.
+
+| Suite | Published verdicts on the matched cohort | External replay |
+| --- | ---: | ---: |
+| Normal | 44/55 | 41/55 |
+| Hard | 27/55 | 32/55 |
+
+The new command matched all 110 pass/fail labels from the previous
+GrayBench sandbox replay on those samples. The five Hard differences
+from the published labels all came from task 94. The
+[dependency replay](published-qhe-replication-2026-12-01.md#gemini-36-flash)
+reproduced the published error for those replies.
+
+Two authored controls on Protected task 2 per suite exercised the
+separate value judge. Both suites accepted the positive control and
+failed the negative control. Windows verified all four Linux evidence
+files offline. The [verification receipt](artifacts/external-answer-replay-2026-12-01.json)
+binds the input export digests, setup, engine and evidence chains.
+The retained files are under `outputs/portable-external-native-replay-20261201/`
+in the benchmark workspace.
+
 ## Compare two saved-answer replays
 
 Use the [paired comparison tool](compare_saved_answers.py) with the archived

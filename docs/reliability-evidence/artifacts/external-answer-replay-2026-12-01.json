@@ -1,0 +1,258 @@
+{
+  "candidate_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "cohort_predicate": "non-service task, byte-matching published and pinned prompt and test, every saved sample",
+  "implementation_tree_before_receipt": "3accc6dc664cc63d042945d96ca3d0f6995bcfde",
+  "kind": "graybench_external_answer_replay_verification_v1",
+  "native_candidate_evaluations": 110,
+  "protected_candidate_evaluations": 4,
+  "provider_requests": 0,
+  "runs": {
+    "hard": {
+      "destination_setup_digest": "9a4b6dfd863b3a04ede3f97ad6d809fbc8d7519d19f624436bc7853622c45e77",
+      "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+      "matched_task_keys": [
+        "qiskitHumanEval/68",
+        "qiskitHumanEval/94",
+        "qiskitHumanEval/96",
+        "qiskitHumanEval/99",
+        "qiskitHumanEval/111",
+        "qiskitHumanEval/113",
+        "qiskitHumanEval/116",
+        "qiskitHumanEval/119",
+        "qiskitHumanEval/120",
+        "qiskitHumanEval/138",
+        "qiskitHumanEval/145"
+      ],
+      "platform_reports_match": true,
+      "previous_sandbox_pass_disagreements": [],
+      "previous_sandbox_replay_passes": 32,
+      "published_passes": 27,
+      "published_verdict_disagreements": [
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 0,
+          "task_key": "hard/qiskitHumanEval/94"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 1,
+          "task_key": "hard/qiskitHumanEval/94"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 2,
+          "task_key": "hard/qiskitHumanEval/94"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 3,
+          "task_key": "hard/qiskitHumanEval/94"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 4,
+          "task_key": "hard/qiskitHumanEval/94"
+        }
+      ],
+      "report": {
+        "evidence_chain_head": "dce93ff69d0e1a8e32f2013dc4c140269dde1a6697a4750e5b7e15c4e38839c9",
+        "evidence_complete": true,
+        "evidence_sha256": "01581460ed7fc5bbac761db4b229a748f4079c4b2d2463d8af08737bee37e667",
+        "export_sha256": "7c76a48e7ca1fc4854f6142fb1464a13e6439d8deb250f21f241a6e100c195c1",
+        "external_answer_pass_fraction": 0.5818181818181818,
+        "generation_provenance": "exporter_declared",
+        "judged_samples": 55,
+        "model_label": "Gemini 3.6 Flash",
+        "outcome_counts": {
+          "candidate_error": 19,
+          "fail": 4,
+          "pass": 32
+        },
+        "pending_sample": null,
+        "plan_digest": "ecbc6a0316be72e47faab5a8fe2c99ac29caf98f17ea30c756f5510c24a43bf2",
+        "planned_samples": 55,
+        "provider_requests": 0,
+        "publication_eligible": false,
+        "returned_samples": 55,
+        "source": "Quantum Leap released candidate code, 1c4a349094524b15e99171fa57c10a05d09e3f71, hard (source export code field)"
+      }
+    },
+    "normal": {
+      "destination_setup_digest": "06e9fff1cd37d2a58f2a0f7b416389388ece79d9b92d19b6ef99a994b590557f",
+      "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+      "matched_task_keys": [
+        "qiskitHumanEval/68",
+        "qiskitHumanEval/94",
+        "qiskitHumanEval/96",
+        "qiskitHumanEval/99",
+        "qiskitHumanEval/111",
+        "qiskitHumanEval/113",
+        "qiskitHumanEval/116",
+        "qiskitHumanEval/119",
+        "qiskitHumanEval/120",
+        "qiskitHumanEval/138",
+        "qiskitHumanEval/145"
+      ],
+      "platform_reports_match": true,
+      "previous_sandbox_pass_disagreements": [],
+      "previous_sandbox_replay_passes": 41,
+      "published_passes": 44,
+      "published_verdict_disagreements": [
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 0,
+          "task_key": "normal/qiskitHumanEval/96"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 1,
+          "task_key": "normal/qiskitHumanEval/96"
+        },
+        {
+          "archive_replay_passed": true,
+          "current_passed": true,
+          "published_passed": false,
+          "sample": 3,
+          "task_key": "normal/qiskitHumanEval/96"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 1,
+          "task_key": "normal/qiskitHumanEval/99"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 2,
+          "task_key": "normal/qiskitHumanEval/99"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 3,
+          "task_key": "normal/qiskitHumanEval/99"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 2,
+          "task_key": "normal/qiskitHumanEval/138"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 3,
+          "task_key": "normal/qiskitHumanEval/138"
+        },
+        {
+          "archive_replay_passed": false,
+          "current_passed": false,
+          "published_passed": true,
+          "sample": 4,
+          "task_key": "normal/qiskitHumanEval/138"
+        }
+      ],
+      "report": {
+        "evidence_chain_head": "af5a7abbbad7ac28fdbf0bee0cad151733c1ff9f80ea92e31ceebbbdc132c900",
+        "evidence_complete": true,
+        "evidence_sha256": "42ed901928e1c6ce041cdbca7ed150a3f4c91967bd8db062dd527e4d93dd5bfd",
+        "export_sha256": "1f1b34009af2a7568c29ccf8be6afcb33572c2719d07f1abd06bf731bb553e9e",
+        "external_answer_pass_fraction": 0.7454545454545455,
+        "generation_provenance": "exporter_declared",
+        "judged_samples": 55,
+        "model_label": "Gemini 3.6 Flash",
+        "outcome_counts": {
+          "candidate_error": 9,
+          "fail": 5,
+          "pass": 41
+        },
+        "pending_sample": null,
+        "plan_digest": "cf4bd97428bd39e4f2ea68accd7e1507d725ac33687a66c6a1ba34c1bfd234eb",
+        "planned_samples": 55,
+        "provider_requests": 0,
+        "publication_eligible": false,
+        "returned_samples": 55,
+        "source": "Quantum Leap released candidate code, 1c4a349094524b15e99171fa57c10a05d09e3f71, normal (source export code field)"
+      }
+    },
+    "protected-hard": {
+      "destination_setup_digest": "91abf02df5607edcde651bde28e00367340fb1352b040ad3b4a37411ea9dd90b",
+      "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+      "platform_reports_match": true,
+      "report": {
+        "evidence_chain_head": "8f07cdfa528a05f697dc7847a9896a256bf6a74590c53a854d8fdef58660489b",
+        "evidence_complete": true,
+        "evidence_sha256": "9b67c24aa1f2de8af5c42c3a583a332f8464f414c94a50ef07d1fcb5a46aaf1a",
+        "export_sha256": "b58b4329990e726b00a25d33f01f3e46ec0a4ac4ae72c48fe0d9457d9a6fd9c9",
+        "external_answer_pass_fraction": 0.5,
+        "generation_provenance": "exporter_declared",
+        "judged_samples": 2,
+        "model_label": "Authored fixture, no model",
+        "outcome_counts": {
+          "fail": 1,
+          "pass": 1
+        },
+        "pending_sample": null,
+        "plan_digest": "305d93418823741def200ecf4749703993688029bf5324df4bd14dc37705e688",
+        "planned_samples": 2,
+        "provider_requests": 0,
+        "publication_eligible": false,
+        "returned_samples": 2,
+        "source": "Authored positive and negative frozen Protected controls"
+      }
+    },
+    "protected-normal": {
+      "destination_setup_digest": "c8ae2baca650daf6c4e19884d6d1fdd6a2bb0cebc9c5b9ab5c1d15e82f27a9bc",
+      "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+      "platform_reports_match": true,
+      "report": {
+        "evidence_chain_head": "5dc2d3be568a2049613bae7a5e22597e7a958d84d2973fc578aed2770ed3e94d",
+        "evidence_complete": true,
+        "evidence_sha256": "5b1837ed7137c9f05be740ea6bc4161a7a561ec990bc43cc3f9a5a44aab3f34a",
+        "export_sha256": "80cef57a4535b6900bbb711f748a15b4741e03cf871aa3ae2fd783d48e209c8a",
+        "external_answer_pass_fraction": 0.5,
+        "generation_provenance": "exporter_declared",
+        "judged_samples": 2,
+        "model_label": "Authored fixture, no model",
+        "outcome_counts": {
+          "fail": 1,
+          "pass": 1
+        },
+        "pending_sample": null,
+        "plan_digest": "5baed736c484863f517278fa97793f18ae343a9f177ef028537359822287f30b",
+        "planned_samples": 2,
+        "provider_requests": 0,
+        "publication_eligible": false,
+        "returned_samples": 2,
+        "source": "Authored positive and negative frozen Protected controls"
+      }
+    }
+  },
+  "source_artifact_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "source_export_sha256": {
+    "source/hard-answers.json": "29623997a1cee388c00242ff7f2123766ea9aa638880292e948d5a4e9639d8cd",
+    "source/hard-tasks.json": "d6bacd0504e3bcc46384bcfa111dd72fb28e151ad0e22a56cb0f03285dc42bd5",
+    "source/normal-answers.json": "60596ce99fdb142a49e5c90ab09881854d08f99aaf1ddf1a3fb0c5625685f483",
+    "source/normal-tasks.json": "9a2f06eb559311eec0628c1d10df7d703f4e11886df05d4c622390efe569ecdf"
+  }
+}

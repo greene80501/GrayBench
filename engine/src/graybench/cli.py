@@ -40,7 +40,7 @@ from graybench.budget_ladder import (
     make_budget_ladder,
     report_budget_ladder,
 )
-from graybench.bundle_signature import BundleSignature
+from graybench.bundle_signature import BundleSignature, read_regular_file
 from graybench.campaign_runner import (
     bind_campaign_runtime,
     drive_steps,
@@ -154,9 +154,14 @@ from graybench.sample_metrics import (
     verify_sample_metrics,
 )
 from graybench.saved_answer_judging import (
+    MAX_EXPORT_BYTES,
+    ExternalAnswerPlan,
     SavedAnswerPlan,
+    external_answer_snapshot,
+    run_external_answers,
     run_saved_answers,
     saved_answer_snapshot,
+    verify_external_answers,
     verify_saved_answers,
 )
 from graybench.signed_admission_reviews import (
@@ -1318,6 +1323,23 @@ def main():
     saved_run.add_argument(
         "--resume-from", type=Path, help="Continue an interrupted verified replay in a new file"
     )
+    external_plan = commands.add_parser(
+        "external-answer-plan", help="Freeze a third-party answer export for local evaluation"
+    )
+    for argument in ("export", "setup", "cache", "output"):
+        external_plan.add_argument(argument, type=Path)
+    external_run = commands.add_parser(
+        "external-answer-run", help="Judge a frozen external export in the local runtime"
+    )
+    external_verify = commands.add_parser(
+        "external-answer-verify", help="Verify the export and its judgment evidence offline"
+    )
+    for command in (external_run, external_verify):
+        for argument in ("export", "plan", "setup", "cache", "evidence"):
+            command.add_argument(argument, type=Path)
+        command.add_argument("--plan-digest", required=True)
+    external_run.add_argument("--docker", default="docker")
+    external_run.add_argument("--resume-from", type=Path)
     step = commands.add_parser(
         "campaign-step", help="Perform at most one generation or protected judgment"
     )
@@ -2092,6 +2114,38 @@ def main():
         else:
             result = verify_saved_answers(
                 plan, args.ledger, setup, tasks, args.cache, args.evidence
+            )
+    elif args.command == "external-answer-plan":
+        setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+        plan, texts = external_answer_snapshot(args.export, setup, tasks)
+        with args.output.open("xb") as stream:
+            stream.write(canonical(plan.model_dump(mode="json")))
+        result = {
+            "plan_digest": plan.digest,
+            "export_sha256": plan.export_sha256,
+            "planned_samples": len(plan.slots),
+            "returned_samples": len(texts),
+        }
+    elif args.command in {"external-answer-run", "external-answer-verify"}:
+        raw = read_regular_file(args.plan, limit=MAX_EXPORT_BYTES, label="External answer plan")
+        plan = ExternalAnswerPlan.model_validate_json(canonical(load_binary_json(raw)))
+        if plan.digest != args.plan_digest:
+            raise ValueError("External answer plan digest differs from the supplied digest")
+        setup, tasks = _load_analysis_setup(args.setup.read_bytes(), args.cache)
+        if args.command == "external-answer-run":
+            result = run_external_answers(
+                plan,
+                args.export,
+                setup,
+                tasks,
+                args.cache,
+                args.evidence,
+                docker=args.docker,
+                resume_from=args.resume_from,
+            )
+        else:
+            result = verify_external_answers(
+                plan, args.export, setup, tasks, args.cache, args.evidence
             )
     elif args.command == "campaign-create":
         setup = CampaignSetup.model_validate_json(

@@ -66,6 +66,10 @@ applies a frozen destination judge to an archived run without making model
 requests. It preserves original verdicts and records separate evidence and
 verdict transitions.
 
+[External export replay](../docs/reliability-evidence/saved-answer-judging.md#replay-an-external-export)
+scores saved text from another harness with a frozen task roster and
+the same local judge, without provider calls.
+
 ## Start here
 
 The [repository walkthrough](../README.md) covers both tracks and suites.
