@@ -665,6 +665,21 @@ raw controls are retained under
 `outputs/current-engine-review-controls-20261201/evolution/`.
 [Task 116 controls](artifacts/current-pauli-tolerance-controls-2026-12-01.json)
 
+### GHZ wire layout and expanded requirements
+
+The current Task 20 Protected judge matched all 16 authored controls
+across Normal and Hard. Each judge has 210 layouts. The controls cover
+qubit placement, GHZ relative phase, normalization, vector length and
+equivalence under global phase. The two suite-specific requirement cards
+bind those controls to the exact published prompt clauses.
+
+The expanded packet combines these controls with the Bell, entropy,
+density and Pauli evolution logs. Linux and Windows independently
+verified all 17 packet files and reproduced the same target and unsigned
+notes. The packet binds 222 sandbox controls, 84 clauses and 16 findings
+across 20 task cards to the current engine. Independent assessment is
+pending. [Expanded packet receipt](artifacts/current-engine-structured-controls-with-ghz-2026-12-01.json)
+
 ## Task 108 Choi subsystem requirements
 
 The default Protected plans now select the Task 108 v3 condition for both
