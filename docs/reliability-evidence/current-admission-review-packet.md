@@ -231,6 +231,13 @@ the plan and verified the saved outcomes against the frozen judge and
 public task digests. The requirement map contains 52 clause links.
 [Replay and diagnostic receipt](artifacts/revised-recipe-controls-and-barrier-audit-2026-12-01.json)
 
+Linux and Windows verified the supplemental packet and tied all 52 links
+to the frozen cases. The two packets share one inventory and have
+624 distinct current controls on 62 cards. Together they record 294 clause
+links and unsigned notes for all 62 of those cards. Task 113's input
+mutation clause still needs a qualified verdict.
+[Review supplement receipt](artifacts/revised-recipe-review-supplement-2026-12-01.json)
+
 The [control auditor](audit_revised_task_controls.py) accepts the two
 frozen Protected setup files and the matching `coverage.json`. Run
 `plan` before `run`. Pass the emitted plan hash as `--plan-sha256`
