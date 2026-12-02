@@ -1,0 +1,39 @@
+{
+  "candidate_executions": 0,
+  "controls_remain_historical": true,
+  "current_source": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "historical_source": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "judge_alignment_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "private_case_file_sha256": "de97bfb98b542546b2c58e395ff21d28129e455482f53fdf8dcaa343cd680a13",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_bb84_frozen_input_alignment_v1",
+  "suites": {
+    "hard": {
+      "cards": 1,
+      "judge_digest": "21214a60baac009a818baa751e1c77fec1ad32711b962c23e070ec54ea321c85",
+      "matched_control_log_sha256": [
+        "043fee2c1b908399a7f6c876e0c95c6171e8682fe8fdcd084a4a41b22562edd0",
+        "1ddf0f408fe818cc0465b04c83ad5fe2f5aa217195b836450bf5586deb750b76",
+        "a47b652b8202fb9a244fd5317cf5b65d636dcb1548769b54c7ac3db5ba570d15"
+      ],
+      "private_calls": 1364,
+      "verified_historical_controls": 12
+    },
+    "normal": {
+      "cards": 1,
+      "judge_digest": "56f8fc4f23f439f79ea76667b275e661252dac390acbd232641996277680b7aa",
+      "matched_control_log_sha256": [
+        "c144fc4b902c18fcd6108201fa2b62cc55c089e1f2c5bf645b8e89977938f123",
+        "a042658b301de700e678f6e9b5fdd69ce51df768494bd579ef207b4667ff8901",
+        "1df237ce1a39174133849c426d42c08ef454d05db163893847fb46bc7a38ef90",
+        "018af47560175c87ca9047f29cd9bba0ac5157a6b27f1f8b6d6fc8c5661d8895"
+      ],
+      "private_calls": 1364,
+      "verified_historical_controls": 12
+    }
+  }
+}

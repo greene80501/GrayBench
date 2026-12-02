@@ -83,3 +83,13 @@ the recovery receipt, bringing both suites to 24 verified controls on
 their frozen engine source. The original infrastructure interruption
 still appears in the Normal evidence.
 [Recovery verification](artifacts/bb84-recovered-qualification-2026-12-01.json)
+
+### Frozen BB84 inputs on the Task 113 engine
+
+Both current Task 62 judge manifests match the manifests declared in
+the seven archived control logs, including the Normal recovery log.
+Each suite retains all 1,364 private calls under the same judge digest.
+Linux checked the saved log hashes. Linux and Windows reproduced the
+judge alignment. The 24 executed controls keep their historical engine
+identity.
+[BB84 input alignment receipt](artifacts/bb84-frozen-input-alignment-2026-12-01.json)

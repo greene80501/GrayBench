@@ -290,6 +290,22 @@ uv run --locked python ../docs/reliability-evidence/reconcile_protected_transiti
 The output directory receives the aggregate report and the private
 per-card worklist. Use `--check` to compare against their saved bytes.
 
+### Current circuit and backend controls
+
+The current engine ran 80 controls across Tasks 46, 86, 114, 115, 119,
+126, 130 and 131 in both suites. It accepted 34 correct alternatives
+and references and rejected 46 incorrect answers. For Task 114, it
+rejected a coupling map that kept the node count but used qubit 8
+instead of the required isolated qubit 7.
+
+Linux and Windows verified the sandbox records and reproduced the
+15-file packet. The unsigned notes link 46 public clauses and 16
+documented findings across 16 cards. The packet also contains the 22
+Task 113 graph controls, for 102 controls on the current source. The
+updated worklist records 194 cards without controls in the reconciled
+packets, including 34 cards with known findings.
+[Current controls and review receipt](artifacts/protected-known-circuit-findings-2026-12-01.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
