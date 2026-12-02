@@ -124,6 +124,29 @@ diagnostic replay to investigate and a new comparison plan for a new trial.
 [WSL VM configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) ·
 [Linux pressure stall information](https://docs.kernel.org/accounting/psi.html)
 
+### Resource use in the current Protected controls
+
+The audit replayed the five current control logs in the 20-card Protected
+review packet. The 74 passing controls made 2,116 fresh-container calls.
+Their recorded control intervals total 944.6 seconds. The worker's
+ready-to-exit windows account for 479.2 seconds, leaving 465.4 seconds
+outside those windows. The remaining interval groups container launch,
+teardown and evaluator work.
+
+The largest observed aggregate budget use was 66.4 of 120 seconds for
+the Normal Pauli evolution reference. The largest captured output was
+322,560 of 1,048,576 bytes for the Normal analytic GHZ control. No passing
+control recorded a startup recheck. This report describes the passing
+authored controls on the captured host. The Schmidt and BB84 qualifications
+have separate plans. Linux and Windows reproduced the same receipt with
+zero new candidate executions. [Resource receipt](artifacts/current-value-control-resources-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_value_control_resources.py \
+  REVIEW_PACKET CACHE ../docs/reliability-evidence/artifacts/current-value-control-resources-2026-12-01.json --check
+```
+
 ## Verification
 
 The installed Windows Docker CLI selected the same validated named
