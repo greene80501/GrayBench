@@ -147,6 +147,36 @@ unsigned QPY requirement notes. The packet retained all 262 recipe cards,
 24 structured-value cards, and 16 service exclusions.
 [Mixed control packet receipt](artifacts/mixed-recipe-value-control-packet-2026-12-01.json)
 
+### Replay retained recipe controls
+
+The replay tool reads the original frozen controls and their predeclared
+judge manifests. It checks that each task, recipe and public contract still
+match and that both extractors produce the same candidate source and
+public prefix. It runs the retained controls under the new frozen plans
+and records the new judge and source identities. Use `verify` to check
+the resulting log without executing candidates.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/replay_retained_recipe_controls.py \
+  run CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json REPLAYED_CONTROLS.jsonl \
+  --prior-log TASK12_CONTROLS.jsonl --prior-log BACKEND_RANKING_CONTROLS.jsonl
+```
+
+The replay covered the Bell operator (Task 12), minimum instruction count
+(Task 102), and maximum QFT cost (Task 104) in both suites. All 78 controls
+matched their reserved outcomes, with 34 passes and 44 failures. The expanded
+packet includes 164 current-source controls and unsigned evidence for 72
+public clauses on 16 cards. Its 34 structured-value clauses cite 104 verified
+links to individual control logs. Linux and Windows reproduced the packet,
+targets, unsigned notes, and 286-card worklist.
+
+Each suite has 143 offline cards and eight service exclusions. This packet
+has current-source controls and notes for eight cards per suite. Of the
+135 cards per suite outside its review targets, 45 have known findings.
+All offline cards still require independent review. Earlier packets preserve
+their separate evidence and source identities.
+[Expanded coverage receipt](artifacts/current-mixed-task-review-coverage-2026-12-01.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
