@@ -14,8 +14,10 @@ four-axis control failed in both suites, confirming that the checked
 properties were exercised. The normal `check` was invoked explicitly; the
 hard test invokes it itself.
 
-The [byte-preserved result](GrayBench-task123-exact-oracle-probe.json) has
-SHA-256 `6a08ef34bbf0be0f57c0e84edaf2a4b107b8ec75a2226e1c46a82a72736580d0`.
+The [checked-in result](GrayBench-task123-exact-oracle-probe.json) has
+SHA-256 `7916c883733581df45ed14751490e3673e0e4581d2d6c584c0608d9b172c5eb5`.
+Converting its line endings to CRLF reproduces the original result
+digest `6a08ef34bbf0be0f57c0e84edaf2a4b107b8ec75a2226e1c46a82a72736580d0`.
 It binds the probe source, dataset pins, task digests, candidate hashes,
 runtime and eight outcomes, including axis-data counts. No model API was
 called. This is authored native diagnostic evidence, not a protected-judge

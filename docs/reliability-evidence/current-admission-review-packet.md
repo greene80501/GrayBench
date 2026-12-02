@@ -384,6 +384,31 @@ receipts, including 16 with documented findings. Native and Protected
 use their respective frozen prompts and interfaces for these diagnostics.
 [Circuit preservation and routing receipt](artifacts/protected-routing-controls-2026-12-02.json)
 
+### Protected figure content
+
+The pinned sandbox ran 32 controls on Tasks 3 and 123 across both
+suites. It accepted eight reference and alternative answers and
+rejected all 24 incorrect controls. Task 3 rejected a blank raster,
+a render of a different circuit, and incomplete or miswired
+measurements. A different GHZ gate order with valid measurements
+and the matching render passed. Task 123 accepted a different panel
+order and device layout. It rejected correctly titled panels with
+missing topology, the wrong backend snapshot, and incorrect error
+values or units.
+
+The saved upstream probes accepted blank figures on both task pairs.
+They bind to the same pinned source tasks. The Protected controls
+use the public measurement and rendering rules for Task 3 and the
+public error-map contract for Task 123.
+[Task 3 pinned oracle evidence](task3-26-review.md) · [Task 123 pinned oracle evidence](task123-error-map-oracle-review.md)
+
+Linux and Windows reproduced the 20-file packet. Its unsigned notes
+link 22 public requirements and four documented findings. The packet
+contains 278 controls on 40 cards tied to the current engine source.
+The reconciled worklist has 172 offline cards without control receipts,
+including 12 with documented findings.
+[Figure verification receipt](artifacts/protected-figure-controls-2026-12-02.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
