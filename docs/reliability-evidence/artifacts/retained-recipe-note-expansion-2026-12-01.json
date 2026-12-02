@@ -1,0 +1,44 @@
+{
+  "additional_notes_cards": 16,
+  "additional_public_clause_links": 82,
+  "all_cards_with_unsigned_notes": 52,
+  "all_public_clause_links": 242,
+  "candidate_executions": 0,
+  "definitions": [
+    {
+      "case_roster_digest": "5b471f3ea4e7b6ccb56a05c614be9488cb8c87ca1322ee626fabfe66495cf262",
+      "definition": "audit_circuit_synthesis_controls.py",
+      "requirements_sha256": "4384a47054afa1ad016df579a123a1a76c4da10d9df7dfe9570985f810c24bf0",
+      "sha256": "b6a1648618227d903811436825de4185e4151382022d836e19e1f35752b7d858"
+    },
+    {
+      "case_roster_digest": "b5d8ba1d33a9a75890c9b65fd7b11d8958e6a51508c0bceab70a5b1e3ef50cb7",
+      "definition": "audit_oracle_fourier_controls.py",
+      "requirements_sha256": "b50a7c77e7b7464780558f7b27db02d5a08a6c61e5da2f721d5a57cc6cc360e6",
+      "sha256": "429cc8096dd61b0b120fa42cc2971d824873a86ad9a8b4aa1c5562a9bfb11f7a"
+    },
+    {
+      "case_roster_digest": "88d8af91639503ba2fed3639fe45751f91f79f25c9791cfdf588b408560a44c0",
+      "definition": "audit_choi_subsystem_controls.py",
+      "requirements_sha256": "ce02ada9ce39b8211819404fa6467267382d416d128d58b4a0ee1b7986451a83",
+      "sha256": "ecb90eafda0daee273bac9afe721e025a60c2e5027dd876b5594a3e0553663c2"
+    }
+  ],
+  "frozen_controls_verified": 130,
+  "frozen_log_count": 8,
+  "known_finding_cards_with_additional_notes": 2,
+  "notes_sha256": "a2536a6e3fb71b2d1594ec024ba5980ffdda2603a1d6f659ce370a880ddfc3a0",
+  "offline_cards": 286,
+  "packet_controls": 534,
+  "packet_manifest_sha256": "743cb577eda4c34079a48e007f8c0fe80939696958cd9cc45eded6fe47bf4b72",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_protected_recipe_note_expansion_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "target_digest": "0ae69aaecdf7820840b3eec6a14ca661dfcfff22d76631300c1a5c38f234541f",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "caccebbf96de7f6bb95ccc05fbab775ac2efd822dd28fe3235afde2ec559959d"
+}

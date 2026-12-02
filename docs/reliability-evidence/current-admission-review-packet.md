@@ -210,6 +210,17 @@ packet has 224 offline cards without current controls and 250 without
 unsigned clause notes. Independent assessment remains pending.
 [Expanded packet receipt](artifacts/retained-recipe-breadth-coverage-2026-12-01.json)
 
+### Requirement links for eight more recipe families
+
+Linux and Windows matched 130 saved controls to their exact authored case
+digests and judge identities. The requirement maps cover Tasks 9, 23, 24,
+36, 65, 78, 108 and 112 in both suites. They add 82 links from public task
+clauses to saved controls across 16 cards, bringing the packet's total to
+242 clause links and 52 cards with unsigned notes. The verification reused
+the same 534 recorded controls and made zero model requests. Independent
+assessment remains pending.
+[Requirement expansion receipt](artifacts/retained-recipe-note-expansion-2026-12-01.json)
+
 ### Replay the remaining structured-value controls
 
 Use `--scope value` with the retained-control replay tool to select

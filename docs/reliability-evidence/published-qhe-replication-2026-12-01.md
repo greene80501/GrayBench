@@ -378,6 +378,14 @@ own prompt. The replay measures the effect of transferring only its
 extraction rule to this reply set.
 [Verified replay receipt](artifacts/published-qhe-replication-2026-12-01/haiku-last-fence-verified.json)
 
+The final block lacked a definition of the requested function in all 34
+pass-to-nonpass transitions. Normal therefore assembled that block as a
+suffix to the public stub. Thirty-one candidates failed before the tests and
+three reached the tests and failed. Each of the nine recovered passes
+selected a complete definition of the requested function. A fence position
+rule is part of the evaluation protocol and can change the verdict on
+unchanged answers.
+
 The replay verifier reconstructs the selected text and digests of both
 worker payloads for every task. It checks each changed judgment against its
 exact payload and recomputes the paired pass counts from the retained archive.
