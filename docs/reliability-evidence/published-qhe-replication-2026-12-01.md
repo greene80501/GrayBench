@@ -57,9 +57,8 @@ Task 71's published test expects a circuit with three qubits. The pinned
 test expects two. On Hard Task 9, the pinned test checks the returned
 circuit's barriers, and all five saved answers failed that assertion.
 The unchanged total for the Hard subset therefore masks ten individual
-verdict changes. This experiment covers the specified source changes
-on matching tasks. It leaves the effects of different public prompts
-and of assertion-message changes unmeasured.
+verdict changes. This experiment covers the specified source changes on
+matching tasks. A separate replay below measures assertion messages.
 
 The plan was written before execution and contains the exact input receipt
 and payload hashes. Linux ran the 95 isolated judgments. Linux and Windows
@@ -71,6 +70,56 @@ The experiment made zero provider requests. [Replay receipt](artifacts/published
 cd engine
 uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_test_revision.py \
   verify REPLICATION_ARCHIVE PINNED_CACHE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
+```
+
+### Assertion messages and the full matched cohort
+
+The companion replay covered all 219 matched tasks whose test syntax
+differed only in assertion messages. All 1,095 saved answer slots kept
+their original Native pass or non-pass verdict. The two empty answers
+were recorded without execution. One Hard answer timed out under the
+same 120-second limit with both test revisions. The first attempt at the
+pinned replay stopped when that timeout reached the orchestration script.
+The resumed run validated the 1,094 completed receipts, repeated just the
+timed-out slot, and recorded its timeout explicitly. This replay measures
+the observed outcomes on these saved answers.
+[Assertion-message receipt](artifacts/published-qhe-replication-2026-12-01/assertion-message-replay.json)
+
+The complete matched comparison covers 127 Normal and 133 Hard tasks
+with identical public task text and entry point. It combines the two
+replays with the saved verdicts on the 22 tasks whose test bytes were
+identical. In the two GrayBench columns, the answer bytes, evaluator image
+and Native worker are fixed. The historical labels report the paper's own
+evaluation of those answers.
+
+| Suite | Historical labels | GrayBench with released tests | GrayBench with pinned tests |
+| --- | ---: | ---: | ---: |
+| Normal | 453/635 (71.34%) | 430/635 (67.72%) | 436/635 (68.66%) |
+| Hard | 308/665 (46.32%) | 357/665 (53.68%) | 357/665 (53.68%) |
+
+Among the matched Hard tasks, the 49 additional GrayBench passes are
+already present with the released test bytes. The pinned revisions
+change ten individual verdicts in equal directions. The comparison
+holds the saved answer set fixed. Its denominator and run conditions
+differ from the paper's full 151-task result.
+
+Linux and Windows independently verified the paired receipts and
+reproduced the full matched report byte for byte. No provider requests
+were made. [Matched-cohort receipt](artifacts/published-qhe-replication-2026-12-01/matched-cohort.json)
+
+Use `run` in place of `verify` on the Docker host with a new replay
+directory to execute the selected cohort. With the same plan and a
+stopped incomplete replay, `resume` checks the saved receipts before
+judging the remaining slots.
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_test_revision.py \
+  verify REPLICATION_ARCHIVE PINNED_CACHE PINNED_NATIVE_WORKER MESSAGE_REPLAY_DIRECTORY \
+  --test-relation assertion_messages_only
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_published_matched_cohort.py \
+  REPLICATION_ARCHIVE PINNED_CACHE PINNED_NATIVE_WORKER REPLAY_DIRECTORY MESSAGE_REPLAY_DIRECTORY \
+  ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/matched-cohort.json --check
 ```
 
 ## Gemini 3.6 Flash

@@ -1,0 +1,35 @@
+{
+  "cases": 1095,
+  "groups": {
+    "hard": {
+      "paired_pass_transitions": {
+        "False->False": 259,
+        "True->True": 296
+      },
+      "status_transitions": {
+        "candidate_error->candidate_error": 160,
+        "fail->fail": 98,
+        "pass->pass": 296,
+        "timeout->timeout": 1
+      },
+      "tasks_with_changed_pass": []
+    },
+    "normal": {
+      "paired_pass_transitions": {
+        "False->False": 173,
+        "True->True": 367
+      },
+      "status_transitions": {
+        "candidate_error->candidate_error": 109,
+        "fail->fail": 64,
+        "pass->pass": 367
+      },
+      "tasks_with_changed_pass": []
+    }
+  },
+  "plan_sha256": "f3179ca0edbe73e48fc966a88cc6f2d40e3ab35a3062c341ee8742a792f621e6",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "sandbox_executions": 1093,
+  "schema": "graybench_task_revision_diagnostic_v1"
+}

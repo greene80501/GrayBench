@@ -27,6 +27,17 @@ from audit_task125_namespace import run_worker
 from graybench.datasets import load_suite
 from graybench.identity import identity
 
+TEST_COHORTS = {
+    "other_code_changed": (
+        {"normal": 40, "hard": 55},
+        "and changed test AST after clearing Assert.msg",
+    ),
+    "assertion_messages_only": (
+        {"normal": 540, "hard": 555},
+        "and matching test AST only after clearing Assert.msg",
+    ),
+}
+
 
 def write(file, data):
     raw = (json.dumps(data, indent=2, sort_keys=True) + "\n").encode()
@@ -35,7 +46,7 @@ def write(file, data):
     return sha256(raw).hexdigest()
 
 
-def plan(archive, cache, worker):
+def plan(archive, cache, worker, test_relation):
     evidence = Evidence(archive)
     archived = evidence.json("archived/gemini/condition.json")
     require(
@@ -65,7 +76,7 @@ def plan(archive, cache, worker):
             if row["number"] in OFFLINE_IDS
             and row["same_task_text"]
             and row["same_entry_point"]
-            and row["test_relation"] == "other_code_changed"
+            and row["test_relation"] == test_relation
         ]
         for number in selected:
             key = task_id(number)
@@ -113,10 +124,8 @@ def plan(archive, cache, worker):
                 }
                 if code.strip():
                     payloads[stem] = payload
-    require(
-        Counter(row["suite"] for row in entries.values()) == {"normal": 40, "hard": 55},
-        "Unexpected cohort",
-    )
+    counts, selection = TEST_COHORTS[test_relation]
+    require(Counter(row["suite"] for row in entries.values()) == counts, "Unexpected cohort")
     frozen = {
         "schema": "graybench_task_revision_diagnostic_plan_v1",
         "published_revision": RELEASE,
@@ -124,49 +133,59 @@ def plan(archive, cache, worker):
         "worker_sha256": WORKER_SHA256,
         "input_receipts": evidence.hashes,
         "cases": entries,
-        "selection": (
-            "Offline tasks with matching prompt and entry point "
-            "and changed test AST after clearing Assert.msg"
-        ),
+        "selection": f"Offline tasks with matching prompt and entry point {selection}",
         "provider_requests": 0,
     }
     return frozen, payloads
 
 
-def verify_receipts(stage, frozen, plan_sha, payloads):
+def verified_outcomes(stage, frozen, plan_sha, *, require_complete=True):
     receipts = stage / "replay"
+    observed = {path.stem for path in receipts.glob("*.json")}
+    expected = set(frozen["cases"])
     require(
-        {path.name for path in receipts.glob("*.json")}
-        == {f"{stem}.json" for stem in frozen["cases"]},
+        observed <= expected and (not require_complete or observed == expected),
         "Paired verdict roster differs",
     )
+    outcomes = {}
+    for stem in sorted(observed):
+        row = frozen["cases"][stem]
+        receipt = json.loads((receipts / f"{stem}.json").read_bytes())
+        require(
+            receipt["manifest_sha256"] == plan_sha
+            and receipt["stem"] == stem
+            and receipt["payload_sha256"] == row["pinned_payload_sha256"],
+            f"Receipt drift: {stem}",
+        )
+        worker_result = receipt["worker_verdict"]
+        after = worker_result["status"]
+        require(
+            receipt["schema"] == "graybench_task_revision_diagnostic_receipt_v1"
+            and (
+                worker_result == {"status": "candidate_error", "phase": "empty"}
+                if row["empty"]
+                else (
+                    worker_result == {"status": "timeout", "phase": "worker"}
+                    or (
+                        worker_result.get("completed") is True
+                        and after in {"pass", "fail", "candidate_error"}
+                    )
+                )
+            ),
+            f"Unexpected worker outcome: {stem}",
+        )
+        outcomes[stem] = after
+    return outcomes
+
+
+def replay_summary(frozen, plan_sha, payloads, pinned_status):
     groups = {}
     for suite in SUITES:
         transitions, outcomes, changed_tasks = Counter(), Counter(), set()
         for stem, row in frozen["cases"].items():
             if row["suite"] != suite:
                 continue
-            receipt = json.loads((receipts / f"{stem}.json").read_bytes())
-            require(
-                receipt["manifest_sha256"] == plan_sha
-                and receipt["stem"] == stem
-                and receipt["payload_sha256"] == row["pinned_payload_sha256"],
-                f"Receipt drift: {stem}",
-            )
-            worker_result = receipt["worker_verdict"]
-            after = worker_result["status"]
-            require(
-                receipt["schema"] == "graybench_task_revision_diagnostic_receipt_v1"
-                and (
-                    worker_result == {"status": "candidate_error", "phase": "empty"}
-                    if row["empty"]
-                    else (
-                        worker_result.get("completed") is True
-                        and after in {"pass", "fail", "candidate_error"}
-                    )
-                ),
-                f"Unexpected worker outcome: {stem}",
-            )
+            after = pinned_status[stem]
             before = row["published_status"]
             outcomes[f"{before}->{after}"] += 1
             transitions[f"{before == 'pass'}->{after == 'pass'}"] += 1
@@ -188,9 +207,24 @@ def verify_receipts(stage, frozen, plan_sha, payloads):
     }
 
 
+def verified_plan_sha(stage, frozen):
+    raw_plan = (stage / "plan.json").read_bytes()
+    expected = (json.dumps(frozen, indent=2, sort_keys=True) + "\n").encode()
+    require(raw_plan == expected, "Frozen plan differs")
+    return sha256(raw_plan).hexdigest()
+
+
+def verify(stage, frozen, payloads):
+    plan_sha = verified_plan_sha(stage, frozen)
+    pinned_status = verified_outcomes(stage, frozen, plan_sha)
+    report = replay_summary(frozen, plan_sha, payloads, pinned_status)
+    require(json.loads((stage / "summary.json").read_bytes()) == report, "Summary differs")
+    return report, pinned_status
+
+
 def replay_case(receipts, plan_sha, payloads, stem, row, worker):
     result = (
-        run_worker(worker, payloads[stem])
+        run_worker(worker, payloads[stem], record_worker_timeout=True)
         if stem in payloads
         else {
             "status": "candidate_error",
@@ -211,38 +245,46 @@ def replay_case(receipts, plan_sha, payloads, stem, row, worker):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("run", "verify"))
+    parser.add_argument("mode", choices=("run", "resume", "verify"))
     parser.add_argument("archive", type=Path)
     parser.add_argument("cache", type=Path)
     parser.add_argument("worker", type=Path, help="Pinned Native worker, with exact LF bytes")
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--test-relation", choices=tuple(TEST_COHORTS), default="other_code_changed"
+    )
     args = parser.parse_args()
     worker = args.worker.resolve()
-    frozen, payloads = plan(args.archive, args.cache, worker)
+    frozen, payloads = plan(args.archive, args.cache, worker, args.test_relation)
     plan_file = args.output / "plan.json"
     summary = args.output / "summary.json"
-    if args.mode == "run":
-        args.output.mkdir(parents=True)
-        plan_sha = write(plan_file, frozen)
-        print(f"Frozen {len(frozen['cases'])} reply slots, plan {plan_sha}", flush=True)
+    if args.mode in {"run", "resume"}:
         receipts = args.output / "replay"
-        receipts.mkdir()
-        with ThreadPoolExecutor(max_workers=2) as pool:
+        if args.mode == "run":
+            args.output.mkdir(parents=True)
+            plan_sha = write(plan_file, frozen)
+            receipts.mkdir()
+            present = {}
+        else:
+            require(not summary.exists() and receipts.is_dir(), "No incomplete replay to resume")
+            plan_sha = verified_plan_sha(args.output, frozen)
+            present = verified_outcomes(args.output, frozen, plan_sha, require_complete=False)
+        remaining = frozen["cases"].keys() - present.keys()
+        print(f"Running {len(remaining)} unjudged reply slots, plan {plan_sha}", flush=True)
+        with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = [
-                pool.submit(replay_case, receipts, plan_sha, payloads, stem, row, worker)
-                for stem, row in frozen["cases"].items()
+                pool.submit(
+                    replay_case, receipts, plan_sha, payloads, stem, frozen["cases"][stem], worker
+                )
+                for stem in sorted(remaining)
             ]
             for job in jobs:
                 job.result()
-        report = verify_receipts(args.output, frozen, plan_sha, payloads)
+        pinned_status = verified_outcomes(args.output, frozen, plan_sha)
+        report = replay_summary(frozen, plan_sha, payloads, pinned_status)
         write(summary, report)
     else:
-        raw_plan = plan_file.read_bytes()
-        expected = (json.dumps(frozen, indent=2, sort_keys=True) + "\n").encode()
-        require(raw_plan == expected, "Frozen plan differs")
-        plan_sha = sha256(raw_plan).hexdigest()
-        report = verify_receipts(args.output, frozen, plan_sha, payloads)
-        require(json.loads(summary.read_bytes()) == report, "Summary differs")
+        report, _ = verify(args.output, frozen, payloads)
     print(json.dumps(report), flush=True)
 
 

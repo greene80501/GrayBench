@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from audit_published_replication import IMAGE, RELEASE, SOURCE_MANIFEST_SHA256, WORKER_SHA256
+
 from graybench.identity import canonical
 
 TASK = "qiskitHumanEval/125"
@@ -95,7 +96,9 @@ def topology(source, worker):
     return plan, selected, {"shared": original, "split_test_globals": split}
 
 
-def run_worker(worker, payload, *, image=IMAGE, allow_infrastructure_error=False):
+def run_worker(
+    worker, payload, *, image=IMAGE, allow_infrastructure_error=False, record_worker_timeout=False
+):
     if re.fullmatch(r"sha256:[0-9a-f]{64}", image) is None:
         raise ValueError("Isolated replay requires an immutable image ID")
     name = "graybench-task125-diagnostic-" + uuid4().hex
@@ -146,6 +149,8 @@ def run_worker(worker, payload, *, image=IMAGE, allow_infrastructure_error=False
         )
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=20, check=False)
+        if record_worker_timeout:
+            return {"status": "timeout", "phase": "worker"}
         raise
     if not result.stdout or len(result.stdout) > 16384:
         raise ValueError("Missing or oversized isolated worker result")
