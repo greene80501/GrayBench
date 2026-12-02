@@ -42,7 +42,13 @@ from graybench.matrix_semantics import (
 )
 from graybench.measured_protocol_revisions import MEASURED_RECIPES, MeasuredProtocolJudge
 from graybench.oracle_fourier_revisions import ALGORITHM_RECIPES, OracleFourierJudge
-from graybench.oracle_review import BarrierMetricsJudge, CircuitSizeJudge, PauliAnticommutatorJudge
+from graybench.oracle_review import (
+    BARRIER_GRAPH_RECIPE,
+    BarrierInputStateJudge,
+    BarrierMetricsJudge,
+    CircuitSizeJudge,
+    PauliAnticommutatorJudge,
+)
 from graybench.quantum_output_revisions import (
     BASIS_RECIPE,
     QUANTUM_OUTPUT_RECIPES,
@@ -186,6 +192,7 @@ EvaluationRecipe = Literal[
     "task82-file-semantic-v2",
     "qhe141-pauli-group-anticommutator-v1",
     "qhe113-barrier-metrics-v1",
+    "qhe113-barrier-metrics-graph-v2",
     "qhe116-evolution-semantics-v1",
     "qhe120-diagonal-semantics-v1",
     "qhe121-conditional-correction-graph-v1",
@@ -307,6 +314,7 @@ class RevisionJudge:
             *SAMPLING_RECIPES,
             "qhe141-pauli-group-anticommutator-v1",
             "qhe113-barrier-metrics-v1",
+            BARRIER_GRAPH_RECIPE,
             "qhe116-evolution-semantics-v1",
             "qhe120-diagonal-semantics-v1",
             "qhe63-explicit-bases-v1",
@@ -375,6 +383,8 @@ def recipe_judge(recipe, *, parser_timeout=30, parser_image=None, **kwargs):
         inner = PauliAnticommutatorJudge(**kwargs)
     elif recipe == "qhe113-barrier-metrics-v1":
         inner = BarrierMetricsJudge(**kwargs)
+    elif recipe == BARRIER_GRAPH_RECIPE:
+        inner = BarrierInputStateJudge(**kwargs)
     elif recipe in ("qhe116-evolution-semantics-v1", "qhe120-diagonal-semantics-v1"):
         inner = GateSemanticsJudge(recipe, **kwargs)
     elif recipe in (

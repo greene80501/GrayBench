@@ -53,10 +53,10 @@ the 20 affected recipe tests passed in 22.31 seconds. Ruff lint and format check
 pass. A separate scoped review found no actionable issues; this is code review,
 not independent scientific certification.
 
-## Input mutation under the current Protected judge
+## Input mutation under the v1 Protected judge
 
 A manual barrier filter passed in both suites. A second answer computed
-the same result, then cleared the supplied circuit. The current judge
+the same result, then cleared the supplied circuit. The v1 judge
 classified the second answer as unsupported in both suites. The bridge
 reported that it could not transfer input mutation. That outcome leaves
 the public non-mutation requirement without a correctness verdict.
@@ -69,5 +69,32 @@ non-mutating controls and rejected all six controls that changed the
 operations, global phase or metadata. Windows verified the saved
 protocol exchanges and all 28 calls in the second prototype. These
 controls establish observed state changes in the tested cases.
-The deployed recipe remains version 1 and independent admission is open.
 [Mutation replay receipt](artifacts/revised-recipe-controls-and-barrier-audit-2026-12-01.json)
+
+## Protected graph recipe v2
+
+The Protected Normal and Hard development plans select
+`qhe113-barrier-metrics-graph-v2`. Task 113's public prompt is byte-identical
+to the v1 recipe. The trusted judge checks the returned metrics and compares
+the supported Qiskit circuit state before and after each candidate call.
+The comparison uses graph protocol 4 snapshots and the public Qiskit
+object registry. It covers the state observable after return. Changes that
+a candidate reverses before returning are outside this observation.
+
+The pinned Docker run passed all 40 Task 113 and recipe integration tests.
+Both a pass-manager and a manual filter passed in both suites. Wrong
+width and mutations of operations, phase, or metadata failed in both
+suites. A full planning comparison covered 286 prepared requests and
+changed just the two Task 113 judge configurations. Linux and Windows
+reproduced the planning receipt and verified the 22 frozen controls.
+Four correct answers passed and 18 incorrect answers failed. The
+unsigned review packet binds 14 requirement links across both cards.
+[Task 113 v2 qualification receipt](artifacts/task113-protected-graph-v2-2026-12-01.json)
+
+The [control auditor](qualify_barrier_state_controls.py) freezes the two
+full Protected setup files and the matching `coverage.json`. Use its
+`plan`, `run`, and `verify` modes with the order CACHE NORMAL HARD COVERAGE
+OUT and supply the emitted `--plan-sha256` for the last two modes.
+Verify with the exact archived auditor bytes because the plan hashes those files.
+Historical v1 evidence retains its original recipe and engine identity.
+Independent admission remains open.

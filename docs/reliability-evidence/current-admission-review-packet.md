@@ -923,6 +923,19 @@ environment synced from `uv.lock` with the qualification group passed all
 the engine README includes that dependency group.
 [Windows OpenQASM receipt](artifacts/windows-qasm-qualification-2026-12-01.json)
 
+The full Windows run with the lockfile qualification group completed on
+the same engine source, before the Task 113 graph revision. It recorded
+4,026 passes, 414 skips and zero failures or errors on Python 3.12.14 and
+Qiskit 2.4.2. Docker integration was disabled for that regression.
+The receipt records the source, lockfile, JUnit digest and skip reasons.
+[Full locked Windows regression](artifacts/full-engine-windows-61be7-2026-12-01.json)
+
+The new Protected Task 113 condition grades the state observed after each
+call. Its 22 isolated controls matched their expected outcomes across
+both suites. The full plan comparison kept all 286 prepared requests
+byte-identical between v1 and v2 and changed just the two Task 113 judges.
+[Task 113 graph qualification](task113-barrier-revision.md#protected-graph-recipe-v2)
+
 ## Current Bell and one-qubit controls
 
 The current-source control runner covers Tasks 2, 136, 142 and 143 in

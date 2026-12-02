@@ -15,6 +15,7 @@ the default. These selections are development evaluations, not certified scores.
 | `task82-file-semantic-v2` | Task 82 | Original pinned prompt; reject files without the required QPY magic |
 | `qhe141-pauli-group-anticommutator-v1` | Task 141 | Explicit Pauli contract appended before request freezing |
 | `qhe113-barrier-metrics-v1` | Task 113 | Explicit observable metrics and no-mutation contract appended before request freezing |
+| `qhe113-barrier-metrics-graph-v2` | Task 113 | Same explicit contract with an observed input-state check |
 | `qhe116-evolution-semantics-v1` | Task 116 | Explicit evolution matrix, phase and behavioral scoring contract |
 | `qhe120-diagonal-semantics-v1` | Task 120 | Explicit diagonal, global-phase allowance and no-mutation contract |
 | `qhe63-explicit-bases-v1` | Task 63 | New three-argument BB84 task with receiver bases supplied publicly |

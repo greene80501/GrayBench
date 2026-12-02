@@ -419,6 +419,13 @@ BARRIER_CHECK = """def check(candidate):
 class BarrierMetricsJudge:
     """Explicit observable-metrics contract; cannot certify internal transformation steps."""
 
+    track = "qhe113-barrier-metrics-v1"
+    check = BARRIER_CHECK
+    limitations = (
+        "Internal transformation procedure is not observable",
+        "Input mutation and unsupported representations remain unscored",
+    )
+
     def __init__(self, **kwargs):
         self.inner = UpstreamJudge(**kwargs)
 
@@ -439,7 +446,7 @@ class BarrierMetricsJudge:
         return task.model_copy(
             update={
                 "public": task.public.model_copy(update={"prompt": prompt}),
-                "upstream_test": BARRIER_CHECK,
+                "upstream_test": self.check,
             }
         )
 
@@ -449,7 +456,7 @@ class BarrierMetricsJudge:
             raise ValueError("Revise the task before generation and judgment")
         payload, inner = self.inner.configuration(task)
         return payload, {
-            "track": "qhe113-barrier-metrics-v1",
+            "track": self.track,
             "source": source_manifest(),
             "task_digest": task.digest,
             "public_task_digest": revised.public.digest,
@@ -457,10 +464,7 @@ class BarrierMetricsJudge:
             "public_contract": BARRIER_CONTRACT,
             "release_eligible": False,
             "domain": "Nine fixed circuits with zero to five qubits; finite coverage only",
-            "limitations": [
-                "Internal transformation procedure is not observable",
-                "Input mutation and unsupported representations remain unscored",
-            ],
+            "limitations": list(self.limitations),
         }
 
     def evaluate(self, task, completion):
@@ -469,6 +473,51 @@ class BarrierMetricsJudge:
         return Judgment(
             result.outcome, identity(manifest), {"manifest": manifest, "inner": result.evidence}
         )
+
+
+BARRIER_GRAPH_RECIPE = "qhe113-barrier-metrics-graph-v2"
+BARRIER_GRAPH_CHECK = BARRIER_CHECK.replace(
+    "    cases = ",
+    """    from graybench.graph_anchors import PublicAnchorRegistry
+    from graybench.graph_wire import GraphArena, GraphLimits
+
+    anchors = PublicAnchorRegistry.capture()
+    limits = GraphLimits()
+
+    def input_state(circuit):
+        arena = GraphArena(side='judge', session='barrier-input', limits=limits, anchors=anchors)
+        return arena.snapshot({'circuit': circuit}, sequence=1)
+
+    cases = """,
+    1,
+).replace(
+    "        result = candidate(circuit)\n",
+    """        before = input_state(circuit)
+        result = candidate(circuit)
+        assert input_state(circuit) == before, 'Input circuit changed'
+""",
+    1,
+)
+
+
+class BarrierInputStateJudge(BarrierMetricsJudge):
+    """Grade the metrics and the supported circuit state after the candidate call."""
+
+    track = BARRIER_GRAPH_RECIPE
+    check = BARRIER_GRAPH_CHECK
+    limitations = (
+        "Internal transformation procedure and changes reverted before return are not observable",
+        "Input-state comparison covers only the supported graph representation",
+    )
+
+    def __init__(self, **kwargs):
+        if kwargs.pop("protocol", 4) != 4:
+            raise ValueError("Barrier input-state checks require graph protocol 4")
+        if kwargs.pop("graph_transport", "snapshot-v1") != "snapshot-v1":
+            raise ValueError("Barrier input-state checks require graph snapshots")
+        if kwargs.pop("graph_batch", "none") != "none":
+            raise ValueError("Barrier input-state checks require individual calls")
+        self.inner = UpstreamJudge(protocol=4, **kwargs)
 
 
 PAULI_CHECK = """def check(candidate):
