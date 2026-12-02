@@ -1354,3 +1354,8 @@ files by digest. The recorded controls and unsigned notes are ready for
 independent review. The publication gate remains closed.
 [Normal and Hard BB84 qualification](protected-task62-bb84-value.md#current-normal-qualification) ·
 [Complete targeted handoff receipt](artifacts/protected-complete-targeted-review-1328ce-2026-12-02.json)
+On fresh extractions of the final archive, the installed Linux and Windows
+copies reproduced the base review targets, both BB84 addenda and the
+complete 286-card worklist. Verification used the archive, pinned dataset
+cache and documented repository scripts.
+[Fresh extraction receipt](artifacts/protected-handoff-replay-1328ce-2026-12-02.json)
