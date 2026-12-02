@@ -179,3 +179,19 @@ The script and records are retained in the calling workspace at
 `outputs/plugin-model-metadata-loopback-20261128-confirmed/`.
 The local `report.json` SHA-256 is
 `c676c777d4de1702dd4a7a486e20bc700a784fd4705bb80b470298997daa128f`.
+
+## Installed adapter through sandbox grading
+
+The documented adapter and GrayBench were built and installed as separate
+wheels. With the installed CLI, the Linux run completed Native Normal task 0
+and Protected Hard task 113 against a loopback endpoint. Each run checked its
+reference controls before and after dispatch. The endpoint returned one
+correct and one deliberately incorrect authored answer and received the exact
+task prompt both times. The ledger retained both HTTP answers, their metadata
+observations, and their sandbox verdicts.
+
+The installed Windows CLI reproduced both sealed bundles without loading
+the adapter or contacting the fixture. Across the two runs it verified four
+authored answer judgments and eight before-and-after controls. The runs made
+zero external model calls.
+[Installed adapter receipt](artifacts/installed-external-adapter-1328ce-2026-12-02.json)
