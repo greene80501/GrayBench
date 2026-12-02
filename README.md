@@ -18,8 +18,10 @@ In the checked-in Protected plans, the public prompt differs from Native for
 own. Within a paired comparison, GrayBench checks that both models receive the
 same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
 
-The current engine supports development experiments. Isolated qualification and
-independent task admission remain open. [Reliability plan](docs/RELIABILITY_PLAN.md)
+The current engine supports development experiments with verified Linux
+sandbox checks. Full task qualification and independent admission remain open.
+[Docker qualification](engine/runtime/README.md#current-engine-docker-qualification) ·
+[Reliability plan](docs/RELIABILITY_PLAN.md)
 
 For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
 
@@ -67,9 +69,9 @@ uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/
 ```
 
 GrayBench retains the original response and the extraction outcome for both
-tracks. Version 5 applies the competing-entry-point check consistently to
-raw and fenced code.
-[Version 5 policy and verification](docs/reliability-evidence/extraction-protocol-v5-development.md)
+tracks. The version 6 parser preserves literal backticks within valid Python
+and rejects competing definitions of the requested function.
+[Version 6 verification](docs/reliability-evidence/current-admission-review-packet.md#checks-for-parser-v6)
 
 ## Run and verify
 

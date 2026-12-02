@@ -131,7 +131,7 @@ gb() {
 gb native-plan examples/ollama-qwen3-8b.json "$cache" "$run_dir/setup.json" \
   --name ollama-smoke --label 'One Native Hard task' --suite hard \
   --population custom_development --task hard/qiskitHumanEval/0 --repeats 1 \
-  --image "$image_id" --extraction unique_entrypoint_fence_v4 \
+  --image "$image_id" --extraction unique_entrypoint_fence_v6 \
   --exception-policy test_exception_is_failure_v1
 
 cat > "$run_dir/controls.json" <<'JSON'

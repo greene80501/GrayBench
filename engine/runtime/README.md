@@ -75,6 +75,24 @@ The first Windows regression passed 15 local tests and skipped 29 Docker
 tests while the Docker Desktop engine was unavailable. The report SHA-256
 is `b5e9f20f705fe4650ec6a62887d40d23ae9ba50d74f006a6a4d30e53d7db618f`.
 
+## Current engine Docker qualification
+
+The archived engine at `b770488` ran 48 selected qualification tests on Linux
+on Python 3.12.14, with zero failures or skips. The evaluator's Qiskit 2.4.2
+image passed the stored package fingerprint, Bell state and OpenQASM 3
+round-trip checks. The Qiskit 2.5.2 parser image extended the same evaluator
+layers and changed only the pinned Qiskit package. A deliberately broken
+OpenQASM importer failed the runtime check, as expected.
+
+The selected tests exercised Native Normal and Hard reference and wrong-answer
+controls, the Normal continuation policy, and Protected Task 82 file judging
+with the separate QPY parser. The linked receipt specifies the exact selectors,
+images, source and report digests. The separate v6
+[first-run walkthrough](../README.md#one-task-ollama-run) passed both
+pre-dispatch controls and exported a ledger whose bundle verified against
+its manifest digest. These checks made zero provider requests.
+[Docker qualification receipt](../../docs/reliability-evidence/artifacts/engine-docker-qualification-b770488-2026-12-01.json)
+
 ## Download and source-build audit
 
 The Linux/amd64 base manifest, config, and all four layers matched the
