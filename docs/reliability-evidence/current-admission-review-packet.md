@@ -596,6 +596,14 @@ sealed Linux ledger. All 3,840 calls in the 24 structured value controls
 returned without a startup recheck. The remaining 262 controls exercised
 the recipe judges. [Protected Normal receipt](artifacts/current-protected-review-2026-12-01/task140-v2-protected-normal.json)
 
+Native Normal, Native Hard and Protected Hard subsequently completed
+the same 143-positive and 143-negative control checks. Windows verified
+every control in all four sealed Linux ledgers against the frozen plan.
+The Native verification rebuilt the worker payloads. The two Protected
+suites accounted for all 7,680 returned value calls. All 1,144 control
+outcomes matched their schedules, with zero model requests.
+[Four-run sealed receipt](artifacts/current-protected-review-2026-12-01/task140-v2-sealed-two-track.json)
+
 The engine with external-answer replay rebuilt all four offline plans.
 The comparison matched all 572 public tasks, prepared request bodies,
 endpoint paths and public headers. All 1,144 authored controls produced
