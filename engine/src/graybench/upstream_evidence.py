@@ -75,7 +75,7 @@ def validate_terminal_observation(policy, message, transcript):
     if type(transcript) is not list or len(transcript) != message["evidence"]["calls"]:
         raise ValueError("A trusted observation requires every recorded graph call")
     for sequence, item in enumerate(transcript, 1):
-        _validate_observed_exchange(sequence, item)
+        validate_returned_graph_exchange(sequence, item)
     if policy in BOUND_POLICIES:
         captured = message["evidence"][OBSERVATION_FIELD]["exchanges"]
         observed = [{key: item[key] for key in ("call", "response")} for item in transcript]
@@ -83,7 +83,7 @@ def validate_terminal_observation(policy, message, transcript):
             raise ValueError("Recorded exchanges differ from trusted observation")
 
 
-def _validate_observed_exchange(sequence, item):
+def validate_returned_graph_exchange(sequence, item):
     if type(item) is not dict:
         raise ValueError("Invalid recorded graph call for trusted observation")
     call, response = item.get("call_data"), item.get("response_data")

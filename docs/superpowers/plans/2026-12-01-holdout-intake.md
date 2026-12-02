@@ -23,3 +23,10 @@ Implement the dataset separation check in [the reliability plan](../../RELIABILI
 - [x] Recompute the private screen before making or verifying a review target. Bind its bytes and the split digest in a compact target.
 - [x] Reuse detached signature verification with a holdout-specific namespace. Reject self-review, unresolved overlaps, and changed screening or notes bytes.
 - [x] Document how to freeze the review target before generation and distinguish signature evidence from independent admission.
+
+## Isolated control qualification
+
+- [x] Test full reference, alternative and wrong-answer coverage, replay of the screened split, and rejection of duplicate assembled controls.
+- [x] Freeze the screened split and review target, control inputs, immutable judge image, extraction, resource limits and expected outcomes in a plan that contains only identities and configuration.
+- [x] Run the protected bridge without a provider. Preserve the evidence chain and replay each verdict against its frozen program and judge. Require a returned candidate call for every expected pass or failure.
+- [x] Verify the complete Normal and Hard workflow in the pinned evaluator, including a failing oracle control and portable evidence replay.

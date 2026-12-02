@@ -132,3 +132,54 @@ combined holdout, admission and ledger-signature regression passed all 30
 tests on Windows. These checks used temporary keys and made zero model
 requests. Independent review of an actual holdout remains open.
 [Signed review verification](artifacts/holdout-review-smoke-2026-12-01.json)
+
+## Qualify the checks in the Protected sandbox
+
+For every Normal and Hard task, supply a working alternative and a
+deliberately wrong implementation. Use a private JSON array with one row
+per authored control. Each row contains `task_key` (for example,
+`normal/private/task-01`), `name`, `expected` (`pass` or `fail`),
+`rationale`, and `completion` (Python in the selected extraction format).
+The planner adds the split's canonical reference as a passing control and
+requires distinct assembled programs within each task. An authored failure
+should return a usable but incorrect value that the checker's assertions
+reject.
+
+```sh
+uv run --locked --extra dataset graybench holdout-preflight-plan PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json \
+  --development EXPOSED_TASKS.json --image sha256:IMAGE_ID
+uv run --locked --extra dataset graybench holdout-preflight PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json EVIDENCE.jsonl \
+  --development EXPOSED_TASKS.json
+uv run --locked --extra dataset graybench holdout-preflight-verify PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json EVIDENCE.jsonl \
+  --development EXPOSED_TASKS.json
+```
+
+Planning and verification replay the exact screen and review target and
+require the same private inputs. The plan binds the evaluator image, source,
+resource limits, extraction policy, controls and expected verdicts. Docker
+execution uses the local cached image and the Protected graph bridge. The
+checker and candidate execute in separate containers. The commands make zero
+provider requests.
+
+The verifier requires a complete evidence chain, the expected verdict for
+every control, and at least one returned candidate call for each verdict.
+It reports `passed`, `control_mismatch`, or `incomplete`. A parsing error,
+crash, unsupported value, sandbox failure, or zero-call check leaves the
+qualification unmet. Use `--resume-from PARTIAL.jsonl` with a fresh output
+path to preserve an interrupted chain and resume its remaining controls.
+Keep plans, evidence and input files private. The raw evidence can contain
+checker inputs, candidate values, and assertion details. Qualification covers
+the supplied controls. Reviewer assessment of coverage and independent
+release approval still apply.
+
+The pinned Python 3.12.14 and Qiskit 2.4.2 image evaluated a synthetic
+Normal and Hard pair. The reference and alternative passed for each task.
+The incorrect circuit returned normally and failed the checker in both
+suites. A second fixture's checker returned success without calling any
+candidate. All six controls in that fixture failed qualification.
+
+Windows and Linux agreed on the passing, zero-call, interrupted and resumed
+evidence. Resume preserved the exact prefix and repeated only the unfinished
+control and the remaining controls. Both verifiers rejected a transcript
+that was removed and then rehashed into an otherwise consistent chain.
+[Qualification receipt](artifacts/holdout-preflight-smoke-2026-12-01.json)

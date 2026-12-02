@@ -53,7 +53,7 @@ class HoldoutReviewNotes(Contract):
     overlap_dispositions: tuple[HoldoutOverlapReview, ...]
 
 
-def make_holdout_review_target(split: Path, cache: Path, report: Path, *, development=()):
+def _holdout_review_subject(split: Path, cache: Path, report: Path, development):
     manifest, replay, raw = replay_holdout_screen(split, cache, report, development=development)
     pairs = replay["flagged_pairs"]
     target = HoldoutReviewTarget(
@@ -66,7 +66,21 @@ def make_holdout_review_target(split: Path, cache: Path, report: Path, *, develo
             bool({"same_family", "same_task_id"}.intersection(pair["reasons"])) for pair in pairs
         ),
     )
+    return target, manifest
+
+
+def make_holdout_review_target(split: Path, cache: Path, report: Path, *, development=()):
+    target, manifest = _holdout_review_subject(split, cache, report, development)
     return target, frozenset(_label(family.author) for family in manifest.families)
+
+
+def replay_holdout_review_subject(
+    target, split: Path, cache: Path, report: Path, *, development=()
+):
+    rebound, manifest = _holdout_review_subject(split, cache, report, development)
+    if rebound != target:
+        raise ValueError("Holdout review target differs from the replayed screen")
+    return manifest
 
 
 def load_holdout_review_target(path: Path):
@@ -108,9 +122,8 @@ def make_holdout_review_statement(target, principal, decision, notes):
 def verify_holdout_reviews(
     target, split, cache, report, policy, inputs, *, development=(), verify_at=None
 ):
-    rebound, authors = make_holdout_review_target(split, cache, report, development=development)
-    if rebound != target:
-        raise ValueError("Holdout review target differs from the replayed screen")
+    manifest = replay_holdout_review_subject(target, split, cache, report, development=development)
+    authors = frozenset(_label(family.author) for family in manifest.families)
 
     def check_notes(statement, raw):
         if _label(statement.principal) in authors:
