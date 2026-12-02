@@ -861,6 +861,17 @@ link 18 clauses to their witnesses. Linux and Windows reproduced the notes.
 The other 284 prepared requests matched those from the preceding plans.
 [Task 108 Choi evidence](task108-protected-graph-design.md#qubit-subsystem-dimensions)
 
+## Original prompt fidelity on the current engine
+
+The read-only audit prepared 302 requests through each of six built-in
+adapters. It verified the original pinned task text and the exact expected
+request body on all 1,812 preparations, including the service-dependent task
+texts. Linux and Windows produced the same request manifest digests. The
+audit made zero API calls and measured request preparation for original
+prompts. The same-source inventory has 286 offline Protected task and judge
+bindings and zero signed reviews.
+[Prompt fidelity receipt](artifacts/current-original-prompt-release-audit-61be7-2026-12-01.json)
+
 ## Current Linux engine regression
 
 The archived engine at `f57d3df` passed 3,996 tests with 411 skips and
