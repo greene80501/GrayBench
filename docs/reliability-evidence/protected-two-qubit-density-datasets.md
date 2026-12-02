@@ -59,7 +59,36 @@ uv run --locked --extra dataset --extra qiskit graybench protected-oracle-review
 uv run --locked --extra dataset --extra qiskit graybench oracle-review-inspect NEW_REVIEW.jsonl CACHE
 ```
 
-The published log uses authored completions and a fixture image identity.
-Docker isolation and independent admission remain open.
+The earlier log used authored completions and a fixture image identity.
+
+## Isolated boundary controls on the current Protected plans
+
+The current judges matched all 66 declared controls in the pinned evaluator.
+Both suites accepted 32 qualifying matrices for Tasks 137 and 138 and ten
+for Task 144. Each rejected the same lists with one extra matrix. The
+metric checks also rejected an otherwise valid list when only its final
+matrix violated the requirement.
+
+| Task | Earlier matrices accepted | Final matrix rejected |
+| --- | ---: | --- |
+| 137 | 31 | Formation of zero at a threshold of one half |
+| 138 | 31 | Mutual information of one bit at a strict threshold of one bit |
+| 144 | 9 | Concurrence of one when the contract requires zero |
+
+The receipt binds the exact campaign judge identities, parser v6 and fresh
+candidate containers. Linux executed the controls and Windows replayed
+their verdicts and metric evidence. Both hosts also joined all 66 controls
+to the six frozen judges in the current review inventory and produced the
+same admission audit bytes. These are author controls. Independent task
+admission remains open.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_dataset_boundaries.py run CACHE CONTROLS.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_dataset_boundaries.py verify CACHE CONTROLS.jsonl
+uv run --locked --extra dataset --extra qiskit graybench admission-control-audit REVIEW_PACKET/inventory.json CACHE ADMISSION_AUDIT.json CONTROLS.jsonl
+```
+
+[Isolated boundary receipt](artifacts/density-dataset-boundaries-2026-12-01.json)
+
 [Task 137 and 138 upstream diagnostic](task137-138-density-oracle-review.md) ·
 [Task 144 upstream diagnostic](task144-concurrence-oracle-review.md)

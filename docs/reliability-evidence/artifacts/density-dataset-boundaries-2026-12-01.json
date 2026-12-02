@@ -1,0 +1,79 @@
+{
+  "admission_control_audit": {
+    "controls_by_card": {
+      "hard/qiskitHumanEval/137": 12,
+      "hard/qiskitHumanEval/138": 11,
+      "hard/qiskitHumanEval/144": 10,
+      "normal/qiskitHumanEval/137": 12,
+      "normal/qiskitHumanEval/138": 11,
+      "normal/qiskitHumanEval/144": 10
+    },
+    "inventory_sha256": "e3a5aedacc083825bed50d1211efa780785e1e672a8a30f92533adbf36cec13d",
+    "matching_frozen_judge_controls": 66,
+    "report_sha256": "21aab790ff8bc59ae07d2774a26a88221772d333f21cd9ca0e87207ef8820771",
+    "unexpected_outcomes": 0,
+    "windows_matches_linux": true
+  },
+  "control_chain_head": "a88ca19fb95643a83888b9a436bdd120472315df5b126471428fe60c4bd3056c",
+  "control_log_sha256": "f83d5b8227be0a25950da3a9b23a24212bec1a4b51ce54285a78246b7b2f60b9",
+  "control_tool_sha256": "80a091fa102c1fa24f015abec32da98483a7e929e557a5949b00094f752a20a1",
+  "controls": 66,
+  "decisive_last_matrix_checks": {
+    "hard/qiskitHumanEval/137": {
+      "case_id": "epsilon-0.5",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "571143f789e75ae3012ed933ef9fd5622e3731fbd0b0541eacbaabd6f95f736d",
+      "rejected_metric": "0.000000"
+    },
+    "hard/qiskitHumanEval/138": {
+      "case_id": "epsilon-1",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "02ca25fa4c67f859d17fb2f97f0055fcd716cd1feb0bb77ca2f2ed4867e09c60",
+      "rejected_metric": "1.000000"
+    },
+    "hard/qiskitHumanEval/144": {
+      "case_id": "dataset",
+      "earlier_accepted_matrices": 9,
+      "judgment_digest": "fa696bd1cf626d5b8f670208cfb2cbc5f2ec36334af5547119d8604a2db4d612",
+      "rejected_metric": "1.000000"
+    },
+    "normal/qiskitHumanEval/137": {
+      "case_id": "epsilon-0.5",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "9b3c423f8400decc9e2647aad66852b04dc4573ec1da1fd115819d952a61486f",
+      "rejected_metric": "0.000000"
+    },
+    "normal/qiskitHumanEval/138": {
+      "case_id": "epsilon-1",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "5fee20e26dd904a43476ed616b147b370cac6599ec21b2566e0b72bb0718e835",
+      "rejected_metric": "1.000000"
+    },
+    "normal/qiskitHumanEval/144": {
+      "case_id": "dataset",
+      "earlier_accepted_matrices": 9,
+      "judgment_digest": "6d1e53dbf4d987e4ca78481f87c79f2fc4b06b9e692f5501d5a30352bd6bd9aa",
+      "rejected_metric": "1.000000"
+    }
+  },
+  "declared_judges": {
+    "hard/qiskitHumanEval/137": "870e4ff5e5b1b76be7187e6418d5f9900350a1cb7b395d303f5f60d39694be01",
+    "hard/qiskitHumanEval/138": "d73aa7b9527dc36a4487c80390b76700bd7f9a4597808a8142bd5fdf8390423f",
+    "hard/qiskitHumanEval/144": "6eddea51867c227b1a963836c63a73585b66e28dc143b4ab796e0a3c022954f1",
+    "normal/qiskitHumanEval/137": "3d7891ad9ad30be069eda8e29714ecd9141a68fde3a6b3f0dd581b442d17fafb",
+    "normal/qiskitHumanEval/138": "3fa3ff88541f300bea98bc660f4b27d526d6eecc812f3c5c55cffbb1c77a3ba0",
+    "normal/qiskitHumanEval/144": "fabea901f03d9d71a88fce59c546b85c1c432ba95f90e16328155cb3274e0cf8"
+  },
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "independent_review": false,
+  "outcomes": {
+    "candidate_error": 18,
+    "fail": 24,
+    "pass": 24
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_density_dataset_boundaries_v1",
+  "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "windows_matches_linux": true
+}

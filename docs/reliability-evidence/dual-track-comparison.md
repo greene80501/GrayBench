@@ -50,3 +50,42 @@ Neither check changes or rewrites archived evidence.
 Both GitHub Actions workflows remain manually disabled while the account has
 exhausted its included Actions minutes. Local tests are reported separately
 from CI.
+
+## Current public prompt audit
+
+The pinned cohort contains 151 public records in each suite. Native
+offline plans schedule 143 per suite, leaving eight external-service
+tasks per suite out of that population. All 1,812 request preparations
+from six built-in adapters preserved the original public prompt on
+each of the 302 records.
+
+| Suite | Offline tasks | Protected prompt identical to the pinned prompt | Protected prompt revised |
+| --- | ---: | ---: | ---: |
+| Normal | 143 | 2 | 141 |
+| Hard | 143 | 2 | 141 |
+
+Tasks 0 and 82 keep the original prompt in both suites. The Protected
+contracts for the remaining tasks disclose their value, interface or
+oracle requirements before generation. A Native-to-Protected score
+difference across the full cohort includes the effect of those prompt
+changes as well as differences in the judge. Compare models within the
+same frozen track, and use an exact-prompt replay to attribute a change
+to a checker alone.
+
+From `engine/`, rebuild the request and judge rosters without making
+any model requests:
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/audit_public_qhe_profiles.py CACHE AUDIT_DIRECTORY
+```
+
+Linux and Windows reproduced both plan rosters. The refreshed unsigned
+review packet covers 24 value cards and 262 recipe cards, alongside
+16 external-service exclusions. It records 100 unresolved finding entries
+and missing requirements and independent reviews on all 286 offline cards.
+[Current public audit receipt](artifacts/public-qhe-current-audit-2026-12-01.json)
+
+A separate control audit linked 66 new density controls to their six
+frozen judges in that inventory. Linux and Windows reproduced the same
+report. Independent review remains pending.
+[Density control receipt](artifacts/density-dataset-boundaries-2026-12-01.json)
