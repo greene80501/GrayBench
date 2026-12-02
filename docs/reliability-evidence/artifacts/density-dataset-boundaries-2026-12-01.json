@@ -66,6 +66,142 @@
   },
   "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
   "independent_review": false,
+  "known_finding_witnesses_for_review": {
+    "hard/qiskitHumanEval/137": {
+      "author_controls": [
+        {
+          "case_digest": "4f2ec605f1d2cc83b1e087dd4be305411e3347fca1cf44fa565e9c2a419d7ac6",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "06cf3df7ea51dc664c1a0a26e37df8fb798cd172477dfa397d6092484d68274e",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "c2d01ef6f8972500a4420608ce702b2a49b4931db35313af8f599aba23b5d6a6",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "bd3fccc8741019e1a1c53a19d0ee642d1c1a54456126d1f8a031bb66dde2cc9e",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices."
+      ],
+      "finding_sha256": "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28"
+    },
+    "hard/qiskitHumanEval/138": {
+      "author_controls": [
+        {
+          "case_digest": "7f43afe8f818706fbe2aed8afc5a7dad084b00369e53296af0651f4b3102605f",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "8564de1dc7d8110a16933341313245cd9c0f1d52f62c53b007a15e50a9043b6d",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "36b76e1167807c24a3de4be46db9c4d84857aa8d2bc1d2212af2dff0d5b34920",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "53556286a755fdd19d5a93d5da7bfb0e73b872f8ba71f610deb70eb2b11177a1",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        },
+        {
+          "case_digest": "2605e0dba41d88bdf409e30c808e9f340b8f11878807c571ee098f80c12e8ecd",
+          "outcome": "fail",
+          "witness": "equality"
+        },
+        {
+          "case_digest": "49c54b04c8caf239e7d3abcd80f023b76b2cd7970ed7494ab2b76101e9c204e3",
+          "outcome": "fail",
+          "witness": "wrong-last-matrix"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices.",
+        "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon."
+      ],
+      "finding_sha256": "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c"
+    },
+    "normal/qiskitHumanEval/137": {
+      "author_controls": [
+        {
+          "case_digest": "a11e367ce7233b05e3ad33666128c680712fb58dac2452571039959467695dd8",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "533ae0e3ff93e1d23b7d29f7471043e88326f21b721fde79d0b8ba04d84f4e5e",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "e34e1e0ae7ec8f8c9a110f7550132c73baaa7546e5e27fdac07f17560d67a48a",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "db6730ff9aee8c78b5a22a79d1b7423c676bc896a0d37e766b4ee1e56de2c337",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices."
+      ],
+      "finding_sha256": "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28"
+    },
+    "normal/qiskitHumanEval/138": {
+      "author_controls": [
+        {
+          "case_digest": "f8405d35481fccf4f64aec552f829a209292d2ec0b235f39737fa54a249fc28e",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "53a722345b63ecf0cad856d53a5033cd76c76651fc7c1cfbdbd42fee03fed0ac",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "560fd2c496525346c651fcbfd844ad22563904d5d97219c49bb12184cf104cb1",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "2849742cce88ea99097eae531f53dd984966eb64f51c514f83a7d293c4c97f78",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        },
+        {
+          "case_digest": "7ccbae297195e6c459533211db5efd5653a4b6b5e1ba546b5e8894c06e00314d",
+          "outcome": "fail",
+          "witness": "equality"
+        },
+        {
+          "case_digest": "e5d1b74bac01b08e6ed32ee0e663b9c27342674eb95791ec0ecbf69e93aefff3",
+          "outcome": "fail",
+          "witness": "wrong-last-matrix"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices.",
+        "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon."
+      ],
+      "finding_sha256": "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c"
+    }
+  },
   "outcomes": {
     "candidate_error": 18,
     "fail": 24,

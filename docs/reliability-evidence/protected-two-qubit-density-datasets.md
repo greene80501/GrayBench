@@ -82,6 +82,13 @@ to the six frozen judges in the current review inventory and produced the
 same admission audit bytes. These are author controls. Independent task
 admission remains open.
 
+The receipt also links the upstream count findings for Tasks 137 and 138 to
+the exact public clauses and observed controls. Both Protected prompts specify
+one to 32 matrices. Both judges accepted one, three and 32 matrices and
+rejected 33. For Task 138, the judge rejected mutual information equal to
+the input threshold. These links give reviewers the witnesses for the four
+finding records across Normal and Hard.
+
 ```sh
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_dataset_boundaries.py run CACHE CONTROLS.jsonl
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_density_dataset_boundaries.py verify CACHE CONTROLS.jsonl

@@ -81,8 +81,9 @@ uv run --locked --extra dataset --extra qiskit python ../docs/reliability-eviden
 
 Linux and Windows reproduced both plan rosters. The refreshed unsigned
 review packet covers 24 value cards and 262 recipe cards, alongside
-16 external-service exclusions. It records 100 unresolved finding entries
-and missing requirements and independent reviews on all 286 offline cards.
+16 external-service exclusions. It records 102 unresolved findings across
+100 cards, plus missing requirements and independent reviews on all 286
+offline cards.
 [Current public audit receipt](artifacts/public-qhe-current-audit-2026-12-01.json)
 
 A separate control audit linked 66 new density controls to their six
