@@ -33,7 +33,7 @@ and verifies the two pinned datasets. It can reuse an existing dataset cache.
 ```sh
 cd engine
 uv sync --locked --extra dataset --extra qiskit
-uv run --locked --extra dataset --extra qiskit graybench inventory ../data/datasets --download
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli inventory ../data/datasets --download
 ```
 
 The [example model](engine/examples/ollama-qwen3-8b.json) targets Qwen3 8B on
@@ -52,25 +52,29 @@ the [evaluator and parser recipe](engine/runtime/README.md).
 Planning freezes those identities. Dispatch checks that the selected images are available.
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction unique_entrypoint_fence_v6 --exception-policy test_exception_is_failure_v1
-uv run --locked --extra dataset --extra qiskit graybench native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v6 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction exact_prompt_suffix_v1 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v7 --exception-policy test_exception_is_failure_v1
 ```
 
-These Native plans use the same extraction rule for both suites. It accepts
-raw Python and can select the only fenced block that defines the requested
-function. A Normal answer that supplies only the function body uses the pinned
-prompt as its prefix. An exception reported by the pinned test is scored as a
-failure under these plans. The plan freezes both rules before generation.
-[Literal Native reproduction conditions](docs/reliability-evidence/native-answer-format-conditions.md)
+Normal appends the reply verbatim to the pinned function stub. Hard
+accepts standalone Python or a fenced answer with an unambiguous
+definition of the requested function. Both use the original task text.
+The plans freeze extraction and count pinned-test exceptions as failures.
+[Native answer formats](docs/reliability-evidence/native-answer-format-conditions.md) ·
+[Current Native preflight](docs/reliability-evidence/artifacts/native-current-preflight-1328ce-2026-12-02.json)
+
+For a chat-oriented Normal comparison that accepts complete functions,
+select `unique_entrypoint_fence_v7` for every model in that comparison.
+Report the extraction rule with the score.
 
 ```sh
-uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
-uv run --locked --extra dataset --extra qiskit graybench campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
 ```
 
 GrayBench retains the original response and the extraction outcome for both
-tracks. The version 6 parser preserves literal backticks within valid Python
-and rejects competing definitions of the requested function.
+tracks. The Protected examples use version 6 extraction, which preserves
+literal backticks in valid Python and rejects competing fenced definitions.
 [Version 6 verification](docs/reliability-evidence/current-admission-review-packet.md#checks-for-parser-v6)
 
 ## Run and verify

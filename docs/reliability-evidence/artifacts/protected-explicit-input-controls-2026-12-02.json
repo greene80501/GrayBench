@@ -1,0 +1,418 @@
+{
+  "auditor_sha256": "23b3760b9e6ab2efc099272a019c60239c3bf3f0cfdf15adcf3efb1967ad4a12",
+  "cards": 6,
+  "cards_without_controls_and_with_known_findings": 6,
+  "cards_without_controls_in_reconciled_packets": 166,
+  "control_log_sha256": "7714a3e511aaabcc8f49e9ab7fd9028a6712908f2b7665ccadf2a6a14798acf3",
+  "control_plan_sha256": "c921941915317beccab2c4172c68d3fa11bcff5bc224b661f9a61688254bc91f",
+  "cross_platform_receipt_sha256": "6b40567f42566189eb4fb8344c6a4dc60c0d2d484a1bd9786d5c2d4ed82dc118",
+  "current_source_cards": 46,
+  "current_source_controls": 324,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "findings_linked": 6,
+  "fixture_sha256": {
+    "docs/reliability-evidence/task41_controls.py": "cd80e6e767db97af04f981e81adc32ed7267014fd57357c4125984d329da689f",
+    "engine/tests/test_bell_visualization_revisions.py": "dcc7ebd8cd42ad16ec0905ba413d3c633b3dbc400db824aab9a3d723e2742368",
+    "engine/tests/test_local_estimation_interference.py": "9c04ff61e6a4105d7d54f8387983f5108c3ef9e9bc16127dd9d064d9295077d7"
+  },
+  "native_diagnostic": {
+    "control_log_sha256": "8746a49bf07e59e4cc0f564e569046cea160f4cc778da54d08d65905287a2141",
+    "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+    "original_tasks": {
+      "hard": {
+        "32": {
+          "pinned_scalar_expected": 4.0,
+          "prompt_sha256": "1fe4a363604730e7ae2311c295e187992068cb9003a36e698abf070955a0cf25",
+          "public_observables": [
+            "II",
+            "XX",
+            "YY",
+            "ZZ"
+          ],
+          "task_digest": "44b2cb9c3dd69c03b2bb53755f4a8b661371bfd392ce5544c7e641b7510114db",
+          "test_sha256": "fed16d1443f97ae46716da7a6e0c1dd01f91e965d88bebae75568317e6dec907"
+        },
+        "35": {
+          "pinned_abs_tolerance": 0.06,
+          "pinned_expectation": 0.33,
+          "prompt_sha256": "eb6d72b7fc8483dabb3ba70e9350e52b5920fd1f3d27edaca56c4e28a179f43c",
+          "public_parameter_values_supplied": false,
+          "public_transpiler_seed": 789,
+          "task_digest": "8e30740e1843974f4a9dc7dd1ee6bff3299eb9c7df2f445dad3f689e915850e9",
+          "test_sha256": "265e4ee02451162a29e3d7d5782626e2c06a0e3129f845ed67c9edbee308deb1"
+        },
+        "41": {
+          "pinned_qargs": [
+            0,
+            2
+          ],
+          "prompt_sha256": "95f4cdbe197ea9db0201d54c87444d2c5b63c81295e4a21ee15e57baecbb14d4",
+          "public_xz": false,
+          "public_yx": true,
+          "task_digest": "af3f1c7f69f3fb60817415a834e5a4a12c0999f4bd3022b109d0cd3c06d2b50f",
+          "test_sha256": "7500e1643ac1ee8344c44244f80a4444259b5ddfb1dda466030d5ec8ff766619"
+        }
+      },
+      "normal": {
+        "32": {
+          "pinned_scalar_expected": 4.0,
+          "prompt_sha256": "fa6beed672188da0af7656811d576034a2c79f0d5306be655d9b68f6941d4834",
+          "public_observables": [
+            "II",
+            "XX",
+            "YY",
+            "ZZ"
+          ],
+          "task_digest": "5a4b6b7a4010da0853a99d04a2823f06e64afde8b5b242db1037453fff1fdc97",
+          "test_sha256": "b9024dcfe47bb0d1c534508e5425a775a54125dce44cfa9e7fce3b01fdcf7ca0"
+        },
+        "35": {
+          "pinned_abs_tolerance": 0.06,
+          "pinned_expectation": 0.33,
+          "prompt_sha256": "02c6c1c0b9f2e982e2a43bcc2a50d7bc0893ccae3060f63686c298427492d2a0",
+          "public_parameter_values_supplied": false,
+          "public_transpiler_seed": 789,
+          "task_digest": "438fdff82c503c18b071255a10e3e17323dad47f70a91a1825139ca4ecac2276",
+          "test_sha256": "68e06178c20c95af2cc49b91c393667b9e92b7c32af024093b1a464ac768973a"
+        },
+        "41": {
+          "pinned_qargs": [
+            0,
+            2
+          ],
+          "prompt_sha256": "99444c887773ecc33ee81e8c20c0e97d09a10b47cf49c69512a0e7c9011a48f9",
+          "public_xz": true,
+          "public_yx": true,
+          "task_digest": "2eaae6d3fb7fdef5399ed1d78dd6aee8b0280db0f01750fe203459e5e806109e",
+          "test_sha256": "55af3cbb5244232a9e44c556d43272a89596367c09ac04931f0edbdfc1898a33"
+        }
+      }
+    },
+    "outcomes": {
+      "hard/32/fixed-scalar": {
+        "outcome": "pass",
+        "worker_result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/32/four-expectations": {
+        "outcome": "fail",
+        "worker_result_sha256": "b92e0ae0d3b3e43589c21e8815340a04fd34ce17a87d0235c276254e1d931321"
+      },
+      "hard/41/conflicting-label": {
+        "outcome": "fail",
+        "worker_result_sha256": "e23dae08510e947d157019ae2843226d4d54d19d76c6cf8c28c7711505342a3e"
+      },
+      "hard/41/other-placement": {
+        "outcome": "fail",
+        "worker_result_sha256": "e23dae08510e947d157019ae2843226d4d54d19d76c6cf8c28c7711505342a3e"
+      },
+      "hard/41/undisclosed-placement": {
+        "outcome": "pass",
+        "worker_result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/32/fixed-scalar": {
+        "outcome": "pass",
+        "worker_result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/32/four-expectations": {
+        "outcome": "fail",
+        "worker_result_sha256": "b92e0ae0d3b3e43589c21e8815340a04fd34ce17a87d0235c276254e1d931321"
+      },
+      "normal/41/conflicting-label": {
+        "outcome": "fail",
+        "worker_result_sha256": "e23dae08510e947d157019ae2843226d4d54d19d76c6cf8c28c7711505342a3e"
+      },
+      "normal/41/other-placement": {
+        "outcome": "fail",
+        "worker_result_sha256": "e23dae08510e947d157019ae2843226d4d54d19d76c6cf8c28c7711505342a3e"
+      },
+      "normal/41/undisclosed-placement": {
+        "outcome": "pass",
+        "worker_result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      }
+    },
+    "plan_sha256": "552c1ecd1c194c5b0d604eecced367eb7817f31eb0e9ceb8b813a2cf805bf4ad",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "schema": "graybench_native_explicit_input_contract_comparison_v1"
+  },
+  "native_diagnostic_sha256": "bb54f74c019629f29893d572f4360cb282d4af4bf056df51aaa617d58695f935",
+  "new_controls": 46,
+  "notes_sha256": "d5e8eb1f26b9133b8accffecfd49f48a38c4258bd579f0fd5cc9a4d974a6cc6e",
+  "outcomes": {
+    "fail": 32,
+    "pass": 14
+  },
+  "packet_files_verified": 21,
+  "packet_manifest_sha256": "39e36014fd62267e556f48a7ce8095b1e75df8faeac53c77af1a8ce13a3a7827",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "quickstart_plan_verification": {
+    "model_requests": 0,
+    "plans": {
+      "native-hard": {
+        "cases": 143,
+        "extraction": "unique_entrypoint_fence_v7",
+        "same_requests_as_qualified_plan": true
+      },
+      "native-normal": {
+        "cases": 143,
+        "extraction": "exact_prompt_suffix_v1",
+        "same_requests_as_qualified_plan": true
+      },
+      "protected-hard": {
+        "cases": 143,
+        "extraction": "unique_entrypoint_fence_v6",
+        "same_requests_as_qualified_plan": true
+      },
+      "protected-normal": {
+        "cases": 143,
+        "extraction": "unique_entrypoint_fence_v6",
+        "same_requests_as_qualified_plan": true
+      }
+    },
+    "runtime": "Python 3.12.14 Windows module invocation from the engine directory",
+    "sha256": "430516a3a3c6d44fdcfe8c90c570b8b89cdd5b544bbdb6c62d89616ffe632e7d"
+  },
+  "requirement_links": 32,
+  "schema": "graybench_protected_explicit_input_findings_v1",
+  "scope": "Authored diagnostics using each track's frozen conditions",
+  "target_digest": "b1fc3444078dcb1add14ebf52294665d4dbceb892bc185f17a4a5e341157c3ad",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "witnesses": {
+    "hard/qiskitHumanEval/32/aggregate-scalar": {
+      "calls": 1,
+      "detail": "Expected four real expectations in II, XX, YY, ZZ order",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/32/flipped-yy": {
+      "calls": 1,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/32/ignores-circuit": {
+      "calls": 2,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/32/reference": {
+      "calls": 6,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/32/statevector": {
+      "calls": 6,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/32/swapped-order": {
+      "calls": 1,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/default-for-every-call": {
+      "calls": 2,
+      "detail": "Incorrect logical circuit action after layout permutations",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/equivalent-observable": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/35/extra-identity-rotation": {
+      "calls": 1,
+      "detail": "Estimator circuit differs from the pinned physical instruction stream",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/fixed-expectation": {
+      "calls": 1,
+      "detail": "Incorrect seeded estimator expectation",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/35/reverse-parameters": {
+      "calls": 1,
+      "detail": "Incorrect logical circuit action after layout permutations",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/wrong-observed-qubit": {
+      "calls": 1,
+      "detail": "Incorrect mapped Z observable",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/35/wrong-simulator-seed": {
+      "calls": 1,
+      "detail": "Incorrect seeded estimator expectation",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/basis-action": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/41/input-dimensions": {
+      "calls": 1,
+      "detail": "Incorrect input dimensions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/output-dimensions": {
+      "calls": 1,
+      "detail": "Incorrect output dimensions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/phase-minus": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/placement-2-0": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/reversed-local-description": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/41/spectator-action": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/41/tensor": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/41/xz-label": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/32/aggregate-scalar": {
+      "calls": 1,
+      "detail": "Expected four real expectations in II, XX, YY, ZZ order",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/32/flipped-yy": {
+      "calls": 1,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/32/ignores-circuit": {
+      "calls": 2,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/32/reference": {
+      "calls": 6,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/32/statevector": {
+      "calls": 6,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/32/swapped-order": {
+      "calls": 1,
+      "detail": "Incorrect individual Pauli expectation",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/default-for-every-call": {
+      "calls": 2,
+      "detail": "Incorrect logical circuit action after layout permutations",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/equivalent-observable": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/35/extra-identity-rotation": {
+      "calls": 1,
+      "detail": "Estimator circuit differs from the pinned physical instruction stream",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/fixed-expectation": {
+      "calls": 1,
+      "detail": "Incorrect seeded estimator expectation",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/35/reverse-parameters": {
+      "calls": 1,
+      "detail": "Incorrect logical circuit action after layout permutations",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/wrong-observed-qubit": {
+      "calls": 1,
+      "detail": "Incorrect mapped Z observable",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/35/wrong-simulator-seed": {
+      "calls": 1,
+      "detail": "Incorrect seeded estimator expectation",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/basis-action": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/41/input-dimensions": {
+      "calls": 1,
+      "detail": "Incorrect input dimensions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/output-dimensions": {
+      "calls": 1,
+      "detail": "Incorrect output dimensions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/phase-minus": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/placement-2-0": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/reversed-local-description": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/41/spectator-action": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/41/tensor": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/41/xz-label": {
+      "calls": 1,
+      "detail": "Incorrect full operator",
+      "outcome": "fail"
+    }
+  },
+  "witnesses_sha256": "06d74fc546eed1d57821caafbbcf0b0239e49608a38e44259d3952912e2f53a4",
+  "worklist_sha256": "6b41a3b4e142b697f3fe87e00fb29af5f65f75c4d187562af53681fe2048bd90"
+}

@@ -26,8 +26,10 @@ qualification and independent admission remain open.
 The separate [Task 41 subsystem condition](../docs/reliability-evidence/task41-explicit-subsystems.md)
 resolves conflicting Pauli labels and a previously undisclosed qubit placement.
 It checks the complete operator and dimensions under a public value contract;
-its host evidence passes, while isolated qualification and independent admission
-remain pending.
+the pinned sandbox accepted both tensor and basis-action constructions and
+rejected wrong placements, signs and dimensions. Independent admission
+remains pending.
+[Current control evidence](../docs/reliability-evidence/artifacts/protected-explicit-input-controls-2026-12-02.json)
 
 The separate [Task 66 symmetric-state condition](../docs/reliability-evidence/task66-symmetric-w.md)
 is selected with `qhe66-symmetric-w-measurement-graph-v1`. It checks the complete

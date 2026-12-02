@@ -409,6 +409,35 @@ The reconciled worklist has 172 offline cards without control receipts,
 including 12 with documented findings.
 [Figure verification receipt](artifacts/protected-figure-controls-2026-12-02.json)
 
+### Public observable, parameter, and subsystem contracts
+
+The exact pinned Task 32 prompt asks for expectations of II, XX, YY
+and ZZ. Both Native tests accepted the constant scalar `4.0` and
+rejected an authored answer returning the four expectations. The
+Protected condition accepted the ordered vector and rejected changed
+signs, reordered values and a constant vector used for different circuits.
+
+Task 35's original test expects `0.33` within an absolute tolerance
+of `0.06`. The public prompt gives the transpiler seed and omits
+the parameter values. The Protected contract specifies the default
+parameters and estimator options. Its controls rejected reversed
+parameters, defaults reused in place of supplied values, a wrong
+observed qubit and a fixed expectation.
+
+The original Normal Task 41 mentions XZ and YX. Hard specifies YX.
+Both Native tests accepted YX on the undisclosed placement `[0, 2]`
+and rejected the alternative placement and the XZ control. The
+Protected task publicly specifies YX and the placement. Its judge
+accepted tensor and basis-action implementations and rejected wrong
+placement, spectator action, phase and subsystem dimensions.
+
+All 46 Protected controls produced the expected outcomes. Linux and
+Windows reproduced the packet and linked 32 public requirements and
+six documented findings. The packet contains 324 controls on 46
+current-source cards. The reconciled worklist has 166 offline cards
+without control receipts, including six with documented findings.
+[Observable and parameter receipt](artifacts/protected-explicit-input-controls-2026-12-02.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
