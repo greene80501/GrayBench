@@ -680,6 +680,23 @@ notes. The packet binds 222 sandbox controls, 84 clauses and 16 findings
 across 20 task cards to the current engine. Independent assessment is
 pending. [Expanded packet receipt](artifacts/current-engine-structured-controls-with-ghz-2026-12-01.json)
 
+The call-level audit checked all 274 citations across the 84 clauses.
+For each accepted alternative, the cited calls recorded a pass. For each
+rejected control, at least one cited call recorded the stated failure or
+candidate error. The audit binds the case IDs and call digests to the frozen
+judge and the exact sandbox receipt. It also rejected a changed note that
+cited a call where the rejected control had passed. Windows and Linux
+reproduced the same result. Expert assessment of whether each witness
+adequately covers its public clause remains open.
+[Call-level receipt](artifacts/current-value-witness-calls-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_value_witness_calls.py \
+  REVIEW_PACKET CACHE UNSIGNED_NOTES.json \
+  ../docs/reliability-evidence/artifacts/current-value-witness-calls-2026-12-01.json --check
+```
+
 ## Task 108 Choi subsystem requirements
 
 The default Protected plans now select the Task 108 v3 condition for both

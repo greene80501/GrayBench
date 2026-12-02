@@ -1,0 +1,22 @@
+{
+  "candidate_executions": 0,
+  "cited_call_outcome_occurrences": {
+    "candidate_error": 50,
+    "fail": 2700,
+    "pass": 5172
+  },
+  "clauses": 84,
+  "notes_sha256": "2da2f67aa54b400b62d024488e3d51a6d7990f2a61ac97a7e4f75eb288f73e16",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_protected_value_witness_calls_v1",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "target_digest": "098e0f2b6c9159d22e8ab0d81b47ce82790ca4edcd687a64ebd558bd741ae285",
+  "task_cards": 20,
+  "verified_witness_log_bindings": 274,
+  "witness_citations": {
+    "candidate_error": 50,
+    "fail": 84,
+    "pass": 140
+  }
+}
