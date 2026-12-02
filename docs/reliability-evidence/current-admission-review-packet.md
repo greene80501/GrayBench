@@ -1227,6 +1227,15 @@ in the admission packet.
 [Native preflight receipt](artifacts/native-current-preflight-1328ce-2026-12-02.json) ·
 [Signed review workflow](signed-admission-reviews.md)
 
+The current installed wheel passed 95 selected Linux checks with the
+immutable evaluator and parser images. These verify the runtime
+fingerprints, a Bell-state calculation, the OpenQASM 3 importer and
+rejection of a broken importer. They also exercise Native assembly,
+Protected result handling, QPY limits, timeouts and cleanup. Windows
+verified the Linux JUnit receipt and matched the selected test source
+files by hash. No model requests were made.
+[Installed Docker qualification](artifacts/installed-docker-qualification-1328ce-2026-12-02.json)
+
 ## Protected rotation checks
 
 The frozen recipes for Tasks 7, 8, 13 and 38 matched 62 authored verdicts
