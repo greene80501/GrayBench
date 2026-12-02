@@ -1,0 +1,96 @@
+{
+  "checkout_commit": "f2297aedc40bb016e495ce8f13aa90d63a7b0261",
+  "docker_integration": false,
+  "errors": 0,
+  "failures": 0,
+  "junit_sha256": "feb531c181533c33213b2fed1b1e912fb1909a4cc45ab96bc63ac8e1e1a5b296",
+  "launch_sha256": "7da618b0a575b8fc64d4a859629cd8195e5b74c8755ffbc25797af90d2e74671",
+  "linux_roster_comparison": {
+    "linux_junit_sha256": "7fd2a8261c7e983f3edece5e4610eabfbac1ff170267b7a118bc2a08dbfc0d31",
+    "linux_receipt_sha256": "b29e60b492e62ac127fbddc97f287ff8e564a266133819f8f685303613acd6db",
+    "linux_skip_reasons_for_windows_passes": {
+      "Needs pinned sampler interpreter": 1,
+      "Needs pinned suites and sampler": 4,
+      "OpenSSH is required for real admission signatures": 5,
+      "OpenSSH is required for real holdout signatures": 3,
+      "OpenSSH is required to exercise real detached signatures": 4,
+      "OpenSSH ssh-keygen is required for the signature integration test": 8,
+      "Windows extended-length paths only": 2
+    },
+    "matching_case_ids": 4452,
+    "matching_ids_passed_on_both": 4004,
+    "matching_ids_passed_only_in_linux_run": 5,
+    "matching_ids_passed_only_in_windows_run": 27,
+    "matching_ids_skipped_on_both": 416,
+    "platform_specific_parameter_ids": {
+      "all_passed": true,
+      "function": "test_equal_width_distinct_numpy_c_types_keep_dtype_type",
+      "linux": [
+        "test_equal_width_distinct_numpy_c_types_keep_dtype_type[int32]",
+        "test_equal_width_distinct_numpy_c_types_keep_dtype_type[uint32]"
+      ],
+      "windows": [
+        "test_equal_width_distinct_numpy_c_types_keep_dtype_type[intc]",
+        "test_equal_width_distinct_numpy_c_types_keep_dtype_type[uintc]"
+      ]
+    },
+    "windows_skip_reasons_for_linux_passes": {
+      "Local filesystem does not support a test symlink: OSError": 1,
+      "POSIX bind mount permissions": 1,
+      "POSIX result-file permissions": 1,
+      "Requires an OpenSSL executable for the local timestamp authority": 2
+    }
+  },
+  "lock_sha256": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2",
+  "packages": {
+    "openqasm3": "0.5.0",
+    "qiskit": "2.4.2",
+    "qiskit-qasm3-import": "0.5.0"
+  },
+  "passed": 4033,
+  "pinned_cache": true,
+  "pinned_sampler_interpreter": true,
+  "provider_requests": 0,
+  "pytest_exit_code": 0,
+  "python": "3.12.14",
+  "schema": "graybench_locked_windows_engine_regression_v1",
+  "skip_reasons": {
+    "Cached definition requires the experimental registered-storage image": 1,
+    "Explicit Task12 control image and pinned cache required": 1,
+    "Explicit Task41 control image and pinned cache required": 1,
+    "Explicit Task66 immutable control image and pinned cache required": 1,
+    "Explicitly qualified matrix runtime image and cache required": 3,
+    "Explicitly qualified statevector image and pinned cache required": 1,
+    "Immutable image required": 8,
+    "Local filesystem does not support a test symlink: OSError": 1,
+    "Needs evaluator with broken importer and identical package metadata": 1,
+    "Needs pinned image": 3,
+    "Observed unsupported canonical PySliceContainer graph storage": 2,
+    "POSIX bind mount permissions": 1,
+    "POSIX result-file permissions": 1,
+    "Pinned Docker image required": 7,
+    "Pinned cache and Docker image required": 1,
+    "Pinned cache and image required": 5,
+    "Pinned cache and immutable Docker image required": 14,
+    "Pinned evaluator image and dataset required": 23,
+    "Pinned image and cache required": 5,
+    "Pinned image and dataset required": 62,
+    "Pinned image required": 41,
+    "Pinned native Docker image/cache not supplied": 8,
+    "Pinned source cache and Docker image required": 2,
+    "Requires an OpenSSL executable for the local timestamp authority": 2,
+    "Requires immutable Docker image": 33,
+    "Requires immutable image": 86,
+    "Requires pinned Docker image": 32,
+    "Requires separate immutable parser image": 4,
+    "Requires the pinned native image and cached parquet": 2,
+    "Set GRAYBENCH_TEST_IMAGE to immutable Docker ID": 8,
+    "Set immutable Docker image": 1,
+    "Set immutable GRAYBENCH_TEST_IMAGE": 60
+  },
+  "skipped": 421,
+  "source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "suite_seconds": 3717.582,
+  "terminal_sha256": "75b28bad0737193148855aff5c6c57d2022dc1b2a1f744e1424d5ef4a39b7e98",
+  "test_count": 4454
+}

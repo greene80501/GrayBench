@@ -1,0 +1,360 @@
+{
+  "auditor_sha256": "5e753e0163b17b2e12315c2853cf7e51eeab02780e487c33a5470bdd0e4a5f52",
+  "cards": 4,
+  "cards_without_controls_and_with_known_findings": 2,
+  "cards_without_controls_in_reconciled_packets": 162,
+  "control_log_sha256": "8c90f4aa983aca7f5b439abb6855594782c10e767616804e9c2f36b808bc5e26",
+  "control_plan_sha256": "29bed780a2239e1477ac474a1b6d4f6f60be19a48bd6ba56f054f3d7c9437a17",
+  "cross_platform_receipt_sha256": "7707a64765dd996597c7f5b05f017970027c6f910cd537322127b0e0730002f1",
+  "current_source_cards": 50,
+  "current_source_controls": 372,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "findings_linked": 4,
+  "fixture_sha256": {
+    "docs/reliability-evidence/task50_protected_graph.py": "d72bbd1ecaf13fa35854c8745ce3b8e3482ad5883c3c4cc6ccb6a6055025fafa"
+  },
+  "known_uncovered_cards": [
+    "hard/qiskitHumanEval/62",
+    "normal/qiskitHumanEval/62"
+  ],
+  "native_diagnostic": {
+    "cases": {
+      "hard/109/fixed-plus": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/109/global-phase-only": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/50/always-first": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/50/valid-in-place": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/109/fixed-plus": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/109/global-phase-only": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/50/always-first": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/50/valid-in-place": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      }
+    },
+    "log_sha256": "80fc9fa5c9b04ccd3a4ded6389aaf723f9fdb9184908a2a684838c2a5fef4148",
+    "plan_sha256": "2668c8c902037d047378a5350ce09787b80ef8adff40b1f3851eb9ee8552cf7d",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "schema": "graybench_native_coverage_counterexamples_v1",
+    "source_tasks": {
+      "hard/109": {
+        "azimuth_checked": false,
+        "calls": 1000,
+        "task_digest": "9c3909fb0487f1b04c41abb553e013196d6f9538d87654fc490174a01a198d31",
+        "test_sha256": "ef4b99321df5a0d83415b96fd4675dbca81be0449d8f02c69656a2493b4962af"
+      },
+      "hard/50": {
+        "positions": [
+          0
+        ],
+        "task_digest": "496a2be33bd85417d3d97cab445172e0e6b1e8a7ebce199356d85150e93b8ae0",
+        "test_sha256": "c74c30e9e170dc77a119ef24c5077185f77cab373aab87898c2be47015cb34c6"
+      },
+      "normal/109": {
+        "azimuth_checked": false,
+        "calls": 1000,
+        "task_digest": "57fe13aee71a83416691eadf4703308e25810e7c4c9dea13eabefe3bb5ffeb84",
+        "test_sha256": "099067e420e815747d403312f12b5d5958444a3acb8e7ebf3e9266b0619d0be7"
+      },
+      "normal/50": {
+        "positions": [
+          0
+        ],
+        "task_digest": "60f869c76c8b50b8f14e7f10ff04d03bfe202353226626f6ebf74b561204f834",
+        "test_sha256": "83f5a3fdf0512ab36f801df274885b835834e283f90aedb3156c338f4c0bbb3f"
+      }
+    }
+  },
+  "native_receipt_sha256": "7ea44bc9b70bb97803e3071cbd588752e5321e22d5bc227cac7522baf7619fe0",
+  "new_controls": 48,
+  "notes_sha256": "849b32bf3d3dfcc64a33256a0c1af8c377ed1c3d6a1e15efa8c4d7d9e50b4261",
+  "outcomes": {
+    "fail": 30,
+    "pass": 18
+  },
+  "packet_files_verified": 22,
+  "packet_manifest_sha256": "ad45479d5258fde0b3517ff2baab8220bcd84e3174254d6711ca3553e41175ea",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_links": 24,
+  "schema": "graybench_protected_position_and_equator_findings_v1",
+  "scope": "Authored diagnostics using each benchmark track's frozen conditions",
+  "target_digest": "af9ad2d74a3e0525486e46fda3d6079c6022a8aabad49550a92a74ff27d22b05",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "witnesses": {
+    "hard/qiskitHumanEval/109/classical-bit": {
+      "calls": 1,
+      "detail": "Unexpected classical storage",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/109/extra-unitary": {
+      "calls": 1,
+      "detail": "Expected at most two unitary instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/109/fixed-plus": {
+      "calls": 1,
+      "detail": "Expected 1 real circuit parameters",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/109/negative-slope": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/109/nonlinear-angle": {
+      "calls": 1,
+      "detail": "Expected an affine angle",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/109/partial-circle": {
+      "calls": 1,
+      "detail": "First rotation must trace a great circle",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/109/phase-shift": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/109/rational-affine": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/109/reference": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/109/slow-slope": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/109/wrong-axis": {
+      "calls": 1,
+      "detail": "Reachable states must lie on the equator",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/change-parameter": {
+      "calls": 9,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/clear-phase": {
+      "calls": 8,
+      "detail": "Changed global phase",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/copy-delete": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/50/drop-classical": {
+      "calls": 13,
+      "detail": "Changed classical bit count",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/empty": {
+      "calls": 2,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/first-only": {
+      "calls": 5,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/in-place": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/50/last-only": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/rebuild": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/50/reverse-remainder": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/swap-cx-wires": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/unchanged": {
+      "calls": 1,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/50/unscored-labels": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/classical-bit": {
+      "calls": 1,
+      "detail": "Unexpected classical storage",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/109/extra-unitary": {
+      "calls": 1,
+      "detail": "Expected at most two unitary instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/109/fixed-plus": {
+      "calls": 1,
+      "detail": "Expected 1 real circuit parameters",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/109/negative-slope": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/nonlinear-angle": {
+      "calls": 1,
+      "detail": "Expected an affine angle",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/109/partial-circle": {
+      "calls": 1,
+      "detail": "First rotation must trace a great circle",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/109/phase-shift": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/rational-affine": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/reference": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/slow-slope": {
+      "calls": 1,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/109/wrong-axis": {
+      "calls": 1,
+      "detail": "Reachable states must lie on the equator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/change-parameter": {
+      "calls": 9,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/clear-phase": {
+      "calls": 8,
+      "detail": "Changed global phase",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/copy-delete": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/50/drop-classical": {
+      "calls": 13,
+      "detail": "Changed classical bit count",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/empty": {
+      "calls": 2,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/first-only": {
+      "calls": 5,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/in-place": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/50/last-only": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/rebuild": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/50/reverse-remainder": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/swap-cx-wires": {
+      "calls": 4,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/unchanged": {
+      "calls": 1,
+      "detail": "Incorrect ordered instructions",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/50/unscored-labels": {
+      "calls": 25,
+      "detail": null,
+      "outcome": "pass"
+    }
+  },
+  "witnesses_sha256": "37636d8cdf6209ca61387788719ec8655d1105dd22e711f43e7cff09a2fa911c",
+  "worklist_sha256": "2b21a97402b81e3b635f8b9d593c8d8f7b73540c2f2424812fc42fa9089a0412"
+}

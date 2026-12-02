@@ -39,8 +39,12 @@ checkers and references stay out of provider requests. Both original upstream
 tasks and the earlier graph condition task digests are retained for
 reproduction under their recorded runtimes.
 
-Both value conditions are for development. Independent task admission and
-execution in actual isolated containers remain open.
+Both value conditions are for development. The pinned sandbox accepted
+five Task 109 references and alternatives per suite, including the
+mixed rational expression, and rejected all six incorrect circuits per
+suite. Task 111 isolated execution and independent admission for both
+conditions remain open.
+[Current Task 109 controls](artifacts/protected-position-and-equator-controls-2026-12-02.json)
 
 ## Local verification
 

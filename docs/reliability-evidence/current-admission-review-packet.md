@@ -438,6 +438,30 @@ current-source cards. The reconciled worklist has 166 offline cards
 without control receipts, including six with documented findings.
 [Observable and parameter receipt](artifacts/protected-explicit-input-controls-2026-12-02.json)
 
+### Position removal and equator coverage
+
+The pinned Native tests for Task 50 evaluate position zero. Both suites
+accepted the fixed-first-instruction answer. The Protected judge tested
+25 calls per correct answer, including nonzero positions. It accepted
+in-place deletion, copying, reconstruction and changes to display
+labels. It rejected fixed positions and changes to retained order,
+operands, parameters, classical storage or global phase.
+
+The pinned Task 109 tests make 1,000 calls and check only the polar
+angle. Both suites accepted a fixed plus state and an answer that varied
+only global phase. The Protected value condition accepted the reference
+and four alternative affine parameterizations per suite, including
+`a / 2 + a / 3`. It rejected fixed states, circles outside the equator,
+nonlinear angles and outputs that exceeded the declared circuit limits.
+
+Linux ran all 48 Protected controls and eight Native diagnostics.
+Linux and Windows reproduced the Protected packet, which links 24
+public requirements and four documented findings. The packet contains
+372 controls on 50 current-source cards. The reconciled worklist has
+162 cards without bound control receipts. The two remaining cards
+with documented findings are Task 62 in Normal and Hard.
+[Position and coverage receipt](artifacts/protected-position-and-equator-controls-2026-12-02.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
@@ -1139,6 +1163,16 @@ the same engine source, before the Task 113 graph revision. It recorded
 Qiskit 2.4.2. Docker integration was disabled for that regression.
 The receipt records the source, lockfile, JUnit digest and skip reasons.
 [Full locked Windows regression](artifacts/full-engine-windows-61be7-2026-12-01.json)
+
+The locked Windows regression after the Task 113 revision recorded
+4,033 passes, 421 skips and zero failures or errors. It matches the
+Linux run's engine source and lockfile. Each run collected 4,454 cases.
+Their JUnit reports share 4,452 case IDs. The NumPy C integer dtype test
+has two platform-specific parameter IDs in each report, all passing.
+The receipt records pass and skip differences for the shared IDs,
+including availability of OpenSSH, OpenSSL and the sampler interpreter.
+Docker integration was disabled for both regressions.
+[Latest Windows regression receipt](artifacts/full-engine-windows-1328ce-2026-12-02.json)
 
 The new Protected Task 113 condition grades the state observed after each
 call. Its 22 isolated controls matched their expected outcomes across
