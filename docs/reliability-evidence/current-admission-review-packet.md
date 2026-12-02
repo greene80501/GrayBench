@@ -258,6 +258,38 @@ and recovery procedure.
 [Value replay plan](artifacts/retained-value-replay-plan-2026-12-01.json) ·
 [BB84 recovery](protected-task62-bb84-value.md#initial-verdicts-and-infrastructure-recovery)
 
+Linux matched all 178 retained structured-value controls. Windows
+reproduced the packet and its unsigned notes. The 22 structured-value
+cards on that engine source have 254 controls and 98 public requirement
+links. The overlap with the earlier breadth packet accounts for 76
+controls.
+[Structured-value review receipt](artifacts/retained-value-review-coverage-2026-12-01.json)
+
+### Evidence across the Task 113 revision
+
+The reconciled predecessor packets contain 802 distinct sandbox controls
+and 358 requirement links across 76 offline cards. Linux and Windows
+verified the same totals and worklist. The transition changes the frozen
+Task 113 checker in both suites. For 260 other recipe cards the trusted
+payloads and judge manifests agree after projecting out the engine source
+stamp. All 24 structured-value judge and call records match exactly.
+All 302 pinned public task records match.
+
+Of the predecessor controls, 782 have matching execution inputs across
+the transition. Their verdicts retain the original engine identity. The
+22 Task 113 graph controls ran on the new engine. Across these packets,
+210 offline cards have no control receipts. Fifty of those cards have
+documented findings. The packets contain no signed independent reviews.
+[Cross-revision receipt](artifacts/protected-task113-transition-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked python ../docs/reliability-evidence/reconcile_protected_transition.py   BREADTH VALUE_REVIEW RECIPE_SUPPLEMENT NEW_PACKET NEW_NOTES OUTPUT
+```
+
+The output directory receives the aggregate report and the private
+per-card worklist. Use `--check` to compare against their saved bytes.
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
