@@ -24,6 +24,7 @@ from audit_published_replication import (
     task_id,
     verdict,
 )
+
 from graybench.datasets import load_suite
 from graybench.extraction import FENCE_V3, _fence_blocks, extract
 from graybench.identity import identity
@@ -58,7 +59,7 @@ def entrypoint_blocks(text, entry_point):
     return definitions
 
 
-def audit_suite(evidence, model, suite, tasks, repeats, verified_passes):
+def audit_suite(evidence, model, suite, tasks, repeats, verified_passes, policy):
     directory = "fresh/haiku/batch" if model == "haiku" else f"fresh/{model}"
     alternate = f"extraction-sensitivity/{model}/{suite}"
     stages_by_finish = defaultdict(Counter)
@@ -76,7 +77,7 @@ def audit_suite(evidence, model, suite, tasks, repeats, verified_passes):
             text = answer["text"]
             original = extract(text, task, PRIMARY)
             prior = extract(text, task, ALTERNATE)
-            current = extract(text, task, POLICY)
+            current = extract(text, task, policy)
             saved = verdict(
                 evidence,
                 f"{directory}/verdicts/{stem}.json",
@@ -143,7 +144,7 @@ def audit_suite(evidence, model, suite, tasks, repeats, verified_passes):
     }
 
 
-def audit(archive):
+def audit(archive, policy=POLICY):
     evidence = Evidence(archive)
     template = evidence.read("source/published-prompt-template.txt").decode("utf-8")
     template = template.replace("\r\n", "\n")
@@ -162,6 +163,7 @@ def audit(archive):
                 tasks,
                 repeats,
                 summary["v4"]["pass"],
+                policy,
             )
     haiku = haiku_parser_replay(evidence)
     tasks = {
@@ -169,11 +171,11 @@ def audit(archive):
         for row in load_suite("normal", archive / "haiku-dataset")
     }
     results["haiku/normal"] = audit_suite(
-        evidence, "haiku", "normal", tasks, 1, haiku["v4"]["passes"]
+        evidence, "haiku", "normal", tasks, 1, haiku["v4"]["passes"], policy
     )
     return {
         "schema": "graybench_qhe_extraction_finish_audit_v1",
-        "extraction_policies": [ALTERNATE, POLICY],
+        "extraction_policies": [ALTERNATE, policy],
         "haiku_model": HAIKU,
         "evaluator_image": IMAGE,
         "native_worker_sha256": WORKER_SHA256,
@@ -190,9 +192,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("receipt", type=Path)
+    parser.add_argument(
+        "--policy",
+        choices=(POLICY, "unique_entrypoint_fence_v6", "unique_entrypoint_fence_v7"),
+        default=POLICY,
+    )
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    raw = (json.dumps(audit(args.archive), sort_keys=True, indent=2) + "\n").encode()
+    raw = (json.dumps(audit(args.archive, args.policy), sort_keys=True, indent=2) + "\n").encode()
     if args.check:
         # Git can check out the tracked JSON receipt with Windows line endings.
         saved = args.receipt.read_bytes().replace(b"\r\n", b"\n")

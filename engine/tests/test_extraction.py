@@ -412,3 +412,26 @@ def test_v6_preserves_literal_backticks_inside_a_python_fence(task):
     assert result.method == "single_fence"
     unmatched = response + "Unclosed ``` after the code"
     assert extract(unmatched, task, policy="unique_entrypoint_fence_v6").error
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("outside", ("def answer(x): return 0\n", "answer = lambda x: 0\n"))
+@pytest.mark.parametrize("frame", ("{}\n{}", "{1}\n{0}"), ids=("before", "after"))
+def test_v7_rejects_competing_entrypoint_outside_one_fence(task, suite, outside, frame):
+    public = normal() if suite == "normal" else task
+    fenced = "```python\ndef answer(x): return x\n```\n"
+    response = frame.format(outside, fenced)
+    assert extract(response, public, "unique_entrypoint_fence_v6").error is None
+    for suffix in ("", "\n```text\nExample output\n```\n"):
+        result = extract(response + suffix, public, "unique_entrypoint_fence_v7")
+        assert result.error == "Expected one unambiguous entry-point Python code block"
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+def test_v7_preserves_unambiguous_raw_and_fenced_answers(task, suite):
+    public = normal() if suite == "normal" else task
+    code = 'def answer(x):\n    return "```"\n'
+    for response in (code, f"The result is computed below.\n```python\n{code}```\n"):
+        assert extract(response, public, "unique_entrypoint_fence_v7") == extract(
+            response, public, "unique_entrypoint_fence_v6"
+        )

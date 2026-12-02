@@ -57,3 +57,33 @@ freezes four offline plans and records Task 12 sandbox results. The raw and
 fenced controls with literal backticks pass in both suites and tracks.
 Competing raw definitions and unmatched markers outside the fence are
 rejected in all four plans.
+
+## Competing definitions outside one fence
+
+Select `--extraction unique_entrypoint_fence_v7` to check for competing
+definitions or assignments outside a single fence. Earlier versions
+applied that check when a reply contained multiple fences. For example,
+a reply can contain a bare definition of the requested function and
+another definition inside a Python fence. Adding an unrelated fenced
+example now leaves the rejection unchanged. Both suites retain their
+existing prompt and program assembly rules. Recorded plans continue to
+replay with their declared extraction policy.
+
+An offline replay of 1,859 retained replies used the accepted code,
+public prefix, or rejection recorded under the previous rule. Version 7
+preserved all 1,759 executable payloads and all 100 rejections. The
+regression tests exercise the competing definitions outside one fence.
+[Replay receipt](artifacts/extraction-protocol-v7-2026-12-01.json)
+
+Four CLI-generated plans also froze v7 for Task 12 across both suites and
+tracks. The evaluator passed the raw and fenced reference programs with
+literal backticks in a Python comment. Both ambiguous replies failed
+extraction in each plan. All 16 results matched the specified outcomes.
+[Sandbox control receipt](artifacts/extraction-v7-sandbox-controls-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_extraction_finishes.py \
+  REPLICATION_ARCHIVE ../docs/reliability-evidence/artifacts/extraction-protocol-v7-2026-12-01.json \
+  --policy unique_entrypoint_fence_v7 --check
+```

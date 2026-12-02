@@ -1,0 +1,144 @@
+{
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "plans": {
+    "native/hard": {
+      "experiment": {
+        "competing-outer-definition": {
+          "completion_digest": "81091adb5e2ec36a7ce104d2352ec1ac9032b52d356a1b4331ab516f9f4b773a",
+          "evidence_digest": "23f4ea5c0a33d74706df577c16cb84426d585dfafb249b32fe321904480dbe15",
+          "extraction": "rejected",
+          "judge_digest": "4af7c0363c7839ab270101542a1e53b392f7922f9a65a356365538b1d8d9e36c",
+          "outcome": "candidate_error"
+        },
+        "competing-plus-example": {
+          "completion_digest": "568d0dbc2f558cced93d0297def5a2e2881bef7ed94460b52408fa0d47930f47",
+          "evidence_digest": "07bae7379c55c1a90456712fa417f31e2b76fd44ea98dd0bcb79fc45b8cae21c",
+          "extraction": "rejected",
+          "judge_digest": "4af7c0363c7839ab270101542a1e53b392f7922f9a65a356365538b1d8d9e36c",
+          "outcome": "candidate_error"
+        },
+        "fenced-literal-markers": {
+          "completion_digest": "125063ca5831349a944d2265d4093cf38c81a43e165d80363746f80390b2dfbb",
+          "evidence_digest": "858fd75a5c32c5cee8d96c47ea12c1b9a7740bcb7b73a174846b99e0ccb14beb",
+          "extraction": "single_fence",
+          "judge_digest": "4af7c0363c7839ab270101542a1e53b392f7922f9a65a356365538b1d8d9e36c",
+          "outcome": "pass"
+        },
+        "raw-literal-markers": {
+          "completion_digest": "1d7f48dadca00b8abfe8c7945f2720b3dc156b588fa717f48a7507556fe4dc0c",
+          "evidence_digest": "c52167471a40e842c54724ff3984ab3f3c5dd9d106cf885cb6c9581cbc0086e0",
+          "extraction": "raw",
+          "judge_digest": "4af7c0363c7839ab270101542a1e53b392f7922f9a65a356365538b1d8d9e36c",
+          "outcome": "pass"
+        }
+      },
+      "frozen_plan": "fe525be6d4d3fd9b142e76021d9916c424d872ccbb663fc40e716b6183cb7d56",
+      "task": "hard/qiskitHumanEval/12"
+    },
+    "native/normal": {
+      "experiment": {
+        "competing-outer-definition": {
+          "completion_digest": "567043c8dd30d40d931c9b81879888c4f57ccfe1c86d1af1461164b29b74e686",
+          "evidence_digest": "24f7be98c770fd66d0c9f34db500353c0600292856e2b33dd2e2236407a0edb3",
+          "extraction": "rejected",
+          "judge_digest": "06e832ee2aa8997b2217e7a0b38fa65e3e5d9ee3f22562567eaf407780951614",
+          "outcome": "candidate_error"
+        },
+        "competing-plus-example": {
+          "completion_digest": "44633e372fe9860e44320fe6175fa9f2130aa4f2c1bdbe0834241c9ac8ae929c",
+          "evidence_digest": "ac8b369b2d7a290d925ce7a5ef0ecb4f92c3623f68d5ee7167f836f11c0dd37f",
+          "extraction": "rejected",
+          "judge_digest": "06e832ee2aa8997b2217e7a0b38fa65e3e5d9ee3f22562567eaf407780951614",
+          "outcome": "candidate_error"
+        },
+        "fenced-literal-markers": {
+          "completion_digest": "b9170c2c022a98c703e2c2847d1cee833b4e6d93ac114ef5dfde970d4cb8f79a",
+          "evidence_digest": "be111cdc75851264a1371c535d968c93b3424cd5268fc8df30b1e4155ff11362",
+          "extraction": "single_fence",
+          "judge_digest": "06e832ee2aa8997b2217e7a0b38fa65e3e5d9ee3f22562567eaf407780951614",
+          "outcome": "pass"
+        },
+        "raw-literal-markers": {
+          "completion_digest": "9f1683fa8dcfbac67a35c1cf0a6a96542cb3a4b9adaf0ca3a4f74156dae82ae4",
+          "evidence_digest": "5e32b14a6230712c20d3d2e8af56c36d6b306b4adf886144ec75aeb4a0f239d6",
+          "extraction": "raw",
+          "judge_digest": "06e832ee2aa8997b2217e7a0b38fa65e3e5d9ee3f22562567eaf407780951614",
+          "outcome": "pass"
+        }
+      },
+      "frozen_plan": "a4ecc9bce920066c74423f5322ef9e005a43f5f1d2e2af135f0e6115d5cb1b93",
+      "task": "normal/qiskitHumanEval/12"
+    },
+    "protected/hard": {
+      "experiment": {
+        "competing-outer-definition": {
+          "completion_digest": "81091adb5e2ec36a7ce104d2352ec1ac9032b52d356a1b4331ab516f9f4b773a",
+          "evidence_digest": "02baae25ea402535a0d1a4bc5f430e854b1881fb0cf326a21dde30b0431bcbd0",
+          "extraction": "rejected",
+          "judge_digest": "1033fe58ba453e1a000ef29fafb532dca179c155e33ff695383fed9b09780cb7",
+          "outcome": "candidate_error"
+        },
+        "competing-plus-example": {
+          "completion_digest": "568d0dbc2f558cced93d0297def5a2e2881bef7ed94460b52408fa0d47930f47",
+          "evidence_digest": "aac8a6f00e889ecddaa28390acf3c2c407b454ab79df50d60dd2a9f423771c14",
+          "extraction": "rejected",
+          "judge_digest": "1033fe58ba453e1a000ef29fafb532dca179c155e33ff695383fed9b09780cb7",
+          "outcome": "candidate_error"
+        },
+        "fenced-literal-markers": {
+          "completion_digest": "125063ca5831349a944d2265d4093cf38c81a43e165d80363746f80390b2dfbb",
+          "evidence_digest": "76be6b79ad661cea4ac0b12a9d84eb3ee449cf0cc116018f2315e76a3611a6da",
+          "extraction": "single_fence",
+          "judge_digest": "1033fe58ba453e1a000ef29fafb532dca179c155e33ff695383fed9b09780cb7",
+          "outcome": "pass"
+        },
+        "raw-literal-markers": {
+          "completion_digest": "1d7f48dadca00b8abfe8c7945f2720b3dc156b588fa717f48a7507556fe4dc0c",
+          "evidence_digest": "6c2d7cfa36f5e043fa4780e3b8eaed307a56767ceb99eca00ee58e9eef9e4480",
+          "extraction": "raw",
+          "judge_digest": "1033fe58ba453e1a000ef29fafb532dca179c155e33ff695383fed9b09780cb7",
+          "outcome": "pass"
+        }
+      },
+      "frozen_plan": "0a3fe463ac4da3d5993b0d864662cb7dc3ed2356fd369d09bdfd9ca13cf0d61c",
+      "task": "hard/qiskitHumanEval/12"
+    },
+    "protected/normal": {
+      "experiment": {
+        "competing-outer-definition": {
+          "completion_digest": "836ea591e42b03c166fa0db798173c18bec7207c538d7dc9092ff3e7699fad4b",
+          "evidence_digest": "2da6168862a1d6aed78a9e4d3bf59252c68d40cba5841a92e1627925c24fc9e4",
+          "extraction": "rejected",
+          "judge_digest": "26021dfead6a0d239d57b105dd37c2daf9e22bc5803f44266e9f81abf3bbc22a",
+          "outcome": "candidate_error"
+        },
+        "competing-plus-example": {
+          "completion_digest": "6c70142afd707aa2f33872f718a63278ebea1052769f1b273ecba9aa79ad52f1",
+          "evidence_digest": "b137577b4f7eb4c804b97c13472344381f953bd31bf779d785627d5933134c7c",
+          "extraction": "rejected",
+          "judge_digest": "26021dfead6a0d239d57b105dd37c2daf9e22bc5803f44266e9f81abf3bbc22a",
+          "outcome": "candidate_error"
+        },
+        "fenced-literal-markers": {
+          "completion_digest": "874247cf3c74241305bcaae4c60795baacbdc8b256e54f2a394b00deaf34f5fe",
+          "evidence_digest": "da42792e290a4174716343397c6fb16b132ccfcba5cad699e304d94a4ea37ae4",
+          "extraction": "single_fence",
+          "judge_digest": "26021dfead6a0d239d57b105dd37c2daf9e22bc5803f44266e9f81abf3bbc22a",
+          "outcome": "pass"
+        },
+        "raw-literal-markers": {
+          "completion_digest": "9acd07fa8cbcd1acab5afe8b04ac80ce0c49982bf02a42daaec36c039998dc8e",
+          "evidence_digest": "3553d774d669b6e8f741fc9da3cb6e73b591e088b0fa59eb36df51e424a4f8db",
+          "extraction": "raw",
+          "judge_digest": "26021dfead6a0d239d57b105dd37c2daf9e22bc5803f44266e9f81abf3bbc22a",
+          "outcome": "pass"
+        }
+      },
+      "frozen_plan": "fdb1e49e8045154d1da44b7ca31ca8275fe58addd86192165b40ffa3a221a79c",
+      "task": "normal/qiskitHumanEval/12"
+    }
+  },
+  "policy": "unique_entrypoint_fence_v7",
+  "provider_requests": 0,
+  "source_digest": "1f161572063cdf5556c34369779ac136c51541147e073900aa75e0927f219c30"
+}

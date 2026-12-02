@@ -11,7 +11,9 @@ from graybench.contracts import ExtractionPolicy, PublicTask
 
 EXTRACTION_POLICIES = get_args(ExtractionPolicy)
 PYTHON_BACKTICK_POLICY = "unique_entrypoint_fence_v6"
-ENTRYPOINT_VALIDATION_POLICIES = frozenset({"unique_entrypoint_fence_v5", PYTHON_BACKTICK_POLICY})
+SINGLE_FENCE_GUARD_POLICY = "unique_entrypoint_fence_v7"
+PYTHON_BACKTICK_POLICIES = frozenset({PYTHON_BACKTICK_POLICY, SINGLE_FENCE_GUARD_POLICY})
+ENTRYPOINT_VALIDATION_POLICIES = PYTHON_BACKTICK_POLICIES | {"unique_entrypoint_fence_v5"}
 BODY_NEWLINE_POLICIES = ENTRYPOINT_VALIDATION_POLICIES | {"unique_entrypoint_fence_v4"}
 INDENTED_FENCE_POLICIES = BODY_NEWLINE_POLICIES | {"unique_entrypoint_fence_v3"}
 UNIQUE_FENCE_POLICIES = INDENTED_FENCE_POLICIES | {"unique_entrypoint_fence_v2"}
@@ -128,7 +130,7 @@ def _entrypoint_bindings(node: ast.AST, name: str, *, active: bool = True) -> in
     )
 
 
-def _v2_multifence(
+def _select_fenced_candidate(
     text: str, task: PublicTask, fences: list[FenceBlock], policy: ExtractionPolicy
 ) -> Extracted:
     definition = re.compile(
@@ -137,16 +139,23 @@ def _v2_multifence(
     assignment = re.compile(
         rf"(?m)^[ \t]*{re.escape(task.entry_point)}\b[ \t]*(?:[+\-*/%@&|^=]|<<|>>|:)"
     )
-    outside = "".join(
-        text[end:start]
-        for end, start in zip(
-            (0, *(fence.end for fence in fences)),
-            (*(fence.start for fence in fences), len(text)),
-            strict=True,
+    if len(fences) > 1 or policy == SINGLE_FENCE_GUARD_POLICY:
+        outside = "".join(
+            text[end:start]
+            for end, start in zip(
+                (0, *(fence.end for fence in fences)),
+                (*(fence.start for fence in fences), len(text)),
+                strict=True,
+            )
         )
-    )
-    if definition.search(outside) or assignment.search(outside):
-        return Extracted("", "rejected", "Expected one unambiguous entry-point Python code block")
+        if definition.search(outside) or assignment.search(outside):
+            return Extracted(
+                "", "rejected", "Expected one unambiguous entry-point Python code block"
+            )
+    if len(fences) == 1:
+        if fences[0].info.strip().lower() not in PYTHON_FENCE_INFO:
+            return Extracted("", "rejected", "Expected one unambiguous Python code block")
+        return Extracted(fences[0].code, "single_fence")
     matches = []
     for fence in fences:
         if fence.info.strip().lower() not in PYTHON_FENCE_INFO:
@@ -242,8 +251,8 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
         except UnicodeEncodeError:
             return Extracted("", "rejected", "Response is not UTF-8 encodable")
     if "```" in text:
-        if policy == PYTHON_BACKTICK_POLICY:
-            raw = _compilable_raw_answer(text, task)
+        if policy in PYTHON_BACKTICK_POLICIES:
+            raw = _compilable_raw_answer(text, task, policy)
             if raw is not None:
                 return raw
         fence_pattern = (
@@ -259,7 +268,7 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
         ):
             return Extracted("", "rejected", "Expected one unambiguous Python code block")
         marker_count = text.count("```")
-        if policy == PYTHON_BACKTICK_POLICY and marker_count != 2 * len(fences):
+        if policy in PYTHON_BACKTICK_POLICIES and marker_count != 2 * len(fences):
             # Compiling a block establishes that its backticks belong to
             # Python strings or comments and are part of the candidate.
             marker_count -= sum(
@@ -271,24 +280,21 @@ def _extract_candidate(text: str, task: PublicTask, policy: ExtractionPolicy) ->
             )
         if marker_count != 2 * len(fences):
             return Extracted("", "rejected", "Ambiguous fence delimiters")
-        if len(fences) == 1:
-            if fences[0].info.strip().lower() not in PYTHON_FENCE_INFO:
-                return Extracted("", "rejected", "Expected one unambiguous Python code block")
-            code, method = fences[0].code, "single_fence"
-        elif policy in UNIQUE_FENCE_POLICIES and len(fences) > 1:
-            selected = _v2_multifence(text, task, fences, policy)
-            if selected.error:
-                return selected
-            code, method = selected.code, selected.method
-        else:
+        if not fences or (len(fences) > 1 and policy not in UNIQUE_FENCE_POLICIES):
             return Extracted("", "rejected", "Expected one unambiguous Python code block")
+        selected = _select_fenced_candidate(text, task, fences, policy)
+        if selected.error:
+            return selected
+        code, method = selected.code, selected.method
     else:
         code, method = text, "raw"
     return _assemble_candidate(code, method, task, policy)
 
 
-def _compilable_raw_answer(text: str, task: PublicTask) -> Extracted | None:
-    raw = _assemble_candidate(text, "raw", task, PYTHON_BACKTICK_POLICY)
+def _compilable_raw_answer(
+    text: str, task: PublicTask, policy: ExtractionPolicy
+) -> Extracted | None:
+    raw = _assemble_candidate(text, "raw", task, policy)
     if raw.error or not _compiles(raw.code):
         return None
     if raw.method == "raw":
