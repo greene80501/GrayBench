@@ -1,0 +1,138 @@
+{
+  "groups": {
+    "density": {
+      "cards": [
+        "hard/qiskitHumanEval/137",
+        "hard/qiskitHumanEval/138",
+        "hard/qiskitHumanEval/144",
+        "normal/qiskitHumanEval/137",
+        "normal/qiskitHumanEval/138",
+        "normal/qiskitHumanEval/144"
+      ],
+      "case_counts": {
+        "hard/qiskitHumanEval/137": 5,
+        "hard/qiskitHumanEval/138": 6,
+        "hard/qiskitHumanEval/144": 1,
+        "normal/qiskitHumanEval/137": 5,
+        "normal/qiskitHumanEval/138": 6,
+        "normal/qiskitHumanEval/144": 1
+      },
+      "case_roster_digest": "ef9334b1189210dcc771ac156831bf83abe5083978b08189931dfbc894c6b000",
+      "expected_outcomes": {
+        "candidate_error": 18,
+        "fail": 24,
+        "pass": 24
+      },
+      "judge_digests": {
+        "hard/qiskitHumanEval/137": "80f326c34ebfadc8a8dccecd6e36fb487a907689269d49875d3c5cdd637b6d40",
+        "hard/qiskitHumanEval/138": "ae305608f8a70d63880c05fa7388787216a972ebcd829f1601312f2764a9a8d5",
+        "hard/qiskitHumanEval/144": "7da16c1a35a35a20459db17f7696c44719f4a41bd6cb0cf30f1bd58d11cdca7b",
+        "normal/qiskitHumanEval/137": "2e9a831ef1925f7454bbd3092cfaaefa5c601ff3043457c6d18252222c52e1ba",
+        "normal/qiskitHumanEval/138": "158fe4d2de872aaa66fe10602dd59a5bc69cdbc13f6bc300f0a42e68e157f3cb",
+        "normal/qiskitHumanEval/144": "5ffce0cf30a7fe9094e803777d46fbfdfc99a0a23023eb5f9a88cd9ea0dedd10"
+      },
+      "planned_controls": 66,
+      "prior_log_sha256": "364df2cbed297c4409b83f326f55258b846357b6431d9c82bad6dd4b8e323f33",
+      "prior_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+    },
+    "entropy": {
+      "cards": [
+        "hard/qiskitHumanEval/140",
+        "normal/qiskitHumanEval/140"
+      ],
+      "case_counts": {
+        "hard/qiskitHumanEval/140": 6,
+        "normal/qiskitHumanEval/140": 6
+      },
+      "case_roster_digest": "d62a32f7d399f9bbfe8262a4c04955d863547ef197d0f7e3755957305f4abb5a",
+      "expected_outcomes": {
+        "candidate_error": 8,
+        "fail": 10,
+        "pass": 12
+      },
+      "judge_digests": {
+        "hard/qiskitHumanEval/140": "3e5fb88e2b93a5fcbcb47e6525e147480672c3dfab15762375232565828eb0be",
+        "normal/qiskitHumanEval/140": "9a5c79ab0c350750d1672e5912bf692c42896368981d35eee6761f1a16f8f23e"
+      },
+      "planned_controls": 30,
+      "prior_log_sha256": "9c09d1089f6b1200db296dcdef35eeb70fba88da4279166d33b6da9ab3bb18a3",
+      "prior_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+    },
+    "evolution": {
+      "cards": [
+        "hard/qiskitHumanEval/116",
+        "normal/qiskitHumanEval/116"
+      ],
+      "case_counts": {
+        "hard/qiskitHumanEval/116": 80,
+        "normal/qiskitHumanEval/116": 80
+      },
+      "case_roster_digest": "da6a3b1dd3f172315f2e3063b609b6ede530462493e946d1da0d21893a9d350e",
+      "expected_outcomes": {
+        "candidate_error": 4,
+        "fail": 22,
+        "pass": 8
+      },
+      "judge_digests": {
+        "hard/qiskitHumanEval/116": "273ab2eb0f12810f3893871ac5670383658d365945149893d4e4a91d758fff1e",
+        "normal/qiskitHumanEval/116": "3ee794c77cb3ae7b54b63dc75f75849f24959ddfd5b5e09c29bce998512e2f8d"
+      },
+      "planned_controls": 34,
+      "prior_log_sha256": "673f46318e7e3efa4658144afba884b5db5abb9b4530e22d55e8f0a1cfbffc7e",
+      "prior_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+    },
+    "ghz": {
+      "cards": [
+        "hard/qiskitHumanEval/20",
+        "normal/qiskitHumanEval/20"
+      ],
+      "case_counts": {
+        "hard/qiskitHumanEval/20": 210,
+        "normal/qiskitHumanEval/20": 210
+      },
+      "case_roster_digest": "b7b875f85aa7d849060738cedde73eee87cb87a989e7ea1db3c6f8f45a339f51",
+      "expected_outcomes": {
+        "candidate_error": 2,
+        "fail": 8,
+        "pass": 6
+      },
+      "judge_digests": {
+        "hard/qiskitHumanEval/20": "a848e3a668c8532f24a4aa3a0e5b80115af066ea84a4b0b0651af3c42cfcd68c",
+        "normal/qiskitHumanEval/20": "d6cf6fb281c3838465204ffff4e3ea6b5afc15ad3b9b7d76dec9ed11bfd1bdd2"
+      },
+      "planned_controls": 16,
+      "prior_log_sha256": "745942fb1ad22f4d41b6273cedd9a22b42441aaa1820093448d648a2085ad7b6",
+      "prior_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+    },
+    "schmidt": {
+      "cards": [
+        "hard/qiskitHumanEval/139",
+        "normal/qiskitHumanEval/139"
+      ],
+      "case_counts": {
+        "hard/qiskitHumanEval/139": 240,
+        "normal/qiskitHumanEval/139": 240
+      },
+      "case_roster_digest": "7aa4b7990f5ef64ebae486b7e0a35910e62e0d06f73dafa40795dcca4fcfc799",
+      "expected_outcomes": {
+        "candidate_error": 4,
+        "fail": 16,
+        "pass": 12
+      },
+      "judge_digests": {
+        "hard/qiskitHumanEval/139": "78be3efb7175db91f8cbac7f36b242e5d0157e5c307488d59628e350e6ea67ee",
+        "normal/qiskitHumanEval/139": "e997958eafd05a97b4b55675f212bb5008c79594388a8709f0313d6d414f7288"
+      },
+      "planned_controls": 32,
+      "prior_log_sha256": "2395f9eb81dfc893be01c792f4c7db566273520c825cec9f4567e762e91c6230",
+      "prior_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+    }
+  },
+  "plan_digest": "2b1f03576e77327b8efce748531ccba74ab95f74ec7f60bd39d226e1fcc11532",
+  "planned_controls": 178,
+  "planned_task_cards": 14,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_retained_value_plan_receipt_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3"
+}

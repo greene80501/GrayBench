@@ -43,8 +43,8 @@ equivalent global phase, wrong state and basis logic, reversed wire order,
 and wrong length, norm and nonfinite components. A dedicated check requires
 the input-specific mutant to fail at exactly the width-four input omitted
 by v1. Both platforms reproduced the frozen plans and requirement maps.
-The sandbox executions started with those exact plans. Their outcomes
-remain pending. [Planning receipt](artifacts/current-bb84-qualification-plan-2026-12-01.json)
+The sandbox executions started with those exact plans.
+[Planning receipt](artifacts/current-bb84-qualification-plan-2026-12-01.json)
 
 Run from the engine directory. Prepare a fresh output directory for each
 suite and pass its matching frozen Protected setup.
@@ -54,3 +54,32 @@ uv run --locked --extra dataset --extra qiskit python ../docs/reliability-eviden
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_bb84_value_tasks.py run normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_bb84_value_tasks.py verify normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT
 ```
+
+### Initial verdicts and infrastructure recovery
+
+Linux and Windows verified all 12 Hard controls, including three correct
+answers, eight semantic failures and one malformed-output rejection.
+Eleven Normal controls matched expectations. In the Normal global-phase
+control, the Docker client stopped before the worker started or received
+the payload for the 715th call. Its receipt records
+`worker_capture_incomplete` and classifies the attempt as infrastructure
+failure. The original logs remain part of the evidence.
+[Initial qualification receipt](artifacts/bb84-initial-qualification-2026-12-01.json)
+
+Use the source, setup and original log directory in the frozen BB84 plan.
+The recovery driver validates all original verdicts and reruns only
+infrastructure-interrupted controls to a new log. A semantic discrepancy
+requires review. The verifier checks the replacement log against the same
+case and judge bindings and counts each reserved control once.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/recover_bb84_controls.py run normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT RECOVERY.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/recover_bb84_controls.py verify normal CACHE NORMAL_SETUP.json NORMAL_OUTPUT RECOVERY.jsonl
+```
+
+The Normal recovery ran one control against the original judge. The
+global-phase answer passed all 1,364 calls. Linux and Windows reproduced
+the recovery receipt, bringing both suites to 24 verified controls on
+their frozen engine source. The original infrastructure interruption
+still appears in the Normal evidence.
+[Recovery verification](artifacts/bb84-recovered-qualification-2026-12-01.json)

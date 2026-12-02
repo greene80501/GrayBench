@@ -1,4 +1,4 @@
-"""Replay retained authored recipe controls under the frozen Protected plans."""
+"""Replay retained authored controls under the frozen Protected plans."""
 
 import argparse
 import json
@@ -10,17 +10,18 @@ from graybench.bundle_signature import read_regular_file
 from graybench.campaign_setup import CampaignSetup
 from graybench.extraction import extract
 from graybench.identity import canonical, identity
-from graybench.mixed_task_conditions import RecipeCondition, task_key
+from graybench.mixed_task_conditions import RecipeCondition, ValueCondition, task_key
 from graybench.oracle_review import Probe, inspect_oracle_review, run_review
 from graybench.provenance import source_manifest
 
 LIMIT = 64 * 1024**2
 
 
-def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
+def freeze(cache, normal, hard, prior_logs, *, task_keys=(), scope="recipe"):
     selected = set(task_keys)
     if len(selected) != len(task_keys):
         raise ValueError("Duplicate task selection")
+    condition_type = RecipeCondition if scope == "recipe" else ValueCondition
     source = source_manifest()["digest"]
     routes = {}
     for suite, path in (("normal", normal), ("hard", hard)):
@@ -32,7 +33,7 @@ def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
         routes.update(
             (task_key(task), (task, judge, protocol.extraction))
             for task in setup.tasks(cache)
-            if isinstance(task.condition, RecipeCondition)
+            if isinstance(task.condition, condition_type)
         )
 
     schedules, manifests, prior_digests = {}, {}, set()
@@ -58,13 +59,17 @@ def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
                 or not control["judge_manifest_verified"]
                 or not control["judge_predeclared"]
             ):
-                raise ValueError(f"Retained control has no frozen recipe binding: {key}/{case}")
+                raise ValueError(f"Retained control has no frozen {scope} binding: {key}/{case}")
             task, judge, policy = routes[key]
             if key not in manifests:
                 _, manifests[key] = judge.configuration(task)
             manifest = manifests[key]
             prior = selection["declared_judges"][key]
-            if (
+            if scope == "value":
+                if prior != manifest:
+                    raise ValueError(f"The frozen value judge or case roster changed: {key}")
+                prior_policy = prior["case_input_contract"]["extraction"]
+            elif (
                 any(
                     prior.get(field) != manifest.get(field)
                     for field in ("track", "source_task_digest", "public_contract_digest")
@@ -72,11 +77,12 @@ def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
                 or manifest["track"] != task.condition.recipe
             ):
                 raise ValueError(f"The frozen recipe or public contract changed: {key}")
+            else:
+                prior_policy = prior.get(
+                    "extraction_policy", prior.get("inner", {}).get("extraction_policy")
+                )
             saved = selection["cases"][control["case_key"]]
             completion = saved["completion"]
-            prior_policy = prior.get(
-                "extraction_policy", prior.get("inner", {}).get("extraction_policy")
-            )
             if not isinstance(prior_policy, str):
                 raise ValueError(f"Retained extraction policy is unavailable: {key}")
             before = extract(completion, task.public, prior_policy)
@@ -92,13 +98,13 @@ def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
                 raise ValueError(f"Duplicate retained control: {key}/{case}")
             probes[case] = Probe(case, saved["expectation"], saved["rationale"], completion)
     if not schedules:
-        raise ValueError("No retained recipe controls")
+        raise ValueError(f"No retained {scope} controls")
     if selected and selected != schedules.keys():
-        raise ValueError(f"Missing selected recipe tasks: {sorted(selected - schedules.keys())}")
+        raise ValueError(f"Missing selected {scope} tasks: {sorted(selected - schedules.keys())}")
     return routes, schedules, manifests, sorted(prior_digests)
 
 
-def verify(cache, path, routes, schedules, manifests, prior_digests):
+def verify(cache, path, routes, schedules, manifests, prior_digests, *, scope="recipe"):
     report = inspect_oracle_review(path, cache)
     expected = {
         f"{key}/{name}": identity(
@@ -125,7 +131,7 @@ def verify(cache, path, routes, schedules, manifests, prior_digests):
     ):
         raise ValueError("Observed recipe verdicts differ from the frozen controls or judges")
     return {
-        "schema": "graybench_retained_recipe_control_replay_v1",
+        "schema": f"graybench_retained_{scope}_control_replay_v1",
         "source_digest": report["source_digest"],
         "retained_log_digests": prior_digests,
         "control_log_sha256": report["file_sha256"],
@@ -144,8 +150,11 @@ def main():
         cli.add_argument(name, type=Path)
     cli.add_argument("--prior-log", action="append", type=Path, required=True)
     cli.add_argument("--task", action="append", default=[], help="Exact task key (repeatable)")
+    cli.add_argument("--scope", choices=("recipe", "value"), default="recipe")
     args = cli.parse_args()
-    frozen = freeze(args.cache, args.normal, args.hard, args.prior_log, task_keys=args.task)
+    frozen = freeze(
+        args.cache, args.normal, args.hard, args.prior_log, task_keys=args.task, scope=args.scope
+    )
     routes, schedules, manifests, _ = frozen
     if args.mode == "run":
 
@@ -161,7 +170,7 @@ def main():
             probes_for=lambda source: tuple(schedules[task_key(source)].values()),
             declared_judges=manifests,
         )
-    print(canonical(verify(args.cache, args.log, *frozen)).decode())
+    print(canonical(verify(args.cache, args.log, *frozen, scope=args.scope)).decode())
 
 
 if __name__ == "__main__":

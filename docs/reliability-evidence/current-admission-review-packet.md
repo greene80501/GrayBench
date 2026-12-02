@@ -210,6 +210,21 @@ packet has 224 offline cards without current controls and 250 without
 unsigned clause notes. Independent assessment remains pending.
 [Expanded packet receipt](artifacts/retained-recipe-breadth-coverage-2026-12-01.json)
 
+### Replay the remaining structured-value controls
+
+Use `--scope value` with the retained-control replay tool to select
+structured-value tasks. It compares the entire judge manifest before
+re-executing a control. This binds the original and replayed runs to the
+same private calls, oracle and candidate execution limits.
+
+The replay plan reserves 178 controls across 14 cards in Normal and Hard,
+covering GHZ preparation, Pauli evolution, density analysis, Schmidt
+decomposition and entropy. All 14 original judge manifests match the
+current frozen value judges. BB84 follows its separately frozen plans
+and recovery procedure.
+[Value replay plan](artifacts/retained-value-replay-plan-2026-12-01.json) ·
+[BB84 recovery](protected-task62-bb84-value.md#initial-verdicts-and-infrastructure-recovery)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service

@@ -1,0 +1,51 @@
+{
+  "hard": {
+    "cases_per_semantic_control": 1364,
+    "controls": 12,
+    "judge_digest": "21214a60baac009a818baa751e1c77fec1ad32711b962c23e070ec54ea321c85",
+    "logs": {
+      "hard-0.jsonl": "043fee2c1b908399a7f6c876e0c95c6171e8682fe8fdcd084a4a41b22562edd0",
+      "hard-1.jsonl": "1ddf0f408fe818cc0465b04c83ad5fe2f5aa217195b836450bf5586deb750b76",
+      "hard-2.jsonl": "a47b652b8202fb9a244fd5317cf5b65d636dcb1548769b54c7ac3db5ba570d15"
+    },
+    "outcomes": {
+      "candidate_error": 1,
+      "fail": 8,
+      "pass": 3
+    },
+    "plan_sha256": "a67e51fe64951b47fb18f697ca681088fd23fb1ff4690136da50af735cc84f55",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "requirements_sha256": "de98bb732316c6ab4abbd66e231b62ea480b30117ec599c8b3e358ed71576037",
+    "schema": "graybench_current_bb84_control_suite_v1",
+    "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+    "specific_omitted_input_detected": true,
+    "suite": "hard",
+    "verified_on": [
+      "Linux",
+      "Windows"
+    ],
+    "width_rejections": 1360
+  },
+  "normal": {
+    "calls_recorded_including_interruption": 715,
+    "capture_reason": "worker_capture_incomplete",
+    "controls_matching_expectations": 11,
+    "expected_for_interrupted_control": "pass",
+    "interrupted_control": "global-phase-bb84",
+    "last_case_call_digest": "e9dae1cafb1b23152bc30bc026b6fa4c64ef87072bab3cbe9be86cb66959cfc1",
+    "original_log_sha256s": [
+      "c144fc4b902c18fcd6108201fa2b62cc55c089e1f2c5bf645b8e89977938f123",
+      "a042658b301de700e678f6e9b5fdd69ce51df768494bd579ef207b4667ff8901",
+      "1df237ce1a39174133849c426d42c08ef454d05db163893847fb46bc7a38ef90"
+    ],
+    "original_outcome": "infrastructure_error",
+    "payload_writer_started": false,
+    "reserved_controls": 12,
+    "worker_started": false
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_bb84_initial_qualification_v1",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+}
