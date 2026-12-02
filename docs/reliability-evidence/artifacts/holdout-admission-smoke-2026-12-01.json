@@ -1,0 +1,72 @@
+{
+  "candidate_outcomes": {
+    "fail": 2,
+    "pass": 4
+  },
+  "changed_notes_rejected": true,
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "linux_target": {
+    "method": "holdout-admission-target-v1",
+    "planned_controls": 6,
+    "preflight_plan_digest": "98951a3d18cc2816ca64b44adab651df51714fb0fad1e85735c7a4111eb75814",
+    "publication_eligible": false,
+    "qualification_chain_head": "6dacfdcacd95d141255301b0b55e8823869c646223b5c5586fde4ca1ce84f351",
+    "qualification_evidence_sha256": "0160cf1427e0e154f1d6117059b50f89d1b007af8d36ac1542107fcdbe2220c8",
+    "screen": {
+      "engine_source_digest": "5db3cb9652f0306362776af2e5713cc426f4b45bbcd1c6958683fa0f1840d079",
+      "families": 1,
+      "flagged_pairs": 0,
+      "holdout_sha256": "b1ce38cff2c28412a5714a4b5d94177c883e5c72258459b975c9b4a451e25aa5",
+      "identity_overlaps": 0,
+      "method": "holdout-review-target-v1",
+      "report_sha256": "a8c7acc8797d118357c042671f4fd9421b5e74b38382ad96b563c30577ecf61c"
+    },
+    "target_digest": "1f062b60ca659c932969fe99a389b68492aa5e6220653ec5675b3c64df76e8a8"
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "rejection_takes_precedence": true,
+  "schema": "graybench_holdout_admission_qualification_v1",
+  "scope": "synthetic Qiskit holdout pair and disposable review keys",
+  "single_signature_status": "awaiting_approvals",
+  "source_digest": "5db3cb9652f0306362776af2e5713cc426f4b45bbcd1c6958683fa0f1840d079",
+  "windows_approval": {
+    "allowed_signers_sha256": "c32c135f0f35b05c505fc769d28af44c22c9146f33fc7cef099872e014c88c21",
+    "policy_verification_time_source": "operator_supplied",
+    "policy_verification_time_utc": "20261201000000Z",
+    "preflight_plan_digest": "98951a3d18cc2816ca64b44adab651df51714fb0fad1e85735c7a4111eb75814",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "qualification_evidence_sha256": "0160cf1427e0e154f1d6117059b50f89d1b007af8d36ac1542107fcdbe2220c8",
+    "review_status": "two_approval_signatures_verified",
+    "reviews": [
+      {
+        "allowed_signers_sha256": "c32c135f0f35b05c505fc769d28af44c22c9146f33fc7cef099872e014c88c21",
+        "decision": "approve",
+        "namespace": "graybench-holdout-admission-v1@github.com",
+        "review_sha256": "f509ff649d0f20eaea1849dbc692d670f5c30a5360e1b5d0cbef57ff87ec5595",
+        "scheme": "openssh-sshsig-v1",
+        "signature_sha256": "f053dad1b37eb196577ffaf3d81189de5c6ff42d12ae1660c7540e144deed484",
+        "signer": "synthetic-reviewer-1",
+        "signing_key_fingerprint": "SHA256:YVb+02PlIbfIaSQvLsLIn4blPboMSq69b0qDBPllK/4",
+        "statement_sha256": "de141a7ca643388e70050cc1f9a9e66679c5cef5615c31fad75889bc1f7df337",
+        "verified": true
+      },
+      {
+        "allowed_signers_sha256": "c32c135f0f35b05c505fc769d28af44c22c9146f33fc7cef099872e014c88c21",
+        "decision": "approve",
+        "namespace": "graybench-holdout-admission-v1@github.com",
+        "review_sha256": "f509ff649d0f20eaea1849dbc692d670f5c30a5360e1b5d0cbef57ff87ec5595",
+        "scheme": "openssh-sshsig-v1",
+        "signature_sha256": "ea36b1d811b27baffe106a8bbb9bb3fe6d34a1470142a858e7056ad3be7d2752",
+        "signer": "synthetic-reviewer-2",
+        "signing_key_fingerprint": "SHA256:whzIy7kFyumuLCvJ7VjGivEQXfg0UmxpNjeU3w9xe9E",
+        "statement_sha256": "b6b01c94c83abbd03a87b655ca350bfd90a4086f590622bb50906c1e3e090284",
+        "verified": true
+      }
+    ],
+    "status": "admitted",
+    "target_digest": "1f062b60ca659c932969fe99a389b68492aa5e6220653ec5675b3c64df76e8a8"
+  },
+  "windows_target_byte_identical": true
+}

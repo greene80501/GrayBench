@@ -30,3 +30,16 @@ Implement the dataset separation check in [the reliability plan](../../RELIABILI
 - [x] Freeze the screened split and review target, control inputs, immutable judge image, extraction, resource limits and expected outcomes in a plan that contains only identities and configuration.
 - [x] Run the protected bridge without a provider. Preserve the evidence chain and replay each verdict against its frozen program and judge. Require a returned candidate call for every expected pass or failure.
 - [x] Verify the complete Normal and Hard workflow in the pinned evaluator, including a failing oracle control and portable evidence replay.
+
+## Admission signatures for the qualified cohort
+
+- [x] Exercise the commands with complete, partial and replaced qualification evidence, and require approvals from two distinct trusted signers.
+- [x] Freeze a compact admission target by replaying the screened split and the exact passing control plan and evidence. Bind the evidence file and chain head.
+- [x] Require reviewers to assess the control coverage as well as the overlap flags. Verify the target against the private inputs and exact qualification before checking signatures.
+- [x] Verify the full target and signature workflow with sandbox controls on Linux and an offline replay on Windows.
+
+## Prospective campaign
+
+- [ ] Use the verified admission digest to bind a private cohort, immutable judge configuration and public request roster in a new campaign scope.
+- [ ] Check the evidence again before dispatch or resume. Reuse the existing generation and judgment ledgers and keep private inputs out of provider requests.
+- [ ] Verify with a local recording endpoint that a mismatched admission stops before any requests and that a complete run executes and reports both suites.

@@ -13,7 +13,7 @@ from graybench.contracts import Contract, ExtractionPolicy
 from graybench.datasets import JudgeTask
 from graybench.extraction import extract
 from graybench.graph_rpc import RETURN_REQUIRED
-from graybench.holdout import FILE_LIMIT, DeclaredText, _read_private
+from graybench.holdout import FILE_LIMIT, DeclaredText, HoldoutSplit, _read_private
 from graybench.holdout_review import replay_holdout_review_subject
 from graybench.identity import identity
 from graybench.judgment_evidence import validate_judgment_result
@@ -73,6 +73,14 @@ class _BoundControl:
     frozen: FrozenHoldoutControl
     task: JudgeTask
     completion: str
+
+
+@dataclass(frozen=True)
+class PreparedHoldoutPreflight:
+    plan: HoldoutPreflightPlan
+    controls: tuple[_BoundControl, ...]
+    judge: UpstreamJudge
+    split: HoldoutSplit
 
 
 def load_holdout_preflight_plan(path: Path) -> HoldoutPreflightPlan:
@@ -182,7 +190,27 @@ def prepare_holdout_preflight(
         output_limit=output_limit,
         cases=tuple(case.frozen for case in bound),
     )
-    return plan, bound, judge
+    return PreparedHoldoutPreflight(plan, bound, judge, manifest)
+
+
+def replay_holdout_preflight(target, split, cache, report, controls, plan_path, *, development=()):
+    frozen = load_holdout_preflight_plan(plan_path)
+    prepared = prepare_holdout_preflight(
+        target,
+        split,
+        cache,
+        report,
+        controls,
+        image=frozen.image,
+        extraction=frozen.extraction,
+        judge_timeout=frozen.judge_timeout,
+        candidate_timeout=frozen.candidate_timeout,
+        output_limit=frozen.output_limit,
+        development=development,
+    )
+    if prepared.plan != frozen:
+        raise ValueError("Holdout preflight plan differs from its replayed inputs")
+    return prepared
 
 
 def _event_check(plan, controls, empty_calls):

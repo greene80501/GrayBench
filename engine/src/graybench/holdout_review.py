@@ -90,9 +90,9 @@ def load_holdout_review_target(path: Path):
     return target
 
 
-def _check_holdout_notes(target, decision, raw):
+def check_holdout_notes(target, decision, raw, *, notes_type=HoldoutReviewNotes):
     try:
-        notes = HoldoutReviewNotes.model_validate_json(canonical(load_binary_json(raw)))
+        notes = notes_type.model_validate_json(canonical(load_binary_json(raw)))
     except (ValueError, StateError, RecursionError):
         raise ValueError("Holdout review notes violate their JSON schema") from None
     dispositions = notes.overlap_dispositions
@@ -115,7 +115,7 @@ def make_holdout_review_statement(target, principal, decision, notes):
         decision=decision,
         review_sha256=sha256(raw).hexdigest(),
     )
-    _check_holdout_notes(target, statement.decision, raw)
+    check_holdout_notes(target, statement.decision, raw)
     return statement
 
 
@@ -128,7 +128,7 @@ def verify_holdout_reviews(
     def check_notes(statement, raw):
         if _label(statement.principal) in authors:
             raise ValueError("Holdout reviewer must be distinct from every declared author")
-        _check_holdout_notes(target, statement.decision, raw)
+        check_holdout_notes(target, statement.decision, raw)
 
     checks = verify_review_signatures(
         target.digest,

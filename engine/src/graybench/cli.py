@@ -78,12 +78,18 @@ from graybench.datasets import EXTERNAL_IDS, inventory, load_suite
 from graybench.evaluation_recipes import RECIPES
 from graybench.extraction import EXTRACTION_POLICIES
 from graybench.holdout import screen_holdout
+from graybench.holdout_admission import (
+    load_holdout_admission_target,
+    make_holdout_admission_statement,
+    make_holdout_admission_target,
+    verify_holdout_admission,
+)
 from graybench.holdout_preflight import (
     DEFAULT_EXTRACTION as HOLDOUT_PREFLIGHT_EXTRACTION,
 )
 from graybench.holdout_preflight import (
-    load_holdout_preflight_plan,
     prepare_holdout_preflight,
+    replay_holdout_preflight,
     run_holdout_preflight,
     verify_holdout_preflight,
 )
@@ -570,7 +576,7 @@ def _holdout_preflight(args):
     target = load_holdout_review_target(args.target)
     common = (target, args.holdout, args.cache, args.report, args.controls)
     if args.command == "holdout-preflight-plan":
-        plan, _, _ = prepare_holdout_preflight(
+        prepared = prepare_holdout_preflight(
             *common,
             image=args.image,
             extraction=args.extraction,
@@ -579,6 +585,7 @@ def _holdout_preflight(args):
             output_limit=args.output_limit,
             development=args.development,
         )
+        plan = prepared.plan
         with args.plan.open("xb") as stream:
             stream.write(canonical(plan.model_dump(mode="json")))
         return {
@@ -588,25 +595,56 @@ def _holdout_preflight(args):
             "provider_requests": 0,
             "publication_eligible": False,
         }
-    frozen = load_holdout_preflight_plan(args.plan)
-    plan, controls, judge = prepare_holdout_preflight(
-        *common,
-        image=frozen.image,
-        extraction=frozen.extraction,
-        judge_timeout=frozen.judge_timeout,
-        candidate_timeout=frozen.candidate_timeout,
-        output_limit=frozen.output_limit,
+    prepared = replay_holdout_preflight(*common, args.plan, development=args.development)
+    if args.command == "holdout-preflight-verify":
+        return verify_holdout_preflight(prepared.plan, prepared.controls, args.evidence)
+    with ExitStack() as resources:
+        prepared.judge.docker = bind_campaign_runtime(args.docker, resources)
+        return run_holdout_preflight(
+            prepared.plan,
+            prepared.controls,
+            prepared.judge,
+            args.evidence,
+            resume_from=args.resume_from,
+        )
+
+
+def _holdout_admission(args):
+    if args.command == "holdout-admission-statement":
+        target = load_holdout_admission_target(args.admission)
+        statement = make_holdout_admission_statement(
+            target, args.principal, args.decision, args.notes
+        )
+        result = statement.model_dump(mode="json")
+        with args.output.open("xb") as stream:
+            stream.write(canonical(result))
+        return result
+    screen = load_holdout_review_target(args.target)
+    prepared = replay_holdout_preflight(
+        screen,
+        args.holdout,
+        args.cache,
+        args.report,
+        args.controls,
+        args.plan,
         development=args.development,
     )
-    if plan != frozen:
-        raise ValueError("Holdout preflight plan differs from its replayed inputs")
-    if args.command == "holdout-preflight-verify":
-        return verify_holdout_preflight(plan, controls, args.evidence)
-    with ExitStack() as resources:
-        judge.docker = bind_campaign_runtime(args.docker, resources)
-        return run_holdout_preflight(
-            plan, controls, judge, args.evidence, resume_from=args.resume_from
+    if args.command == "holdout-admission-verify":
+        target = load_holdout_admission_target(args.admission)
+        return verify_holdout_admission(
+            target,
+            screen,
+            prepared,
+            args.evidence,
+            args.allowed_signers,
+            args.review,
+            verify_at=args.verify_at,
         )
+    target = make_holdout_admission_target(screen, prepared, args.evidence)
+    result = target.model_dump(mode="json")
+    with args.admission.open("xb") as stream:
+        stream.write(canonical(result))
+    return {**result, "target_digest": target.digest, "publication_eligible": False}
 
 
 def main():
@@ -672,6 +710,44 @@ def main():
         operation.add_argument("evidence", type=Path)
     preflight_run.add_argument("--resume-from", type=Path)
     preflight_run.add_argument("--docker", default="docker")
+    admission_target = commands.add_parser(
+        "holdout-admission-target", help="Bind the private holdout to the passing sandbox controls"
+    )
+    admission_verify = commands.add_parser(
+        "holdout-admission-verify", help="Verify independent signatures on the qualified holdout"
+    )
+    for operation in (admission_target, admission_verify):
+        for name in (
+            "holdout",
+            "cache",
+            "report",
+            "target",
+            "controls",
+            "plan",
+            "evidence",
+            "admission",
+        ):
+            operation.add_argument(name, type=Path)
+        operation.add_argument("--development", type=Path, action="append", default=[])
+    admission_verify.add_argument("allowed_signers", type=Path)
+    admission_verify.add_argument(
+        "--review",
+        nargs=3,
+        type=Path,
+        action="append",
+        required=True,
+        metavar=("STATEMENT", "NOTES", "SIGNATURE"),
+    )
+    admission_verify.add_argument("--verify-at", help="Operator-selected UTC time YYYYMMDDHHMMSSZ")
+    admission_statement = commands.add_parser(
+        "holdout-admission-statement",
+        help="Prepare an unsigned assessment of the qualified holdout",
+    )
+    admission_statement.add_argument("admission", type=Path)
+    admission_statement.add_argument("principal")
+    admission_statement.add_argument("decision", choices=("approve", "reject"))
+    admission_statement.add_argument("notes", type=Path)
+    admission_statement.add_argument("output", type=Path)
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
     )
@@ -1431,6 +1507,15 @@ def main():
     }:
         try:
             result = _holdout_preflight(args)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.command in {
+        "holdout-admission-target",
+        "holdout-admission-statement",
+        "holdout-admission-verify",
+    }:
+        try:
+            result = _holdout_admission(args)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     elif args.command == "baseline-audit":

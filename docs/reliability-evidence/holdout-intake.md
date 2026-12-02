@@ -183,3 +183,46 @@ evidence. Resume preserved the exact prefix and repeated only the unfinished
 control and the remaining controls. Both verifiers rejected a transcript
 that was removed and then rehashed into an otherwise consistent chain.
 [Qualification receipt](artifacts/holdout-preflight-smoke-2026-12-01.json)
+
+## Sign the qualified holdout
+
+Freeze a separate admission target once all controls pass. The target binds
+the exact screen, preflight plan, evidence file SHA-256 and final chain
+digest. Replaying it checks the original private inputs and every sandbox
+verdict. A partial run or a failed control cannot yield this target.
+
+```sh
+uv run --locked --extra dataset graybench holdout-admission-target PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json EVIDENCE.jsonl ADMISSION.json \
+  --development EXPOSED_TASKS.json
+```
+
+Each reviewer checks the split and qualification. Their notes contain the
+same `assessment` and `overlap_dispositions` as the screen review, plus an
+`oracle_assessment` that addresses what the checker and controls establish
+and any known gaps. The admission signature uses its own OpenSSH namespace.
+
+```sh
+uv run --locked graybench holdout-admission-statement ADMISSION.json REVIEWER approve NOTES.json STATEMENT.json
+ssh-keygen -Y sign -f REVIEWER_KEY -n graybench-holdout-admission-v1@github.com STATEMENT.json
+uv run --locked --extra dataset graybench holdout-admission-verify PRIVATE_SPLIT.json CACHE PRIVATE_REPORT.json TARGET.json CONTROLS.json PLAN.json EVIDENCE.jsonl ADMISSION.json ALLOWED_SIGNERS \
+  --development EXPOSED_TASKS.json \
+  --review STATEMENT.json NOTES.json STATEMENT.json.sig \
+  --review SECOND.json SECOND_NOTES.json SECOND.json.sig
+```
+
+Use a trusted signer policy from the review operator. The verifier replays
+the private inputs and checks each supplied statement and notes file.
+It reports `admitted` with at least two approval signatures from distinct
+trusted principals and keys. A supplied rejection takes precedence, and a
+signer who is a declared task author is ineligible. Keep the policy, signed
+statements and original evidence for replay. The proof covers admission of
+the exact qualified cohort. A future provider run must additionally bind its
+model and request plan, establish timing, and enforce the admission at
+dispatch. Publication eligibility remains a separate review.
+
+Linux built the target after running all six controls for a synthetic pair
+in the pinned sandbox. Windows replayed those judgments and rebuilt the
+same target bytes. With disposable keys, two approvals admitted the
+fixture, one stayed pending, and a supplied rejection took precedence.
+Changed notes and a replacement evidence chain failed verification.
+[Admission verification receipt](artifacts/holdout-admission-smoke-2026-12-01.json)
