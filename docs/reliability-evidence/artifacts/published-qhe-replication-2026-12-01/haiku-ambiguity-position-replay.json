@@ -1,0 +1,44 @@
+{
+  "summary_sha256": "d48c2ff7a74e881d8bf856a7507aad8cb98ab6abc842d9a3097f3228f6555c56",
+  "verification": {
+    "ambiguous_responses": 33,
+    "baseline": {
+      "answers": 143,
+      "passes": 56,
+      "percent": 39.1608
+    },
+    "isolated_judgments": 65,
+    "model": "claude-haiku-4-5-20251001",
+    "paper_possible_passes_on_shared_ids": [
+      67,
+      75
+    ],
+    "passes_with_fallback": {
+      "first_matching": 74,
+      "last_matching": 71
+    },
+    "passing_overlap": 13,
+    "plan_sha256": "10ef5402c93421924262b1fa8cd3c6de88485b0ec6fa69aa60e11340e587cb6f",
+    "position_only_outcomes": {
+      "first_matching": {
+        "candidate_error": 8,
+        "fail": 7,
+        "pass": 18
+      },
+      "last_matching": {
+        "candidate_error": 9,
+        "extraction_rejection": 1,
+        "fail": 8,
+        "pass": 15
+      }
+    },
+    "provider_calls": 0,
+    "publication_eligible": false,
+    "receipts_sha256": "fe0bd0c2a5a0eea6d779012b38441335e92a517714d3ffa0c83f0fa2bac996f6",
+    "schema": "graybench_haiku_ambiguous_position_diagnostic_v1"
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

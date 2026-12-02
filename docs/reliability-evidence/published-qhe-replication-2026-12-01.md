@@ -465,6 +465,38 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/audit_haiku_
   ../docs/reliability-evidence/artifacts/published-qhe-replication-2026-12-01/haiku-last-fence-verified.json --check
 ```
 
+### Position within competing definitions
+
+The separate positional diagnostic retained the 110 unambiguous outcomes
+and selected the first or last fenced block that defined the requested
+function on the 33 ambiguous replies. Each block was selected before any
+sandbox test ran. The original prompt, responses and test bytes stayed
+fixed.
+
+| Fallback on ambiguous replies | Passes among 33 ambiguous replies | Total on 143 tasks |
+| --- | ---: | ---: |
+| Reject ambiguity | 0 | 56 (39.16%) |
+| First matching block | 18 | 74 (51.75%) |
+| Last matching block | 15 | 71 (49.65%) |
+
+Thirteen ambiguous replies passed under both positional rules. One
+selected last block failed extraction because it contained another binding
+of the entry point. Linux ran the other 65 isolated judgments and Linux
+and Windows verified every receipt. No model calls were made.
+
+Both totals fall in the range of 67 to 75 passes consistent with Novo
+et al.'s full 151-task score. Their public paper does not identify the
+per-task verdicts, exact model snapshot, or extraction rule. The close
+percentages show sensitivity to the declared parser. The original
+GrayBench verdicts stay recorded.
+[Novo et al. Table 3](https://arxiv.org/html/2603.22184#S4.T3) ·
+[Position replay receipt](artifacts/published-qhe-replication-2026-12-01/haiku-ambiguity-position-replay.json)
+
+```sh
+python docs/reliability-evidence/replay_haiku_positions.py verify \
+  REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
+```
+
 ## Extraction rejections and provider finish reasons
 
 The offline verifier replayed the v4 and v5 parsers on 1,859 saved replies.
