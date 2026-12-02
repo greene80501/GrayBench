@@ -1297,3 +1297,31 @@ pending for the entire offline cohort. All controls used zero model requests.
 [Basis and serialization runner](audit_retained_basis_serialization_controls.py) ·
 [Kyoto phase runner](audit_kyoto_phase_controls.py) ·
 [Verification receipt](artifacts/protected-retained-protocol-review-1328ce-2026-12-02.json)
+
+## Consolidated reviewer handoff
+
+The current packet binds both frozen plans to all 15 current control logs.
+It retains 752 observations, including the two recorded Kyoto disagreements.
+The unsigned notes link 416 public clauses and 50 documented findings to
+verified controls. The worklist preserves earlier-source coverage for 74
+cards with matching execution inputs and shows Task 62 in both suites as
+pending. [Earlier-source reconciliation](artifacts/protected-task113-transition-2026-12-01.json)
+
+The handoff has frozen review targets for all 262 recipe cards, all 24
+structured-value cards and the 210 recipe cards with current controls. Linux
+and Windows reproduced the same targets, worklist and notes. The private
+archive contains the exact plans, control logs, trusted oracle material,
+provenance and unsigned assessment template. The public receipt records
+its file manifest and archive hash. Independent signatures remain pending.
+[Handoff builder](build_protected_review_handoff.py) ·
+[Handoff verification receipt](artifacts/protected-review-handoff-1328ce-2026-12-02.json)
+
+From `engine/`, verify a copy of the extracted handoff using the pinned
+cache and the exact engine recorded in the receipt.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_protected_review_handoff.py \
+  CACHE inputs/normal-setup.json inputs/hard-setup.json inputs/worklist.json \
+  inputs/lineage.json handoff/packet handoff \
+  --requirements handoff/recipe-requirements.json --check
+```
