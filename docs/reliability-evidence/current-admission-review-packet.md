@@ -221,6 +221,21 @@ the same 534 recorded controls and made zero model requests. Independent
 assessment remains pending.
 [Requirement expansion receipt](artifacts/retained-recipe-note-expansion-2026-12-01.json)
 
+### Additional controls for five revised recipe families
+
+The replay froze 90 controls on Tasks 63, 113, 141, 149 and 150 in
+both suites. The pinned sandbox accepted 26 correct answers, rejected
+60 incorrect answers and classified four deliberately raised exceptions
+as candidate errors. Linux executed the controls. Windows reconstructed
+the plan and verified the saved outcomes against the frozen judge and
+public task digests. The requirement map contains 52 clause links.
+[Replay and diagnostic receipt](artifacts/revised-recipe-controls-and-barrier-audit-2026-12-01.json)
+
+The [control auditor](audit_revised_task_controls.py) accepts the two
+frozen Protected setup files and the matching `coverage.json`. Run
+`plan` before `run`. Pass the emitted plan hash as `--plan-sha256`
+to `run` and `verify`. The saved `controls.jsonl` remains private.
+
 ### Replay the remaining structured-value controls
 
 Use `--scope value` with the retained-control replay tool to select

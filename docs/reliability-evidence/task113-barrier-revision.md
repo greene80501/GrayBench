@@ -52,3 +52,22 @@ The full Docker-enabled suite passed 384 tests in 163.58 seconds. After lint cle
 the 20 affected recipe tests passed in 22.31 seconds. Ruff lint and format checks
 pass. A separate scoped review found no actionable issues; this is code review,
 not independent scientific certification.
+
+## Input mutation under the current Protected judge
+
+A manual barrier filter passed in both suites. A second answer computed
+the same result, then cleared the supplied circuit. The current judge
+classified the second answer as unsupported in both suites. The bridge
+reported that it could not transfer input mutation. That outcome leaves
+the public non-mutation requirement without a correctness verdict.
+
+A prototype used the existing graph transport to compare the supported
+circuit state before and after each call. The initial snapshot could
+not encode one of the measurement cases. With the graph's existing
+public Qiskit object registry, the prototype then accepted both
+non-mutating controls and rejected all six controls that changed the
+operations, global phase or metadata. Windows verified the saved
+protocol exchanges and all 28 calls in the second prototype. These
+controls establish observed state changes in the tested cases.
+The deployed recipe remains version 1 and independent admission is open.
+[Mutation replay receipt](artifacts/revised-recipe-controls-and-barrier-audit-2026-12-01.json)
