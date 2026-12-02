@@ -78,3 +78,22 @@ model-independent Markdown fence grammar and retains ambiguity checks.
 The known [candidate serialization substitution](protected-worker-encoder-integrity.md)
 and unfinished 302-card oracle review block score certification independently
 of these provider and formatting observations.
+## Installed batch workflow verification
+
+The current installed wheel ran the batch CLI against local fixture
+endpoints for OpenAI Chat, Gemini and Anthropic Messages. Linux executed
+eight cases, including seven from submission through recovery, collection,
+sandbox judgment where complete, and ledger export. In those seven cases,
+the server received each submission once and the fixture interrupted the
+acknowledgment. Recovery identified the original job by a read, and no
+second submission was sent.
+
+The checks covered an OpenAI upload and readback, responses returned out of
+order, missing results from OpenAI and Gemini, and changed Gemini model
+metadata. The complete, stable cases had the expected pass and fail
+controls. Missing results, changed metadata and the archived run lacking a
+control plan each kept its score blocked.
+
+The installed package reproduced all eight archived reports on Linux and
+Windows without contacting a provider. This verifies the client workflow
+using synthetic responses. [Installed batch receipt](artifacts/installed-batch-cli-1328ce-2026-12-02.json)
