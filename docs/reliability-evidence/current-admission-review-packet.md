@@ -682,6 +682,17 @@ for this regression. The density controls above exercised the pinned
 sandbox separately.
 [Linux regression receipt](artifacts/full-engine-f57d3df-2026-12-01.json)
 
+The full regression for the external-replay engine at `8246869`
+finished with 4,003 passes, 411 skips and zero failures or errors on
+Python 3.12.14. The verifier matched the archived tree and JUnit digest
+and checked that the engine source still matches the PR.
+Docker integration was disabled for this regression. The skips
+include two legacy canonical graph cases for Task 116's unsupported
+`PySliceContainer` representation. The current Task 116 value judge
+has its own sandbox control log above. The two added Schmidt audit
+regression cases passed in separate Linux and Windows runs.
+[Full current-engine regression](artifacts/full-engine-8246869-2026-12-01.json)
+
 ## Current Bell and one-qubit controls
 
 The current-source control runner covers Tasks 2, 136, 142 and 143 in
