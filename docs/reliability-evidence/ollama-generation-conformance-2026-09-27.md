@@ -90,3 +90,27 @@ Windows and Linux verified the same bundle and event-chain head. This was
 one development task. The experiment made zero hosted provider requests.
 The raw ledger remains in the local archive.
 [Walkthrough receipt](artifacts/ollama-walkthrough-v6-90081c2-2026-12-01.json)
+## Installed workflow across both tracks and suites
+
+The current GrayBench wheel ran one Qwen3 8B answer for Task 0 in each
+Native and Protected suite on local Ollama 0.40.19. The run checked the
+model manifest and its five named artifacts. The local server logged four
+chat requests. Each run recorded one attempt, one response, one judgment
+and four before-and-after control receipts. Linux and Windows verified
+all four ledger bundles against their recorded manifest digests.
+
+| Track | Normal | Hard |
+| --- | --- | --- |
+| Native | Candidate error at literal suffix extraction | Pass |
+| Protected | Pass | Pass |
+
+Native Normal received a fenced answer and rejected it under the frozen
+literal-suffix contract. In a separate offline diagnostic, the
+unique-entry-point parser selected code from that exact response and the
+same pinned Native test passed. The original outcome remains in its
+ledger. This measures one answer under two declared extraction rules.
+
+The local requests used the same declared settings and each suite used
+identical task text across tracks. These are workflow checks on a single
+task family. They made zero hosted requests.
+[Installed Ollama and extraction receipt](artifacts/ollama-installed-workflow-1328ce-2026-12-02.json)

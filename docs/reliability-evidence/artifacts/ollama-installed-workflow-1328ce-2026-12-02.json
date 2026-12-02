@@ -1,0 +1,160 @@
+{
+  "bundle_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "chat_posts_in_server_log": 4,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "hosted_provider_requests": 0,
+  "local_model_requests": 4,
+  "model": "qwen3:8b",
+  "model_artifacts_verified": 5,
+  "model_manifest_sha256": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "ollama_binary_sha256": "04debe59a42b00835bd60b34045f94d5611d75b169443e1b5ba6a16b6f2195d7",
+  "ollama_version": "0.40.19",
+  "publication_eligible": false,
+  "qualification_script_sha256": "d3f0a9aebd9392a7440fc9e61723ef7ec7eda83ab616c47900faf2f72ab51e21",
+  "requested_settings": [
+    {
+      "evidence": "Ollama chat request think field",
+      "name": "think",
+      "support": "documented",
+      "value": false
+    },
+    {
+      "evidence": "Ollama chat options num_predict",
+      "name": "num_predict",
+      "support": "documented",
+      "value": 1024
+    }
+  ],
+  "saved_native_normal_response_diagnostic": {
+    "completion_sha256": "2e2c133afedd8838610cbf63c93e36d165b99caa58a83cf97fb3ee7936b9cb9a",
+    "diagnostic_evidence_sha256": "47874f9118887e4b87078d7d9f6c79c4b143edc32146d616021d30eb8c0cf38f",
+    "diagnostic_extraction": "unique_entrypoint_fence_v7",
+    "diagnostic_judge_digest": "feb75a8810e4ab490fa951944f75b79fd2c75e7490a743a7837c620fdad87f84",
+    "diagnostic_outcome": "pass",
+    "finish_reason": "stop",
+    "hosted_api_calls": 0,
+    "local_api_calls": 0,
+    "original_extraction": "exact_prompt_suffix_v1",
+    "original_judgment_digest": "819a99b1068393030d4dca16551c59af9116d360994b509575d1745753992bdf",
+    "original_outcome": "candidate_error",
+    "parser_selected_program": "unique_entrypoint_fence_v7",
+    "source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+    "task": "normal/qiskitHumanEval/0"
+  },
+  "schema": "graybench_current_installed_ollama_workflow_v1",
+  "scopes": {
+    "native-hard": {
+      "before_and_after": {
+        "hard/qiskitHumanEval/0/fail": "fail",
+        "hard/qiskitHumanEval/0/pass": "pass"
+      },
+      "bundle_manifest_sha256": "36bad11e25f322a93c6f11c42cee8ff88ab3b59303025c4710c3dcf66ad7e075",
+      "chain_head": "2274a7bf8a639e442602347e78424211c61e1534b40e01f0efaf47794523c62c",
+      "extraction": "unique_entrypoint_fence_v7",
+      "local_requests": 1,
+      "outcome_counts": {
+        "candidate_error": 0,
+        "fail": 0,
+        "infrastructure_error": 0,
+        "pass": 1,
+        "timeout": 0,
+        "unjudged": 0,
+        "unsupported": 0
+      },
+      "prompt_sha256": "1e0e49eaede14c231f04c937812e80e2c1c874b81c909c54ce00e7d15f822029",
+      "score_status": "development_only",
+      "sentinel_controls": 4,
+      "setup_sha256": "cca42c1d3ffd1131e91b3c4ca0cdb5868bba85ab5eb74140054bff5457f970e7",
+      "suite": "hard",
+      "summary_sha256": "9e690007a0814835becad1ef699a49ca8c651e499d22f1a6473578619b536a41",
+      "task": "hard/qiskitHumanEval/0",
+      "track": "native"
+    },
+    "native-normal": {
+      "before_and_after": {
+        "normal/qiskitHumanEval/0/fail": "fail",
+        "normal/qiskitHumanEval/0/pass": "pass"
+      },
+      "bundle_manifest_sha256": "4e17174e1edc967530a56d99c40de52e14688a717118e187da7fc043da6f48dc",
+      "chain_head": "8333585f0117e82c9b825ec8a00f988e9dcea9f4cb54a49c34357ed7f4485da9",
+      "extraction": "exact_prompt_suffix_v1",
+      "local_requests": 1,
+      "outcome_counts": {
+        "candidate_error": 1,
+        "fail": 0,
+        "infrastructure_error": 0,
+        "pass": 0,
+        "timeout": 0,
+        "unjudged": 0,
+        "unsupported": 0
+      },
+      "prompt_sha256": "203b6287035f57a6e0953d19c49460d41524f501b2826baca32264bc8d4e70fc",
+      "score_status": "development_only",
+      "sentinel_controls": 4,
+      "setup_sha256": "5c68bf655d8cc9612caad6a967e42bf2f5851590951f0d4118c65427f0f9d108",
+      "suite": "normal",
+      "summary_sha256": "801220916f4be0829be03e263dcf24eb89a1a08e3c1bbe193b38829056c288b6",
+      "task": "normal/qiskitHumanEval/0",
+      "track": "native"
+    },
+    "protected-hard": {
+      "before_and_after": {
+        "hard/qiskitHumanEval/0/fail": "fail",
+        "hard/qiskitHumanEval/0/pass": "pass"
+      },
+      "bundle_manifest_sha256": "56a47c7eae6c4de0a84f6e46c23971f82deb744cf17be0713ce68bcdf8c9e484",
+      "chain_head": "d02e9bf8367701e489c52d7cfbd35534f90ff79a77e3a8667bfe4e960e618113",
+      "extraction": "unique_entrypoint_fence_v6",
+      "local_requests": 1,
+      "outcome_counts": {
+        "candidate_error": 0,
+        "fail": 0,
+        "infrastructure_error": 0,
+        "pass": 1,
+        "timeout": 0,
+        "unjudged": 0,
+        "unsupported": 0
+      },
+      "prompt_sha256": "1e0e49eaede14c231f04c937812e80e2c1c874b81c909c54ce00e7d15f822029",
+      "score_status": "development_only",
+      "sentinel_controls": 4,
+      "setup_sha256": "13787f60a9d61c1e0b67f0a2085b56d011524c5cb90f9e4e1c1db0c84d07fe7e",
+      "suite": "hard",
+      "summary_sha256": "3996b0b85cd2cbcff733e964a50453ecc6046e539d9b7497b2d1a793906a0afe",
+      "task": "hard/qiskitHumanEval/0",
+      "track": "protected"
+    },
+    "protected-normal": {
+      "before_and_after": {
+        "normal/qiskitHumanEval/0/fail": "fail",
+        "normal/qiskitHumanEval/0/pass": "pass"
+      },
+      "bundle_manifest_sha256": "5920d925b4ae008a1d1f2518fcaca63b235a95fbd55b247d194d7bb633ad768d",
+      "chain_head": "4dce71a8f3f01439737eb8be68457731086a0add926d7b1eea0708ba82c0364c",
+      "extraction": "unique_entrypoint_fence_v6",
+      "local_requests": 1,
+      "outcome_counts": {
+        "candidate_error": 0,
+        "fail": 0,
+        "infrastructure_error": 0,
+        "pass": 1,
+        "timeout": 0,
+        "unjudged": 0,
+        "unsupported": 0
+      },
+      "prompt_sha256": "203b6287035f57a6e0953d19c49460d41524f501b2826baca32264bc8d4e70fc",
+      "score_status": "development_only",
+      "sentinel_controls": 4,
+      "setup_sha256": "6975e4005341c665e6e73a466d719beef33488da68e4134e821892b7d2f7b452",
+      "suite": "normal",
+      "summary_sha256": "6230f7b9d7336796bb3cf9feda856838093b62dd7a1b60c4aaf225b9e884f6d9",
+      "task": "normal/qiskitHumanEval/0",
+      "track": "protected"
+    }
+  },
+  "server_log_sha256": "4e7657ad27a5b13503e02e43f04be9540910e9f2193abf95f0ec22db936d8962"
+}
