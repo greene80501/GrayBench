@@ -1,0 +1,53 @@
+{
+  "clauses": 66,
+  "controls": [
+    {
+      "outcomes": {
+        "candidate_error": 18,
+        "fail": 34,
+        "pass": 24
+      },
+      "profile": "compact",
+      "sha256": "b56128c4cbe55743b1297e4b450423b7984e8db5775f1305caa25b2a69a07ecd",
+      "verification_result_sha256": "b18b883d91c84aeb94c85ed4215f512a3ad9fcc1024b5327f4845b0d2e80edb8"
+    },
+    {
+      "outcomes": {
+        "candidate_error": 8,
+        "fail": 10,
+        "pass": 12
+      },
+      "profile": "entropy",
+      "sha256": "9c09d1089f6b1200db296dcdef35eeb70fba88da4279166d33b6da9ab3bb18a3",
+      "verification_result_sha256": "9a931913930a76549cc7eec21d0b1cad78ae8d7bd6e3c348e766a42ad132e867"
+    },
+    {
+      "outcomes": {
+        "candidate_error": 18,
+        "fail": 24,
+        "pass": 24
+      },
+      "profile": "density",
+      "sha256": "364df2cbed297c4409b83f326f55258b846357b6431d9c82bad6dd4b8e323f33",
+      "verification_result_sha256": "3553dd0f1acf40f30dc82fa6e71fe18f3852803a9e072d171a26211782509226"
+    }
+  ],
+  "coverage_sha256": "7fb644501a12e057f0ed0e3f34246c265a314a43a90c0dc28fb8781714e28e52",
+  "files_in_packet": 15,
+  "linked_findings": 12,
+  "matched_platforms": [
+    "Linux",
+    "Windows"
+  ],
+  "notes_sha256": "45426558edb22838ab724cb328821e545ac94f5cb96dead68f6bce49e059de09",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_sha256": "020b8d8b73d4ad853d1f77528d0f21b442e8a89cb7b5d7b8dbca1c5cc4334012",
+  "schema": "graybench_current_structured_requirement_replay_v1",
+  "source_bound_sandbox_controls": 172,
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "target_digest": "7001ad7fd03d72a502a56e033f05fb4ba326eeaa6f6b1715c54bf557010a0b3d",
+  "target_sha256": "7001ad7fd03d72a502a56e033f05fb4ba326eeaa6f6b1715c54bf557010a0b3d",
+  "task_cards": 16,
+  "work_product": "unsigned evidence for independent review"
+}

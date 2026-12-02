@@ -618,9 +618,29 @@ manifest fields. This comparison used no Docker or provider calls.
 The regenerated unsigned packet for this engine verified all 12 files.
 It binds 286 offline cards, 3,840 private value calls and 262 recipe
 payloads to the new source, with 16 service-dependent cards listed
-separately. The packet retains 82 historical controls. Current-source
-control logs and independent assessments remain open.
+separately. The initial packet carried 82 historical controls.
 [Review packet receipt](artifacts/current-protected-review-2026-12-01/external-replay-review-packet.json)
+
+### Current-source value requirements
+
+Three fresh control logs qualify the Bell and one-qubit value tasks,
+the entropy probability task, and the two-qubit density datasets on the
+external-replay engine. The 15-file reviewer packet binds all 172 new
+controls to their frozen judges. Linux and Windows reproduced the same
+unsigned notes, with 66 public clauses and 12 findings linked to
+witnesses across 16 task cards. Independent assessment is pending.
+
+The retained plans, packet, requirement map, review target and notes
+are in `outputs/current-engine-review-controls-20261201/combined-review/`.
+The [qualification receipt](artifacts/current-engine-structured-controls-2026-12-01.json)
+records the hashes for the three control logs, requirement map, target
+and notes.
+
+The same packet's inventory also passed the current adapter audit.
+Linux and Windows prepared the same 1,812 requests from six adapters
+and 302 pinned task records. Each request carried the exact published
+task text in its user input. The audit used no model requests.
+[Adapter rendering receipt](artifacts/current-protected-review-2026-12-01/external-replay-adapter-rendering.json)
 
 ## Task 108 Choi subsystem requirements
 
