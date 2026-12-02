@@ -317,14 +317,17 @@ evaluator image available to reviewers.
 uv run --locked graybench ledger-bundle LEFT.sqlite LEFT_BUNDLE
 uv run --locked graybench ledger-bundle RIGHT.sqlite RIGHT_BUNDLE
 release_inputs=(COMPARISON.json RESULTS.json LEFT_BUNDLE RIGHT_BUNDLE COMMITMENT.json RECEIPT.tsr TSA_TRUST.pem RELEASE.json)
-uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py freeze +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
-uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py freeze \
+  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify \
+  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
 ```
 
 The tool replays admission, both sealed ledgers, the exact comparison report
 and the timestamp. It uses the same verified database copies for scores and
 timing. It requires both runs to be complete and the timestamp's stated
 accuracy window to end before the first recorded attempt. Pass
+the same `--development` arguments used to screen the split. Use
 `--openssl PATH` if OpenSSL is outside the absolute PATH.
 
 The compact manifest records aggregate results, requested model identifiers,
@@ -336,7 +339,9 @@ against a separately provisioned signer list.
 
 ```bash
 ssh-keygen -Y sign -f RELEASE_REVIEWER_KEY -n graybench-holdout-release-v1@github.com RELEASE.json
-uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" +  --approval RELEASE.json.sig RELEASE_SIGNERS RELEASE_REVIEWER
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify \
+  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" \
+  --approval RELEASE.json.sig RELEASE_SIGNERS RELEASE_REVIEWER
 ```
 
 The manifest records technical evidence for review. Independent task
