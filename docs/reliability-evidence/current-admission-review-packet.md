@@ -1309,7 +1309,7 @@ pending for the entire offline cohort. All controls used zero model requests.
 
 ## Consolidated reviewer handoff
 
-The current packet binds both frozen plans to all 15 current control logs.
+The base packet binds both frozen plans to 15 current-source control logs.
 It retains 752 observations, including the two recorded Kyoto disagreements.
 The unsigned notes link 416 public clauses and 50 documented findings to
 verified controls. The worklist preserves earlier-source coverage for 74
@@ -1339,3 +1339,18 @@ The separately sealed BB84 Hard addendum verifies 12 further controls
 against the same frozen coverage. Its target binds six public requirements
 and both documented findings for Hard Task 62.
 [BB84 review addendum](protected-task62-bb84-value.md#current-hard-qualification)
+### Complete targeted control handoff
+
+The BB84 Normal and Hard addenda each verified a full 1,364-input
+domain with eleven semantic controls and one malformed-output control.
+Linux and Windows verified 30,010 isolated calls across both suites.
+The final worklist covers all 286 offline cards. It attributes 212 to
+current-source controls and 74 to retained controls with matching
+execution inputs.
+
+The private handoff preserves the base packet, both addenda, the final
+worklist, and the original control logs. Its public receipt binds 63
+files by digest. The recorded controls and unsigned notes are ready for
+independent review. The publication gate remains closed.
+[Normal and Hard BB84 qualification](protected-task62-bb84-value.md#current-normal-qualification) ·
+[Complete targeted handoff receipt](artifacts/protected-complete-targeted-review-1328ce-2026-12-02.json)

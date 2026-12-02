@@ -107,6 +107,20 @@ control recorded its first call. Linux and Windows verified all 15,005
 isolated case receipts with zero startup rechecks. The case-specific mutant
 failed on the width-four input omitted by the earlier 124-case condition.
 Both platforms reproduced the unsigned addendum for six public requirements
-and two documented findings. The current coverage worklist leaves only
+and two documented findings. The Hard addendum left only
 the Normal BB84 card pending targeted verification.
 [Current Hard receipt](artifacts/bb84-hard-current-review-1328ce-2026-12-02.json)
+### Current Normal qualification
+
+Normal also matched all 12 expected outcomes. Three valid
+implementations passed, eight deliberately wrong implementations failed,
+and the nonfinite output produced a candidate error. Both installed
+platforms verified the 15,005 isolated case receipts and reproduced
+the unsigned requirement mapping. No startup rechecks or model
+requests occurred.
+
+Together, the Normal and Hard receipts cover 24 authored controls and
+30,010 isolated calls. The review targets each bind six public
+requirements and two documented findings. Targeted control coverage now
+includes all 286 offline task cards, with independent review pending.
+[Current Normal receipt](artifacts/bb84-normal-current-review-1328ce-2026-12-02.json)
