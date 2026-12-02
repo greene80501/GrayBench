@@ -108,12 +108,14 @@ def test_recipe_packet_binds_the_frozen_private_input(
     assert report["recipe_oracles_sha256"] == sha256(raw).hexdigest()
     assert record["publication_eligible"] is False
     assert report["recipe_cards"] == len(record["tasks"]) == 262
-    assert record["schema_version"] == report["recipe_oracles_schema_version"] == "2"
+    assert record["schema_version"] == report["recipe_oracles_schema_version"] == "3"
     inventory = json.loads((destination / "inventory.json").read_bytes())
     cards = {card["source_key"]: card for card in inventory["cards"]}
     for key, recipe in record["tasks"].items():
         assert cards[key]["public_contract_digest"] == coverage[key]["protected_public_digest"], key
         assert cards[key]["protected_judge_digest"] == recipe["judge_digest"], key
+        assert cards[key]["protected_recipe"] == coverage[key]["condition"]["recipe"], key
+        assert cards[key]["protected_recipe"] == recipe["judge_manifest"]["track"], key
         assert cards[key]["requirements"] == [] and cards[key]["reviews"] == [], key
         assert "requirements_missing" in coverage[key]["structural_admission_blockers"], key
     for key, row in coverage.items():
@@ -163,6 +165,21 @@ def test_recipe_packet_binds_the_frozen_private_input(
         )["recipe_oracles_sha256"]
         == v1_report["recipe_oracles_sha256"]
     )
+
+    if not use_frozen_map:
+        v2 = tmp_path / "version-two"
+        v2_report = module.build(
+            cache, *paths, v2, include_recipe_oracles=True, recipe_schema_version="2"
+        )
+        v2_inventory = json.loads((v2 / "inventory.json").read_bytes())
+        assert all("protected_recipe" not in card for card in v2_inventory["cards"])
+        assert v2_report["recipe_oracles_schema_version"] == "2"
+        assert (
+            module.replay_packet(cache, *paths, v2, include_recipe_oracles=True)[
+                "recipe_oracles_sha256"
+            ]
+            == v2_report["recipe_oracles_sha256"]
+        )
 
     monkeypatch.setattr(
         sys,

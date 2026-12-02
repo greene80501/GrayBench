@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from build_current_admission_review import RECIPE_ORACLES_FILE, replay_packet, write_json
+from pydantic import Field, model_validator
+
 from graybench.binary_comparison import load_binary_json
 from graybench.bundle_signature import read_regular_file
 from graybench.contracts import Contract
@@ -19,7 +21,6 @@ from graybench.signed_admission_reviews import (
     verify_admission_reviews,
 )
 from graybench.task_admission import RequirementEvidence
-from pydantic import Field, model_validator
 
 NOTES_METHOD = "recipe-review-notes-v1"
 COVERAGE_LIMIT = 16 * 1024 * 1024
@@ -74,8 +75,9 @@ def bind_known_findings(finding_requirements, coverage, bound_requirements):
 
 
 def bind_recipe_requirements(packet, cache, coverage, selected, report, requirements, control_log):
-    if report.get("recipe_oracles_schema_version") != "2":
-        raise ValueError("Requirement evidence needs frozen schema 2 recipe cards")
+    schema = report.get("recipe_oracles_schema_version")
+    if schema not in ("2", "3"):
+        raise ValueError("Requirement evidence needs frozen schema 2 or 3 recipe cards")
     recipe_bytes = read_regular_file(
         packet / RECIPE_ORACLES_FILE, limit=RECIPE_LIMIT, label="Private recipe oracles"
     )
@@ -83,7 +85,7 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
         raise ValueError("Private recipe oracles changed after replay")
     recipe_packet = load_binary_json(recipe_bytes)
     if (
-        recipe_packet["schema_version"] != "2"
+        recipe_packet["schema_version"] != schema
         or recipe_packet["source_digest"] != report["source_digest"]
     ):
         raise ValueError("Private recipes differ from the frozen packet version or source")
@@ -124,6 +126,10 @@ def bind_recipe_requirements(packet, cache, coverage, selected, report, requirem
             or not found["judge_predeclared"]
             or found["judge_digest"] != row["judge_digest"]
             or found["public_contract_digest"] != row["protected_public_digest"]
+            or (
+                schema == "3"
+                and found["judge_track"] != recipes[task]["judge_manifest"].get("track")
+            )
             or found["expected"] != expected
             or found["actual"] != expected
         ):

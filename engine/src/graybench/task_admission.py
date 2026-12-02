@@ -13,6 +13,7 @@ from pydantic import Field, model_validator
 
 from graybench.contracts import Contract
 from graybench.datasets import EXTERNAL_IDS, KNOWN_FINDINGS, KNOWN_FINDINGS_V2, PINS, load_suite
+from graybench.evaluation_recipes import EvaluationRecipe
 from graybench.identity import identity
 from graybench.oracle_review import inspect_oracle_review
 from graybench.provenance import source_manifest
@@ -83,6 +84,9 @@ class TaskCard(Contract):
     # Omit absent bindings when serializing old pending inventories, preserving
     # their existing identity while requiring an exact judge for new claims.
     protected_judge_digest: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    protected_recipe: EvaluationRecipe | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     requirements: tuple[RequirementEvidence, ...] = ()
     known_findings: tuple[str, ...] = ()
     finding_resolutions: dict[str, str] = Field(default_factory=dict)
@@ -105,6 +109,12 @@ class TaskCard(Contract):
             )
         ):
             raise ValueError("Invalid task, public-contract, or protected-judge identity")
+        if self.protected_recipe is not None and (
+            self.protected_recipe.startswith("upstream")
+            or self.protected_judge_digest is None
+            or self.public_contract_digest is None
+        ):
+            raise ValueError("A strengthened recipe requires public-contract and judge digests")
         if self.external_service != (int(match[2]) in EXTERNAL_IDS):
             raise ValueError("External-service classification differs from pinned inventory")
         if self.external_service and self.dependency_status == "offline":
@@ -414,7 +424,7 @@ def audit_control_coverage(
                     "declared_frozen_judge_matches_card": (
                         control["judge_manifest_verified"]
                         and control["judge_predeclared"]
-                        and control["judge_track"] == TRACK
+                        and control["judge_track"] == (card.protected_recipe or TRACK)
                         and card.public_contract_digest is not None
                         and control["public_contract_digest"] == card.public_contract_digest
                         and card.protected_judge_digest is not None

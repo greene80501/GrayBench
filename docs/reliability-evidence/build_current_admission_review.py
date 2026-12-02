@@ -38,7 +38,8 @@ CONDITIONS = (
 )
 SUITES = ("normal", "hard")
 RECIPE_ORACLES_FILE = "private-recipe-oracles.json"
-RECIPE_SCHEMA_VERSION = "2"
+RECIPE_SCHEMA_VERSION = "3"
+BOUND_RECIPE_SCHEMA_VERSIONS = ("2", RECIPE_SCHEMA_VERSION)
 REPORT_LIMIT = 64 * 1024
 CURRENT_CONTROL_FILE = re.compile(r"current-control-[0-9a-f]{64}\.jsonl")
 
@@ -139,7 +140,7 @@ def build(
     recipe_schema_version=RECIPE_SCHEMA_VERSION,
     control_logs=(),
 ):
-    if recipe_schema_version not in ("1", RECIPE_SCHEMA_VERSION):
+    if recipe_schema_version not in ("1", *BOUND_RECIPE_SCHEMA_VERSIONS):
         raise ValueError("Unsupported recipe oracle packet version")
     archive = Path(archive)
     output = readable_path(output)
@@ -179,13 +180,23 @@ def build(
                     "protected_judge_digest": value["protected_judge_digest"],
                 }
             )
-        elif recipe_schema_version == RECIPE_SCHEMA_VERSION and key in recipe_rows:
-            card = card.model_copy(
-                update={
-                    "public_contract_digest": review_rows[key]["protected_public_digest"],
-                    "protected_judge_digest": recipe_rows[key]["judge_digest"],
-                }
-            )
+        elif recipe_schema_version in BOUND_RECIPE_SCHEMA_VERSIONS and key in recipe_rows:
+            row = review_rows[key]
+            manifest = recipe_rows[key]["judge_manifest"]
+            bindings = {
+                "public_contract_digest": row["protected_public_digest"],
+                "protected_judge_digest": recipe_rows[key]["judge_digest"],
+            }
+            if recipe_schema_version == RECIPE_SCHEMA_VERSION:
+                recipe = row["condition"]["recipe"]
+                if (
+                    manifest.get("track") != recipe
+                    or manifest.get("source_task_digest") != card.source_task_digest
+                    or manifest.get("public_contract_digest") != bindings["public_contract_digest"]
+                ):
+                    raise ValueError(f"Recipe manifest differs from the frozen condition for {key}")
+                bindings["protected_recipe"] = recipe
+            card = card.model_copy(update=bindings)
         cards.append(card)
         review_rows[key]["private_case_count"] = len(value["cases"]) if value else None
         review_rows[key]["known_findings"] = card.known_findings
@@ -315,7 +326,7 @@ def build(
             )
             report["recipe_cards"] = len(recipe_rows)
             report["recipe_oracles_sha256"] = recipe_oracles["sha256"]
-            if recipe_schema_version == RECIPE_SCHEMA_VERSION:
+            if recipe_schema_version in BOUND_RECIPE_SCHEMA_VERSIONS:
                 report["recipe_oracles_schema_version"] = recipe_schema_version
         write_json(staging, "report.json", report)
         staging.rename(output)

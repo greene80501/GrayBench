@@ -59,10 +59,13 @@ binds this artifact in each reviewer’s assessment. Requirement-to-test
 mapping and isolated controls remain part of qualification.
 
 Replaying a packet with `--check` uses its recorded recipe schema version.
-An original schema 1 packet rebuilds with its original card bindings and
-hashes. Prepare a new packet and target for a new review under schema 2.
-All packet checks compare the complete rebuilt bytes, including the
-inventory and the private recipes.
+Schema 3 records the recipe name on each recipe card. The builder checks
+that the exact judge manifest names that recipe and binds the card’s
+pinned source task and routed public contract. The audit uses the recipe
+name when matching predeclared control receipts. Structured-value cards
+use the shared Protected judge track. Schema 1 and 2 replays preserve
+their original card fields and matching rules. All packet checks compare
+the complete rebuilt bytes, including the inventory and private recipes.
 
 The schema 2 packet verified all 262 recipe-card bindings against its
 coverage and private judge manifests. It also verified the 24 value-card
@@ -110,7 +113,8 @@ git -c core.autocrlf=false -c core.eol=lf archive --format=tar --output=graybenc
 Pass `--control-log` for each fresh oracle-review log you want to include.
 Each log must come from the same engine source and every observation must
 match the exact judge declared on its task card. Include the recipe oracles
-when adding recipe controls. The packet keeps the original log bytes under
+when adding recipe controls. Schema 3 can include recipe and value controls
+in the same packet. The packet keeps the original log bytes under
 hash-based names listed in `manifest.json`. The report counts historical
 controls separately and records any unexpected outcomes in the new logs.
 
@@ -133,6 +137,15 @@ to the current judges on six density-task cards. Linux and Windows produced
 the same 13 files. The rebuild also reproduced the earlier 12-file packet
 and rejected a valid log from a different judge configuration.
 [Current control packet receipt](artifacts/current-admission-controls-2026-12-01.json)
+
+The schema 3 qualification combined 10 Task 82 QPY controls with 76
+structured-value controls under the frozen Normal and Hard plans. All 86
+matched the judges declared on their cards and returned their expected
+outcomes. The QPY controls supplied evidence for six public requirements.
+Linux and Windows rebuilt the same 14 packet files and produced identical
+unsigned QPY requirement notes. The packet retained all 262 recipe cards,
+24 structured-value cards, and 16 service exclusions.
+[Mixed control packet receipt](artifacts/mixed-recipe-value-control-packet-2026-12-01.json)
 
 ## Reproduction
 

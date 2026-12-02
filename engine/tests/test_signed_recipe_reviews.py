@@ -149,6 +149,7 @@ def test_unsigned_scope_edits_and_notes_races_are_rejected(review_tool, tmp_path
         review_tool.verify_recipe_reviews(*run_args, **options)
 
 
+@pytest.mark.parametrize("recipe_schema", ("2", "3"))
 @pytest.mark.parametrize(
     "changed",
     [
@@ -165,7 +166,7 @@ def test_unsigned_scope_edits_and_notes_races_are_rejected(review_tool, tmp_path
     ],
 )
 def test_recipe_requirement_evidence_follows_frozen_controls(
-    review_tool, tmp_path, monkeypatch, changed
+    review_tool, tmp_path, monkeypatch, changed, recipe_schema
 ):
     task = "normal/qiskitHumanEval/66"
     source = "0" * 64
@@ -177,7 +178,7 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
     finding = "Upstream accepted a circuit with the wrong width"
     finding_digest = sha256(finding.encode()).hexdigest()
     packet = {
-        "schema_version": "2",
+        "schema_version": recipe_schema,
         "source_digest": source,
         "tasks": {
             task: {"judge_manifest": manifest, "judge_digest": judge, "trusted_payload": oracle}
@@ -186,7 +187,7 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
     raw = canonical(packet)
     (tmp_path / "private-recipe-oracles.json").write_bytes(raw)
     report = {
-        "recipe_oracles_schema_version": "2",
+        "recipe_oracles_schema_version": recipe_schema,
         "recipe_oracles_sha256": sha256(raw).hexdigest(),
         "source_digest": source,
     }
@@ -236,6 +237,7 @@ def test_recipe_requirement_evidence_follows_frozen_controls(
             "judge_digest": judge,
             "judge_manifest_verified": True,
             "judge_predeclared": True,
+            "judge_track": manifest["track"],
             "public_contract_digest": public,
         }
         for name, case, outcome in (("correct", "2" * 64, "pass"), ("incorrect", "3" * 64, "fail"))

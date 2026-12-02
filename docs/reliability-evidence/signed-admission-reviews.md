@@ -120,15 +120,17 @@ the same file to both the `notes` and `verify` commands.
 
 ### Bind isolated verdicts to individual requirements
 
-For a schema 2 recipe packet, add `--requirements REQUIREMENTS.json
+For a schema 2 or 3 recipe packet, add `--requirements REQUIREMENTS.json
 --control-log CONTROLS.jsonl` to both commands. The requirement map must cover
 the selected task cards. Each entry quotes a clause from the frozen public
 prompt and names passing alternatives and failed mutants that exercise it.
 The verifier checks the complete control chain, the engine source, the
 predeclared judge, the public contract identity and both the expected and
 observed verdict. Each evidence link cites the verified case digest. The
-oracle link cites the frozen recipe payload, or its manifest for an oracle
-without a payload. Reviewers assess whether those cases cover the clause.
+schema 3 check also matches the receipt's recipe name against the frozen
+manifest. The oracle link cites the frozen recipe payload, or its manifest
+for an oracle without a payload. Reviewers assess whether those cases cover
+the clause.
 
 For controls recorded in separate runs, include all selected task keys in
 one requirement map and repeat `--control-log` for each log in both

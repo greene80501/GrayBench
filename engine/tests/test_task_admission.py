@@ -629,6 +629,48 @@ def test_admission_audit_rejects_claimed_manifest_with_wrong_judge_digest(cache,
         audit_control_coverage(inventory, cache, (review,))
 
 
+def test_admission_audit_credits_only_the_frozen_recipe_track(cache, tmp_path):
+    inventory = build_pending_inventory(cache)
+    task = load_suite("normal", cache)[0]
+    key = "normal/qiskitHumanEval/0"
+    manifest = {
+        "track": "qhe0-size-domain-v1",
+        "source_task_digest": task.digest,
+        "public_contract_digest": "c" * 64,
+    }
+
+    class RecipeJudge:
+        def evaluate(self, _task, completion):
+            outcome = "fail" if "QuantumCircuit(3)" in completion else "pass"
+            return Judgment(outcome, identity(manifest), {"manifest": manifest})
+
+    log = tmp_path / "recipe-controls.jsonl"
+    run_review((task,), RecipeJudge(), log, declared_judges={key: manifest})
+    card = inventory.cards[0].model_copy(
+        update={
+            "protected_judge_digest": identity(manifest),
+            "public_contract_digest": manifest["public_contract_digest"],
+        }
+    )
+    legacy = inventory.model_copy(update={"cards": (card, *inventory.cards[1:])})
+    assert audit_control_coverage(legacy, cache, (log,))["declared_frozen_judge_control_count"] == 0
+    for recipe, count in (("qhe0-size-domain-v1", 3), ("qhe2-bell-statevector-v1", 0)):
+        recipe_card = card.model_copy(update={"protected_recipe": recipe})
+        bound = legacy.model_copy(update={"cards": (recipe_card, *legacy.cards[1:])})
+        report = audit_control_coverage(bound, cache, (log,))
+        assert report["declared_frozen_judge_control_count"] == count
+
+
+@pytest.mark.parametrize("recipe", ("qhe-pinned-native-v1", "upstream", "unknown-recipe"))
+def test_admission_card_excludes_non_protected_recipe_tracks(cache, recipe):
+    card = build_pending_inventory(cache).cards[0].model_dump()
+    card.update(
+        protected_recipe=recipe, protected_judge_digest="a" * 64, public_contract_digest="b" * 64
+    )
+    with pytest.raises(ValueError, match="protected_recipe|strengthened recipe"):
+        TaskCard.model_validate(card)
+
+
 def test_admission_audit_flags_missing_wrong_role_and_conflicting_outcomes(cache, tmp_path):
     task = load_suite("normal", cache)[0]
     manifest = {
