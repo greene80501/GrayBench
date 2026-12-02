@@ -604,3 +604,33 @@ zero failures or errors on Python 3.12.14. Docker integration was disabled
 for this regression. The density controls above exercised the pinned
 sandbox separately.
 [Linux regression receipt](artifacts/full-engine-f57d3df-2026-12-01.json)
+
+## Current Bell and one-qubit controls
+
+The current-source control runner covers Tasks 2, 136, 142 and 143 in
+both suites. It reuses the earlier Bell, purity and fidelity witnesses,
+and adds count, trace and eigenvalue checks for the one-qubit entropy
+task. The receipt identifies the calls that rejected the fixed entropy
+answer and records the exact purity and fidelity comparisons.
+
+From `engine/`, run the controls in the pinned evaluator, then produce
+the requirement map from those receipts.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_compact_value_tasks.py \
+  run CACHE CONTROLS.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_compact_value_tasks.py \
+  verify CACHE CONTROLS.jsonl --write-requirements REQUIREMENTS.json
+```
+
+Include the control log in the review packet and use the
+[value review workflow](signed-admission-reviews.md#assess-value-tasks)
+with the eight selected cards.
+
+The corrected Bell probe uses the frozen public function name and reaches
+the normalization assertion. The fixed entropy answer passes at
+`0.01` and fails at `0.001` and `1e-12` in both suites. All 76 current
+controls matched their predeclared outcomes. Windows rebuilt the 14-file
+packet and reproduced the Linux notes for 34 clauses and six known
+findings. Independent assessment remains open.
+[Current Bell and one-qubit receipt](artifacts/compact-value-controls-current-2026-12-01.json)
