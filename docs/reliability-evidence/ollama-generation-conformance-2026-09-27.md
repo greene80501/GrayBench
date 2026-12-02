@@ -70,3 +70,23 @@ sandbox execution, and evidence replay.
 | --- | --- |
 | Normal | `d7c7e116bba38987e99ffd0783f8074898cd4e3b32c8d645ce2e26678b3c23ef` |
 | Hard | `45d97a7bc3258c0f02c8d577cb483f2d41508bde69f789c1f7f8e4f17af9c429` |
+
+## Version 6 walkthrough
+
+The documented Native Hard Task 0 walkthrough ran at `90081c2` on the
+qualifying Linux host. Its local Ollama 0.40.19 server used the cached
+Qwen3 8B model. The run checked the model manifest and all five referenced
+artifacts before starting the server.
+
+The ledger records one generation attempt and a successful HTTP response.
+The recorded request contains the exact pinned task text as its sole user
+message. The example model left sampling settings at the local server's
+defaults. Pre- and post-attempt model discovery reported a stable identity.
+Ollama reached an ordinary stop, the v6 extractor selected one fenced
+program, and the program passed the pinned Native test. Both reference
+checks accepted the correct control and rejected the zero-width control.
+
+Windows and Linux verified the same bundle and event-chain head. This was
+one development task. The experiment made zero hosted provider requests.
+The raw ledger remains in the local archive.
+[Walkthrough receipt](artifacts/ollama-walkthrough-v6-90081c2-2026-12-01.json)

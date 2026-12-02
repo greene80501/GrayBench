@@ -1,0 +1,60 @@
+{
+  "before_and_after_controls": {
+    "requested-width": "pass",
+    "zero-width": "fail"
+  },
+  "bundle_chain_head": "0e3de02c0eb4efb069670dbf63f1ec5344464c9124d81284abdba2ceb0887c4f",
+  "bundle_manifest_sha256": "079ed55e67487eb5ffab4d100d1861043dbdb0d398d91e86b7eac252e06eaeef",
+  "bundle_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "completion_sha256": "4244ba05159f4761910ede952be6898c90bba32f29bef93fd5f19a57c1923f5e",
+  "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "extraction": "unique_entrypoint_fence_v6",
+  "extraction_method": "single_fence",
+  "generation_finish": "stop",
+  "hosted_provider_requests": 0,
+  "judged_samples": 1,
+  "local_dispatch_attempts": 1,
+  "local_model_requests": 1,
+  "model": "qwen3:8b",
+  "model_artifacts_verified": 5,
+  "model_discovery_status": "stable_observed",
+  "model_manifest_sha256": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+  "ollama_version": "0.40.19",
+  "outcome_counts": {
+    "candidate_error": 0,
+    "fail": 0,
+    "infrastructure_error": 0,
+    "pass": 1,
+    "timeout": 0,
+    "unjudged": 0,
+    "unsupported": 0
+  },
+  "passes": 1,
+  "provider_observation_phases": [
+    "post",
+    "pre"
+  ],
+  "publication_eligible": false,
+  "request_http_content_sha256": "4a5a292291ba22f10354b948144bc8abaa3190dae0f409017e2da6f024c279cd",
+  "requested_sampling_settings": {},
+  "revision": "90081c2ad859c3ede08d7355fb166719f97bf364",
+  "run_summary_sha256": "d81047e6e620849e7ca119f61682b458427706f2d7b55c971f55540cf161f31d",
+  "schema": "graybench_ollama_walkthrough_v6_v1",
+  "score_status": "development_only",
+  "script_sha256": "8f6dcc159e23fd8f84bc2ec4ec658515d398fa963d15643ebd6fe831e09ddb99",
+  "setup_sha256": "94b4c4fd729a8ea530ddafe89b0b195ab33e8dfcacaa7ce600fa478c77d649e2",
+  "source_archive_sha256": "11c67ccab9176d4522db28fcd528efeaa0f68e3555a92df2a9a240726e4761bb",
+  "suite": "hard",
+  "task_id": "qiskitHumanEval/0",
+  "task_text_matches_delivered_request": true,
+  "track": "native",
+  "usage": {
+    "eval_count": 1748,
+    "prompt_eval_cached_count": 0,
+    "prompt_eval_count": 51
+  }
+}

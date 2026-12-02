@@ -183,6 +183,9 @@ gb ledger-bundle-verify "$run_dir/bundle" --expected-manifest-digest "$bundle_di
 
 The summary reports the outcome and coverage for this one development task.
 For a larger experiment, use the [full-suite and paired-run setup](../README.md).
+The current v6 walkthrough ran end to end on local Ollama. Windows and
+Linux verified the exported bundle against its recorded manifest digest.
+[Walkthrough evidence](../docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#version-6-walkthrough)
 
 ## Run a provider batch
 
