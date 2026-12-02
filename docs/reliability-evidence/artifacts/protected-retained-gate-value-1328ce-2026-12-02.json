@@ -1,0 +1,235 @@
+{
+  "archived_input_sha256": "cda1f4842f0f8bcdff66e82474abd46b2136f596c4e140d5a9a62243fbf0e933",
+  "archived_plan_and_report": {
+    "basis": {
+      "folder": "controlled-basis-proof-final-20261128",
+      "plan_sha256": "bafbdb06f10e6c19f6640961a81f83dc3f3670a4af9c35341df1ec32a1aaaee0",
+      "report_sha256": "dcf62e2bef1fe004cb274ff0c2e65c3ed73b61df600293bbf537f1b7a819ee63"
+    },
+    "fixed": {
+      "folder": "fixed-gate-host-proof-pauli-20261128",
+      "plan_sha256": "ff3f0f505857ef464e3334753875a8ac76435af88ce479be2365ec00f1bead61",
+      "report_sha256": "631e9a09b633c8463bcb5137983f5873ae88980f05ed319dac274174abd09b6e"
+    },
+    "sequence": {
+      "folder": "circuit-sequences-host-proof-20261128",
+      "plan_sha256": "5e108301e48de3b23cda470169c4365032c6f5762cbf2acfbcc0b8177b44d23f",
+      "report_sha256": "5cd51238369fe822bb2568b6df7a1818a266d70a2b42ef01944a9f8342fc00d9"
+    },
+    "value": {
+      "folder": "quantum-output-host-proof-final-20261128",
+      "plan_sha256": "e7951961e55fd2ac9ae881dcf2f87cf4ba44c6f5994d5ad5f57714c0cc70c21a",
+      "report_sha256": "0dd50c220a3c9f39017a99495878a3fe31b2d68490e449a11baf8548f4c7b868"
+    }
+  },
+  "auditor_sha256": "4843a921db31684e3aa9a3136a9fc4125a0c0bc6ef618250e62d082d0c6ada37",
+  "cards_without_controls_in_reconciled_packets": 108,
+  "control_cards": 46,
+  "control_log_sha256": "2bab7b2fa05f635a7a2d003c8bd751fb2d9afe7ed5a5fc6ec36fa1f283b95879",
+  "controls": 102,
+  "cross_platform_review_receipt_sha256": "f11db52276321dc8ffc48764f3a706846f2f437ebd9fd1f336c642922acbac37",
+  "current_review_packet_sha256": "ad45479d5258fde0b3517ff2baab8220bcd84e3174254d6711ca3553e41175ea",
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "executed_on": "Linux",
+  "matches": 102,
+  "outcomes": {
+    "hard/qiskitHumanEval/10": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/105": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/106": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/107": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/118": {
+      "fail": 2,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/17": {
+      "fail": 2,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/39": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/4": {
+      "fail": 2,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/42": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/44": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/5": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/57": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/58": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/59": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/60": {
+      "fail": 2,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/69": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/70": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/83": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/84": {
+      "fail": 2,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/87": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/89": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/90": {
+      "fail": 1,
+      "pass": 1
+    },
+    "hard/qiskitHumanEval/92": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/10": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/105": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/106": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/107": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/118": {
+      "fail": 2,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/17": {
+      "fail": 2,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/39": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/4": {
+      "fail": 2,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/42": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/44": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/5": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/57": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/58": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/59": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/60": {
+      "fail": 2,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/69": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/70": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/83": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/84": {
+      "fail": 2,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/87": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/89": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/90": {
+      "fail": 1,
+      "pass": 1
+    },
+    "normal/qiskitHumanEval/92": {
+      "fail": 1,
+      "pass": 1
+    }
+  },
+  "plan_sha256": "ae4f452ca93cd98d4bbcc7296f49185b3d85f27f4b53b158c1b98db7419febf7",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_linked": 56,
+  "schema": "frozen-retained-gate-value-controls-v1",
+  "target_sha256": "2a0092379d33474eba0f6ac07039741ad32b3d44c007248d806293e93f61bacb",
+  "unexpected_outcomes": [],
+  "unsigned_notes_sha256": "7e4666c1183de66c77d7bc156e2c1ef1cdea84ceef32113d6176929629a26de7",
+  "updated_worklist_sha256": "eb355387d1d81297bc9e12df31f92986862526e7580e28200b2313308e0e987c",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "windows_rebuilt_archive_selection": true
+}

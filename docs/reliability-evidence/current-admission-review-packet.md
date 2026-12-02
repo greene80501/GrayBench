@@ -1247,3 +1247,26 @@ and Windows reproduced the verdicts and unsigned notes. The reconciled
 worklist has 154 offline cards without targeted control receipts.
 [Control runner](audit_rotation_controls.py) ·
 [Rotation verification receipt](artifacts/protected-rotation-controls-1328ce-2026-12-02.json)
+
+## Retained gate and quantum value controls
+
+The current Protected judge replayed 102 authored candidates from four
+retained worker archives. It accepted 46 valid controls and rejected 56
+deliberately wrong answers across 46 Normal and Hard cards. The archive
+selection checked the historical plan and report hashes, candidate bytes,
+source task identity and recorded verdict before generating the current
+control plan.
+
+The 56 requirement links include gate counts, complete operator action,
+direct output basis, control and spectator placement, and logical quantum
+values. Windows rebuilt the archive selection byte for byte and reproduced
+the sealed verdicts and unsigned notes. All checks made zero model requests.
+The reconciled worklist has 108 cards without targeted control receipts.
+[Archive replay runner](audit_retained_gate_value_controls.py) ·
+[Gate and value verification receipt](artifacts/protected-retained-gate-value-1328ce-2026-12-02.json)
+
+Build the allowed candidate selection with the runner's `stage ARCHIVE_ROOT
+OUTPUT` command. Name the output `retained-gate-value-controls.json` and
+place it beside a copy of the runner and its support scripts. The `plan`,
+`run` and `verify` commands use the two frozen setups, coverage file and
+pinned dataset cache.
