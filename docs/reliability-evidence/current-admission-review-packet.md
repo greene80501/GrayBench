@@ -194,6 +194,22 @@ card and how its controls were reserved before execution. These counts
 measure the planned replay.
 [Replay plan receipt](artifacts/retained-recipe-breadth-plan-2026-12-01.json)
 
+The Linux sandbox replay completed all 23 batches with 128 expected passes
+and 242 expected failures. Every recorded control matched its frozen
+case and judge identities. Windows verified the aggregate receipt against
+the 46 reserved cards and all 370 expected outcomes. The replay used
+authored controls and made no model requests.
+[Completed replay receipt](artifacts/retained-recipe-breadth-completed-2026-12-01.json)
+
+The schema 3 review packet joins these 370 controls with the 164 already
+verified under the same frozen plans. Its 534 controls cover 62 of the
+286 offline cards. Rebuilding the packet reproduced all 38 files. Existing
+requirement maps bind 160 public clauses on 36 cards to the latest receipts,
+including the conditional-preparation and known-finding controls. The
+packet has 224 offline cards without current controls and 250 without
+unsigned clause notes. Independent assessment remains pending.
+[Expanded packet receipt](artifacts/retained-recipe-breadth-coverage-2026-12-01.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service
@@ -837,6 +853,16 @@ include two legacy canonical graph cases for Task 116's unsupported
 has its own sandbox control log above. The two added Schmidt audit
 regression cases passed in separate Linux and Windows runs.
 [Full current-engine regression](artifacts/full-engine-8246869-2026-12-01.json)
+
+## Windows OpenQASM regression
+
+The Windows run without the qualification dependency group failed a
+Task 94 check because `openqasm3` was missing. A fresh Python 3.12.14
+environment synced from `uv.lock` with the qualification group passed all
+33 circuit-representation tests. It used Qiskit 2.4.2, OpenQASM 3 package
+0.5.0, and Qiskit’s OpenQASM 3 importer 0.5.0. The full regression command in
+the engine README includes that dependency group.
+[Windows OpenQASM receipt](artifacts/windows-qasm-qualification-2026-12-01.json)
 
 ## Current Bell and one-qubit controls
 

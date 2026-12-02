@@ -1,0 +1,25 @@
+{
+  "affected_suite": "tests/test_circuit_representation_revisions.py",
+  "dependency_group": "qualification",
+  "focused_counts": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 33
+  },
+  "focused_junit_sha256": "a8f15ea8a233440ad0c50f72f5f06584aa009a05dbe23c2fb7bc41eb5d6b59b9",
+  "lock_sha256": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2",
+  "locked_package_versions": {
+    "openqasm3": "0.5.0",
+    "qiskit": "2.4.2",
+    "qiskit-qasm3-import": "0.5.0"
+  },
+  "original_reproduction": {
+    "failure": "PackageNotFoundError: openqasm3",
+    "test": "test_representation_references_and_alternatives[normal-94]"
+  },
+  "provider_requests": 0,
+  "python_version": "3.12.14",
+  "schema": "graybench_windows_qasm_qualification_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3"
+}
