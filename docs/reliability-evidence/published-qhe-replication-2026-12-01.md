@@ -265,7 +265,7 @@ the frozen plan and verified every receipt. The experiment made zero
 model requests. [Checker invocation receipt](artifacts/published-qhe-replication-2026-12-01/gemini-normal-invocation-replay.json)
 
 ```sh
-python docs/reliability-evidence/replay_gemini_normal_invocation.py verify \
+python docs/reliability-evidence/replay_qhe_normal_invocation.py verify \
   REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY
 ```
 
@@ -349,6 +349,20 @@ matched all 715 receipts to the frozen inputs and independently
 recomputed both paired contrasts. The replay made zero provider requests.
 [Invocation diagnostic](artifacts/published-qhe-replication-2026-12-01/gemma-normal-invocation-diagnostic.json) ·
 [Receipt verification](artifacts/published-qhe-replication-2026-12-01/gemma-normal-invocation-verified.json)
+
+Applying both changes from the Gemini experiment to the full shared Gemma
+cohort reproduced every published label, with 492 passes and 223 non-passes.
+All 171 answers that passed only in the earlier load-only replay carried
+the same published missing IBM Runtime error. The joint replay uses the
+same dependency-removal image and no-check worker as the Gemini experiment.
+Linux executed 715 isolated calls, and Linux and Windows verified the
+plan and receipts. No model API calls were made.
+[Gemma joint replay](artifacts/published-qhe-replication-2026-12-01/gemma-normal-joint-invocation-replay.json)
+
+```sh
+python docs/reliability-evidence/replay_qhe_normal_invocation.py verify \
+  REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY --archive-model gemma --joint-only
+```
 
 ## Completed Gemma Hard follow-up
 

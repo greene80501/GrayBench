@@ -1,4 +1,4 @@
-"""Test the effect of omitting the explicit check on saved Gemini Normal answers."""
+"""Test the effect of omitting the explicit check on saved Qiskit HumanEval Normal answers."""
 
 import argparse
 from collections import Counter
@@ -13,10 +13,12 @@ parser.add_argument("mode", choices=("plan", "run", "verify"))
 parser.add_argument("archive", type=Path)
 parser.add_argument("worker", type=Path)
 parser.add_argument("output", type=Path)
+parser.add_argument("--archive-model", choices=("gemini", "gemma"), default="gemini")
+parser.add_argument("--joint-only", action="store_true")
 args = parser.parse_args()
 
 from audit_published_replication import (
-    Evidence, IMAGE, OFFLINE_IDS, RELEASE, SOURCE_MANIFEST_SHA256, WORKER_SHA256,
+    ARCHIVES, Evidence, IMAGE, OFFLINE_IDS, RELEASE, SOURCE_MANIFEST_SHA256, WORKER_SHA256,
     contrast, dataset, matched_replay, require, task_id,
 )
 from audit_qhe_published_test_logs import read_published, recorded_category
@@ -44,11 +46,12 @@ manifest = evidence.json("source/manifest.json")
 require(evidence.hashes["source/manifest.json"] == SOURCE_MANIFEST_SHA256
         and manifest["revision"] == RELEASE, "Published source manifest differs")
 files = {f"source/{item['path']}": item["sha256"] for item in manifest["files"]}
-for name in ("normal-tasks.json", "normal-answers.json", "gemini-3.6-flash-normal-flags.json"):
+display, slug = ARCHIVES[args.archive_model]
+for name in ("normal-tasks.json", "normal-answers.json", f"{slug}-normal-flags.json"):
     read_published(evidence, files, f"source/{name}")
 tasks = dataset(evidence, "normal")
-baseline, _ = matched_replay(evidence, "normal", tasks, "gemini")
-answers = evidence.json("source/normal-answers.json")["models"]["Gemini 3.6 Flash"]
+baseline, _ = matched_replay(evidence, "normal", tasks, args.archive_model)
+answers = evidence.json("source/normal-answers.json")["models"][display]
 worker = args.worker.read_bytes()
 require(hash_bytes(worker) == WORKER_SHA256 and worker.count(CALL) == 1, "Worker anchor differs")
 load_only = worker.replace(CALL, OMIT, 1)
@@ -59,7 +62,7 @@ for number in sorted(OFFLINE_IDS):
     key = task_id(number)
     for sample, answer in enumerate(answers[key]):
         stem = f"normal-{number:03d}-{sample}"
-        before = evidence.json(f"archived/gemini/verdicts/{stem}.json")
+        before = evidence.json(f"archived/{args.archive_model}/verdicts/{stem}.json")
         payload = {
             "protocol": "qhe-native-worker-v1", "suite": "normal", "code": answer["code"],
             "public_prefix": "", "entry_point": tasks[key]["entry_point"], "test": tasks[key]["test"],
@@ -71,7 +74,8 @@ for number in sorted(OFFLINE_IDS):
         arms = ["joint"]
         if answer["passed"] and before["status"] != "pass":
             require(before["phase"] == "test", f"Unexpected failure phase: {stem}")
-            arms.append("invocation_only")
+            if not args.joint_only:
+                arms.append("invocation_only")
         records[stem] = {
             "payload_sha256": digest, "original_status": before["status"],
             "published_pass": answer["passed"], "published_category": recorded_category(answer),
@@ -79,10 +83,12 @@ for number in sorted(OFFLINE_IDS):
         }
         payloads[stem] = payload
 
-require(len(records) == 715 and sum("invocation_only" in r["arms"] for r in records.values()) == 103,
+call_count = sum(len(record["arms"]) for record in records.values())
+expected_count = len(records) + (0 if args.joint_only else baseline["paired_verdicts"]["published_only"])
+require(len(records) == 715 and call_count == expected_count,
         "Frozen case counts differ")
 plan = {
-    "suite": "normal", "model": "gemini-3.6-flash", "published_revision": RELEASE,
+    "suite": "normal", "model": slug, "published_revision": RELEASE,
     "source_manifest_sha256": SOURCE_MANIFEST_SHA256, "input_receipts_sha256": identity(evidence.hashes),
     "images": IMAGES, "original_worker_sha256": WORKER_SHA256,
     "load_only_worker_sha256": hash_bytes(load_only), "records": records, "provider_calls": 0,
@@ -92,7 +98,7 @@ if args.mode == "plan":
     args.output.mkdir()
     (args.output / "cases").mkdir()
     save(frozen, plan)
-    print(f"Frozen {len(records)} Normal payloads and 818 isolated worker calls.", flush=True)
+    print(f"Frozen {len(records)} Normal payloads and {call_count} isolated worker calls.", flush=True)
     sys.exit()
 require(frozen.read_bytes() == canonical(plan), "Frozen plan differs")
 
@@ -144,7 +150,7 @@ for stem, case in records.items():
         result = read_case(stem, "invocation_only")
         invocation[(result["status"], result["phase"])] += 1
 report = {
-    "schema": "graybench_qhe_gemini_normal_invocation_diagnostic_v1",
+    "schema": f"graybench_qhe_{args.archive_model}_normal_invocation_diagnostic_v1",
     "frozen_plan_sha256": hash_bytes(frozen.read_bytes()),
     "receipt_set_sha256": identity({name: hash_bytes((args.output / "cases" / name).read_bytes())
                                     for name in sorted(expected)}),

@@ -1,0 +1,29 @@
+{
+  "summary_sha256": "0fb788a8e1ddbc32683b3fdab141820bb21c3bb195f870fb4b03bbdcc2dc7198",
+  "verification": {
+    "frozen_plan_sha256": "ee69881a64bba77d2804175c51d9548ef1e911bcf395d44e19b2caed8cd86970",
+    "historical_runner_proven": false,
+    "invocation_only_on_published_pass_test_failures": [],
+    "isolated_worker_calls": 715,
+    "joint_remaining_disagreements": [],
+    "joint_vs_published": {
+      "both_nonpassing": 223,
+      "both_pass": 492,
+      "graybench_only": 0,
+      "published_only": 0
+    },
+    "original_replay_vs_published": {
+      "both_nonpassing": 209,
+      "both_pass": 58,
+      "graybench_only": 14,
+      "published_only": 434
+    },
+    "provider_requests": 0,
+    "receipt_set_sha256": "27172fa8bfd087734124c49e0b22c9655e54a5b553554f5deae4cb973b4e2e5e",
+    "schema": "graybench_qhe_gemma_normal_invocation_diagnostic_v1"
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}
