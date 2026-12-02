@@ -21,7 +21,8 @@ from graybench.holdout_admission import (
 )
 from graybench.holdout_preflight import PreparedHoldoutPreflight, replay_holdout_preflight
 from graybench.holdout_review import load_holdout_review_target
-from graybench.identity import identity
+from graybench.identity import canonical, identity
+from graybench.ledger import StateError
 from graybench.native_cohort import task_key
 from graybench.providers import adapter
 
@@ -130,5 +131,13 @@ def build_holdout_setup(name, model, verified: VerifiedHoldout, *, repeats=1, ca
         capability_probes=capability_probes,
     )
     reject_model_credential(model, setup.model_dump(mode="json"), "holdout campaign setup")
+    setup.validate_for_run(verified)
+    return setup
+
+
+def replay_holdout_setup(ledger, run, verified: VerifiedHoldout):
+    setup = HoldoutCampaignSetup.model_validate_json(canonical(ledger.context(run)["setup"]))
+    if setup.protocol != ledger.protocol(run):
+        raise StateError("Stored holdout setup differs from the ledger protocol")
     setup.validate_for_run(verified)
     return setup

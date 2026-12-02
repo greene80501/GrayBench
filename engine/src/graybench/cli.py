@@ -88,7 +88,9 @@ from graybench.holdout_campaign import (
     HoldoutCampaignSetup,
     build_holdout_setup,
     replay_campaign_admission,
+    replay_holdout_setup,
 )
+from graybench.holdout_comparison import freeze_holdout_comparison, replay_holdout_comparison
 from graybench.holdout_preflight import (
     DEFAULT_EXTRACTION as HOLDOUT_PREFLIGHT_EXTRACTION,
 )
@@ -652,8 +654,8 @@ def _holdout_admission(args):
     return {**result, "target_digest": target.digest, "publication_eligible": False}
 
 
-def _holdout_campaign(args):
-    verified = replay_campaign_admission(
+def _replay_campaign_admission(args):
+    return replay_campaign_admission(
         args.holdout,
         args.cache,
         args.report,
@@ -666,6 +668,10 @@ def _holdout_campaign(args):
         args.review,
         development=args.development,
     )
+
+
+def _holdout_campaign(args):
+    verified = _replay_campaign_admission(args)
     if args.command == "holdout-campaign-plan":
         setup = build_holdout_setup(
             args.name,
@@ -702,11 +708,7 @@ def _holdout_campaign(args):
         raise ValueError("Ledger does not exist")
     if args.command == "holdout-campaign-verify":
         with closing(Ledger(args.ledger, readonly=True)) as ledger:
-            context = ledger.context(args.run_id)
-            setup = HoldoutCampaignSetup.model_validate_json(canonical(context["setup"]))
-            if setup.protocol != ledger.protocol(args.run_id):
-                raise StateError("Stored holdout setup differs from the ledger protocol")
-            setup.validate_for_run(verified)
+            replay_holdout_setup(ledger, args.run_id, verified)
             return {
                 "summary": ledger.summary(args.run_id),
                 "admission_verified": True,
@@ -722,6 +724,53 @@ def _holdout_campaign(args):
             max_steps=args.max_steps,
             holdout=verified,
         )
+
+
+def _holdout_comparison(args):
+    verified = _replay_campaign_admission(args)
+    with (
+        closing(Ledger(args.left_ledger, readonly=True)) as left,
+        closing(Ledger(args.right_ledger, readonly=True)) as right,
+    ):
+        runs = (left, args.left_run, right, args.right_run)
+        if args.command == "holdout-comparison-plan":
+            plan = freeze_holdout_comparison(
+                verified,
+                *runs,
+                seed=args.seed,
+                resamples=args.resamples,
+                confidence=args.confidence,
+                configuration_comparison=args.configuration_comparison,
+            )
+            with args.plan_file.open("xb") as stream:
+                stream.write(canonical(plan.model_dump(mode="json")))
+            return {
+                "plan_digest": plan.digest,
+                "provider_requests": 0,
+                "publication_eligible": False,
+            }
+        raw = args.plan_file.read_bytes()
+        plan = ComparisonPlan.model_validate_json(raw)
+        if raw != canonical(plan.model_dump(mode="json")):
+            raise ValueError("Use the exact canonical holdout comparison plan")
+        report = replay_holdout_comparison(verified, plan, *runs)
+    payload = canonical(report)
+    check = args.command == "holdout-compare-verify"
+    if check:
+        if args.comparison_report.read_bytes() != payload:
+            raise ValueError("Saved holdout comparison differs from the verified replay")
+    else:
+        with args.comparison_report.open("xb") as stream:
+            stream.write(payload)
+    return {
+        "status": report["status"],
+        "plan_digest": plan.digest,
+        "holdout_by_suite": report["holdout_by_suite"],
+        "report_sha256": hashlib.sha256(payload).hexdigest(),
+        "verified": check,
+        "provider_requests": 0,
+        "publication_eligible": False,
+    }
 
 
 def main():
@@ -806,6 +855,16 @@ def main():
         "holdout-campaign-verify",
         help="Replay admission and check a private campaign ledger offline",
     )
+    holdout_comparison_plan = commands.add_parser(
+        "holdout-comparison-plan", help="Bind two admitted runs before dispatch"
+    )
+    holdout_compare = commands.add_parser(
+        "holdout-compare", help="Compare both suites from complete admitted holdout runs"
+    )
+    holdout_compare_verify = commands.add_parser(
+        "holdout-compare-verify", help="Verify a saved private comparison report offline"
+    )
+    holdout_comparisons = (holdout_comparison_plan, holdout_compare, holdout_compare_verify)
     for operation in (
         admission_target,
         admission_verify,
@@ -813,6 +872,7 @@ def main():
         holdout_create,
         holdout_run,
         holdout_campaign_verify,
+        *holdout_comparisons,
     ):
         for name in (
             "holdout",
@@ -832,6 +892,7 @@ def main():
         holdout_create,
         holdout_run,
         holdout_campaign_verify,
+        *holdout_comparisons,
     ):
         operation.add_argument("allowed_signers", type=Path)
         operation.add_argument(
@@ -864,6 +925,18 @@ def main():
         operation.add_argument("run_id")
     holdout_run.add_argument("--docker", default="docker")
     holdout_run.add_argument("--max-steps", type=int)
+    for operation in holdout_comparisons:
+        operation.add_argument("left_ledger", type=Path)
+        operation.add_argument("left_run")
+        operation.add_argument("right_ledger", type=Path)
+        operation.add_argument("right_run")
+        operation.add_argument("plan_file", type=Path)
+    holdout_comparison_plan.add_argument("--seed", type=int, required=True)
+    holdout_comparison_plan.add_argument("--resamples", type=int, default=10000)
+    holdout_comparison_plan.add_argument("--confidence", type=float, default=0.95)
+    holdout_comparison_plan.add_argument("--configuration-comparison", required=True)
+    for operation in (holdout_compare, holdout_compare_verify):
+        operation.add_argument("comparison_report", type=Path)
     abandonment_plan = commands.add_parser(
         "abandonment-plan", help="Freeze an incomplete ledger snapshot for terminal abandonment"
     )
@@ -1642,6 +1715,11 @@ def main():
     }:
         try:
             result = _holdout_campaign(args)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            parser.error(str(exc))
+    elif args.command in {"holdout-comparison-plan", "holdout-compare", "holdout-compare-verify"}:
+        try:
+            result = _holdout_comparison(args)
         except (OSError, ValueError, sqlite3.Error) as exc:
             parser.error(str(exc))
     elif args.command == "baseline-audit":

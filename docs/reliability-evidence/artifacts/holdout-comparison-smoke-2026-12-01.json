@@ -1,0 +1,42 @@
+{
+  "attempts_per_run": [
+    2,
+    2
+  ],
+  "combined_difference": 0.0,
+  "commitment_sha256": "caf96f3b5155537df18fbbc05cc6ba5a24daf26da57352ba050c21e54a9a0e74",
+  "comparison_report_sha256": "111732ae9ebf05560c54e0d2422f310e3c53544135d88066b9457dc97aab1643",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "fixture_sha256": "e4b242c1e0a5f6e61103306c78befe93c887651e246b14178551b71ed25ff860",
+  "hosted_provider_requests": 0,
+  "late_plan_rejected": true,
+  "loopback_generation_requests": 4,
+  "loopback_metadata_requests": 32,
+  "plan_digest": "bb9da5c9b262f441a7f45c5ab8d72b86b21a3439feb2d30c6de9ebef956d1c0d",
+  "preregistration": "disposable_local_authority",
+  "public_request_bodies_exact": true,
+  "publication_eligible": false,
+  "run_ids": [
+    "be96921307624a268c0e18dcd2598064",
+    "cc7515676b154f19a005e4f14b519d20"
+  ],
+  "schema": "graybench_private_holdout_comparison_smoke_v1",
+  "scope": "synthetic variant pair and two loopback model identities",
+  "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "suite_differences": {
+    "hard": -1.0,
+    "normal": 1.0
+  },
+  "swapped_ledgers_rejected": true,
+  "timestamp_ordering": "timestamp_bound_before_recorded_attempts",
+  "timestamp_query_nonce_verified": true,
+  "timestamp_report_sha256": "d40ba317de6cfd810ce29374f0dff345cd307b4ebd91a89885023857f5e36d5b",
+  "timestamp_verifier_sha256": "7694df9e7d253a7dede5ac5e1ed804db0af66d9f0efc278d3508d09f11952b17",
+  "windows_offline_report_matches": true,
+  "windows_regression": {
+    "junit_sha256": "9b1c7976b959c3eaddf9892da38f0ec51b14259d986281b4db3a0697bd86ffa1",
+    "passed": 53,
+    "skipped": 6
+  },
+  "windows_timestamp_verification_matches": true
+}

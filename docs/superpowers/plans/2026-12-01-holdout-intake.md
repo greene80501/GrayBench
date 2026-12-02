@@ -43,3 +43,10 @@ Implement the dataset separation check in [the reliability plan](../../RELIABILI
 - [x] Use the verified admission digest to bind a private cohort, immutable judge configuration and public request roster in a new campaign scope.
 - [x] Check the evidence again before dispatch or resume. Reuse the existing generation and judgment ledgers and keep private inputs out of provider requests.
 - [x] Verify with a local recording endpoint that a mismatched admission stops before any requests and that a complete run executes and reports both suites.
+
+## Paired comparisons
+
+- [x] Freeze the ordered comparison runs, their creation events and contexts before either records an attempt. Reuse the same admitted cohort, judge, parser and paired request audit.
+- [x] Replay the signed cohort and both immutable contexts before scoring. Report Normal and Hard paired effects separately and retain the combined family statistic.
+- [x] Verify saved report bytes and reuse the timestamp commitment workflow for the bound runs.
+- [x] Test the complete two-model workflow on a recording local endpoint and verify the report from a second host.

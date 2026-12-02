@@ -16,7 +16,7 @@ from graybench.binary_comparison import (
     validate_binary_plan,
 )
 from graybench.bundle_signature import read_regular_file
-from graybench.comparison import ComparisonPlan, validate_plan
+from graybench.comparison import ComparisonPlan, capture_holdout_run, validate_plan
 from graybench.fs_paths import executable_on_absolute_path
 from graybench.identity import canonical
 from graybench.ledger import Ledger
@@ -162,21 +162,28 @@ def verify_timestamp(committed_bytes, receipt, trusted_ca, executable, *, query=
     }
 
 
-def ledger_snapshot(path, run, expected):
+def ledger_snapshot(path, run, expected, *, holdout_run=None):
     with closing(Ledger(path, readonly=True)) as ledger:
         ledger.db.execute("BEGIN")
         checked = ledger.verify()
         manifest = ledger.protocol_manifest_digest(run)
         if manifest != expected.digest:
             raise ValueError("Recorded run differs from the timestamped protocol")
-        created = ledger.db.execute(
-            "SELECT e.digest FROM events e JOIN blobs b ON e.payload=b.digest "
-            "WHERE json_extract(CAST(b.content AS TEXT), '$.kind')='run_created' "
-            "AND json_extract(CAST(b.content AS TEXT), '$.run_id')=?",
-            (run,),
-        ).fetchall()
-        if len(created) != 1:
-            raise ValueError("Cannot bind the run creation event")
+        if holdout_run is not None:
+            actual = capture_holdout_run(ledger, run)
+            if actual != holdout_run:
+                raise ValueError("Run differs from the frozen holdout run identity")
+            creation = actual.creation_event_digest
+        else:
+            created = ledger.db.execute(
+                "SELECT e.digest FROM events e JOIN blobs b ON e.payload=b.digest "
+                "WHERE json_extract(CAST(b.content AS TEXT), '$.kind')='run_created' "
+                "AND json_extract(CAST(b.content AS TEXT), '$.run_id')=?",
+                (run,),
+            ).fetchall()
+            if len(created) != 1:
+                raise ValueError("Cannot bind the run creation event")
+            creation = created[0]["digest"]
         stamps = [
             datetime.fromisoformat(row["started_at"])
             for row in ledger.db.execute(
@@ -191,7 +198,12 @@ def ledger_snapshot(path, run, expected):
         return {
             "run_id": run,
             "protocol_digest": manifest,
-            "creation_event_digest": created[0]["digest"],
+            "creation_event_digest": creation,
+            **(
+                {"execution_context_digest": actual.execution_context_digest}
+                if holdout_run is not None
+                else {}
+            ),
             "ledger_chain_head": checked["chain_head"],
             "attempts": len(stamps),
             "first_recorded_attempt_utc": first.isoformat() if first is not None else None,
@@ -216,7 +228,11 @@ def load_plan(plan_bytes):
 def comparison_snapshots(plan, left, a, right, b):
     if a == b:
         raise ValueError("A timestamped comparison requires two distinct run identities")
-    return [ledger_snapshot(left, a, plan.left), ledger_snapshot(right, b, plan.right)]
+    runs = getattr(plan, "holdout_runs", None) or (None, None)
+    return [
+        ledger_snapshot(left, a, plan.left, holdout_run=runs[0]),
+        ledger_snapshot(right, b, plan.right, holdout_run=runs[1]),
+    ]
 
 
 def commitment_record(plan, plan_bytes, runs):
@@ -225,7 +241,13 @@ def commitment_record(plan, plan_bytes, runs):
         "plan_sha256": sha256(plan_bytes),
         "plan_digest": plan.digest,
         "runs": [
-            {key: row[key] for key in ("run_id", "protocol_digest", "creation_event_digest")}
+            {
+                key: row[key]
+                for key in (
+                    "run_id", "protocol_digest", "creation_event_digest", "execution_context_digest"
+                )
+                if key in row
+            }
             for row in runs
         ],
     }

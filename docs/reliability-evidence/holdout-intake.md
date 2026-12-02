@@ -261,3 +261,46 @@ Linux report without contacting the endpoint. Independently authored
 tasks, authentic reviews and preregistered timing remain necessary for a
 release comparison.
 [Campaign verification receipt](artifacts/holdout-campaign-smoke-2026-12-01.json)
+
+## Compare two admitted model runs
+
+Create the two campaign ledgers first. Freeze their comparison before either
+has an attempt. GrayBench records the two run IDs in order and binds each
+creation event and execution context. It requires the same admission,
+tasks, judge, parser, retry policy and sample count. The comparison records
+the two requests' controls and provider envelope differences.
+
+```bash
+pair=(LEFT.sqlite LEFT_RUN RIGHT.sqlite RIGHT_RUN COMPARISON.json)
+uv run --locked --extra dataset graybench holdout-comparison-plan "${inputs[@]}" "${pair[@]}" \
+  --seed 19 --configuration-comparison "Document the model and generation settings." "${reviews[@]}"
+```
+
+Use the [timestamp commitment workflow](comparison-preregistration.md) with
+`COMPARISON.json` and the same ordered ledgers and runs before dispatch. The
+commitment includes both execution context digests. Keep the trusted
+authority's receipt with the plan. The timing verifier compares the
+receipt's time and declared accuracy with the first recorded attempt.
+
+After generation and judgment, use the same proof inputs and pair to create
+and verify the report offline.
+
+```bash
+uv run --locked --extra dataset graybench holdout-compare "${inputs[@]}" "${pair[@]}" RESULTS.json "${reviews[@]}"
+uv run --locked --extra dataset graybench holdout-compare-verify "${inputs[@]}" "${pair[@]}" RESULTS.json "${reviews[@]}"
+```
+
+Both suites remain unscored until both ledgers are complete. The report
+shows each side's pass@1 and the paired difference for Normal and Hard.
+It also reports the combined estimate with both variants kept together
+per family. A single-family run leaves bootstrap intervals unavailable.
+Report verification rebuilds the exact bytes. Keep the timing verification
+separately with the report for independent review.
+
+The synthetic comparison recorded four generation requests, each matching
+its frozen public body. One fixture passed Normal and the other passed
+Hard, yielding opposite suite effects and a zero combined difference.
+A disposable timestamp authority signed the commitment before any
+recorded attempts. Linux and Windows replayed the same report and timing.
+The regression included existing family and exact-binary comparisons.
+[Paired comparison verification receipt](artifacts/holdout-comparison-smoke-2026-12-01.json)
