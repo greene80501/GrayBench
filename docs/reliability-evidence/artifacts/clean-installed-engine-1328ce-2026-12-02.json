@@ -1,0 +1,163 @@
+{
+  "build": "uv build --wheel --offline from git archive",
+  "cli_module_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "commit": "6b7e3c308c642adc42b25d69a3805c06edebbb0a",
+  "console_help_verified_on": [
+    "Linux"
+  ],
+  "engine_archive_sha256": "d89abec39be6a4da723700a6e923d912d2230e25601a7390ed110365097141e2",
+  "historical_checks_with_current_wheel": {
+    "hard": {
+      "error": "ValueError: Native engine source changed",
+      "status": "rejected"
+    },
+    "normal": {
+      "error": "ValueError: Native engine source changed",
+      "status": "rejected"
+    },
+    "protected-hard": {
+      "error": "graybench.ledger.StateError: Protected adapter code changed",
+      "status": "rejected"
+    },
+    "protected-normal": {
+      "error": "graybench.ledger.StateError: Protected adapter code changed",
+      "status": "rejected"
+    }
+  },
+  "historical_judgments_in_old_artifacts": 114,
+  "historical_original_verification_receipt": "clean-installed-engine-98b88b9-2026-12-01.json",
+  "install": [
+    "uv sync --locked --offline --no-dev --no-install-project --extra dataset --extra qiskit",
+    "uv pip install --offline --no-deps from the same wheel on both platforms"
+  ],
+  "installed_replay_receipt_sha256": "1730b1b15cdf0bf35632968c6ac9e18433cc040a2b44337548db742befc56d3b",
+  "linux_smoke_receipt_sha256": "652a3baf7bd5990c488adf7fb86ce4c6c22511b53348dc8ed15dfb00bf44b3b3",
+  "lock_sha256": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2",
+  "new_isolated_controls": {
+    "native-hard": {
+      "controls_input_sha256": "1ad75486d88b9fe967dc1b8f9ee2cee2431b9616c5e66f112519fa33c589ba80",
+      "evidence_sha256": "648b810e10a196100b548da5f6908df24bef9ea522fb1e560dc2e7e498a996a1",
+      "extraction": "unique_entrypoint_fence_v7",
+      "offline_verification": [
+        "Linux",
+        "Windows"
+      ],
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "529475d5690941aa75f854bb2d4a2739b9a5412f2d3885d4821a345d6f8a16c6",
+      "sandbox_host": "Linux",
+      "setup_sha256": "855578a8e8d7a8c4dfcb326d358a31b14d2b012efac8aa424c8b281354ccc5c9",
+      "task_key": "hard/qiskitHumanEval/0"
+    },
+    "native-normal": {
+      "controls_input_sha256": "3d5fd83bc443c39691a3f72964f7a0adaafd28406a7ed068a354d5274d6b012e",
+      "evidence_sha256": "b98ee08cacce1e268ff0be1284dc9d9adee7677858d0370da0cdc4ee1fe4516d",
+      "extraction": "exact_prompt_suffix_v1",
+      "offline_verification": [
+        "Linux",
+        "Windows"
+      ],
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "f2ab2f56d3e2fd70c3b4a78d853d26f9364a82d96e14b9ac1015916b62b37628",
+      "sandbox_host": "Linux",
+      "setup_sha256": "73e8ef0b35228555f4c90affd568aa19a67d73cf7a365cf44c0d2724b1d8de0c",
+      "task_key": "normal/qiskitHumanEval/0"
+    },
+    "protected-hard": {
+      "controls_input_sha256": "c0ec5d61436fd69d6d3d2bac4bac54ec9a44ddc44877c9774ba1ba0b66903352",
+      "evidence_sha256": "272269cec3e0edae37d56c6577015db7f1530fa8464dcfc8dbf6e8f08d83f73a",
+      "extraction": "unique_entrypoint_fence_v6",
+      "offline_verification": [
+        "Linux",
+        "Windows"
+      ],
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "3460972b3ea5f73d56a26621c69d820617ea2808b00b574c2669d68e3c0f68d4",
+      "sandbox_host": "Linux",
+      "setup_sha256": "4554d34bbc475d61574c87b81910aa1e894ad3a3ee544fac4e7c1d9559e6b1c4",
+      "task_key": "hard/qiskitHumanEval/113"
+    },
+    "protected-normal": {
+      "controls_input_sha256": "382a79c41e1e68116ec6cd905f3983c7445db24783776ba4848e618600890e64",
+      "evidence_sha256": "00ac8da039d3204915dcdf0e4f4e43a0b681e56e33ceaf9d9f3527ac5a21ffed",
+      "extraction": "unique_entrypoint_fence_v6",
+      "offline_verification": [
+        "Linux",
+        "Windows"
+      ],
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "fb223395af5b097c686a626b16230f278f826e287f60786c1b5d3570166a0c66",
+      "sandbox_host": "Linux",
+      "setup_sha256": "c9d3828235027c3f3f1e131444717309a217b30b6948a69c18a1ec0f23982974",
+      "task_key": "normal/qiskitHumanEval/113"
+    }
+  },
+  "new_sandbox_controls": 8,
+  "package": {
+    "editable": false,
+    "installed_in_fresh_venv": true,
+    "package": "3.0.0a1",
+    "python": "3.12.14",
+    "qiskit": "2.4.2",
+    "source": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a"
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_installed_engine_replay_v2",
+  "sealed_native_controls": 572,
+  "sealed_native_design_sha256": "9ef729629f36427571f43d55a11813f76d193825f5b5a1ac86cd08796de65cee",
+  "sealed_native_suites": {
+    "hard": {
+      "bundle_manifest_sha256": "5fe368a569e86c4b1ad66a92c609d31d340d8f5f0ec162454f1492a506bd8852",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v7",
+      "ledger_chain": "bc29b991689818beea61c3b249bfaf06f4fe816b509460a78aa54c043df90070",
+      "plan_digest": "71776f253e095eb4e1bda78705ec983cd5ae1d707bdb26544b6134a46dd49362",
+      "tasks": 143,
+      "terminal_sha256": "604f85cdb9bad477331f1358f891adc408208c127202824c7856e4b1ffe7909a",
+      "terminal_state": "passed",
+      "unexpected": {}
+    },
+    "normal": {
+      "bundle_manifest_sha256": "62561b98530428a7a15e1e142f79b7463c6a573ed5e87edc5babd84a713c40e1",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "exact_prompt_suffix_v1",
+      "ledger_chain": "77b0eafc7f93271a54c54a981e5db1fedb16aad1db14687c7ec9adde39826408",
+      "plan_digest": "faff8d5101cdc74624fe6aae94fefa281916d64aa31cfdda5433722d4748ecb2",
+      "tasks": 143,
+      "terminal_sha256": "d4c9f0b259b065a5ab24f0b5936a246667490dc19cf4ebb7cf290f2c3df3b07a",
+      "terminal_state": "passed",
+      "unexpected": {}
+    }
+  },
+  "sealed_native_verification_platforms": [
+    "Linux",
+    "Windows"
+  ],
+  "wheel": "graybench_engine-3.0.0a1-py3-none-any.whl",
+  "wheel_sha256": "65c8e0cfcb6c78fe65a3c56426eca46235e53c6bd8112d8f5db6fb512071c952"
+}

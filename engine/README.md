@@ -91,6 +91,17 @@ successfully. Application Control stopped the generated unsigned
 `graybench.exe` launcher with error 4551 on that machine.
 [Installed-engine verification](../docs/reliability-evidence/artifacts/clean-installed-engine-98b88b9-2026-12-01.json)
 
+The engine at `6b7e3c3` was built as a wheel from the Git archive and installed
+with locked dependencies in fresh Linux and Windows environments. On both,
+`python -I -m graybench.cli` verified eight new sandbox verdicts, one accepted
+and one rejected in each track and suite. Linux ran the sandbox controls.
+Both installations also verified the sealed evidence for 572 Native controls.
+The current wheel rejected the four historical external-answer bundles because
+their engine or adapter identities differed. Those bundles retain the
+verification bound to their original release. The checks made zero model
+requests.
+[Current installed-engine verification](../docs/reliability-evidence/artifacts/clean-installed-engine-1328ce-2026-12-02.json)
+
 Run from this directory:
 
 ```sh
