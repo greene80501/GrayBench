@@ -50,3 +50,10 @@ Implement the dataset separation check in [the reliability plan](../../RELIABILI
 - [x] Replay the signed cohort and both immutable contexts before scoring. Report Normal and Hard paired effects separately and retain the combined family statistic.
 - [x] Verify saved report bytes and reuse the timestamp commitment workflow for the bound runs.
 - [x] Test the complete two-model workflow on a recording local endpoint and verify the report from a second host.
+
+## Release evidence
+
+- [x] Use sealed ledger snapshots for both score replay and timestamp verification.
+- [x] Recompute the supplied comparison from the private admission evidence. Block incomplete scoring, changed reports and unproven timestamp ordering.
+- [x] Produce and verify a compact, optionally signed manifest of exact evidence digests and aggregate results. Keep task text, responses and runtime paths in the controlled archive. Exclude credentials from evidence.
+- [x] Verify the archived synthetic pair with its original timestamp on Linux and Windows.

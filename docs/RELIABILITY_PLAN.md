@@ -227,6 +227,8 @@ Archive responses before scoring. Every rescoring is a new judgment of the same 
 
 A release bundle needs the protocol, task cards or controlled holdout metadata, commit, lockfiles, image digest, schedule, permitted requests/responses, selected-attempt provenance, verdict evidence, error ledger, exclusions, per-task metrics, uncertainty analysis and exact reproduction commands. A schema validator must reject contradictory manifests and incompatible comparisons.
 
+The [private comparison archive procedure](reliability-evidence/holdout-intake.md#archive-the-comparison-for-independent-replay) replays sealed ledgers, admission, comparison results and timestamp evidence before producing a compact manifest.
+
 ## 16. Implementation order and measurable gates
 
 These are proposed work packages, not claims of existing functionality. Estimates are engineering effort, excluding API queues, independent expert availability and extensive fresh dataset authoring. Quality gates take priority over calendar targets.

@@ -304,3 +304,47 @@ A disposable timestamp authority signed the commitment before any
 recorded attempts. Linux and Windows replayed the same report and timing.
 The regression included existing family and exact-binary comparisons.
 [Paired comparison verification receipt](artifacts/holdout-comparison-smoke-2026-12-01.json)
+
+## Archive the comparison for independent replay
+
+Export each ledger as a sealed snapshot after judging completes. Retain
+both bundles, the original private inputs and signatures, the comparison
+plan and report, and the timestamp query, response and trust policy in the
+controlled archive. Keep the exact engine source, dependency files and
+evaluator image available to reviewers.
+
+```bash
+uv run --locked graybench ledger-bundle LEFT.sqlite LEFT_BUNDLE
+uv run --locked graybench ledger-bundle RIGHT.sqlite RIGHT_BUNDLE
+release_inputs=(COMPARISON.json RESULTS.json LEFT_BUNDLE RIGHT_BUNDLE COMMITMENT.json RECEIPT.tsr TSA_TRUST.pem RELEASE.json)
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py freeze +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+```
+
+The tool replays admission, both sealed ledgers, the exact comparison report
+and the timestamp. It uses the same verified database copies for scores and
+timing. It requires both runs to be complete and the timestamp's stated
+accuracy window to end before the first recorded attempt. Pass
+`--openssl PATH` if OpenSSL is outside the absolute PATH.
+
+The compact manifest records aggregate results, requested model identifiers,
+and fingerprints for the evaluator, software and archived evidence. The
+raw tasks, candidate answers, private checks and endpoint addresses stay
+in the controlled archive. Verify recreates the exact manifest bytes. A
+reviewer may sign those bytes and a second operator may verify the signature
+against a separately provisioned signer list.
+
+```bash
+ssh-keygen -Y sign -f RELEASE_REVIEWER_KEY -n graybench-holdout-release-v1@github.com RELEASE.json
+uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify +  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" +  --approval RELEASE.json.sig RELEASE_SIGNERS RELEASE_REVIEWER
+```
+
+The manifest records technical evidence for review. Independent task
+authorship, signer and timestamp trust, and publication decisions require
+reviewer evidence and approval.
+
+Windows and Linux reproduced the same manifest from the archived synthetic
+pair. Both verified the disposable release signature and the retained
+timestamp query. The verifier rejected a changed report, swapped ledgers,
+a corrupted database, an altered publication claim and the wrong signer.
+[Archive verification receipt](artifacts/holdout-release-smoke-2026-12-01.json)
