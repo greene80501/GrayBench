@@ -1209,3 +1209,20 @@ controls matched their predeclared outcomes. Windows rebuilt the 14-file
 packet and reproduced the Linux notes for 34 clauses and six known
 findings. Independent assessment remains open.
 [Current Bell and one-qubit receipt](artifacts/compact-value-controls-current-2026-12-01.json)
+
+## Current Protected preflight
+
+The current engine completed the frozen offline Protected Normal and Hard
+plans with `unique_entrypoint_fence_v6`. Each suite matched 143 passing and
+143 failing authored controls, one of each for every offline task. Across
+both suites, 524 controls used recipe judges and 48 used fresh value calls.
+All 7,680 isolated value calls returned without a startup recheck.
+
+Linux executed the controls. Linux and the separately installed Windows
+wheel verified the sealed ledgers against the design, plan and expected
+outcomes. The ledgers contain zero model requests or model judgments.
+Requirement-level evidence and independent signed review are maintained
+in the admission packet.
+[Protected preflight receipt](artifacts/protected-current-preflight-1328ce-2026-12-02.json) ·
+[Native preflight receipt](artifacts/native-current-preflight-1328ce-2026-12-02.json) ·
+[Signed review workflow](signed-admission-reviews.md)

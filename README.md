@@ -18,8 +18,10 @@ In the checked-in Protected plans, the public prompt differs from Native for
 own. Within a paired comparison, GrayBench checks that both models receive the
 same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
 
-The current engine supports development experiments with verified Linux
-sandbox checks. Full task qualification and independent admission remain open.
+Both tracks completed offline preflight on Linux with a passing and a failing
+authored control for every Normal and Hard task. Windows and Linux verified
+the sealed evidence. Requirement-level review and independent admission remain open.
+[Current preflight evidence](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
 [Docker qualification](engine/runtime/README.md#current-engine-docker-qualification) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
