@@ -156,6 +156,11 @@ public prefix. It runs the retained controls under the new frozen plans
 and records the new judge and source identities. Use `verify` to check
 the resulting log without executing candidates.
 
+Use repeatable `--task` flags when a retained journal contains more cards
+than the scheduled replay. Each supplied log must contain a selected card,
+and the selected keys must all resolve. The replay still verifies the
+entire retained journal before it uses the selected cases.
+
 ```sh
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/replay_retained_recipe_controls.py \
   run CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json REPLAYED_CONTROLS.jsonl \
@@ -176,6 +181,18 @@ has current-source controls and notes for eight cards per suite. Of the
 All offline cards still require independent review. Earlier packets preserve
 their separate evidence and source identities.
 [Expanded coverage receipt](artifacts/current-mixed-task-review-coverage-2026-12-01.json)
+
+### Reserved replay across 23 additional task families
+
+The next replay reserves 370 controls across 46 additional recipe cards,
+23 per suite. Each card has a passing reference or alternative and a
+non-passing control. Twenty-eight cards have known findings. The plan
+checks the exact source task, recipe identifier, public contract and
+extracted program for each retained control. It excludes journals created
+by unit-test fixtures. The plan records which retained log supplies each
+card and how its controls were reserved before execution. These counts
+measure the planned replay.
+[Replay plan receipt](artifacts/retained-recipe-breadth-plan-2026-12-01.json)
 
 ## Reproduction
 

@@ -17,7 +17,10 @@ from graybench.provenance import source_manifest
 LIMIT = 64 * 1024**2
 
 
-def freeze(cache, normal, hard, prior_logs):
+def freeze(cache, normal, hard, prior_logs, *, task_keys=()):
+    selected = set(task_keys)
+    if len(selected) != len(task_keys):
+        raise ValueError("Duplicate task selection")
     source = source_manifest()["digest"]
     routes = {}
     for suite, path in (("normal", normal), ("hard", hard)):
@@ -43,7 +46,12 @@ def freeze(cache, normal, hard, prior_logs):
             raise ValueError("Duplicate retained recipe control log")
         prior_digests.add(digest)
         selection = json.loads(raw.split(b"\n", 1)[0])["event"]["selection"]
-        for control in inspected["controls"]:
+        controls = inspected["controls"]
+        if selected:
+            controls = [control for control in controls if control["task_key"] in selected]
+            if not controls:
+                raise ValueError("Retained control log contains no selected tasks")
+        for control in controls:
             key, case = control["case_key"].rsplit("/", 1)
             if (
                 key not in routes
@@ -85,6 +93,8 @@ def freeze(cache, normal, hard, prior_logs):
             probes[case] = Probe(case, saved["expectation"], saved["rationale"], completion)
     if not schedules:
         raise ValueError("No retained recipe controls")
+    if selected and selected != schedules.keys():
+        raise ValueError(f"Missing selected recipe tasks: {sorted(selected - schedules.keys())}")
     return routes, schedules, manifests, sorted(prior_digests)
 
 
@@ -133,8 +143,9 @@ def main():
     for name in ("cache", "normal", "hard", "log"):
         cli.add_argument(name, type=Path)
     cli.add_argument("--prior-log", action="append", type=Path, required=True)
+    cli.add_argument("--task", action="append", default=[], help="Exact task key (repeatable)")
     args = cli.parse_args()
-    frozen = freeze(args.cache, args.normal, args.hard, args.prior_log)
+    frozen = freeze(args.cache, args.normal, args.hard, args.prior_log, task_keys=args.task)
     routes, schedules, manifests, _ = frozen
     if args.mode == "run":
 
