@@ -669,6 +669,22 @@ exercise the execution path and a basic wrong answer on each task.
 Requirement-level test coverage and independent review remain open.
 [Native control receipt](artifacts/current-protected-review-2026-12-01/native-current-full-preflight.json)
 
+### Native controls on the Task 113 engine revision
+
+The current engine ran all 572 Native controls in the pinned Linux
+sandbox across the 143 offline tasks in each suite. Each suite accepted
+its 143 references and rejected its 143 direct `return 0` controls.
+Normal used exact prompt continuation. Hard used the version 7
+entry-point extraction rule. Both used the original public task text,
+with no system instruction.
+
+Linux and Windows verified both sealed ledgers and reproduced the same
+audit. For every control the audit checked the task, expected outcome,
+completion, extracted source, worker and evaluator image. Neither
+ledger contains a model attempt, generation or judgment. The negative
+controls verify that a basic wrong answer fails on each task.
+[Current Native control receipt](artifacts/native-current-preflight-1328ce-2026-12-02.json)
+
 ### Protected controls and review targets on the provider-limit revision
 
 The verified review packet covers 286 offline task cards and records
