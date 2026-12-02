@@ -90,6 +90,43 @@ observations, both sealed ledger anchors and the offline extraction
 audit. The retained inputs and the launch script are under
 `outputs/local-gpt-oss-cap-pilot-20261201/` in the benchmark workspace.
 
+## Prompt wrapper and context replay
+
+The follow-up took the two previously truncated tasks, Normal 29 and
+Hard 20, and froze four conditions for each. Each condition used the
+same pinned public problem text, model digest, 8,192-token cap, medium
+reasoning, temperature 0 and top-k 1. The study varied the paper's full
+wrapper and the requested context window. Both wrapped requests at a
+12,288-token context matched their historical request bodies and
+reproduced the empty final answers.
+
+| Condition | Normal 29 | Hard 20 |
+| --- | --- | --- |
+| Paper wrapper, 12,288 context | Limit at 8,192, empty answer | Limit at 8,192, empty answer |
+| Paper wrapper, 24,576 context | Limit at 8,192, empty answer | Stop at 467 tokens |
+| Task alone, 12,288 context | Stop at 764 tokens | Stop at 1,807 tokens |
+| Task alone, 24,576 context | Stop at 792 tokens | Stop at 1,334 tokens |
+
+Removing the wrapper restored final code at both context sizes on
+both tasks. Increasing context restored final code on the wrapped
+Hard task. These observations cover one generation per condition
+and the intervention varies the wrapper as a whole.
+
+The Native judge evaluated every retained reply with the same pinned
+tests and Qiskit 2.4.2 runtime. All five nonempty replies passed
+extraction. Two Normal replies called a missing
+`StagedPassManager.transpile` method when the test invoked the function.
+Three Hard replies failed while loading imports, twice for
+`FakePerth` and once for `GHZ`. The three empty replies stopped
+at extraction.
+
+The [verification receipt](artifacts/local-gpt-oss-prompt-context-2026-12-01.json)
+binds the plan, captured responses, and Native verdict logs. Linux
+and Windows reproduced the scoring reports from those logs. The
+complete raw captures and replay instructions are retained under
+`outputs/local-gpt-oss-prompt-context-20261201/`. The study made eight
+local generation requests and used zero hosted API credits.
+
 [chat]: https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
 [responses]: https://developers.openai.com/api/docs/guides/reasoning?api-mode=responses&site_locale=en
 [gemini]: https://aistudio.google.com/api-reference/generate-content
