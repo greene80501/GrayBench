@@ -1,0 +1,86 @@
+{
+  "auditor_sha256": "42586f32265016318b9411637f6001a53bb531dc6733f398aae91ec29f01601d",
+  "cases_per_semantic_judgment": 240,
+  "control_log_sha256": "2395f9eb81dfc893be01c792f4c7db566273520c825cec9f4567e762e91c6230",
+  "controls": 32,
+  "judges": {
+    "hard/qiskitHumanEval/139": "78be3efb7175db91f8cbac7f36b242e5d0157e5c307488d59628e350e6ea67ee",
+    "normal/qiskitHumanEval/139": "e997958eafd05a97b4b55675f212bb5008c79594388a8709f0313d6d414f7288"
+  },
+  "outcomes": {
+    "candidate_error": 4,
+    "fail": 16,
+    "pass": 12
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_sha256": "989e7a9f03384e511372d2d5b4dc1a26a9097389e35542437ab59ba9f971b46a",
+  "schema": "graybench_current_schmidt_controls_v1",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "witnesses": {
+    "hard/qiskitHumanEval/139/bad-weight": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "7d68a901b417fed840a1852e8138c3a285113f2525df3c3ee178fe90cc1baef9"
+    },
+    "hard/qiskitHumanEval/139/excess-terms": {
+      "case_count": 240,
+      "cases_exercising_condition": 168,
+      "judgment_sha256": "e1d420e11016e9c100d3307300190a41880f3635f13790489aa79cd23db5c1fb"
+    },
+    "hard/qiskitHumanEval/139/nonorthogonal": {
+      "case_count": 240,
+      "cases_exercising_condition": 2,
+      "judgment_sha256": "d986552bd2d680d0ccbcaa4146c4b650bdf60b0378bc31413a94894ca1d582e3"
+    },
+    "hard/qiskitHumanEval/139/nonunit-vector": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "e797d5b83c43a04d1762aa93bafee745a404b4a84b7c55be0e8445a1a624d3be"
+    },
+    "hard/qiskitHumanEval/139/unit-rounding": {
+      "case_count": 240,
+      "cases_exercising_condition": 175,
+      "judgment_sha256": "140d74d6b3902d614bab6673f66a88bdf426f45a05341f09da2479ea4894d49c"
+    },
+    "hard/qiskitHumanEval/139/zero-weight": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "ca816dc3877fc30107992f0249c91842af7f38c3f86e536300d6b706ea8e0717"
+    },
+    "normal/qiskitHumanEval/139/bad-weight": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "fb8dc54d104e3153a504a9abf723118a7da60cefde1915f844c6407c20916c0d"
+    },
+    "normal/qiskitHumanEval/139/excess-terms": {
+      "case_count": 240,
+      "cases_exercising_condition": 168,
+      "judgment_sha256": "b9e6facc7ae4fc3f051673208e241e2fbb85b6bce5dfc217d0bf0ac5a91ec46e"
+    },
+    "normal/qiskitHumanEval/139/nonorthogonal": {
+      "case_count": 240,
+      "cases_exercising_condition": 2,
+      "judgment_sha256": "9c64e797c58aa0d839b5b10f61926c03e664bd3d96a4d06bf9ee4f3cb70d172f"
+    },
+    "normal/qiskitHumanEval/139/nonunit-vector": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "073a4aeeeddf01c55900b943505e4805112dc4b45b191cc462fd788ae89b0264"
+    },
+    "normal/qiskitHumanEval/139/unit-rounding": {
+      "case_count": 240,
+      "cases_exercising_condition": 175,
+      "judgment_sha256": "9326718eb7ed71dce64e2dfe0fa5e7bb7c7e1458163eff6c342df50371798b81"
+    },
+    "normal/qiskitHumanEval/139/zero-weight": {
+      "case_count": 240,
+      "cases_exercising_condition": 240,
+      "judgment_sha256": "fc11bddc6376f24281ffbcf9b4b5eaa570e96782b170d2ea1cd36663a3db9ef3"
+    }
+  }
+}

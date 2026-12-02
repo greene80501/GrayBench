@@ -32,3 +32,26 @@ QPY, showing the patched parser still distinguishes those outcomes. An image
 digest and package-version check establish the actual parser runtime. No
 parser version alone admits the task: malformed-file adjudication, resource
 calibration, oracle review and whole-plan reproducibility remain open.
+
+## Requirement evidence on the current v6 plans
+
+The earlier Linux qualification retained five authored controls per suite
+with extraction v4. The same completions produced byte-identical executable
+code and public prefixes under v6. The current Protected judges then
+executed all ten controls again with the frozen evaluator and separate QPY
+parser images.
+
+Both suites accepted the reference and a different Phi-plus construction
+with global phase. The wrong relative phase reached the trusted oracle
+and failed. The wrong filename failed during artifact capture. A text
+file at the expected name failed the binary-header check. Windows and
+Linux verified all outcomes and produced identical unsigned notes for
+the two task cards and their six public clauses. The notes bind the
+current judge and the retained isolated verdicts.
+[Current QPY receipt](artifacts/current-qpy-recipe-control-qualification-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_qpy_recipe_controls.py \
+  verify CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json NORMAL_V4.jsonl HARD_V4.jsonl V6_CONTROLS.jsonl
+```

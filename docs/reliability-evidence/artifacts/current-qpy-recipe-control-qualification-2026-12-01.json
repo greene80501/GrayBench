@@ -1,0 +1,35 @@
+{
+  "auditor_sha256": "6176b11cc28cb7cb89c95822ab70f12aa523fe262217c321455df1328577d161",
+  "clauses": 6,
+  "control_log_sha256": "00ac15329b3ed87f4b5030618da9ac244341d3fefe42805ecb25f8c181c08ae8",
+  "controls": 10,
+  "grading_phases": {
+    "artifact_header": 2,
+    "capture": 2,
+    "oracle": 6
+  },
+  "judges": {
+    "hard/qiskitHumanEval/82": "37c63731962a58be9202f67ff58d0da72d50b3b2c9ace47000bbec2f2d1ed32d",
+    "normal/qiskitHumanEval/82": "5e9a73d68120e0644281db1407b12576e82456363775d392abd618bc839e11d5"
+  },
+  "notes_sha256": "d011e99e09ba91e6e9daaa090516dc34e898b226fa917f8cf763d53710739b81",
+  "outcomes": {
+    "fail": 6,
+    "pass": 4
+  },
+  "previous_controls": {
+    "hard/qiskitHumanEval/82": "92e26e70605b5a600cbfa9d7e69d20ba65488309e2ce833c7363585969ada49f",
+    "normal/qiskitHumanEval/82": "2e743d62d13ea55ff5a50813fe9cdd6c90bac8ed151cdfe603ff46b9013b9101"
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_sha256": "d198fc35b3b1ee650bf10af28518030754c15bbbc78bfc9047098eac74f5d88c",
+  "schema": "graybench_current_qpy_recipe_controls_v1",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "target_digest": "20a6587fe79a9a84e262c7b7d0698a6c94d1ce5ca2e711dcc2dab65bf508e8a2",
+  "task_cards": 2,
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

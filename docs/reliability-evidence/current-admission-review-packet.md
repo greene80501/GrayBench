@@ -726,6 +726,30 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/audit_protec
   --worklist PRIVATE_WORKLIST.json
 ```
 
+### Current Schmidt decomposition witnesses
+
+The current Protected Task 139 plans matched all 32 authored controls
+across Normal and Hard. The NumPy and Qiskit implementations passed,
+along with controls that reorder terms, adjust global phase, or rotate a
+degenerate basis. Each semantic judgment uses 240 state and partition
+cases. A malformed result can end at its first candidate error.
+
+Both rounded-coefficient controls passed all 240 cases. Their reported
+squared-weight sums exceeded one in 175 cases per suite, within the
+versioned tolerance. The excess-term control failed all 168
+one-versus-three partition cases in each suite. Additional controls
+reached rejection for nonorthogonal terms, nonunit vectors, zero
+coefficients and an incorrect squared-weight sum. Linux and Windows
+verified the evidence against the exact current plans. The requirement
+map binds seven public clauses per suite.
+[Schmidt control receipt](artifacts/current-schmidt-controls-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_schmidt_value_tasks.py \
+  verify CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json CONTROLS.jsonl
+```
+
 ## Task 108 Choi subsystem requirements
 
 The default Protected plans now select the Task 108 v3 condition for both
