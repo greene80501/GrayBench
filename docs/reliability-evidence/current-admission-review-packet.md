@@ -697,6 +697,35 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/audit_value_
   ../docs/reliability-evidence/artifacts/current-value-witness-calls-2026-12-01.json --check
 ```
 
+### Coverage across the full Protected inventory
+
+The coverage audit replays the admission bundle and checks the inventory,
+review target, unsigned notes and call-level receipt identities. It reports
+every offline card and retains the eight external-service exclusions per
+suite. The worklist identifies where this exact packet has controls and
+where its selected target has requirement notes.
+
+| Coverage in this packet | Normal | Hard |
+| --- | ---: | ---: |
+| Offline cards | 143 | 143 |
+| Cards with current controls and verified unsigned notes | 10 | 10 |
+| Cards outside the selected notes target | 133 | 133 |
+| Cards outside the selected target with a known finding | 42 | 42 |
+| Cards whose inventory lacks independent review | 143 | 143 |
+
+The 266 cards outside the selected target include four structured value
+cards and 262 recipe cards. Historical controls remain in the bundle with
+their original source identities. The audit counts current evidence only
+when it binds the exact frozen judge and engine source. Linux and Windows
+reproduced the summary and full worklist. [Coverage receipt](artifacts/current-protected-review-coverage-2026-12-01.json)
+
+```sh
+cd engine
+uv run --locked --extra dataset python ../docs/reliability-evidence/audit_protected_review_coverage.py \
+  REVIEW_PACKET CACHE TARGET.json UNSIGNED_NOTES.json CALL_WITNESS_RECEIPT.json COVERAGE_REPORT.json \
+  --worklist PRIVATE_WORKLIST.json
+```
+
 ## Task 108 Choi subsystem requirements
 
 The default Protected plans now select the Task 108 v3 condition for both
