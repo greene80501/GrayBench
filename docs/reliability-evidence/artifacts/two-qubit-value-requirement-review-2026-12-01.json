@@ -1,0 +1,37 @@
+{
+  "claim_count_by_card": {
+    "hard/qiskitHumanEval/137": 5,
+    "hard/qiskitHumanEval/138": 4,
+    "hard/qiskitHumanEval/144": 4,
+    "normal/qiskitHumanEval/137": 5,
+    "normal/qiskitHumanEval/138": 4,
+    "normal/qiskitHumanEval/144": 4
+  },
+  "distinct_known_findings_on_selected_cards": 4,
+  "engine_source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "fixture_signatures_verified": 2,
+  "independent_review": false,
+  "packet_manifest_sha256": "eccd8664ff15a5159d4c797fb4232aa90729bdabd71d67d9374b8b5091c864b1",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_notes_on_control_bearing_packet_sha256": "b6a2c0e4f9d624b307663ebc1c112f2650f5722c731f90fa608120f338f62ce3",
+  "rejected_candidate_error_relabeled_as_test_failure": true,
+  "rejected_clause_absent_from_public_prompt": true,
+  "rejected_signed_changed_evidence": true,
+  "rejected_unknown_private_case": true,
+  "rejection_links_by_outcome": {
+    "candidate_error": 18,
+    "fail": 20
+  },
+  "schema": "graybench_value_requirement_review_receipt_v1",
+  "signed_fixture_verification_sha256": "33556f73998cf68b527160fbe4c6797a5313a58591905306c924aa5345321e88",
+  "target_sha256": "645c361c3ee027cc20f1915bddc11fde3e009d227a08f94a1825b8bc3da90645",
+  "tool_sha256": {
+    "build_current_admission_review.py": "31a3aa6c130eda7c002db7651c534f8815ee382a16196b73af95d2059e6caf41",
+    "review_recipe_oracles.py": "54bbdc752452459b8a4bb4d4c6f0d8bc068239b8ad989b2056c43abbe60d3cd7",
+    "review_value_oracles.py": "73396ab61aaa7994000ec6021372bfa091fbad88fd727961b33d2069ece24550",
+    "two-qubit-density-value-requirements.json": "656b3ae1f67f7de1923ad60b41cc9618267df238ffb297208752f13c776bbf77"
+  },
+  "unsigned_notes_sha256": "4a60c4fe9f17a76c8c1735fd2406397a68be20faf953ef2927f892158ba3387a",
+  "windows_matches_linux": true
+}

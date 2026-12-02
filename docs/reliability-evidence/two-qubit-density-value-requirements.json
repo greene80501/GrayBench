@@ -1,0 +1,405 @@
+{
+  "finding_requirements": {
+    "hard/qiskitHumanEval/137": {
+      "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28": [
+        "list-count"
+      ]
+    },
+    "hard/qiskitHumanEval/138": {
+      "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c": [
+        "list-count",
+        "strict-mi-threshold"
+      ]
+    },
+    "hard/qiskitHumanEval/144": {},
+    "normal/qiskitHumanEval/137": {
+      "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28": [
+        "list-count"
+      ]
+    },
+    "normal/qiskitHumanEval/138": {
+      "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c": [
+        "list-count",
+        "strict-mi-threshold"
+      ]
+    },
+    "normal/qiskitHumanEval/144": {}
+  },
+  "schema_version": "1",
+  "tasks": {
+    "hard/qiskitHumanEval/137": [
+      {
+        "alternatives": [
+          "one-phased-bell",
+          "three-bell",
+          "maximum-size"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return one to 32 matrices.",
+        "rejections": {
+          "empty-array": "candidate_error",
+          "over-maximum-size": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "The real trace",
+        "rejections": {
+          "bad-trace": "fail"
+        },
+        "requirement_id": "trace"
+      },
+      {
+        "alternatives": [
+          "mixed-and-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "the minimum eigenvalue must be at least -1e-12.",
+        "rejections": {
+          "indefinite": "fail"
+        },
+        "requirement_id": "positive-semidefinite"
+      },
+      {
+        "alternatives": [
+          "mixed-and-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0.5"
+        ],
+        "public_clause": "Each matrix's rounded entanglement of formation must be at least epsilon.",
+        "rejections": {
+          "concurrence-is-not-formation": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "formation-threshold"
+      }
+    ],
+    "hard/qiskitHumanEval/138": [
+      {
+        "alternatives": [
+          "one-phased-bell",
+          "three-bell",
+          "maximum-size"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return one to 32 matrices.",
+        "rejections": {
+          "empty-array": "candidate_error",
+          "over-maximum-size": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "off-diagonal conjugacy are checked with absolute tolerance 1e-12 per applicable component.",
+        "rejections": {
+          "asymmetric": "fail"
+        },
+        "requirement_id": "conjugacy"
+      },
+      {
+        "alternatives": [
+          "three-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-1"
+        ],
+        "public_clause": "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon.",
+        "rejections": {
+          "equality": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "strict-mi-threshold"
+      }
+    ],
+    "hard/qiskitHumanEval/144": [
+      {
+        "alternatives": [
+          "maximum-size",
+          "classical-mixture"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Return exactly ten matrices.",
+        "rejections": {
+          "over-maximum-size": "candidate_error",
+          "too-few": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "phased-product"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "classical-mixture"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "the minimum eigenvalue must be at least -1e-12.",
+        "rejections": {
+          "indefinite": "fail"
+        },
+        "requirement_id": "positive-semidefinite"
+      },
+      {
+        "alternatives": [
+          "classical-mixture",
+          "phased-product"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Each matrix's rounded concurrence must be zero.",
+        "rejections": {
+          "bell": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "zero-concurrence"
+      }
+    ],
+    "normal/qiskitHumanEval/137": [
+      {
+        "alternatives": [
+          "one-phased-bell",
+          "three-bell",
+          "maximum-size"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return one to 32 matrices.",
+        "rejections": {
+          "empty-array": "candidate_error",
+          "over-maximum-size": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "The real trace",
+        "rejections": {
+          "bad-trace": "fail"
+        },
+        "requirement_id": "trace"
+      },
+      {
+        "alternatives": [
+          "mixed-and-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "the minimum eigenvalue must be at least -1e-12.",
+        "rejections": {
+          "indefinite": "fail"
+        },
+        "requirement_id": "positive-semidefinite"
+      },
+      {
+        "alternatives": [
+          "mixed-and-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0.5"
+        ],
+        "public_clause": "Each matrix's rounded entanglement of formation must be at least epsilon.",
+        "rejections": {
+          "concurrence-is-not-formation": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "formation-threshold"
+      }
+    ],
+    "normal/qiskitHumanEval/138": [
+      {
+        "alternatives": [
+          "one-phased-bell",
+          "three-bell",
+          "maximum-size"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return one to 32 matrices.",
+        "rejections": {
+          "empty-array": "candidate_error",
+          "over-maximum-size": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "one-phased-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-0"
+        ],
+        "public_clause": "off-diagonal conjugacy are checked with absolute tolerance 1e-12 per applicable component.",
+        "rejections": {
+          "asymmetric": "fail"
+        },
+        "requirement_id": "conjugacy"
+      },
+      {
+        "alternatives": [
+          "three-bell"
+        ],
+        "oracle_cases": [
+          "epsilon-1"
+        ],
+        "public_clause": "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon.",
+        "rejections": {
+          "equality": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "strict-mi-threshold"
+      }
+    ],
+    "normal/qiskitHumanEval/144": [
+      {
+        "alternatives": [
+          "maximum-size",
+          "classical-mixture"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Return exactly ten matrices.",
+        "rejections": {
+          "over-maximum-size": "candidate_error",
+          "too-few": "candidate_error"
+        },
+        "requirement_id": "list-count"
+      },
+      {
+        "alternatives": [
+          "phased-product"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Return two-qubit density matrices as four rows of four complex numbers",
+        "rejections": {
+          "wrong-dimension": "candidate_error"
+        },
+        "requirement_id": "matrix-shape"
+      },
+      {
+        "alternatives": [
+          "classical-mixture"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "the minimum eigenvalue must be at least -1e-12.",
+        "rejections": {
+          "indefinite": "fail"
+        },
+        "requirement_id": "positive-semidefinite"
+      },
+      {
+        "alternatives": [
+          "classical-mixture",
+          "phased-product"
+        ],
+        "oracle_cases": [
+          "dataset"
+        ],
+        "public_clause": "Each matrix's rounded concurrence must be zero.",
+        "rejections": {
+          "bell": "fail",
+          "wrong-last-matrix": "fail"
+        },
+        "requirement_id": "zero-concurrence"
+      }
+    ]
+  }
+}

@@ -115,8 +115,8 @@ hash-based names listed in `manifest.json`. The report counts historical
 controls separately and records any unexpected outcomes in the new logs.
 
 The bundle verifier replays the included logs directly from the packet.
-For a full rebuild, pass the included log paths with `--check`, along with
-the frozen plans and any custom condition map.
+For a full rebuild, `--check` reads the log filenames from the packet
+manifest. Supply the frozen plans and any custom condition map.
 
 ```sh
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py \
@@ -125,7 +125,7 @@ uv run --locked --extra dataset --extra qiskit python ../docs/reliability-eviden
 uv run --locked --extra dataset --extra qiskit graybench admission-bundle-verify REVIEW_PACKET CACHE
 uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/build_current_admission_review.py \
   CACHE PROTECTED_NORMAL.json PROTECTED_HARD.json REVIEW_PACKET \
-  --include-recipe-oracles --check --control-log REVIEW_PACKET/current-control-SHA256.jsonl
+  --include-recipe-oracles --check
 ```
 
 The current packet contains 82 historical controls and 66 controls bound

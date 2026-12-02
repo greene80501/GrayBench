@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 import tempfile
 from collections import Counter
 from pathlib import Path
@@ -39,6 +40,7 @@ SUITES = ("normal", "hard")
 RECIPE_ORACLES_FILE = "private-recipe-oracles.json"
 RECIPE_SCHEMA_VERSION = "2"
 REPORT_LIMIT = 64 * 1024
+CURRENT_CONTROL_FILE = re.compile(r"current-control-[0-9a-f]{64}\.jsonl")
 
 
 def sha256(raw):
@@ -338,6 +340,21 @@ def replay_packet(
         if not isinstance(saved_report, dict):
             raise ValueError("Expected a review packet report object")
         recipe_schema_version = saved_report.get("recipe_oracles_schema_version", "1")
+    if not control_logs:
+        manifest = load_binary_json(
+            read_regular_file(
+                packet / "manifest.json", limit=64 * 1024, label="Review packet manifest"
+            )
+        )
+        if not isinstance(manifest, dict) or not isinstance(manifest.get("reviews"), list):
+            raise ValueError("Expected a review packet manifest with control descriptors")
+        names = []
+        for review in manifest["reviews"]:
+            if not isinstance(review, dict) or not isinstance(review.get("file"), str):
+                raise ValueError("Invalid review packet control descriptor")
+            if CURRENT_CONTROL_FILE.fullmatch(review["file"]):
+                names.append(review["file"])
+        control_logs = tuple(packet / name for name in names)
     with tempfile.TemporaryDirectory(prefix=".review-", dir=packet.parent) as directory:
         rebuilt = Path(directory) / "rebuilt"
         report = build(

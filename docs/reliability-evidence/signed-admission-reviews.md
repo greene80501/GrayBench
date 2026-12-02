@@ -48,6 +48,41 @@ establish reviewer qualification, separate key ownership, and the
 complete set of responses. Runtime qualification, oracle adequacy,
 finding resolution, and release approval have their own evidence.
 
+## Assess value tasks
+
+Use a packet built with the [current control logs](current-admission-review-packet.md#include-current-sandbox-controls).
+Select value tasks with `admission-review-target` and supply
+`--oracle-roster PACKET/private-cases.json`. For each clause, the requirement
+map names the frozen private calls, passing alternatives, and rejected
+answers. A rejection can be a test failure or a candidate error. The
+generated notes preserve the observed outcome for each witness and
+link the known findings to specific requirements.
+
+From `engine/`, generate the notes, fill in `assessment`, then sign the
+completed notes with the same statement and OpenSSH commands above.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/review_value_oracles.py \
+  notes PACKET CACHE NORMAL_SETUP.json HARD_SETUP.json TARGET.json REQUIREMENTS.json NOTES.json
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/review_value_oracles.py \
+  verify PACKET CACHE NORMAL_SETUP.json HARD_SETUP.json TARGET.json REQUIREMENTS.json REPORT.json ALLOWED_SIGNERS \
+  --review STATEMENT.json NOTES.json STATEMENT.json.sig
+```
+
+Verification rebuilds the packet and reproduces the requirement links before
+checking the signatures. Supply the same `--condition-map` when a packet was
+built with a custom map. Reviewers assess whether the selected witnesses
+isolate the quoted clause and cover all relevant behavior.
+
+The density task map links 26 public clauses on six Normal and Hard cards
+to the frozen calls and observed controls. It identifies four upstream
+findings for reviewers to assess. Linux and Windows produced byte-identical
+notes. Two disposable keys exercised verification, and a valid test
+signature over changed evidence was rejected. The map covers the clauses
+cited in the notes. Other clauses and independent review remain open.
+[Density requirement map](two-qubit-density-value-requirements.json) ·
+[Verification receipt](artifacts/two-qubit-value-requirement-review-2026-12-01.json)
+
 ## Assess recipe tasks
 
 Use a [recipe oracle packet](current-admission-review-packet.md#inspect-recipe-oracles)
