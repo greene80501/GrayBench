@@ -4,16 +4,14 @@ import json
 import math
 import os
 from collections import Counter
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from provider_fixtures import fixture_settings
-from pydantic import ValidationError
-from test_protected_task116 import TrustedFixtureRunner
-
 from graybench.contracts import ModelSpec
 from graybench.datasets import load_suite
 from graybench.probability_values import TASK140_ORACLE, check_probability_vectors
+from graybench.probability_values_v2 import TASK140_ORACLE_V2
 from graybench.protected_campaign import (
     ProtectedCampaignSetup,
     build_protected_setup,
@@ -22,6 +20,10 @@ from graybench.protected_campaign import (
 from graybench.protected_oracle_review import protected_probes
 from graybench.protected_semantic_judge import ProtectedSemanticJudge, ProtectedSemanticTask
 from graybench.protected_task_registry import revised_value_task
+from provider_fixtures import fixture_settings
+from pydantic import ValidationError
+from test_protected_task116 import TrustedFixtureRunner
+
 from graybench.providers import BUILTINS, adapter
 
 
@@ -47,6 +49,44 @@ def test_entropy_checks_the_strict_boundary_and_normalizes_only_valid_mass():
     assert check_probability_vectors(4.0, uniform)["passed"] is False
 
 
+def test_task140_v2_accepts_the_positive_margin_lost_to_float_rounding(source):
+    v1 = revised_value_task(source, oracle=TASK140_ORACLE)
+    v2 = revised_value_task(source, oracle=TASK140_ORACLE_V2)
+    completion = (
+        "def shannon_entropy_data(epsilon):\n"
+        "    p = [0.5, 0.5, 2**-60] + [0] * 13 if epsilon == 1 else [1 / 16] * 16\n"
+        "    return [p] * 10\n"
+    )
+    judge = ProtectedSemanticJudge(TrustedFixtureRunner())
+    old = judge.evaluate(v1, source, completion)
+    current = judge.evaluate(v2, source, completion)
+    assert old.outcome == "fail"
+    assert current.outcome == "pass"
+    bounds = current.evidence["case_results"][1]["vector_checks"][0]["entropy_bounds_bits"]
+    assert Decimal(bounds[1]) >= Decimal(bounds[0]) > 1
+    assert current.judge_digest != old.judge_digest
+    assert (
+        current.evidence["manifest"]["private_case_digest"]
+        == old.evidence["manifest"]["private_case_digest"]
+    )
+
+
+def test_task140_v2_checks_the_exact_mass_on_both_sides_of_the_tolerance(source):
+    v2 = revised_value_task(source, oracle=TASK140_ORACLE_V2)
+    judge = ProtectedSemanticJudge(TrustedFixtureRunner())
+    completion = (
+        "def shannon_entropy_data(epsilon):\n    return [[{first!r}] + [1 / 16] * 15] * 10\n"
+    )
+    inside = 0.06250000000099999
+    assert judge.evaluate(v2, source, completion.format(first=inside)).outcome == "pass"
+    assert (
+        judge.evaluate(
+            v2, source, completion.format(first=math.nextafter(inside, math.inf))
+        ).outcome
+        == "fail"
+    )
+
+
 @pytest.mark.parametrize("bad", [True, -0.001, float("nan"), float("inf"), 10**400])
 def test_probability_oracle_rejects_invalid_entries(bad):
     value = [[1 / 16] * 16 for _ in range(10)]
@@ -56,7 +96,7 @@ def test_probability_oracle_rejects_invalid_entries(bad):
 
 def test_task140_reconstructs_from_pinned_source_and_rejects_incomplete_case_roster(source):
     task = revised_value_task(source)
-    assert task == revised_value_task(source, oracle=TASK140_ORACLE)
+    assert task == revised_value_task(source, oracle=TASK140_ORACLE_V2)
     assert task.contract.source_task_digest == source.digest
     assert task.contract.public.digest != source.public.digest
     assert task.contract.public.prompt_format == source.public.prompt_format
@@ -108,7 +148,7 @@ def test_task140_freezes_a_protected_plan_and_prepares_only_public_prompts(sourc
     restored = ProtectedCampaignSetup.model_validate_json(setup.model_dump_json())
     assert restored.tasks == (task,)
     manifest = restored.judge().manifest(task)
-    assert manifest["oracle"] == TASK140_ORACLE
+    assert manifest["oracle"] == TASK140_ORACLE_V2
     assert len(manifest["task140_contract_code_sha256"]) == 64
     assert len(manifest["task140_oracle_code_sha256"]) == 64
     for name in BUILTINS:

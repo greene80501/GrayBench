@@ -28,6 +28,7 @@ from graybench.probability_values import (
     TASK140_THRESHOLDS,
     check_probability_vectors,
 )
+from graybench.probability_values_v2 import TASK140_ORACLE_V2, check_probability_vectors_v2
 from graybench.protected_value_contract import (
     FRESH_CASE_EXECUTIONS,
     ProtectedValueContract,
@@ -129,6 +130,7 @@ class ProtectedSemanticTask(Contract):
         "task139-four-qubit-schmidt-terms-v2",
         "task116-pauli-evolution-matrix-values-v1",
         "task140-probability-entropy-values-v1",
+        "task140-probability-entropy-values-v2",
         "task136-one-qubit-entropy-values-v1",
         "task142-one-qubit-purity-values-v1",
         "task143-one-qubit-fidelity-values-v1",
@@ -151,6 +153,7 @@ class ProtectedSemanticTask(Contract):
             TASK139_ORACLE_V2: "qiskitHumanEval/139",
             TASK116_ORACLE: "qiskitHumanEval/116",
             TASK140_ORACLE: "qiskitHumanEval/140",
+            TASK140_ORACLE_V2: "qiskitHumanEval/140",
             **QUBIT_TASK_KEYS,
             **TWO_QUBIT_TASK_KEYS,
         }[self.oracle]
@@ -222,7 +225,7 @@ class ProtectedSemanticTask(Contract):
             observed = tuple((case.case_id, case.call.digest) for case in self.cases)
             if observed != expected:
                 raise ValueError("Protected task-116 requires its full frozen case set")
-        if self.oracle == TASK140_ORACLE:
+        if self.oracle in (TASK140_ORACLE, TASK140_ORACLE_V2):
             expected = tuple(
                 (f"threshold-{threshold}", ValueCall(args=(threshold,)).digest)
                 for threshold in TASK140_THRESHOLDS
@@ -482,6 +485,7 @@ class ProtectedSemanticJudge:
             TASK139_ORACLE_V2: ("protected_task139.py", "task139_contract_code_sha256"),
             TASK116_ORACLE: ("protected_task116.py", "task116_contract_code_sha256"),
             TASK140_ORACLE: ("protected_task140.py", "task140_contract_code_sha256"),
+            TASK140_ORACLE_V2: ("protected_task140.py", "task140_contract_code_sha256"),
             **dict.fromkeys(
                 QUBIT_TASK_KEYS, ("protected_qubit_datasets.py", "one_qubit_contract_code_sha256")
             ),
@@ -497,6 +501,13 @@ class ProtectedSemanticJudge:
             ).hexdigest()
         if task.oracle == TASK140_ORACLE:
             manifest["task140_oracle_code_sha256"] = hashlib.sha256(
+                Path(__file__).with_name("probability_values.py").read_bytes()
+            ).hexdigest()
+        if task.oracle == TASK140_ORACLE_V2:
+            manifest["task140_oracle_code_sha256"] = hashlib.sha256(
+                Path(__file__).with_name("probability_values_v2.py").read_bytes()
+            ).hexdigest()
+            manifest["task140_shape_code_sha256"] = hashlib.sha256(
                 Path(__file__).with_name("probability_values.py").read_bytes()
             ).hexdigest()
         if task.oracle in QUBIT_TASK_KEYS:
@@ -554,6 +565,8 @@ class ProtectedSemanticJudge:
                 result = check_evolution_matrix(*case.call.args, value)
             elif task.oracle == TASK140_ORACLE:
                 result = check_probability_vectors(*case.call.args, value)
+            elif task.oracle == TASK140_ORACLE_V2:
+                result = check_probability_vectors_v2(*case.call.args, value)
             elif task.oracle in QUBIT_TASK_KEYS:
                 epsilon = case.call.args[0] if case.call.args else None
                 result = check_qubit_dataset(task.oracle, value, epsilon=epsilon)
@@ -568,9 +581,10 @@ class ProtectedSemanticJudge:
         evidence["case_results"] = case_results
         outcome = value_check_outcome(case_results)
         if outcome == "infrastructure_error":
-            evidence["reason"] = (
-                "entropy_boundary_unresolved"
-                if task.oracle in QUBIT_TASK_KEYS
-                else "two_qubit_metric_unresolved"
-            )
+            reason = "two_qubit_metric_unresolved"
+            if task.oracle in QUBIT_TASK_KEYS:
+                reason = "entropy_boundary_unresolved"
+            elif task.oracle == TASK140_ORACLE_V2:
+                reason = "probability_entropy_boundary_unresolved"
+            evidence["reason"] = reason
         return SemanticJudgment(outcome, digest, evidence)

@@ -55,3 +55,39 @@ The shared semantic judge has a new source digest. Earlier reports keep their
 original provenance. Docker isolation and independent task admission are
 pending. The host control outcomes describe authored fixtures and carry no
 model score.
+
+## Exact mass and bounded entropy in v2
+
+Both default Protected plans select
+`task140-probability-entropy-values-v2`. It uses the same six thresholds.
+For each vector, it compares the exact mass of the decoded numbers with
+the stated tolerance and normalizes by that mass. Reciprocal power-of-two
+probabilities give exact entropy. Other results use outward Decimal
+bounds at 65, 130 and 260 digits. A decisive bound determines the strict
+comparison. An unresolved comparison gets an infrastructure outcome
+when no other check establishes a definite failure.
+
+The pinned sandbox replay used identical candidate bytes and call rosters
+for the four boundary witnesses. At one bit, adding a probability of
+`2**-60` to the two half-probabilities yields normalized entropy about
+`5.24e-17` bits above the threshold. The v1 calculation rounded to one
+and failed the answer. The v2 lower bound exceeded one and passed.
+A second witness with exact mass error about `9.99992e-13` also passed
+v2 after v1 rounded the mass error beyond the tolerance. Both versions
+rejected the adjacent out-of-tolerance mass and exact 3.5-bit equality.
+
+From `engine/`, use fresh output paths for the paired qualification.
+Pass `verify` in place of `run` to replay the resulting log offline.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_task140_entropy_v2.py \
+  run v1 CACHE V1_CONTROL_LOG.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/qualify_task140_entropy_v2.py \
+  run v2 CACHE V2_CONTROL_LOG.jsonl
+```
+
+The earlier development results retain their v1 identities. The new
+unsigned review records cover six public requirement links across the
+two cards. Independent review remains open.
+[Task 140 requirement map](task140-entropy-v2-requirements.json) ·
+[v2 verification receipt](artifacts/task140-entropy-v2-2026-12-01.json)

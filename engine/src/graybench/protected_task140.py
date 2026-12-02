@@ -8,6 +8,7 @@ from graybench.probability_values import (
     THRESHOLD_SHAPE,
     VECTORS_SHAPE,
 )
+from graybench.probability_values_v2 import TASK140_ORACLE_V2
 from graybench.protected_semantic_judge import ProtectedSemanticTask, SemanticCase
 from graybench.protected_value_contract import ProtectedValueContract, ValueCall
 
@@ -26,17 +27,37 @@ REQUIREMENT = (
     "entries contribute zero. Booleans are invalid. Repeated vectors and any "
     "construction method are allowed."
 )
+REQUIREMENT_V2 = (
+    "Given a finite real threshold epsilon in [0, 4) bits, return exactly ten probability "
+    "vectors as nested arrays. Python lists and tuples are scored as arrays of values. "
+    "Each vector contains 16 finite int or float values in [0, 1], with an absolute "
+    "difference of at most 1e-12 between its sum and 1. Booleans are invalid. "
+    "For each vector, Shannon entropy in bits must be strictly greater than epsilon. "
+    "The judge checks the exact mass of the decoded numbers and divides by that mass. "
+    "Zero entries contribute zero. The judge decides the entropy comparison exactly "
+    "for probabilities that are reciprocal powers of two and uses outward decimal bounds "
+    "otherwise. An unresolved comparison is recorded as an evaluation error. "
+    "Repeated vectors and any construction method are allowed."
+)
 
 
 def task140_value_task(source: JudgeTask) -> ProtectedSemanticTask:
+    return _task140_value_task(source, TASK140_ORACLE, REQUIREMENT)
+
+
+def task140_value_task_v2(source: JudgeTask) -> ProtectedSemanticTask:
+    return _task140_value_task(source, TASK140_ORACLE_V2, REQUIREMENT_V2)
+
+
+def _task140_value_task(source, oracle, requirement):
     suite = source.public.suite
     if source.public.task_id != "qiskitHumanEval/140" or source.digest != SOURCE_DIGESTS.get(suite):
         raise ValueError("Expected the exact pinned QHE task-140 source")
     signature = "shannon_entropy_data(epsilon)"
     prompt = (
-        f'def {signature}:\n    """{REQUIREMENT}"""\n'
+        f'def {signature}:\n    """{requirement}"""\n'
         if suite == "normal"
-        else REQUIREMENT + f" Implement `{signature}` in Python."
+        else requirement + f" Implement `{signature}` in Python."
     )
     contract = ProtectedValueContract(
         source_task_digest=source.digest,
@@ -53,7 +74,7 @@ def task140_value_task(source: JudgeTask) -> ProtectedSemanticTask:
     )
     return ProtectedSemanticTask(
         contract=contract,
-        oracle=TASK140_ORACLE,
+        oracle=oracle,
         cases=tuple(
             SemanticCase(case_id=f"threshold-{threshold}", call=ValueCall(args=(threshold,)))
             for threshold in TASK140_THRESHOLDS

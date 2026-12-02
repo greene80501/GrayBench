@@ -1,0 +1,280 @@
+{
+  "analytic_checks": {
+    "cases": 300,
+    "decimal_precision_digits": 200,
+    "seed": 140
+  },
+  "boundary_checks": {
+    "hard/qiskitHumanEval/140/mass-inside": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "66ee7bec51a8bfc6ae32348224cc976a4e625ea29e27258af1e99ac82e143fd7",
+        "vector_check": {
+          "entropy_bits": 4.0,
+          "entropy_bounds_bits": [
+            "3.9999999999999999999999891799655948735353292695667066569891997573",
+            "3.9999999999999999999999891799655948735353292695667066569891997594"
+          ],
+          "mass": 1.000000000001,
+          "mass_error": "72057/72057594037927936",
+          "passed": true
+        },
+        "verdict": "pass"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "66ee7bec51a8bfc6ae32348224cc976a4e625ea29e27258af1e99ac82e143fd7",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "hard/qiskitHumanEval/140/mass-outside": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "156915e7503272196f9c42debc4d302666bbc8cc0be3bdb5ae623bf1b916ef5e",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "mass_error": "36029/36028797018963968",
+          "passed": false
+        },
+        "verdict": "fail"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "156915e7503272196f9c42debc4d302666bbc8cc0be3bdb5ae623bf1b916ef5e",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "hard/qiskitHumanEval/140/nonuniform-equality": {
+      "current": {
+        "call": "threshold-3.5",
+        "completion_sha256": "2150bc50650cf97eba4d31797a37897f408d774b3913d250aff7345ba3824f94",
+        "vector_check": {
+          "entropy_bits": 3.5,
+          "entropy_bounds_bits": [
+            "3.5",
+            "3.5"
+          ],
+          "mass": 1.0,
+          "mass_error": "0",
+          "passed": false
+        },
+        "verdict": "fail"
+      },
+      "legacy": {
+        "call": "threshold-3.5",
+        "completion_sha256": "2150bc50650cf97eba4d31797a37897f408d774b3913d250aff7345ba3824f94",
+        "vector_check": {
+          "entropy_bits": 3.5,
+          "mass": 1.0,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "hard/qiskitHumanEval/140/tiny-positive-margin": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "e34c2782337d0750737ba9ea48c958b1fee1153a4b3ef6d97eb235ee6cd514ba",
+        "vector_check": {
+          "entropy_bits": 1.0,
+          "entropy_bounds_bits": [
+            "1.0000000000000000524256810193685114613106689791970532279329113583",
+            "1.0000000000000000524256810193685114613106689791970532279329113586"
+          ],
+          "mass": 1.0,
+          "mass_error": "1/1152921504606846976",
+          "passed": true
+        },
+        "verdict": "pass"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "e34c2782337d0750737ba9ea48c958b1fee1153a4b3ef6d97eb235ee6cd514ba",
+        "vector_check": {
+          "entropy_bits": 1.0,
+          "mass": 1.0,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "normal/qiskitHumanEval/140/mass-inside": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "66ee7bec51a8bfc6ae32348224cc976a4e625ea29e27258af1e99ac82e143fd7",
+        "vector_check": {
+          "entropy_bits": 4.0,
+          "entropy_bounds_bits": [
+            "3.9999999999999999999999891799655948735353292695667066569891997573",
+            "3.9999999999999999999999891799655948735353292695667066569891997594"
+          ],
+          "mass": 1.000000000001,
+          "mass_error": "72057/72057594037927936",
+          "passed": true
+        },
+        "verdict": "pass"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "66ee7bec51a8bfc6ae32348224cc976a4e625ea29e27258af1e99ac82e143fd7",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "normal/qiskitHumanEval/140/mass-outside": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "156915e7503272196f9c42debc4d302666bbc8cc0be3bdb5ae623bf1b916ef5e",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "mass_error": "36029/36028797018963968",
+          "passed": false
+        },
+        "verdict": "fail"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "156915e7503272196f9c42debc4d302666bbc8cc0be3bdb5ae623bf1b916ef5e",
+        "vector_check": {
+          "entropy_bits": null,
+          "mass": 1.000000000001,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "normal/qiskitHumanEval/140/nonuniform-equality": {
+      "current": {
+        "call": "threshold-3.5",
+        "completion_sha256": "2150bc50650cf97eba4d31797a37897f408d774b3913d250aff7345ba3824f94",
+        "vector_check": {
+          "entropy_bits": 3.5,
+          "entropy_bounds_bits": [
+            "3.5",
+            "3.5"
+          ],
+          "mass": 1.0,
+          "mass_error": "0",
+          "passed": false
+        },
+        "verdict": "fail"
+      },
+      "legacy": {
+        "call": "threshold-3.5",
+        "completion_sha256": "2150bc50650cf97eba4d31797a37897f408d774b3913d250aff7345ba3824f94",
+        "vector_check": {
+          "entropy_bits": 3.5,
+          "mass": 1.0,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    },
+    "normal/qiskitHumanEval/140/tiny-positive-margin": {
+      "current": {
+        "call": "threshold-1",
+        "completion_sha256": "e34c2782337d0750737ba9ea48c958b1fee1153a4b3ef6d97eb235ee6cd514ba",
+        "vector_check": {
+          "entropy_bits": 1.0,
+          "entropy_bounds_bits": [
+            "1.0000000000000000524256810193685114613106689791970532279329113583",
+            "1.0000000000000000524256810193685114613106689791970532279329113586"
+          ],
+          "mass": 1.0,
+          "mass_error": "1/1152921504606846976",
+          "passed": true
+        },
+        "verdict": "pass"
+      },
+      "legacy": {
+        "call": "threshold-1",
+        "completion_sha256": "e34c2782337d0750737ba9ea48c958b1fee1153a4b3ef6d97eb235ee6cd514ba",
+        "vector_check": {
+          "entropy_bits": 1.0,
+          "mass": 1.0,
+          "passed": false
+        },
+        "verdict": "fail"
+      }
+    }
+  },
+  "current": {
+    "control_log_sha256": "a36fcf69d52f649af684aed183fdffc06186f7303286f3415a3bde32bf5aab60",
+    "judges": {
+      "hard/qiskitHumanEval/140": "3e5fb88e2b93a5fcbcb47e6525e147480672c3dfab15762375232565828eb0be",
+      "normal/qiskitHumanEval/140": "9a5c79ab0c350750d1672e5912bf692c42896368981d35eee6761f1a16f8f23e"
+    },
+    "outcomes": {
+      "candidate_error": 8,
+      "fail": 10,
+      "pass": 12
+    }
+  },
+  "engine_source_digest": "0ce627be69a4eab47fdb9f1e2039a2d17e9ad46e4b3f6ef25fabfb6e29c3b5b4",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "focused_tests_passed": 37,
+  "independent_review": false,
+  "legacy": {
+    "control_log_sha256": "6b56900889452f1a222ed8ffafaeb474e6bb0ea9d4bb2c9aadc76136217f3530",
+    "judges": {
+      "hard/qiskitHumanEval/140": "6495ca75cfadc35dfd1d595ff6d8105a48e289bac0a63446b6259742dced3c3e",
+      "normal/qiskitHumanEval/140": "a71d42ebc231492f087f78c26cdc4be6065270759c379ae6f65a4779f8519b51"
+    },
+    "outcomes": {
+      "fail": 8
+    }
+  },
+  "paired_verdict_changes": {
+    "mass-inside": 2,
+    "tiny-positive-margin": 2
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_map_sha256": "5b0d64c5dad91fcdc6460ff68fb7fe6c1beda456c47105c88c73f47f5797ab07",
+  "review_notes_sha256": "4709b79bbac746858a7b1308b305bb5c679b5c4f835f4ea39b48f5a7cb9367c4",
+  "review_packet_manifest_sha256": "9e5a8e7e9fcda3a1924fb924680b6d4afe8e6e1d05e07398ff3aca87111f4c7a",
+  "review_target_sha256": "bcb1bc9fac92d2b994188f2e5a42427c92acb157e9ae370d6c0c02a7928136cb",
+  "same_model_request_comparison": {
+    "hard": {
+      "changed_task_keys": [
+        "hard/qiskitHumanEval/140"
+      ],
+      "judge_digest": "1da2c5e01081df920056f6d9b259db8e727e0080f74e68ffd83255ce84988ae4",
+      "prepared_requests": 143,
+      "windows_matches_linux": true
+    },
+    "normal": {
+      "changed_task_keys": [
+        "normal/qiskitHumanEval/140"
+      ],
+      "judge_digest": "4cb9e75830286440e0cb3a0c6cd6ea3d016a118b37cd46cd6adbddd69a25623f",
+      "prepared_requests": 143,
+      "windows_matches_linux": true
+    }
+  },
+  "same_private_case_digests": {
+    "hard/qiskitHumanEval/140": "b5a16deab2cf1f36a9de96e21034153c7ac8370c2592803de3d0f9b2abfe5e75",
+    "normal/qiskitHumanEval/140": "b5a16deab2cf1f36a9de96e21034153c7ac8370c2592803de3d0f9b2abfe5e75"
+  },
+  "schema": "graybench_task140_entropy_v2_receipt_v1",
+  "tested_source_archive_sha256": "3865458a27e6d5b5dd0e14f82a1b291293c5af10052fa058d648d4e31435d38c",
+  "tested_source_tree": "9ec6e6d87b375ec8c8b6978d1ea349c010827a5f",
+  "verification_tool_sha256": "42f516c01aaee24240d625153876aba5d1fd08e58f8e909e9c45a057ccf7fd03",
+  "windows_replayed_linux_controls": true
+}
