@@ -93,3 +93,20 @@ Linux checked the saved log hashes. Linux and Windows reproduced the
 judge alignment. The 24 executed controls keep their historical engine
 identity.
 [BB84 input alignment receipt](artifacts/bb84-frozen-input-alignment-2026-12-01.json)
+
+### Current Hard qualification
+
+The installed GrayBench wheel reproduced the current Hard and Normal plans
+on Linux and Windows. Each plan binds 12 authored controls and the complete
+1,364-input domain. The Hard run matched all 12 expected verdicts. Three
+valid implementations passed, eight incorrect implementations failed and
+the nonfinite output was rejected as a candidate error.
+
+The eleven semantic controls recorded every input and the malformed
+control recorded its first call. Linux and Windows verified all 15,005
+isolated case receipts with zero startup rechecks. The case-specific mutant
+failed on the width-four input omitted by the earlier 124-case condition.
+Both platforms reproduced the unsigned addendum for six public requirements
+and two documented findings. The current coverage worklist leaves only
+the Normal BB84 card pending targeted verification.
+[Current Hard receipt](artifacts/bb84-hard-current-review-1328ce-2026-12-02.json)

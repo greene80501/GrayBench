@@ -1325,3 +1325,8 @@ uv run --locked --extra dataset --extra qiskit python ../docs/reliability-eviden
   inputs/lineage.json handoff/packet handoff \
   --requirements handoff/recipe-requirements.json --check
 ```
+
+The separately sealed BB84 Hard addendum verifies 12 further controls
+against the same frozen coverage. Its target binds six public requirements
+and both documented findings for Hard Task 62.
+[BB84 review addendum](protected-task62-bb84-value.md#current-hard-qualification)
