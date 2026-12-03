@@ -68,7 +68,7 @@ the pinned function stub. The plans freeze extraction and count pinned-test
 exceptions as failures. Report the extraction rule with the score.
 [Native answer formats](docs/reliability-evidence/native-answer-format-conditions.md) ·
 [Saved-answer replay and local Qwen comparison](docs/reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md) ·
-[Current Native preflight](docs/reliability-evidence/artifacts/native-current-preflight-1328ce-2026-12-02.json)
+[Native chat v7 preflight](docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#offline-roster-reference-check)
 
 Use `exact_prompt_suffix_v1` to reproduce a literal continuation
 protocol, where the reply is appended verbatim to the pinned stub.
