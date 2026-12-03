@@ -115,3 +115,40 @@ Fresh Protected controls on the registration change reproduced all four
 expected outcomes. Only the source provenance fields changed in the judge
 manifests.
 [Finding registry and migration](admission-control-audit.md#frozen-findings-and-task-62) · [Verified migration of the 302-card inventory](artifacts/task51-admission-2026-12-03.json)
+
+
+## Task 51 review packet
+
+The Task 51 target now binds eleven public clauses in each suite. The
+Protected judge accepted two authored alternatives per suite and rejected
+eleven incorrect variants per suite, each for its intended oracle condition.
+The alternatives vary Bell preparation, measurement order, and the
+representation of conditional corrections. The negative controls cover
+quantum and classical width, the sender's input preparation, wire ordering,
+measurement operands, dynamic receiver-only corrections, the transfer
+operator, and branch probability.
+
+The requirement map links the missing-Z finding to the exact transfer
+check and the unseeded-sampling finding to the exact transfer and branch
+probability checks. The trusted check projects the circuit operator into
+the four measurement branches, then compares each unnormalized transfer
+matrix. The biased-resource control changes the channel and branch
+probabilities together. The retained public clauses and controls are
+available for reviewers to assess alongside the oracle.
+[Task 51 requirement map](task51-recipe-requirements.json)
+
+Windows replayed all 26 Docker receipts and regenerated the Linux review
+notes byte for byte from a fresh archive extraction. Removing one finding
+link caused verification to reject the notes. These are unsigned targets
+for independent review. The card findings remain open and the packet is
+ineligible for publication.
+[Verification receipt](artifacts/task51-recipe-review-2026-12-03.json)
+
+With the pinned engine installed, verify the isolated controls from the
+private archive with the qualification script. Its inputs are the pinned
+dataset cache, the two saved setup files, the initial coverage file and
+the control directory. Then use the existing recipe notes command with
+the final review packet, the Task 51 target, the requirement map and the
+control log to reproduce the unsigned notes.
+[Qualification script](qualify_task51_recipe_controls.py) ·
+[Recipe review procedure](signed-admission-reviews.md#link-known-findings-to-the-verified-controls)
