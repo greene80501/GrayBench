@@ -1,0 +1,32 @@
+{
+  "cards": 16,
+  "cards_without_controls_and_with_known_findings": 34,
+  "cards_without_controls_in_reconciled_packets": 194,
+  "controls": 80,
+  "current_cards_with_task113": 18,
+  "current_controls_with_task113": 102,
+  "files_verified": 15,
+  "findings_linked": 16,
+  "new_control_log_sha256s": [
+    "ad01738793d48d5d03f358a8a5de47d7ab2354b452f619e241e616740268a2cf",
+    "61e1b78958c58587547c1f2371e00a4c5e8c8e3ea929364b214692cf4576fcb1"
+  ],
+  "new_control_plan_sha256s": [
+    "4e67b5c1075fe893acdbad974f31d0ab3f387792b008b03ca7b367215dbaceb2",
+    "84bb3666ea11599377dc755bd31895d14127214c328fe68a5e962b5f7791ed86"
+  ],
+  "packet_manifest_sha256": "2aea82c39c1d725a6011198fdec53161c6cded0e17f61a48d783cd7659909060",
+  "predecessor_worklist_sha256": "f85d1e6e44c1c8738c3168f30b6f09f1f964b2ac4bb50630e3440ec41d2fd45f",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_links": 46,
+  "schema": "graybench_protected_known_circuit_findings_v1",
+  "source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "target_digest": "f3f694df428a0e04d90fbd7a8bb176dbef725e44274c4776847badeaace5457e",
+  "unsigned_notes_sha256": "c954a397a2e30d8efa26f3cfe8e3bde214a67450887582c847ae6f7f74106366",
+  "updated_worklist_sha256": "f49a756ac7f68febd19ad50cde44e621444e6ef8f3a25b533b13e6ac01338964",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

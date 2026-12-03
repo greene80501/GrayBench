@@ -1,0 +1,218 @@
+{
+  "auditor_sha256": "d675a3bedd6787774409fa720b4396e639eefce164316f992ed05308dde045da",
+  "cards": 4,
+  "cards_without_controls_and_with_known_findings": 12,
+  "cards_without_controls_in_reconciled_packets": 172,
+  "control_log_sha256": "0a6b31f4d37a8cd3eebc433bb2d834aa6f4412ebee4932ab9c1f665e3a51d84e",
+  "control_plan_sha256": "c6fb97e18c07512e873752c82e59886b208974e0bec450578e6184f95e5cdd8b",
+  "current_source_cards": 40,
+  "current_source_controls": 278,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "findings_linked": 4,
+  "fixture_sha256": {
+    "engine/tests/test_bell_visualization_revisions.py": "dcc7ebd8cd42ad16ec0905ba413d3c633b3dbc400db824aab9a3d723e2742368",
+    "engine/tests/test_circuit_artifact_revisions.py": "e4ece81198d203caa78969541f02fbf46ad1dd63567a249436568c080fff83b9"
+  },
+  "historical_upstream_probes": {
+    "runtime": "sha256:2fc74bd3dd29a28154c566e21610072e24cda279c3d03f3ab8cd27f33c9b27bd",
+    "suites": {
+      "hard": {
+        "task123_blank_map": "pass",
+        "task123_source_digest": "f1e339226397e996b95d6502c9905bc879bc8aab101a0500390a51d7b1098b73",
+        "task3_blank_figure": "pass",
+        "task3_source_digest": "563477ccc9bb288a000652c6f909350f07d7614e1351e9e67f089b4e5024928b"
+      },
+      "normal": {
+        "task123_blank_map": "pass",
+        "task123_source_digest": "0bed914b1dfcc935f9cdee682c1f870bacaec61f14ddbae6c2d286529408dd26",
+        "task3_blank_figure": "pass",
+        "task3_source_digest": "450c1924eef3abab63a7b8b75b5e11ecfaeb51e78567f95272f9e15cd8064be4"
+      }
+    },
+    "task123_crlf_report_sha256": "6a08ef34bbf0be0f57c0e84edaf2a4b107b8ec75a2226e1c46a82a72736580d0",
+    "task123_report_sha256": "7916c883733581df45ed14751490e3673e0e4581d2d6c584c0608d9b172c5eb5",
+    "task3_report_sha256": "aa0ec39498f024afb8a1b7a2d301bc9b79765e39dbde64c63f139e5967e1807a"
+  },
+  "new_controls": 32,
+  "notes_sha256": "33566b8a082e6d9854e3913cf1051a7e87b9c5aae63cbc1024bad8fc74ca527e",
+  "outcomes": {
+    "fail": 24,
+    "pass": 8
+  },
+  "packet_files_verified": 20,
+  "packet_manifest_sha256": "d8f6b7eaa0fb39317d96f323c41dd8aa24fe647f829615b0fdc2680c669677fc",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_links": 22,
+  "schema": "graybench_protected_figure_content_findings_v1",
+  "target_digest": "9c60717c49879f0b601c96148a17ece204a4fc1d670c2dfdd7a9967246b30a17",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "verified_receipt_sha256": "6182152ec401d023ded3586dc5662b6ff9f6855543fe9fc9f538c8009a2a1c53",
+  "witnesses": {
+    "hard/qiskitHumanEval/123/blank-titled-axes": {
+      "calls": 1,
+      "detail": "Missing physical or logical device nodes",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/123/fractional-errors": {
+      "calls": 1,
+      "detail": "Incorrect plotted calibration value",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/123/historical-blank": {
+      "calls": 1,
+      "detail": "Incorrect calibration panels",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/123/independent-layout": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/123/missing-edge": {
+      "calls": 1,
+      "detail": "Incorrect plotted device edges",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/123/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/123/wrong-backend-data": {
+      "calls": 1,
+      "detail": "Incorrect plotted device edges",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/123/zero-values": {
+      "calls": 1,
+      "detail": "Incorrect plotted calibration value",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/alternate-ghz": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/3/blank-raster": {
+      "calls": 3,
+      "detail": "Returned raster differs from the supplied circuit drawing",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/ignores-drawing-flag": {
+      "calls": 3,
+      "detail": "Expected a (circuit, raster) tuple",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/one-measurement": {
+      "calls": 1,
+      "detail": "Incorrect measurement mapping",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/3/swapped-classical-bits": {
+      "calls": 1,
+      "detail": "Incorrect measurement mapping",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/unrelated-diagram": {
+      "calls": 3,
+      "detail": "Returned raster differs from the supplied circuit drawing",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/3/wrong-relative-phase": {
+      "calls": 1,
+      "detail": "Incorrect prepared quantum state",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/blank-titled-axes": {
+      "calls": 1,
+      "detail": "Missing physical or logical device nodes",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/fractional-errors": {
+      "calls": 1,
+      "detail": "Incorrect plotted calibration value",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/historical-blank": {
+      "calls": 1,
+      "detail": "Incorrect calibration panels",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/independent-layout": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/123/missing-edge": {
+      "calls": 1,
+      "detail": "Incorrect plotted device edges",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/123/wrong-backend-data": {
+      "calls": 1,
+      "detail": "Incorrect plotted device edges",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/123/zero-values": {
+      "calls": 1,
+      "detail": "Incorrect plotted calibration value",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/alternate-ghz": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/3/blank-raster": {
+      "calls": 3,
+      "detail": "Returned raster differs from the supplied circuit drawing",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/ignores-drawing-flag": {
+      "calls": 3,
+      "detail": "Expected a (circuit, raster) tuple",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/one-measurement": {
+      "calls": 1,
+      "detail": "Incorrect measurement mapping",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/reference": {
+      "calls": 3,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/3/swapped-classical-bits": {
+      "calls": 1,
+      "detail": "Incorrect measurement mapping",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/unrelated-diagram": {
+      "calls": 3,
+      "detail": "Returned raster differs from the supplied circuit drawing",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/3/wrong-relative-phase": {
+      "calls": 1,
+      "detail": "Incorrect prepared quantum state",
+      "outcome": "fail"
+    }
+  },
+  "witnesses_sha256": "56fd19d321357cf13bf25a2660df3183bc8e3a7dc825eea2916c158cf92202bd",
+  "worklist_sha256": "1f5001ce8c6391465647c3b40af20b8ec28972bfcf042aa43711a5d39934675c"
+}

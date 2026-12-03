@@ -1,0 +1,23 @@
+{
+  "engine_source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "method": "format-only-v1",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "suites": {
+    "hard": {
+      "identical_task_only_requests": 143,
+      "plan_digest": "b31b8dc508db88d29df7fba333c7a0f86b10305cd0d2697b3406e44c57eb06cc",
+      "plan_sha256": "b31b8dc508db88d29df7fba333c7a0f86b10305cd0d2697b3406e44c57eb06cc",
+      "system_field_only_treatments": 143,
+      "task_count": 143
+    },
+    "normal": {
+      "identical_task_only_requests": 143,
+      "plan_digest": "0aacb4c1ea2a3756a71c532029e3ffb07aca919979eb79b8676c46ec8b15b1b2",
+      "plan_sha256": "0aacb4c1ea2a3756a71c532029e3ffb07aca919979eb79b8676c46ec8b15b1b2",
+      "system_field_only_treatments": 143,
+      "task_count": 143
+    }
+  }
+}

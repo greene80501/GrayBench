@@ -1,0 +1,29 @@
+{
+  "auditor_sha256": "1cdac1fa721029990248c0bf660608a8ca139cb334444fbdc8cea3c2c45fd175",
+  "by_platform": {
+    "linux": {
+      "oracle_checks": 26260,
+      "plan_sha256": "0ffbf4e3ad16460ce82cefecfd521450d84274de6d2fa03d5a51beb36baccaa1",
+      "sha256": "a9b089b6e8f81f2559f11fc2c37de7693ee09aa980ef1baca701e29acd5895f8",
+      "tasks": 8
+    },
+    "windows": {
+      "oracle_checks": 26260,
+      "plan_sha256": "0ffbf4e3ad16460ce82cefecfd521450d84274de6d2fa03d5a51beb36baccaa1",
+      "sha256": "a9b089b6e8f81f2559f11fc2c37de7693ee09aa980ef1baca701e29acd5895f8",
+      "tasks": 8
+    }
+  },
+  "engine_install_commit": "98b88b91b4f116eab33b8f3ac779042105fe9103",
+  "floating_point_maxima_byte_identical": true,
+  "independent_review": false,
+  "matched_decisions": 26260,
+  "model_requests": 0,
+  "private_cases": 3788,
+  "publication_eligible": false,
+  "sandbox_executions": 0,
+  "schema": "graybench_installed_host_oracle_verification_v1",
+  "scope": "complete paired frozen host cases for GHZ, BB84, Pauli evolution and Schmidt",
+  "task_cards": 8,
+  "verdicts_and_failure_reasons_match": true
+}

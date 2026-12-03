@@ -1,0 +1,55 @@
+{
+  "archive_sha256": "cc261f4fdf1fdd3c1c8d2ad291fe12f588eca8fff21d6284496c52866c6b745d",
+  "broken_importer_image": "sha256:d46256d3f173e3498da1426fca049c4a62f2a9363cff0e3c64914650c03410d9",
+  "commit": "b7704883364e62361f6268631f6b5ed98182f2d4",
+  "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "errors": 0,
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "failures": 0,
+  "junit_sha256": "7192fdf2580687babeb0947b3040ba42b70b0bd9f5234dd7e24e2d22d4bbe972",
+  "parser_image": "sha256:91e10653e197a3811829f66abfab56c273830e18c0e6e205ee358a9b7cb8d356",
+  "parser_qiskit": "2.5.2",
+  "passed": 48,
+  "provider_requests": 0,
+  "pytest_exit_code": 0,
+  "pytest_node_selectors": [
+    "tests/test_runtime_reproduction.py",
+    "tests/test_runtime_parser_reproduction.py",
+    "tests/test_qpy_parser_image.py",
+    "tests/test_native_judge.py::test_pinned_reference_and_wrong_control",
+    "tests/test_native_judge.py::test_exact_suffix_native_condition_accepts_suffix_and_runs_raw_replacement",
+    "tests/test_native_judge.py::test_explicit_exception_policy_scores_task4_indirect_bad_return",
+    "tests/test_file_judge.py::test_file_candidate_startup_keeps_exit_diagnostics",
+    "tests/test_file_judge.py::test_file_judge_semantics_and_ignored_return",
+    "tests/test_file_judge.py::test_non_qpy_output_is_a_scored_failure",
+    "tests/test_file_judge.py::test_corrupt_qpy_header_remains_unscored",
+    "tests/test_file_judge.py::test_frozen_output_limit_applies_to_qpy_parser",
+    "tests/test_file_judge.py::test_patched_parser_reads_qpy_from_historical_candidate_image",
+    "tests/test_file_judge.py::test_patched_parser_scores_non_qpy_file_as_wrong_answer",
+    "tests/test_file_judge.py::test_pinned_file_controls_bind_public_task_and_judgment"
+  ],
+  "python": "Python 3.12.14",
+  "runtime_checks": {
+    "bell_state": "passed",
+    "qasm3_roundtrip": "passed"
+  },
+  "runtime_qiskit": "2.4.2",
+  "runtime_receipt_sha256": "5f16376941ed1959e0894c87b4653bf4a4d9cc9ca70be40930a733c9beecb0e6",
+  "schema": "graybench_pinned_docker_qualification_v1",
+  "skipped": 0,
+  "tests": 48,
+  "tree": "a2c035b5bb343337fd801a62850dd56b31cd36f3",
+  "walkthrough_pre_dispatch": {
+    "bundle_manifest_sha256": "46c449664bebbe9b9cfd5fa103d609fbcf336b265241f6eccefe01d4915605a0",
+    "bundle_verification_sha256": "76e4583d844c53dc6ac1eca8d7a3b3f1fdab12d8c0aff614ad9759f5a095d08b",
+    "extraction": "unique_entrypoint_fence_v6",
+    "ledger_verification_sha256": "a7cc698eb5ed9b05883d1fe5e4dc3a80b136bd8a2a10cd14d8e9c3c76ffc1b1f",
+    "outcomes": {
+      "requested-width": "pass",
+      "zero-width": "fail"
+    },
+    "provider_requests": 0,
+    "sentinel_receipt_sha256": "eb36dd75156a2126e42df0672fd7a51a5bd81d0add49a52c75a6e783627be0aa",
+    "state": "passed"
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "schema_version": "1",
+  "tasks": {
+    "normal/qiskitHumanEval/71": [
+      {
+        "requirement_id": "circuit-width",
+        "public_clause": "Return a two-qubit circuit",
+        "alternatives": ["sdk-sequence","renamed-register"],
+        "mutants": ["three-qubit-test-variant"]
+      },
+      {
+        "requirement_id": "csx-control",
+        "public_clause": "the closed controlled square-root of X (Qiskit CSX) with control 0 and target 1",
+        "alternatives": ["sdk-sequence","phase-equivalent-matrix"],
+        "mutants": ["reversed-control","open-control"]
+      },
+      {
+        "requirement_id": "ordered-slots",
+        "public_clause": "each specified operation occupies one slot in this order on the specified set of qubits.",
+        "alternatives": ["sdk-sequence","permuted-wrapper"],
+        "mutants": ["reordered-slots","single-dense-slot"]
+      },
+      {
+        "requirement_id": "equivalent-action",
+        "public_clause": "with the same action on those qubits is accepted up to global phase",
+        "alternatives": ["phase-equivalent-matrix"],
+        "mutants": ["reversed-control","open-control"]
+      },
+      {
+        "requirement_id": "classical-width",
+        "public_clause": "with no classical bits.",
+        "alternatives": ["sdk-sequence","renamed-register"],
+        "mutants": ["with-classical-bit"]
+      },
+      {
+        "requirement_id": "instruction-budget",
+        "public_clause": "256 instructions including wrappers and barriers are allowed.",
+        "alternatives": ["barriers-and-phase"],
+        "mutants": ["instruction-limit"]
+      }
+    ],
+    "normal/qiskitHumanEval/125": [
+      {
+        "requirement_id": "gate-type-and-width",
+        "public_clause": "return a Qiskit Gate on exactly those qubits and no classical bits",
+        "alternatives": ["to-gate","unitary-gate"],
+        "mutants": ["wrong-width","wrong-type"]
+      },
+      {
+        "requirement_id": "action-and-wire-order",
+        "public_clause": "equivalent to the input circuit in Qiskit's computational-basis order.",
+        "alternatives": ["to-gate","unitary-gate","nested"],
+        "mutants": ["historical-shape-only","reversed-wires","identity","inverse","transposed"]
+      },
+      {
+        "requirement_id": "gate-subclasses",
+        "public_clause": "Gate subclasses and equivalent constructions are allowed.",
+        "alternatives": ["unitary-gate","nested"],
+        "mutants": ["wrong-type"]
+      },
+      {
+        "requirement_id": "global-phase",
+        "public_clause": "An overall unit-modulus global phase is allowed.",
+        "alternatives": ["nested"],
+        "mutants": ["scaled"]
+      },
+      {
+        "requirement_id": "original-action",
+        "public_clause": "The input may be modified, but the result must implement its original action.",
+        "alternatives": ["mutate-input"],
+        "mutants": ["mutate-before-conversion"]
+      }
+    ],
+    "hard/qiskitHumanEval/71": [
+      {
+        "requirement_id": "circuit-width",
+        "public_clause": "Return a two-qubit circuit",
+        "alternatives": ["sdk-sequence","renamed-register"],
+        "mutants": ["three-qubit-test-variant"]
+      },
+      {
+        "requirement_id": "csx-control",
+        "public_clause": "the closed controlled square-root of X (Qiskit CSX) with control 0 and target 1",
+        "alternatives": ["sdk-sequence","phase-equivalent-matrix"],
+        "mutants": ["reversed-control","open-control"]
+      },
+      {
+        "requirement_id": "ordered-slots",
+        "public_clause": "each specified operation occupies one slot in this order on the specified set of qubits.",
+        "alternatives": ["sdk-sequence","permuted-wrapper"],
+        "mutants": ["reordered-slots","single-dense-slot"]
+      },
+      {
+        "requirement_id": "equivalent-action",
+        "public_clause": "with the same action on those qubits is accepted up to global phase",
+        "alternatives": ["phase-equivalent-matrix"],
+        "mutants": ["reversed-control","open-control"]
+      },
+      {
+        "requirement_id": "classical-width",
+        "public_clause": "with no classical bits.",
+        "alternatives": ["sdk-sequence","renamed-register"],
+        "mutants": ["with-classical-bit"]
+      },
+      {
+        "requirement_id": "instruction-budget",
+        "public_clause": "256 instructions including wrappers and barriers are allowed.",
+        "alternatives": ["barriers-and-phase"],
+        "mutants": ["instruction-limit"]
+      }
+    ],
+    "hard/qiskitHumanEval/125": [
+      {
+        "requirement_id": "gate-type-and-width",
+        "public_clause": "return a Qiskit Gate on exactly those qubits and no classical bits",
+        "alternatives": ["to-gate","unitary-gate"],
+        "mutants": ["wrong-width","wrong-type"]
+      },
+      {
+        "requirement_id": "action-and-wire-order",
+        "public_clause": "equivalent to the input circuit in Qiskit's computational-basis order.",
+        "alternatives": ["to-gate","unitary-gate","nested"],
+        "mutants": ["historical-shape-only","reversed-wires","identity","inverse","transposed"]
+      },
+      {
+        "requirement_id": "gate-subclasses",
+        "public_clause": "Gate subclasses and equivalent constructions are allowed.",
+        "alternatives": ["unitary-gate","nested"],
+        "mutants": ["wrong-type"]
+      },
+      {
+        "requirement_id": "global-phase",
+        "public_clause": "An overall unit-modulus global phase is allowed.",
+        "alternatives": ["nested"],
+        "mutants": ["scaled"]
+      },
+      {
+        "requirement_id": "original-action",
+        "public_clause": "The input may be modified, but the result must implement its original action.",
+        "alternatives": ["mutate-input"],
+        "mutants": ["mutate-before-conversion"]
+      }
+    ]
+  }
+}

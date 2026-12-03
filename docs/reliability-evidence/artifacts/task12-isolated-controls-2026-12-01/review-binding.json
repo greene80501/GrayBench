@@ -1,0 +1,48 @@
+{
+  "control_driver_sha256": "3a88bcbc74cd7dd5bc907d92f5b6e18e829bc16ab8ee8d35c28774c413c10498",
+  "controls_chain_head": "075efcb2ebeddf61485183f26eb24b097896b09fbc0558f8464531262ff8547d",
+  "controls_sha256": "bca5cfb97f5403e754a270c0805e4931b2c9482acb5240a5f73cf79a898fb504",
+  "engine_source_digest": "2481629560d3e23408695bcb05d2d6c81345b60931984d7047569b51a0d94dff",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "extraction": "unique_entrypoint_fence_v4",
+  "independent_review": "pending",
+  "negative_as_positive_witness_rejected": true,
+  "old_extraction_log_rejected": true,
+  "packet_coverage_sha256": "672251e4d389ecbcb34736fc594764682b6d0c612864c45d6f2ac7dc0536ce8e",
+  "packet_manifest_sha256": "1d5bf02dbb97769c0f6050bf0a14940bacbb1459a8f502463c0b8e0dbef9592a",
+  "private_roster_tests_passed": 1,
+  "protocol_version": "3.3",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_oracles_schema_version": "2",
+  "requirements_sha256": "b1be5acc52c45316d46722c6d125e6ede9a02e7876b07b06707e8fa19dab6613",
+  "scopes": {
+    "hard/qiskitHumanEval/12": {
+      "distinct_linked_controls": 25,
+      "judge_digest": "eb93b4efa7d5435ccdc79a4a8adfa5f487842a847b542faa6f0280ac59e15f13",
+      "linked_requirements": 8,
+      "outcomes": {
+        "fail": 13,
+        "pass": 15
+      },
+      "plan_sha256": "9e511709375ba78fc61e6f0283ced7b00022740f0e41cd4c86570b335492a5b3",
+      "public_contract_digest": "519b2026961313149b677a9820b9e7420fa7e2d8fffe87c4043c5aa0c1bc8bc8"
+    },
+    "normal/qiskitHumanEval/12": {
+      "distinct_linked_controls": 25,
+      "judge_digest": "1d7b20574b0c671bf7fed8d93a1f52692fe1dba335b3b84167335597bc754271",
+      "linked_requirements": 8,
+      "outcomes": {
+        "fail": 13,
+        "pass": 15
+      },
+      "plan_sha256": "d745b704d29a2558cacad933ab9ce0aab19d7c36f7c31500b23a7ef3fa0de7aa",
+      "public_contract_digest": "c2e25ae641b443349f19d96475723e6a7b9155614f3c6d24165e0cafe382ffbc"
+    }
+  },
+  "source_commit": "31ff454b013140ca8f2bab9373758d9c75125222",
+  "target_sha256": "6e1a808b0cb618323ee7f2c6a400cbce84563df4647585d7e8868f23c2078581",
+  "task12_tests_passed": 26,
+  "unsigned_notes_reproduced_byte_for_byte": true,
+  "unsigned_notes_sha256": "ff06d9aff0d9e9e33bacbea3af2fdc8fa4d7a3ba851e6d58edc4d89311328fa4"
+}

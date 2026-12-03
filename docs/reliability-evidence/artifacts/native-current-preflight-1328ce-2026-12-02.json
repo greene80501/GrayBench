@@ -1,0 +1,53 @@
+{
+  "auditor_sha256": "fd60edba83ae8635e9c5c00ca38d088c87dc7d143a4773a9bfed3cbf3523863a",
+  "cross_platform_receipt_replay": true,
+  "design_sha256": "9ef729629f36427571f43d55a11813f76d193825f5b5a1ac86cd08796de65cee",
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "finished_at": "2026-12-02T07:15:05.792987+00:00",
+  "finished_sha256": "bf6f60a92a74df8baa1a2ef71e19e798a77b1ab053a5ba44cb5e3d4035ba528c",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "runtime_execution_platform": "Linux",
+  "schema": "graybench_native_current_authored_controls_v1",
+  "sealed_verification_sha256": "7286f94b4fd0c3a445506a1d7e809eec9b94e8f5183ea2d0bfba9c0b0a52349d",
+  "started_at": "2026-12-02T07:03:54.140516+00:00",
+  "suites": {
+    "hard": {
+      "bundle_manifest_sha256": "5fe368a569e86c4b1ad66a92c609d31d340d8f5f0ec162454f1492a506bd8852",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v7",
+      "ledger_chain": "bc29b991689818beea61c3b249bfaf06f4fe816b509460a78aa54c043df90070",
+      "plan_digest": "71776f253e095eb4e1bda78705ec983cd5ae1d707bdb26544b6134a46dd49362",
+      "tasks": 143,
+      "terminal_sha256": "604f85cdb9bad477331f1358f891adc408208c127202824c7856e4b1ffe7909a",
+      "terminal_state": "passed",
+      "unexpected": {}
+    },
+    "normal": {
+      "bundle_manifest_sha256": "62561b98530428a7a15e1e142f79b7463c6a573ed5e87edc5babd84a713c40e1",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "exact_prompt_suffix_v1",
+      "ledger_chain": "77b0eafc7f93271a54c54a981e5db1fedb16aad1db14687c7ec9adde39826408",
+      "plan_digest": "faff8d5101cdc74624fe6aae94fefa281916d64aa31cfdda5433722d4748ecb2",
+      "tasks": 143,
+      "terminal_sha256": "d4c9f0b259b065a5ab24f0b5936a246667490dc19cf4ebb7cf290f2c3df3b07a",
+      "terminal_state": "passed",
+      "unexpected": {}
+    }
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "archive_files": 37,
+  "auditor_sha256": "c67ef186c4282683e0c3d69c209c1c70204ee82ffe3675cb2a37a71a7b9f44fc",
+  "coverage_sha256": "339f49dfb091839c3e027617d5a28a5e8b609005828b7f001f55a986593f66d4",
+  "cross_platform_handoff_receipt_sha256": "7070eda8f7c3b8a30c805c3dd0e6f0e3a119325b0a9dd436caac148119bfda0b",
+  "current_cards": 210,
+  "current_controls": {
+    "logs": 15,
+    "observations": 752,
+    "unexpected_outcomes": 2
+  },
+  "current_controls_counted_in_worklist": 748,
+  "earlier_lineage_receipt_sha256": "85d1e22fd0d34ff034adfaf4099c83ad107ac9ee0806d6f2e14eba873bd0f862",
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "independent_reviews": 0,
+  "known_finding_links": 50,
+  "no_targeted_controls": [
+    "hard/qiskitHumanEval/62",
+    "normal/qiskitHumanEval/62"
+  ],
+  "offline_cards": 286,
+  "packet_manifest_sha256": "2aae3664bfec165ba0d4861019b36498bd4b66672d524ff11eef2543b85f95b7",
+  "prior_cards_with_matching_inputs": 74,
+  "private_archive_sha256": "e49d546b593b2b94d78929b36fdf93ff57cf01c4942051ef6b622b06c4c250fb",
+  "private_file_manifest_sha256": "d0f5c77c3cac4b5f52b40db5e19fd1766ec364c037567eec79127e8577e6ceef",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_requirement_links": 416,
+  "recipe_requirements_sha256": "5b699b987fa6f74d9331c3518d7035264620d1940a1dd2a1fc3646ce6e9ab6ef",
+  "recipe_unsigned_notes_sha256": "4829f352fe83caa17b2449849550ce35a794e799c3183818484b8bd536b49ef0",
+  "schema": "graybench_current_protected_review_handoff_v1",
+  "setup_sha256": {
+    "hard": "ca7a0b197540a522fa1e404afd38ce2f61af6cb65d802678040569f48af0b1f2",
+    "normal": "12ff83886308f770b4956e2ff1c44cf8883528094d0234a8e76408c95068d629"
+  },
+  "targets": {
+    "all-recipe": {
+      "cards": 262,
+      "digest": "22a0755123fc5d71aae6aa8017f8a8ba72735518c9487c6eaf73ea0e0a3ec6f9",
+      "file_sha256": "22a0755123fc5d71aae6aa8017f8a8ba72735518c9487c6eaf73ea0e0a3ec6f9"
+    },
+    "all-value": {
+      "cards": 24,
+      "digest": "5b140274d4f80eadc6a5f2b2b7d3a877c30bb9610eb4cb86b83851c833259886",
+      "file_sha256": "5b140274d4f80eadc6a5f2b2b7d3a877c30bb9610eb4cb86b83851c833259886"
+    },
+    "recipe-with-current-controls": {
+      "cards": 210,
+      "digest": "0bacc90f07146221cdfae47083abcc45390ec98eec3107c719bba5261ddbc83f",
+      "file_sha256": "0bacc90f07146221cdfae47083abcc45390ec98eec3107c719bba5261ddbc83f"
+    }
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "c138e71e16d3f09e964f01e578e705d925ea2e2d22053212208686572de9d397"
+}

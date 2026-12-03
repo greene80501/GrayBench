@@ -1,0 +1,26 @@
+{
+  "schema_version": "1",
+  "id": "ibm-verifiable-rewards-gpt-oss-20b-hard",
+  "source_url": "https://arxiv.org/html/2508.20907#S4.T2",
+  "source_location": "Table 2, gpt-oss-20b row, QHE-hard column",
+  "source_accessed": "2026-12-01",
+  "model_label": "gpt-oss-20b",
+  "score_percent": 15.89,
+  "metric_label": "pass@1",
+  "conditions": {
+    "suite": "hard",
+    "task_count": 151,
+    "effective_decoding": "Greedy decoding.",
+    "tests": "Functional correctness using Qiskit HumanEval unit tests."
+  },
+  "source_notes": [
+    {
+      "url": "https://arxiv.org/html/2508.20907#S4",
+      "observation": "The paper distinguishes the greedy table measurements from the sampled pass@k curves."
+    },
+    {
+      "url": "https://arxiv.org/html/2508.20907#S4.T2",
+      "observation": "The reported aggregate leaves model artifact, exact task revision, prompt wrapper, extraction, token limits and evaluator dependency versions unspecified."
+    }
+  ]
+}

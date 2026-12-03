@@ -1,0 +1,46 @@
+{
+  "cases": 95,
+  "groups": {
+    "hard": {
+      "paired_pass_transitions": {
+        "False->False": 21,
+        "False->True": 5,
+        "True->False": 5,
+        "True->True": 24
+      },
+      "status_transitions": {
+        "candidate_error->candidate_error": 12,
+        "fail->fail": 9,
+        "fail->pass": 5,
+        "pass->fail": 5,
+        "pass->pass": 24
+      },
+      "tasks_with_changed_pass": [
+        "qiskitHumanEval/71",
+        "qiskitHumanEval/9"
+      ]
+    },
+    "normal": {
+      "paired_pass_transitions": {
+        "False->False": 12,
+        "False->True": 6,
+        "True->True": 22
+      },
+      "status_transitions": {
+        "candidate_error->candidate_error": 4,
+        "fail->fail": 8,
+        "fail->pass": 6,
+        "pass->pass": 22
+      },
+      "tasks_with_changed_pass": [
+        "qiskitHumanEval/100",
+        "qiskitHumanEval/71"
+      ]
+    }
+  },
+  "plan_sha256": "475a0aba82f923648250dbd94902cfbbcb27ccb01479246c78046328dc3f7c7d",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "sandbox_executions": 95,
+  "schema": "graybench_task_revision_diagnostic_v1"
+}

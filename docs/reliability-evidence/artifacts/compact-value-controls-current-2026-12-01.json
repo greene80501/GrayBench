@@ -1,0 +1,111 @@
+{
+  "authored_requirement_links_by_task": {
+    "hard/qiskitHumanEval/136": 5,
+    "hard/qiskitHumanEval/142": 5,
+    "hard/qiskitHumanEval/143": 3,
+    "hard/qiskitHumanEval/2": 4,
+    "normal/qiskitHumanEval/136": 5,
+    "normal/qiskitHumanEval/142": 5,
+    "normal/qiskitHumanEval/143": 3,
+    "normal/qiskitHumanEval/2": 4
+  },
+  "control_log_sha256": "ef0c195f9e7bb4361f26b60026e3a4e44ce4e512799b719b83a4ab25dd6308ba",
+  "corrected_initial_bell_probe": {
+    "prior_log_sha256": "e2c8aa7bbcdde5b364559dba90cc9f1836664bdd4a47704ba1641b867513369a",
+    "wrong_entrypoint_cases": [
+      "normal/qiskitHumanEval/2/wrong-norm",
+      "hard/qiskitHumanEval/2/wrong-norm"
+    ]
+  },
+  "current_controls_in_packet": 106,
+  "current_review_packet_manifest_sha256": "82d44cb06c7e20421cfa78f9b1f2144549076f37dbe7b48aa96d1c1a3120cd69",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "independent_review": false,
+  "judge_digests": {
+    "hard/qiskitHumanEval/136": "5da28f9ce8ff1965c52cf494cfe5c2f42431c494da0a2e1e23413d90a075a8b5",
+    "hard/qiskitHumanEval/142": "42300cd37afd2adba889d4f28c172c941b4665e17dd22ce5356ef6468271c84b",
+    "hard/qiskitHumanEval/143": "416304d3a04a8511e6515a20b043386425eeed7bf0b7cf6d931797343b0bfe63",
+    "hard/qiskitHumanEval/2": "345d38eacfaeb5810d57e16c006180589aed704be0810b7f7e7a2090056d1a0c",
+    "normal/qiskitHumanEval/136": "163e30fbcc1b528429f556d869c071d3e5aff755f80d8db98639dcd314c2b968",
+    "normal/qiskitHumanEval/142": "7e80b8ba9513f543815b64fe887cb67fa6833f8242949cf7b9ccedc358eaf4b3",
+    "normal/qiskitHumanEval/143": "3735dae6e34b39fdbcbde119a3314ffd5c4a10078fc7d4c0bc7024694afdf8c9",
+    "normal/qiskitHumanEval/2": "6515b79278052947bdd0105b9dd2d0eede14eabd2ebd141b158dd57af532050b"
+  },
+  "mapped_finding_records": 6,
+  "outcomes": {
+    "candidate_error": 18,
+    "fail": 34,
+    "pass": 24
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_map_sha256": "d4696216342547bea884ab072c2b7192293b06237dd6b7bfa24901c670122f1a",
+  "schema": "graybench_compact_value_controls_v1",
+  "source_digest": "0ce627be69a4eab47fdb9f1e2039a2d17e9ad46e4b3f6ef25fabfb6e29c3b5b4",
+  "threshold_witnesses": {
+    "hard/qiskitHumanEval/136/entropy-boundary": {
+      "failed_calls": [
+        "epsilon-1"
+      ],
+      "judgment_digest": "a51ee80708a40dba2cd383f04b5418175e5237352d880cc85118fb84a6fdd089"
+    },
+    "hard/qiskitHumanEval/136/tolerance-blind": {
+      "failed_calls": [
+        "epsilon-1e-12",
+        "epsilon-0.001"
+      ],
+      "judgment_digest": "40148d7fd2f0e9a42856caeb41438e0e1964bf64d0608e1739d6d29c45446583"
+    },
+    "hard/qiskitHumanEval/142/above-half": {
+      "failed_calls": [],
+      "judgment_digest": "a54bbe9d0d229007878da5d6e518d2b260842ed8a3e4fd8436534b583b5beedf"
+    },
+    "hard/qiskitHumanEval/143/equality": {
+      "failed_calls": [
+        "dataset"
+      ],
+      "judgment_digest": "a30b51c36347b1cfd23fc16d2def605b6fca584a68e5d753389c6281354ff7ab"
+    },
+    "hard/qiskitHumanEval/2/wrong-norm": {
+      "failed_calls": [
+        "bell-phi-plus"
+      ],
+      "judgment_digest": "986817e31f4de4baf357a675fec327f55f31cbfaf60f8826bf405e33c76a07ee"
+    },
+    "normal/qiskitHumanEval/136/entropy-boundary": {
+      "failed_calls": [
+        "epsilon-1"
+      ],
+      "judgment_digest": "302fc2f44d1aa95f0bab833e2217f7ccc2927dba9e3935a4f9d710daf6de1e4a"
+    },
+    "normal/qiskitHumanEval/136/tolerance-blind": {
+      "failed_calls": [
+        "epsilon-1e-12",
+        "epsilon-0.001"
+      ],
+      "judgment_digest": "4982fbbebe4eca6e03bdf92778eb7ec78d9fc5f9720324c19a3467c27000ed63"
+    },
+    "normal/qiskitHumanEval/142/above-half": {
+      "failed_calls": [],
+      "judgment_digest": "9b1e9d5ce99a71b7758e114f9c9f44e01fe6960179198b5f7e1579810c560961"
+    },
+    "normal/qiskitHumanEval/143/equality": {
+      "failed_calls": [
+        "dataset"
+      ],
+      "judgment_digest": "a5a2198e8e26783f8f440262e37b18fcee16f5d0ab8edb9c7aec97f08b6573d2"
+    },
+    "normal/qiskitHumanEval/2/wrong-norm": {
+      "failed_calls": [
+        "bell-phi-plus"
+      ],
+      "judgment_digest": "424e4da70a0c83e670bfe9765a22d05b374e30481e7ef5240d3518ad1d777e33"
+    }
+  },
+  "tool_sha256": "aec16b51e770b114d9b1424455405cb6ca29832a839b08094d9813d9b7446398",
+  "unsigned_notes_sha256": "13cca7676c85ec4e16e4d7f4f0bc2d7ea40ca9edd6ca613e25ce6ebb5c8b361f",
+  "unsigned_target_sha256": "086858f4e91bfa21a11552bb7be6eb719a817bdfd17e36d879ee08ab9014d146",
+  "windows_notes_match_linux": true,
+  "windows_rebuilt_packet_files": 14,
+  "windows_replayed_linux_controls": true
+}

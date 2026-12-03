@@ -1,0 +1,138 @@
+{
+  "cli_plan_and_create": [
+    {
+      "chain_head": "d2f47d2b8a6dacd028e1024aa5d971d817325e8c5c9bc63ab9f166e0f092e9db",
+      "exclusions": 148,
+      "samples": 3,
+      "setup_digest": "235afe187c4b6dec440d389e3161b656ec8da6017c354efd3a5da2b67869d160",
+      "suite": "normal"
+    },
+    {
+      "chain_head": "91c9f481570ef4b87e43ec9ea4286af42600c9970326ce12fba8215875c8b515",
+      "exclusions": 148,
+      "samples": 3,
+      "setup_digest": "f4b5a8c856c4bfb8c3b7aca87d0e92aa4f460638ea2d912e5253a5cb2dcba75b",
+      "suite": "hard"
+    }
+  ],
+  "control_log": {
+    "bytes": 232951,
+    "chain_head": "593444f29394ffa2a01fc6031b6852ab6afb0876148f10600c7d2333c245f2ef",
+    "matched_expectations": 48,
+    "outcomes": {
+      "candidate_error": 12,
+      "fail": 18,
+      "pass": 18
+    },
+    "sha256": "a555e26c80cb7e2687740f6cff979d70c8110b15063de1c56f8d1b19ddca4cd6",
+    "sources": {
+      "hard/qiskitHumanEval/137": "66800733fd2f48f077d41aa36722b47493c5880a489ba95438242900b7930914",
+      "hard/qiskitHumanEval/138": "bf21119abb70c50409fb31b82f75e2011fe72d677231e1877a60e0199811fafa",
+      "hard/qiskitHumanEval/144": "77914a47ed2bc8dfcc1715b70bd23334cf81255d2c46f9a96791b2462cd7a106",
+      "normal/qiskitHumanEval/137": "2be3079df3b7cedb1cdcf70b6a309dae101ab20b6068b275904c2abeb1cc8bf0",
+      "normal/qiskitHumanEval/138": "de351c035f26e2f43f7becf57f4bdc75e68811b66290e7428c4b5a5ea53e02af",
+      "normal/qiskitHumanEval/144": "ae6b95624c7acc6b946de5b8ce387aa553de1737e0345993fd39d7c5793cd2c5"
+    }
+  },
+  "docker_qualified": false,
+  "engine_source_digest": "5993a7407b70f6283c4b0e558507256a8458771a37cebef008d74120ccd6a677",
+  "independent_admission": false,
+  "kind": "graybench_two_qubit_density_verification_v1",
+  "model_api_calls": 0,
+  "python": "3.12.14",
+  "qiskit_calibration": {
+    "max_absolute_error_by_rank": {
+      "1": {
+        "concurrence": 4.6074255521944e-15,
+        "entanglement_of_formation": 1.3322676295501878e-15,
+        "mutual_information": 1.6209256159527285e-14
+      },
+      "2": {
+        "concurrence": 2.041405333663704e-08,
+        "entanglement_of_formation": 2.348070526903001e-08,
+        "mutual_information": 1.6431300764452317e-14
+      },
+      "3": {
+        "concurrence": 9.655286181686762e-09,
+        "entanglement_of_formation": 1.0004769790405987e-08,
+        "mutual_information": 1.2989609388114332e-14
+      },
+      "4": {
+        "concurrence": 1.8207657603852567e-14,
+        "entanglement_of_formation": 1.7763568394002505e-14,
+        "mutual_information": 1.4432899320127035e-15
+      }
+    },
+    "mixed_reference": "Qiskit DensityMatrix APIs for all metrics",
+    "numpy": "2.2.4",
+    "pure_reference": "Qiskit Statevector APIs for concurrence and entanglement of formation",
+    "qiskit": "2.4.2",
+    "ranks": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "seed_rule": "rank 1 seeds 0..63, other ranks seed = rank*1000 + 0..63",
+    "states_per_rank": 64
+  },
+  "regression": {
+    "junit_sha256": "2224c729186c6591602f8ea063b667b17eb519d7146fd70dd3b7d0fed141cc18",
+    "scope": "protected value tasks and judge, worker, campaigns, bindings and ledger bundles",
+    "skipped": 18,
+    "tests_passed": 154
+  },
+  "simulated_campaigns": {
+    "campaigns": [
+      {
+        "fails": 3,
+        "head": "f0c73b1b8c8ec82506035cdfb5944b543a19723a63f2ce8e0010588663a54b5f",
+        "manifest_sha256": "1c6fc2dbed7039904155278b317babbd9c314b2f2e4e6da3bbce975e8eff001b",
+        "passes": 3,
+        "planned_and_bound_judgments": 6,
+        "suite": "normal"
+      },
+      {
+        "fails": 3,
+        "head": "62c30dbfe186c6f2d43130aa3042c60d5037d0d0253a0ef66760c7721891dc9e",
+        "manifest_sha256": "af4452b1a76b9f39f9da227a089452fd8d7ee4c874101aa5f88b20f4961f2079",
+        "passes": 3,
+        "planned_and_bound_judgments": 6,
+        "suite": "hard"
+      }
+    ],
+    "docker_qualified": false,
+    "model_api_calls": 0,
+    "scope": "authored completions, HTTPX mock transport and host worker"
+  },
+  "upstream_prompt_preparations": {
+    "adapters": {
+      "gemini": {
+        "request_manifest_digest": "8ccf54a5c01688c783cb78c2d555bbb0b95b271ca7313f2853d6129e17a275ed",
+        "requests": 302
+      },
+      "ollama": {
+        "request_manifest_digest": "619d99f51abe7a5ac79a86e29a767f7eb1b3f943672d160eb8a2b16258f7b04b",
+        "requests": 302
+      },
+      "openai-chat": {
+        "request_manifest_digest": "f416d42c5ee620014a0b61995e6ab21305be3b7747bc8a1f64e7733a09bcd144",
+        "requests": 302
+      },
+      "openai-compatible-chat": {
+        "request_manifest_digest": "59fae85a1fec32c348bac02d777bd2c564ad300eba36fdfd048756a7e879e120",
+        "requests": 302
+      },
+      "openai-responses": {
+        "request_manifest_digest": "a766c4029a57f27ef6e19b7158820526618c2c4ddf895c952a6b58169a2f1a28",
+        "requests": 302
+      }
+    },
+    "sha256": "ade3b022aae3892d54aa189f843cf85ee660d700bc43c168e0245ecde2a0bd58",
+    "tasks": {
+      "hard": 151,
+      "normal": 151
+    },
+    "total": 1510
+  }
+}

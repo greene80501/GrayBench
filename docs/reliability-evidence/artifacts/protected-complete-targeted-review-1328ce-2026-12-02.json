@@ -1,0 +1,23 @@
+{
+  "base_private_archive_sha256": "e49d546b593b2b94d78929b36fdf93ff57cf01c4942051ef6b622b06c4c250fb",
+  "bb84_review_sha256": {
+    "hard": "6940fa948f24b2b5ed61039a6b54f9017d0d9f737c7c6aeaf48013802b2dca1f",
+    "normal": "e76979478805c5f97f95b32b5bc72452baaa6493415220134ea8487117438b01"
+  },
+  "cards_without_targeted_controls": [],
+  "coverage_sha256": "339f49dfb091839c3e027617d5a28a5e8b609005828b7f001f55a986593f66d4",
+  "current_controls_counted_in_worklist": 772,
+  "current_controls_observed": 776,
+  "current_source_cards": 212,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "final_worklist_sha256": "f3971daaeeb4d2eba39d7b78f0f5ed0a05672f99dc1aefad627b8d86beb22089",
+  "offline_cards": 286,
+  "prior_cards_with_matching_inputs": 74,
+  "private_archive_sha256": "c6532d94cc65ebaf78db60233b8bc1cd37b57b61df0e3e0f72d824feb3981b23",
+  "private_file_manifest_sha256": "75907bb998922579ef7251e09dd6e226410b3e28b722587f371639f8587a0af9",
+  "private_files_manifested": 63,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_complete_targeted_protected_review_handoff_v1",
+  "signed_independent_reviews": 0
+}

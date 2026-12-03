@@ -1,0 +1,44 @@
+{
+  "altered_observation_diagnostic": {
+    "normal/qiskitHumanEval/132/reference": {
+      "error": "Saved outcome or evidence differs from trusted judgment",
+      "experiment": "swapped two calibration PUBs",
+      "verified_rejected": true
+    },
+    "normal/qiskitHumanEval/14/reference": {
+      "error": "Saved outcome or evidence differs from trusted judgment",
+      "experiment": "changed one valid Bell bitstring",
+      "verified_rejected": true
+    }
+  },
+  "auditor_sha256": "fe3d43e688f0f332b1680efd6ff2268d0f29f12f5263ac24e62a74c6dba28667",
+  "candidate_controls": 50,
+  "cards": 8,
+  "cards_without_controls_and_with_known_findings": 26,
+  "cards_without_controls_in_reconciled_packets": 186,
+  "control_log_sha256": "b06126273d1858a6b4bd7f3479e35ffc2033a56aee9060678021d9f958ebf34b",
+  "control_plan_sha256": "90fc9c689bae0bc9104e73f81db2d45cb5a709eb5d7399361f9a483712eaece6",
+  "cross_platform_receipt_sha256": "fdb5b174f5657c2c9b508901e1eb0e8f2e9245585ed2c55fad0ce64cc3aa8303",
+  "current_source_cards": 26,
+  "current_source_controls": 152,
+  "failed_controls": 34,
+  "findings_linked": 8,
+  "notes_sha256": "3f09ef39f43a8aaff8dacc59df0d416668e013c0666f2484aefc0ab2b14d03ca",
+  "observation_manifest_sha256": "aa09f4bcd2a18b1acebed6e0efd4aaa25d001cc83a02b74d619e1ae117c98390",
+  "packet_files_verified": 16,
+  "packet_manifest_sha256": "b4da1b4c1a7343ae0414a1ae0e3e353051bd077ea0940ffee66660c9726d5068",
+  "passed_controls": 16,
+  "passing_observed_calls": 272,
+  "passing_observed_shots_including_calibration": 57676,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirement_links": 34,
+  "schema": "graybench_protected_documented_sampling_findings_v1",
+  "source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "target_digest": "740cd58c9bf926f68e100aa14d632ef410a4d774264a445dfb7252b87f57b692",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "ea3022e885ab27c2adb38f511093159a4df3047d49722ebccd4345af934c7594"
+}

@@ -1,0 +1,29 @@
+{
+  "additional_value_cards": 14,
+  "additional_value_controls": 178,
+  "combined_card_count": 76,
+  "combined_controls": 712,
+  "combined_unsigned_clause_count": 306,
+  "combined_unsigned_note_cards": 66,
+  "combined_worklist_sha256": "1fc80668f3d285802da24cdb4bb994d8c3f6275c652b35033e2e670a4652e079",
+  "common_controls_counted_once": 76,
+  "inventory_digest": "5f7b27a42e2631169191c8e5657c95312748e0a8ee13a105e60c306dc28cc233",
+  "offline_cards": 286,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_note_expansion_sha256": "a2536a6e3fb71b2d1594ec024ba5980ffdda2603a1d6f659ce370a880ddfc3a0",
+  "recipe_note_expansion_target_digest": "0ae69aaecdf7820840b3eec6a14ca661dfcfff22d76631300c1a5c38f234541f",
+  "retained_value_plan_digest": "2b1f03576e77327b8efce748531ccba74ab95f74ec7f60bd39d226e1fcc11532",
+  "schema": "graybench_protected_combined_value_review_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "value_cards_with_current_controls": 22,
+  "value_clauses": 98,
+  "value_controls": 254,
+  "value_packet_files_verified": 18,
+  "value_packet_manifest_sha256": "67a732a247bd804371fc00c661b275d13a31d22833ae1de342ac9e6cd51e09f4",
+  "value_target_digest": "1984142e1d201b7ecf5c9e0ed968cf04aa4ba69da92d37bfd059386dad8a3301",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

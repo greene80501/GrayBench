@@ -1,0 +1,122 @@
+{
+  "commit": "98b88b91b4f116eab33b8f3ac779042105fe9103",
+  "engine_archive_sha256": "96efcc957f6620626479304abc22aafc8f7c1970de70809287b2a7df36fca66f",
+  "existing_verdicts_verified": 114,
+  "installation": "uv sync --locked --offline --no-editable --no-dev --extra dataset --extra qiskit",
+  "installed_cli_verified_on": [
+    "Linux"
+  ],
+  "installed_package_import_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "lock_sha256": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2",
+  "model_requests": 0,
+  "new_isolated_controls": {
+    "native-hard": {
+      "evidence_sha256": "e5cfd67fd128e03a8fb049f02af2b9cf8adc11814b1fa42b9c1601df2f1de57a",
+      "offline_verification": [
+        "Linux"
+      ],
+      "plan_digest": "4680bf1b3c071239e743f5332b26b349b91c4614276a4e69a81d3212978a2b5e",
+      "replayed_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "sandbox_host": "Linux"
+    },
+    "native-normal": {
+      "evidence_sha256": "36c9395cbabfe5e4f7bb5c44f4f5ade20d1177628bc571dc0fe466b6710ffa7b",
+      "offline_verification": [
+        "Linux"
+      ],
+      "plan_digest": "84fa9d08ce7de3bad7f8bd58602c840edae9613105741547a1b20e138792ac18",
+      "replayed_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "sandbox_host": "Linux"
+    },
+    "protected-hard": {
+      "evidence_sha256": "04c0f2e8b70087b4e58f0ad74448e54f220d70cc889f6107d35bffed33b503b9",
+      "offline_verification": [
+        "Linux"
+      ],
+      "plan_digest": "305d93418823741def200ecf4749703993688029bf5324df4bd14dc37705e688",
+      "replayed_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "sandbox_host": "Linux"
+    },
+    "protected-normal": {
+      "evidence_sha256": "0c5a18c6eecbf8bd6eff41f82e0521d5dac2749c2dd364e4c1a562a4a9cd306e",
+      "offline_verification": [
+        "Linux"
+      ],
+      "plan_digest": "5baed736c484863f517278fa97793f18ae343a9f177ef028537359822287f30b",
+      "replayed_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "sandbox_host": "Linux"
+    }
+  },
+  "new_sandbox_controls": 8,
+  "python_package": {
+    "editable": false,
+    "package": "3.0.0a1",
+    "python": "3.12.14",
+    "qiskit": "2.4.2",
+    "site_package": true,
+    "source": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c"
+  },
+  "rebuilt_archived_verdict_reports": {
+    "hard": {
+      "evidence_sha256": "01581460ed7fc5bbac761db4b229a748f4079c4b2d2463d8af08737bee37e667",
+      "outcomes": {
+        "candidate_error": 19,
+        "fail": 4,
+        "pass": 32
+      },
+      "plan_digest": "ecbc6a0316be72e47faab5a8fe2c99ac29caf98f17ea30c756f5510c24a43bf2",
+      "verified_judgments": 55
+    },
+    "normal": {
+      "evidence_sha256": "42ed901928e1c6ce041cdbca7ed150a3f4c91967bd8db062dd527e4d93dd5bfd",
+      "outcomes": {
+        "candidate_error": 9,
+        "fail": 5,
+        "pass": 41
+      },
+      "plan_digest": "cf4bd97428bd39e4f2ea68accd7e1507d725ac33687a66c6a1ba34c1bfd234eb",
+      "verified_judgments": 55
+    },
+    "protected-hard": {
+      "evidence_sha256": "9b67c24aa1f2de8af5c42c3a583a332f8464f414c94a50ef07d1fcb5a46aaf1a",
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "305d93418823741def200ecf4749703993688029bf5324df4bd14dc37705e688",
+      "verified_judgments": 2
+    },
+    "protected-normal": {
+      "evidence_sha256": "5b1837ed7137c9f05be740ea6bc4161a7a561ec990bc43cc3f9a5a44aab3f34a",
+      "outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "plan_digest": "5baed736c484863f517278fa97793f18ae343a9f177ef028537359822287f30b",
+      "verified_judgments": 2
+    }
+  },
+  "schema": "graybench_installed_engine_replay_v1",
+  "verification_script_sha256": "231462bc52f98f70c7511d77342d843301c405955e0365acb09b2b8e22e7490e",
+  "windows_console_launcher": {
+    "authenticode_status": "NotSigned",
+    "file_sha256": "029a4e19b9e0267e42839d752b26c8c06e66529b520af24e382d1f24aa50b014",
+    "native_error_code": 4551,
+    "status": "blocked_by_application_control"
+  }
+}

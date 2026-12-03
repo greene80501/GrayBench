@@ -1,0 +1,169 @@
+{
+  "both_logs_required_for_expanded_notes": true,
+  "bound_review_notes_sha256": "b08f088f909a9595d59e386d51e8d4da01e8e8f26a292777e0ca1ce321cc13b4",
+  "clauses_by_card": {
+    "hard/qiskitHumanEval/137": 6,
+    "hard/qiskitHumanEval/138": 6,
+    "hard/qiskitHumanEval/144": 6,
+    "normal/qiskitHumanEval/137": 6,
+    "normal/qiskitHumanEval/138": 6,
+    "normal/qiskitHumanEval/144": 6
+  },
+  "control_chain_head": "80b9a5ca1ed713b8e53e59eae58a7b2ebb3996d4e76d7a9776c02eaa384b0532",
+  "control_log_sha256": "de63681a19600dd184fcb7f2ab5f77e70cd56acc51798f1021a2fdbdd3774345",
+  "current_controls_in_packet": 138,
+  "current_review_packet_files_matching": 14,
+  "current_review_packet_manifest_sha256": "24bdbfe4f736b50d600d4fff10daac850361a2ee3f0ca47ca1a9b1554207ffc6",
+  "engine_source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "expanded_requirement_map_sha256": "c1b6292a4f1e6fa7f5d4aaaf2d76b8353603a7f3f7e5ae38f973db0d7999447a",
+  "focused_regression_passed": 16,
+  "historical_controls_in_packet": 82,
+  "independent_review": false,
+  "judge_digests": {
+    "hard/qiskitHumanEval/137": "870e4ff5e5b1b76be7187e6418d5f9900350a1cb7b395d303f5f60d39694be01",
+    "hard/qiskitHumanEval/138": "d73aa7b9527dc36a4487c80390b76700bd7f9a4597808a8142bd5fdf8390423f",
+    "hard/qiskitHumanEval/144": "6eddea51867c227b1a963836c63a73585b66e28dc143b4ab796e0a3c022954f1",
+    "normal/qiskitHumanEval/137": "3d7891ad9ad30be069eda8e29714ecd9141a68fde3a6b3f0dd581b442d17fafb",
+    "normal/qiskitHumanEval/138": "3fa3ff88541f300bea98bc660f4b27d526d6eecc812f3c5c55cffbb1c77a3ba0",
+    "normal/qiskitHumanEval/144": "fabea901f03d9d71a88fce59c546b85c1c432ba95f90e16328155cb3274e0cf8"
+  },
+  "mapped_findings": 4,
+  "outcomes": {
+    "candidate_error": 18,
+    "fail": 24,
+    "pass": 30
+  },
+  "physical_rejections": {
+    "hard/qiskitHumanEval/137/conjugacy-outside": {
+      "calls": 5,
+      "judgment_digest": "dde369b1d033571400f649fe5713ee3d174afc265f27f0f5389edd5f4752560a",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/137/eigenvalue-outside": {
+      "calls": 5,
+      "judgment_digest": "f737e0c1937322ce9c887735c57b7fbd752e1095b0e8460a28a9ce7f4990757d",
+      "reason": "density_negative_eigenvalue"
+    },
+    "hard/qiskitHumanEval/137/imaginary-diagonal-outside": {
+      "calls": 5,
+      "judgment_digest": "97c214d05b4160f7bb9b3cd71ae1ba03823a366aa47974570a9f6b854f49ff46",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/137/trace-outside": {
+      "calls": 5,
+      "judgment_digest": "722ce3991a78cfa4485372b71ef3b58a75aa4541494f48de129106a089a7c135",
+      "reason": "density_trace"
+    },
+    "hard/qiskitHumanEval/138/conjugacy-outside": {
+      "calls": 6,
+      "judgment_digest": "c66fee98a16f14ac7a18afeca8999e55615f6db609cadf76272bc38e1b595c2f",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/138/eigenvalue-outside": {
+      "calls": 6,
+      "judgment_digest": "9b008358deb3a5b98298e1a4dd60aba492bb04c45c92bd7659734448f4872674",
+      "reason": "density_negative_eigenvalue"
+    },
+    "hard/qiskitHumanEval/138/imaginary-diagonal-outside": {
+      "calls": 6,
+      "judgment_digest": "caddb467a3bfee87e0d9473a488509a94aac37c4a55a8924178623ce89beda7b",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/138/trace-outside": {
+      "calls": 6,
+      "judgment_digest": "7477a40e645c7901c044d5eea8cd406703c164bddaa42bb8a3bb0709b80a2d04",
+      "reason": "density_trace"
+    },
+    "hard/qiskitHumanEval/144/conjugacy-outside": {
+      "calls": 1,
+      "judgment_digest": "20072c44d48cb1a251dd719cfec26ee2358dcd50276b01de01d81a4641195c56",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/144/eigenvalue-outside": {
+      "calls": 1,
+      "judgment_digest": "265f82b9a63ee271d55acddfd84988ec3f68cff5eb5fa6c308af6c6ad13b97a9",
+      "reason": "density_negative_eigenvalue"
+    },
+    "hard/qiskitHumanEval/144/imaginary-diagonal-outside": {
+      "calls": 1,
+      "judgment_digest": "692c3b62f1f0a2e79080a429026528be5d0a7cbcf3bbf596fb078465733fe850",
+      "reason": "density_hermiticity"
+    },
+    "hard/qiskitHumanEval/144/trace-outside": {
+      "calls": 1,
+      "judgment_digest": "5209235d1303e1066cce2a1ec98f2680929482d534bd04a7efc0247ba89ba90c",
+      "reason": "density_trace"
+    },
+    "normal/qiskitHumanEval/137/conjugacy-outside": {
+      "calls": 5,
+      "judgment_digest": "d9320e644aac42545359aac530d00fd8a51d55c06f44c97a6d2694699022c234",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/137/eigenvalue-outside": {
+      "calls": 5,
+      "judgment_digest": "315e506bebba1c8017c3f2681c3879778b2cf43a1c7bed7c464e481c4c1c6693",
+      "reason": "density_negative_eigenvalue"
+    },
+    "normal/qiskitHumanEval/137/imaginary-diagonal-outside": {
+      "calls": 5,
+      "judgment_digest": "f99b9bba97251c7563193348e7de47e7c2b3484efe8e76e04cf5b9cde43eaabd",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/137/trace-outside": {
+      "calls": 5,
+      "judgment_digest": "9ce66671bcffff7c9e18fb31b1133fe5ad07b691891c973566377458bae5eb73",
+      "reason": "density_trace"
+    },
+    "normal/qiskitHumanEval/138/conjugacy-outside": {
+      "calls": 6,
+      "judgment_digest": "985c50f6e82589f3d290aa01747f363426dec4b9221035134cc3bd981b770dce",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/138/eigenvalue-outside": {
+      "calls": 6,
+      "judgment_digest": "a45e26a8b3d625e52bda68d9cd9c3afd318b82d638c9954eaecf22a9ce091764",
+      "reason": "density_negative_eigenvalue"
+    },
+    "normal/qiskitHumanEval/138/imaginary-diagonal-outside": {
+      "calls": 6,
+      "judgment_digest": "70931e46cd3d78a85e81250e494b51122b37969cd1c9fd47779654e5914bc82c",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/138/trace-outside": {
+      "calls": 6,
+      "judgment_digest": "4729ea6441050c7debd453dd70da9dbb500c029fda1e7f7724d9a4018bae5c65",
+      "reason": "density_trace"
+    },
+    "normal/qiskitHumanEval/144/conjugacy-outside": {
+      "calls": 1,
+      "judgment_digest": "969878002caa7ba668e79224933345249171f77f179fc7821c5b20d666d0c42a",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/144/eigenvalue-outside": {
+      "calls": 1,
+      "judgment_digest": "f2c37a3a2d969704d992610391f6f17692c0fc24fef1aafb66fa2a6a337cbea6",
+      "reason": "density_negative_eigenvalue"
+    },
+    "normal/qiskitHumanEval/144/imaginary-diagonal-outside": {
+      "calls": 1,
+      "judgment_digest": "bec15b6037da1e3ac60df2d0d5badba7ab9891bb72082ff29fe2fc7755256a2d",
+      "reason": "density_hermiticity"
+    },
+    "normal/qiskitHumanEval/144/trace-outside": {
+      "calls": 1,
+      "judgment_digest": "f00937906393e3f29711b8397c65ef1694a15ea50447ee9782050344405a7b45",
+      "reason": "density_trace"
+    }
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "rejection_links_by_outcome": {
+    "candidate_error": 36,
+    "fail": 44
+  },
+  "review_target_sha256": "8e3f5ca54cabc3e41bc7457f0ec87ca33c1b984c1baf74bfcda0e28a705694f1",
+  "schema": "graybench_density_physical_limits_v1",
+  "verification_tool_sha256": "80f1fcc3da68cb431258c1fe8e69cd958b8fd4bed36a88a9af57c3dbf0234268",
+  "windows_matches_linux": true
+}

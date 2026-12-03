@@ -1,0 +1,203 @@
+{
+  "schema_version": "1",
+  "tasks": {
+    "normal/qiskitHumanEval/12": [
+      {
+        "requirement_id": "ndarray-shape",
+        "public_clause": "Return a plain NumPy ndarray with shape (4, 4)",
+        "alternatives": [
+          "canonical",
+          "real-array"
+        ],
+        "mutants": [
+          "nested-list",
+          "wrong-shape"
+        ]
+      },
+      {
+        "requirement_id": "finite-numeric-entries",
+        "public_clause": "finite real or complex numeric entries",
+        "alternatives": [
+          "real-array",
+          "complex64-phase"
+        ],
+        "mutants": [
+          "nan",
+          "infinity"
+        ]
+      },
+      {
+        "requirement_id": "gate-action",
+        "public_clause": "complete two-qubit operator for H on qubit 0 followed by CX with control qubit 0 and target qubit 1",
+        "alternatives": [
+          "literal-tensor",
+          "equivalent-gates"
+        ],
+        "mutants": [
+          "mirrored-preparation",
+          "bell-minus"
+        ]
+      },
+      {
+        "requirement_id": "basis-and-orientation",
+        "public_clause": "Use computational-basis order |q1 q0>, with rows indexing output states and columns indexing input states.",
+        "alternatives": [
+          "indexed-basis"
+        ],
+        "mutants": [
+          "transpose",
+          "mirrored-preparation"
+        ]
+      },
+      {
+        "requirement_id": "all-input-columns",
+        "public_clause": "All four input basis states are part of this operator contract; preparing phi-plus from |00> alone is insufficient.",
+        "alternatives": [
+          "indexed-basis",
+          "literal-tensor"
+        ],
+        "mutants": [
+          "first-column-only",
+          "initial-z"
+        ]
+      },
+      {
+        "requirement_id": "global-phase",
+        "public_clause": "Equivalent implementations and an overall unit-modulus global phase are allowed.",
+        "alternatives": [
+          "global-phase",
+          "complex64-phase",
+          "equivalent-gates"
+        ],
+        "mutants": [
+          "column-phase",
+          "scaled"
+        ]
+      },
+      {
+        "requirement_id": "phase-alignment-and-tolerance",
+        "public_clause": "Align phase using the nonzero Frobenius inner product sum(conjugate(expected_entry) * returned_entry), normalized to unit modulus. After this alignment, matrix entries are checked with absolute tolerance 1e-10 and zero relative tolerance.",
+        "alternatives": [
+          "phase-tolerance-boundary"
+        ],
+        "mutants": [
+          "column-phase"
+        ]
+      },
+      {
+        "requirement_id": "logical-array-values",
+        "public_clause": "Logical array values are transferred; storage ownership, strides, writeability and dtype metadata do not affect correctness.",
+        "alternatives": [
+          "strided",
+          "readonly",
+          "negative-strides",
+          "large-backing",
+          "dtype-metadata",
+          "external-buffer"
+        ],
+        "mutants": [
+          "transpose"
+        ]
+      }
+    ],
+    "hard/qiskitHumanEval/12": [
+      {
+        "requirement_id": "ndarray-shape",
+        "public_clause": "Return a plain NumPy ndarray with shape (4, 4)",
+        "alternatives": [
+          "canonical",
+          "real-array"
+        ],
+        "mutants": [
+          "nested-list",
+          "wrong-shape"
+        ]
+      },
+      {
+        "requirement_id": "finite-numeric-entries",
+        "public_clause": "finite real or complex numeric entries",
+        "alternatives": [
+          "real-array",
+          "complex64-phase"
+        ],
+        "mutants": [
+          "nan",
+          "infinity"
+        ]
+      },
+      {
+        "requirement_id": "gate-action",
+        "public_clause": "complete two-qubit operator for H on qubit 0 followed by CX with control qubit 0 and target qubit 1",
+        "alternatives": [
+          "literal-tensor",
+          "equivalent-gates"
+        ],
+        "mutants": [
+          "mirrored-preparation",
+          "bell-minus"
+        ]
+      },
+      {
+        "requirement_id": "basis-and-orientation",
+        "public_clause": "Use computational-basis order |q1 q0>, with rows indexing output states and columns indexing input states.",
+        "alternatives": [
+          "indexed-basis"
+        ],
+        "mutants": [
+          "transpose",
+          "mirrored-preparation"
+        ]
+      },
+      {
+        "requirement_id": "all-input-columns",
+        "public_clause": "All four input basis states are part of this operator contract; preparing phi-plus from |00> alone is insufficient.",
+        "alternatives": [
+          "indexed-basis",
+          "literal-tensor"
+        ],
+        "mutants": [
+          "first-column-only",
+          "initial-z"
+        ]
+      },
+      {
+        "requirement_id": "global-phase",
+        "public_clause": "Equivalent implementations and an overall unit-modulus global phase are allowed.",
+        "alternatives": [
+          "global-phase",
+          "complex64-phase",
+          "equivalent-gates"
+        ],
+        "mutants": [
+          "column-phase",
+          "scaled"
+        ]
+      },
+      {
+        "requirement_id": "phase-alignment-and-tolerance",
+        "public_clause": "Align phase using the nonzero Frobenius inner product sum(conjugate(expected_entry) * returned_entry), normalized to unit modulus. After this alignment, matrix entries are checked with absolute tolerance 1e-10 and zero relative tolerance.",
+        "alternatives": [
+          "phase-tolerance-boundary"
+        ],
+        "mutants": [
+          "column-phase"
+        ]
+      },
+      {
+        "requirement_id": "logical-array-values",
+        "public_clause": "Logical array values are transferred; storage ownership, strides, writeability and dtype metadata do not affect correctness.",
+        "alternatives": [
+          "strided",
+          "readonly",
+          "negative-strides",
+          "large-backing",
+          "dtype-metadata",
+          "external-buffer"
+        ],
+        "mutants": [
+          "transpose"
+        ]
+      }
+    ]
+  }
+}

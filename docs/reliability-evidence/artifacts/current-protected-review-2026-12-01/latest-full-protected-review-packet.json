@@ -1,0 +1,30 @@
+{
+  "bound_current_source_controls": 0,
+  "candidate_executions": 0,
+  "coverage_sha256": "1e6e7daec347dc00f680b73167e01743987f11d4de76b3c1d534927135e55d7e",
+  "files_verified": 12,
+  "historical_controls": 82,
+  "independent_review_pending": true,
+  "manifest_sha256": "209f00e2fc7ff8861724b34fd7267106a58751955966b47c58b49793bec88775",
+  "matching_private_calls": 3840,
+  "matching_recipe_payloads": 262,
+  "population": {
+    "excluded_external_service": 16,
+    "pending_independent_review": 286
+  },
+  "private_calls": 3840,
+  "private_cases_sha256": "7dcf10d16dd6a16febc734265a9e92381c0fab270488c8668564f699be54ad98",
+  "provider_requests": 0,
+  "public_prompts_matched": 286,
+  "publication_eligible": false,
+  "recipe_cards": 262,
+  "recipe_oracles_schema_version": "2",
+  "recipe_oracles_sha256": "58b978dac4457263c475d4b093a6c43094e19f01a8dfc44ce965eef0c1c394ac",
+  "replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "source_digest": "ee40ccc9c3686ea4d557298553da1b41b23c9ba2062e4fe1eaa278384cae94e8",
+  "target_sha256": "ce4b03bc024737f6978e304bb72171218fccc41940fdca9547a5a85732d85a40",
+  "value_cards": 24
+}

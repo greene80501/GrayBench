@@ -1,0 +1,47 @@
+{
+  "control_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b",
+  "controls": 32,
+  "coverage_sha256": "331430f75400caed87990afb25a768c081f9f89ae47af01ff026b92582a20d58",
+  "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+  "exact_auditor_lf_source_required": true,
+  "independent_review": false,
+  "linked_clauses": 24,
+  "matches": 32,
+  "negative_witness_rejected": true,
+  "notes_sha256": "c6b9a62b7a25dc9e715a5dbc44fa8e9ecc8255f0e13ded1141c2b87aa46096d2",
+  "outcomes": {
+    "hard/qiskitHumanEval/112": {
+      "fail": 6,
+      "pass": 2
+    },
+    "hard/qiskitHumanEval/9": {
+      "fail": 6,
+      "pass": 2
+    },
+    "normal/qiskitHumanEval/112": {
+      "fail": 6,
+      "pass": 2
+    },
+    "normal/qiskitHumanEval/9": {
+      "fail": 6,
+      "pass": 2
+    }
+  },
+  "plan_sha256": "fb31efd6cbabe16680819c413e521ea5c9f6849ffa97cb41093ae62281164bbf",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "requirements_sha256": "4384a47054afa1ad016df579a123a1a76c4da10d9df7dfe9570985f810c24bf0",
+  "schema": "frozen-circuit-synthesis-controls-v1",
+  "target_sha256": "bbe16313fd1408764c109c0030662f3ea59cd8697475eee07dd09a216a7b666f",
+  "task_keys": [
+    "hard/qiskitHumanEval/112",
+    "hard/qiskitHumanEval/9",
+    "normal/qiskitHumanEval/112",
+    "normal/qiskitHumanEval/9"
+  ],
+  "unexpected_outcomes": []
+}

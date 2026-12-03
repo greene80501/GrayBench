@@ -1,0 +1,29 @@
+{
+  "by_task": {
+    "hard/qiskitHumanEval/102": {
+      "fail": 5,
+      "pass": 3
+    },
+    "hard/qiskitHumanEval/104": {
+      "fail": 5,
+      "pass": 3
+    },
+    "normal/qiskitHumanEval/102": {
+      "fail": 5,
+      "pass": 3
+    },
+    "normal/qiskitHumanEval/104": {
+      "fail": 5,
+      "pass": 3
+    }
+  },
+  "controls_digest": "5188bf5d79bb4f73df8c8ceb430f399c116e183b70bfab0e61bf2316b6ec7bde",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "isolated_executions": 24,
+  "matched": 32,
+  "model_calls": 0,
+  "plan_sha256": "350767a5cb67035d318da8c3f8e0a0e2473c532699d4efb36e678071a4caff93",
+  "protected_plan_sha256": "352f66783630d70d497c86db65092b3dcf3552fe3b2fa90ccf85105a32d48c8f",
+  "publication_eligible": false,
+  "source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c"
+}

@@ -1,0 +1,38 @@
+{
+  "bundle_manifest_sha256": "4e38096baa0653495af9aacb7528d990cc4cd8ac573ddeb63f2dbf96c7ac4895",
+  "call_witness_receipt_sha256": "599b490de84a0b2288b90b8a2eb5a6669a36bdd96ca221e376a5e91cc920ef71",
+  "candidate_executions": 0,
+  "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "inventory_digest": "14e756f2fa53f97b82c6c80e9785ac291378cdc3e39272804e383c04e9e4fca5",
+  "notes_sha256": "2da2f67aa54b400b62d024488e3d51a6d7990f2a61ac97a7e4f75eb288f73e16",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_protected_packet_review_coverage_v1",
+  "suites": {
+    "hard": {
+      "cards_with_controls_in_packet": 10,
+      "cards_with_verified_notes": 10,
+      "cards_without_notes_in_target": 133,
+      "current_source_controls_in_packet": 111,
+      "excluded_external_service": 8,
+      "independent_review_missing": 143,
+      "known_finding_cards_without_notes": 42,
+      "offline_cards": 143,
+      "recipe_cards": 131,
+      "value_cards": 12
+    },
+    "normal": {
+      "cards_with_controls_in_packet": 10,
+      "cards_with_verified_notes": 10,
+      "cards_without_notes_in_target": 133,
+      "current_source_controls_in_packet": 111,
+      "excluded_external_service": 8,
+      "independent_review_missing": 143,
+      "known_finding_cards_without_notes": 42,
+      "offline_cards": 143,
+      "recipe_cards": 131,
+      "value_cards": 12
+    }
+  },
+  "target_digest": "098e0f2b6c9159d22e8ab0d81b47ce82790ca4edcd687a64ebd558bd741ae285"
+}

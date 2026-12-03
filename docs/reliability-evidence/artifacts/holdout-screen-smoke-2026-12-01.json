@@ -1,0 +1,24 @@
+{
+  "candidate_executions": 0,
+  "declared_protected_public_records": 286,
+  "engine_source_digest": "b016c1bb7523155b6109e283cb92e49ef036ba336bc6c7100c91d98357c75ee8",
+  "holdout_screen_summary": {
+    "families": 1,
+    "flagged_pairs": 4,
+    "holdout_sha256": "91f6e012cd76802b0fd1f98a2a7d39efe1cb71c5a42b14939b535cf132bd6063",
+    "publication_eligible": false,
+    "report_sha256": "d088a1f4a64ef3b6c43061e5ae89df575b35b5afb63403a7494a1988bbacf57a",
+    "verified": false
+  },
+  "linux_focused_pytest": "4 passed in 0.43s",
+  "pinned_records": 302,
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "renamed_reference_matches": 2,
+  "report_replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "schema": "graybench_holdout_screen_smoke_v1",
+  "scope": "synthetic renamed public task"
+}

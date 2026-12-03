@@ -1,0 +1,28 @@
+{
+  "schema_version": "1",
+  "id": "quantum-leap-gemma-3-4b-it-hard",
+  "source_url": "https://arxiv.org/html/2610.28678v1#S4.T2",
+  "source_location": "Table 2, Gemma-3-4B row, Hard column",
+  "source_accessed": "2026-12-01",
+  "model_label": "google/gemma-3-4b-it",
+  "score_percent": 0.1,
+  "metric_label": "pass@1",
+  "conditions": {
+    "suite": "hard",
+    "task_count": 151,
+    "repeats_per_task": 5,
+    "prompt_template": "Appendix A.1 wraps each task in Qiskit role and code-only response instructions.",
+    "effective_decoding": "Local open-weight model, reported temperature 0.8.",
+    "tests": "Unit-test-based correctness on Qiskit HumanEval."
+  },
+  "source_notes": [
+    {
+      "url": "https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/data/results/google/gemma-3-4b-it/qiskit_humaneval_hard/results_20260115_110850.json",
+      "observation": "The pinned public verdict file records the model identifier, temperature, and five answers for each of 151 task IDs."
+    },
+    {
+      "url": "https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/qbe_export/results/gemma3-4b/T1/loaded_model.json",
+      "observation": "The separate T1 export identifies a BF16 checkpoint revision. The Qiskit HumanEval row leaves its weight revision, dtype, output limit and evaluator package lock unspecified."
+    }
+  ]
+}

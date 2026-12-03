@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "id": "qhe-paper-granite-8b-code-qk",
+  "source_url": "https://arxiv.org/html/2406.14712v1#S4",
+  "source_location": "Table II and section III-A",
+  "source_accessed": "2026-11-28",
+  "model_label": "granite-8b-code-qk",
+  "score_percent": 46.53,
+  "metric_label": "pass@1",
+  "conditions": {
+    "task_count": 101,
+    "effective_decoding": "Greedy decoding"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "candidate_executions": 0,
+  "changed_finding_link_rejected": true,
+  "control_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a",
+  "finding_requirement_links": 12,
+  "finding_requirement_map_sha256": "f5d501ee2845256e9cb766d3921ce330f6b2b6c13b8ac549cd23d10ea7195fae",
+  "frozen_findings": 10,
+  "independent_review_pending": true,
+  "legacy_unsigned_notes_sha256": "9d03a4673de4a4f8702df5580955140021c5ff5b7e6a03017ce530883c175858",
+  "notes_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "qualified_controls": 40,
+  "schema": "graybench_finding_requirement_review_replay_v1",
+  "source_digest": "8d0f98778f438d9d8c05af32234cae9ce9ab86bce4ae71d5abcbbd904fcaf658",
+  "synthetic_test_signatures_verified": 2,
+  "target_digest": "2763f4a48a6e5382ce1a10c429bc1aa9ec70e69639457946ea60ca4ca629b561",
+  "task_cards": 10,
+  "unsigned_notes_sha256": "308999ad15aa9d777a148a66d53e016daeb62e746f40bfbc83d68da3ac586e20",
+  "verified_requirement_clauses": 18
+}

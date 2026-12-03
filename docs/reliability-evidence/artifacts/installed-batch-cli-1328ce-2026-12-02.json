@@ -1,0 +1,102 @@
+{
+  "cli_fixture_sha256": "528ff21f7e6ea288b42e5359f8fe97d9b61fda0819a477c32879118f5c16db4e",
+  "cross_platform_replay": [
+    "Linux",
+    "Windows"
+  ],
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "engine_wheel_sha256": "65c8e0cfcb6c78fe65a3c56426eca46235e53c6bd8112d8f5db6fb512071c952",
+  "fixture_bundles": [
+    {
+      "archive": "cases/test_batch_cli_replays_an_ungu0/archived",
+      "bundle_manifest_sha256": "a551e7c51c5ed8bd6abcbbd6d280dd785b7777df3d3cd71e7c52ce323be86e44",
+      "chain_head": "040257ad2c0d732e916e68df79a7a20cd30dbb9b3950688a75a16992b9c626ee",
+      "pass_at_1": null,
+      "route": "gemini-inline-v1",
+      "score_blockers": [
+        "control_plan_missing"
+      ]
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb0/bundle",
+      "bundle_manifest_sha256": "9c7bac91c5132a591e2642508252cd7eae757a2571f4cef8b30887ce82a21214",
+      "chain_head": "36b3d081e4a00e27a8fc2f557f4c7fb61ece003d22f5b72b2ca42a45b050dc39",
+      "pass_at_1": 0.5,
+      "route": "gemini-inline-v1",
+      "score_blockers": []
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb1/bundle",
+      "bundle_manifest_sha256": "da07d91ff0707111a4d10c6db4a7b57667332ba420f6dd207637b21722b632a6",
+      "chain_head": "01b80db4501aaf38ebf0197ca8a45a4639fb0bb392636dec04450f37ac9bc462",
+      "pass_at_1": null,
+      "route": "gemini-inline-v1",
+      "score_blockers": [
+        "after_controls_pending",
+        "batch_judgments_incomplete_or_unresolved"
+      ]
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb2/bundle",
+      "bundle_manifest_sha256": "b44c61cb581430d6ff9bef7a55dc4896657cfd7b3d23e79718227bce9f3205d9",
+      "chain_head": "36990c235fe2147b34fd0516cafcc5f38851b48ecd3f948f26c6d9bcbc31f6e6",
+      "pass_at_1": 0.5,
+      "route": "openai-chat-jsonl-v1",
+      "score_blockers": []
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb3/bundle",
+      "bundle_manifest_sha256": "d2a66307cda6c7b9c6f9d55d7664c890ff93110069f2f586ac62c929eca47993",
+      "chain_head": "357ae3acc01bb3c07b68bec8b112ace54a9d9b6981e1103658efc51ff2efca59",
+      "pass_at_1": null,
+      "route": "openai-chat-jsonl-v1",
+      "score_blockers": [
+        "after_controls_pending",
+        "batch_judgments_incomplete_or_unresolved"
+      ]
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb4/bundle",
+      "bundle_manifest_sha256": "4de03c217daa58dc676ce8a490a34a250ce58f41985aede1bc663b8181228c0e",
+      "chain_head": "860e6f0263ddc3958a90cd6426b1dcafa9e13651db92ebc543294f6f56f70887",
+      "pass_at_1": null,
+      "route": "gemini-inline-v1",
+      "score_blockers": [
+        "provider_model_metadata_changed"
+      ]
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb5/bundle",
+      "bundle_manifest_sha256": "be1a57208a7f609a01685fc577d8f07b18b7adba75dba00c3a8d9de99397882f",
+      "chain_head": "297f56ec93ca3405523e136f9733a0cd8d03723f53edc3b2f6ca2edd70ae2133",
+      "pass_at_1": 0.5,
+      "route": "anthropic-messages-v1",
+      "score_blockers": []
+    },
+    {
+      "archive": "cases/test_batch_cli_socket_to_sandb6/bundle",
+      "bundle_manifest_sha256": "396d3f85ffd771618ccd07b11d78affc49cc37e4b1b34f60db1830f16cdc2bda",
+      "chain_head": "68ab5b50eef4f4cdcd4b7b54f27e6a5609a87cc4bfb2d5bd5e20948df7c0ec74",
+      "pass_at_1": 0.5,
+      "route": "anthropic-messages-v1",
+      "score_blockers": []
+    }
+  ],
+  "hosted_provider_requests": 0,
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "junit_sha256": "34bd34e4aa128a832a8d56299fa773fd790db485876f7561bd414ff00d1225a2",
+  "linux_executed_cases": [
+    "test_batch_cli_replays_an_unguarded_archive_without_provider_access",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route0-normal-native-True-False]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route1-hard-protected-False-False]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route2-hard-protected-True-False]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route3-normal-native-False-False]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route4-normal-native-True-True]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route5-normal-native-True-False]",
+    "test_batch_cli_socket_to_sandbox_with_offline_replay[route6-hard-protected-True-False]"
+  ],
+  "local_fixture_only": true,
+  "pytest": "9.1.1",
+  "python": "3.12.14",
+  "schema": "graybench_installed_batch_cli_recovery_fixture_v1"
+}

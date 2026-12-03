@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "case": "hard-040-3",
+      "delimiters": 3,
+      "last_pair_target_definitions": 1,
+      "last_pair_verdict": {
+        "code_sha256": "e7c8a857bcd2e5198628e88eaff7722e6fad1b946462d79a6222432241bb5edc",
+        "payload_sha256": "b7c9a4a54b9fc0d49debefcbcce5b0f74e563190dc573c8569c43697d06f6559",
+        "phase": "test",
+        "status": "candidate_error",
+        "test_sha256": "ef6076e31839e881c25de98094a930c47f1e1e6328764aa49d8c764f3cfc07a2"
+      },
+      "newline_before_inline_fence_extraction_error": "Ambiguous fence delimiters",
+      "original_rejected": true,
+      "response_sha256": "92503f6308d7327340597d064caa54f84b472a08c295e22ac108a3ef8ca9d999"
+    },
+    {
+      "case": "hard-041-2",
+      "delimiters": 4,
+      "last_pair_target_definitions": 1,
+      "last_pair_verdict": {
+        "code_sha256": "2601146f25fd073bb1762d51a201e40844ead0f2c886b4e9d51fda1d85d24f80",
+        "payload_sha256": "3d011e271d9e4275475cfb849c1ea168403986b9e629868dc5d5be6306b08143",
+        "phase": "test",
+        "status": "fail",
+        "test_sha256": "7951759a1d56c48995ae74e5799a19a8cd7152d40e33667de9441c8887bc2ef5"
+      },
+      "newline_before_inline_fence_extraction_error": "Expected one unambiguous entry-point Python code block",
+      "original_rejected": true,
+      "response_sha256": "c9c08edef04a1510220289bd2a0ae739c89665e687f7a419071377ab9f8f567a"
+    }
+  ],
+  "experiment": "Pinned LiveCodeBench generic chat last-delimiter pair applied to the two ordinary-stop fence rejections",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e"
+}

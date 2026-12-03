@@ -1,0 +1,51 @@
+{
+  "builder_sha256": "fdd1de19919caed8830750144db6972fe883171a46aee6706fca2f2a9977ff83",
+  "different_judge_log_rejected": true,
+  "independent_review": false,
+  "linux_rebuilt_files": 13,
+  "linux_rebuilt_legacy_packet_files": 12,
+  "packet_file_sha256": {
+    "GrayBench-v3-task0-1-upstream-oracle-review-verified.jsonl": "1b9e9018bfaca653b6d4d6543b7b122c8f01b3d31de38e1ae29404dad9477b9d",
+    "GrayBench-v3-task0-strengthened-review-verified.jsonl": "f5cfb17f216b65e0626e67985b52bbf8694abb419fe47c1c6616ec2231f3db3b",
+    "audit.json": "c99ce1db3a3357c2cfc96265da80debf6723a4351aadc54ed09164a346e13ba4",
+    "coverage.json": "6ee97f400ffa63f1084b905857c57939cdc598f5c84d36a17a7bc0796ec72e7f",
+    "current-control-f83d5b8227be0a25950da3a9b23a24212bec1a4b51ce54285a78246b7b2f60b9.jsonl": "f83d5b8227be0a25950da3a9b23a24212bec1a4b51ce54285a78246b7b2f60b9",
+    "inventory.json": "e3a5aedacc083825bed50d1211efa780785e1e672a8a30f92533adbf36cec13d",
+    "manifest.json": "eccd8664ff15a5159d4c797fb4232aa90729bdabd71d67d9374b8b5091c864b1",
+    "private-cases.json": "e671f23761c52de01ce8175cf8f7c95ad0aaba1982500863074a3ae1db650612",
+    "private-recipe-oracles.json": "c863737310b6a57fb7fe55b9828d9e47570991151fab3833d7c0a116b3816ddc",
+    "protected-current-source.jsonl": "c0340de484f8430d94a74476f328ccff7ebf005b3ff4b5c9ab2ef936e2e622b7",
+    "protected-task139-current.jsonl": "2324511dc885a4f2ee0d76228ae5da0d732fe6c548b1d1ae06b643d35ca5bc5f",
+    "report.json": "1cbf93d698ad5059f0d4166d16ef2376e156d7b6be8131a8d155f636bf82a121",
+    "review-target.json": "5094c02e1143c20628b9b569d23536c06d51b794de3b206239c451319386a14e"
+  },
+  "packet_report": {
+    "bound_current_source_controls": 66,
+    "coverage_sha256": "6ee97f400ffa63f1084b905857c57939cdc598f5c84d36a17a7bc0796ec72e7f",
+    "current_controls": {
+      "logs": 1,
+      "observations": 66,
+      "unexpected_outcomes": 0
+    },
+    "historical_controls": 82,
+    "manifest_sha256": "eccd8664ff15a5159d4c797fb4232aa90729bdabd71d67d9374b8b5091c864b1",
+    "population": {
+      "excluded_external_service": 16,
+      "pending_independent_review": 286
+    },
+    "private_calls": 3840,
+    "private_cases_sha256": "e671f23761c52de01ce8175cf8f7c95ad0aaba1982500863074a3ae1db650612",
+    "publication_eligible": false,
+    "recipe_cards": 262,
+    "recipe_oracles_schema_version": "2",
+    "recipe_oracles_sha256": "c863737310b6a57fb7fe55b9828d9e47570991151fab3833d7c0a116b3816ddc",
+    "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+    "target_sha256": "5094c02e1143c20628b9b569d23536c06d51b794de3b206239c451319386a14e",
+    "value_cards": 24
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_current_control_packet_receipt_v1",
+  "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "windows_matches_linux": true
+}

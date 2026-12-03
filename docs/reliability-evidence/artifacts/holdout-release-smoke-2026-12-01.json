@@ -1,0 +1,179 @@
+{
+  "changed_release_claim_rejected": true,
+  "changed_report_rejected": true,
+  "corrupt_ledger_rejected": true,
+  "incorrect_signature_principal_rejected": true,
+  "manifest_sha256": "0b837b8a3e3b969c8de6da8632055b80a3ef247f4c9a00091cc07e09b94b3c47",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "release_artifact": {
+    "admission": {
+      "allowed_signers_sha256": "9840f419d6eda02c8dbf8af143aa133192acdc6782636bcfbff184976bf32c1d",
+      "preflight_plan_digest": "5e32d3df3ccab9545f721cac57d3c95d579959f860358468bfaa1ecf65fac40f",
+      "qualification_evidence_sha256": "120e2730a9671aa4036794031911fc21599dc7a70f32c793e8c9b4179ddc3791",
+      "signed_reviews_digest": "f0e6d6529a0c83e762ea5ce6f397050d37712ec9fc5d4b1b9864b564d1a6e4fe",
+      "target_digest": "d223bc9cbd007d7b0778a89ce479d32f72df9ffd0cdf4ae04bc0e73e91dbec3b"
+    },
+    "combined_effect": {
+      "confidence_level": 0.95,
+      "distribution_digest": "b075912eeb6cc14c670cf9ab12d39bdfc1816a800ffeb14ef7d82d392ebb0b16",
+      "family_count": 1,
+      "interval": null,
+      "interval_unavailable_reason": "fewer_than_two_families",
+      "left_minus_right": 0.0,
+      "python": "3.12.14",
+      "rng": "Python 3.12 random.Random/randrange"
+    },
+    "commitment_sha256": "caf96f3b5155537df18fbbc05cc6ba5a24daf26da57352ba050c21e54a9a0e74",
+    "comparison_plan_sha256": "bb9da5c9b262f441a7f45c5ab8d72b86b21a3439feb2d30c6de9ebef956d1c0d",
+    "comparison_report_sha256": "111732ae9ebf05560c54e0d2422f310e3c53544135d88066b9457dc97aab1643",
+    "engine_dependencies": {
+      "pyproject.toml": "31e29eaa74951d9db3ab7003b769856f4d5e01c9f121681a15ea02b2097c7af5",
+      "uv.lock": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2"
+    },
+    "engine_source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+    "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+    "extraction_policy": "unique_entrypoint_fence_v6",
+    "format": "graybench-private-holdout-release-evidence-v1",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "repeats": 1,
+    "request_audit_digest": "e22cdc29a05c7a5903c7c3c9dec10176f67a9a303e85cfc0da96090d5c0b091a",
+    "request_controls_comparison": "same_requested_values",
+    "runs": [
+      {
+        "adapter": "ollama",
+        "attempts": 2,
+        "generation_checkout": {
+          "commit": null,
+          "dependencies_match_commit": null,
+          "dependency_sha256": {},
+          "format": "graybench-engine-checkout-v1",
+          "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+          "source_matches_commit": null
+        },
+        "ledger_bundle_manifest_sha256": "4938a0c1d27e4ec87e1b2791b924ccf987657d779f291f9165d74d3cb87e59e9",
+        "ledger_chain_head": "3f5865c746ec920592b0ac1a48ca5b1c4733532bb86ab9e034d79e2b4cc4aaef",
+        "model_identity_digest": "c714e5901b7afe113a1f1657784a11a6b42a51dea63ee061c5de2ee0386d1c19",
+        "outcome_counts": {
+          "candidate_error": 0,
+          "fail": 1,
+          "infrastructure_error": 0,
+          "pass": 1,
+          "timeout": 0,
+          "unjudged": 0,
+          "unsupported": 0
+        },
+        "protocol_digest": "ebeaa0ba1d8ba4863a26aeb611893d7c2fb94617ebeeafadfda825d1f37618a3",
+        "requested_model": "holdout-left"
+      },
+      {
+        "adapter": "ollama",
+        "attempts": 2,
+        "generation_checkout": {
+          "commit": null,
+          "dependencies_match_commit": null,
+          "dependency_sha256": {},
+          "format": "graybench-engine-checkout-v1",
+          "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+          "source_matches_commit": null
+        },
+        "ledger_bundle_manifest_sha256": "995f50bbf3ca9260b540e67a8d92e4f52350f897099beadcf328be46e1eaeea2",
+        "ledger_chain_head": "404cfca6fee2371ca7d4aada1c496e1919d561d5ceb39add25efef1f7425b55e",
+        "model_identity_digest": "eef9f43188e709db404c72a4d3c5cf2b6d61c53696bcb3019c439aa1e878d2e1",
+        "outcome_counts": {
+          "candidate_error": 0,
+          "fail": 1,
+          "infrastructure_error": 0,
+          "pass": 1,
+          "timeout": 0,
+          "unjudged": 0,
+          "unsupported": 0
+        },
+        "protocol_digest": "40f0f50a97f43ad00b9be375c242a22dac8ed200feb6a95406f0ff341d85bf05",
+        "requested_model": "holdout-right"
+      }
+    ],
+    "scope": "admitted private holdout comparison",
+    "suites": {
+      "hard": {
+        "comparison": {
+          "confidence_level": 0.95,
+          "distribution_digest": "4e33a1d7bdb71e098179c688ba074b90833ec9039fb7249dda27f01867d71bf0",
+          "family_count": 1,
+          "interval": null,
+          "interval_unavailable_reason": "fewer_than_two_families",
+          "left_minus_right": -1.0,
+          "python": "3.12.14",
+          "rng": "Python 3.12 random.Random/randrange"
+        },
+        "left": {
+          "pass_at_1": 0.0,
+          "passes": 0,
+          "planned_samples": 1,
+          "tasks": 1
+        },
+        "right": {
+          "pass_at_1": 1.0,
+          "passes": 1,
+          "planned_samples": 1,
+          "tasks": 1
+        }
+      },
+      "normal": {
+        "comparison": {
+          "confidence_level": 0.95,
+          "distribution_digest": "daf76e24caab03177468adbde115c54c7a5c6a75a695ca2e515d8d4756bbaae1",
+          "family_count": 1,
+          "interval": null,
+          "interval_unavailable_reason": "fewer_than_two_families",
+          "left_minus_right": 1.0,
+          "python": "3.12.14",
+          "rng": "Python 3.12 random.Random/randrange"
+        },
+        "left": {
+          "pass_at_1": 1.0,
+          "passes": 1,
+          "planned_samples": 1,
+          "tasks": 1
+        },
+        "right": {
+          "pass_at_1": 0.0,
+          "passes": 0,
+          "planned_samples": 1,
+          "tasks": 1
+        }
+      }
+    },
+    "timestamp": {
+      "accuracy_microseconds": 1023456,
+      "imprint_sha256": "caf96f3b5155537df18fbbc05cc6ba5a24daf26da57352ba050c21e54a9a0e74",
+      "ordering": "timestamp_bound_before_recorded_attempts",
+      "policy": "1.2.3.4.5",
+      "receipt_sha256": "becfa40ff014ef21eb619419e3a1ec3d546581a469a6fe9ef7eb70fa70d667b8",
+      "scheme": "rfc3161-sha256",
+      "signed_utc_time": "2026-12-02T00:31:09+00:00",
+      "trusted_ca_sha256": "fee7bd99bba9472f11a9cf0207778927455621960c53f1bdbe54a8a85d73bb55",
+      "verification_sha256": "d40ba317de6cfd810ce29374f0dff345cd307b4ebd91a89885023857f5e36d5b"
+    },
+    "track": "graybench-private-holdout-v1",
+    "verification_sources": {
+      "release_manifest_tool_sha256": "7d6bdc20275e2f37b30187a382e3831e4d50f915521d301b2d53630fc6ad6de0",
+      "timestamp_tool_sha256": "7694df9e7d253a7dede5ac5e1ed804db0af66d9f0efc278d3508d09f11952b17"
+    }
+  },
+  "report_private_fields_absent": true,
+  "schema": "graybench_holdout_release_evidence_smoke_v1",
+  "scope": "archived synthetic private holdout pair with disposable signing and timestamp keys",
+  "signed_verification": {
+    "allowed_signers_sha256": "81bad2ecafc5288f60bf31facbca1ee834e22ad2d5ce3ddca150bdc1c18f1d59",
+    "namespace": "graybench-holdout-release-v1@github.com",
+    "scheme": "openssh-sshsig-v1",
+    "signature_sha256": "c92256991154183cf5032f5b53ef65aad29d153602aeef541fc6e637039e237f",
+    "signer": "fixture-release-reviewer",
+    "verified": true
+  },
+  "swapped_bundles_rejected": true,
+  "timestamp_query_nonce_verified": true,
+  "windows_and_linux_replay_match": true
+}

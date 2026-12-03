@@ -1,0 +1,84 @@
+{
+  "adapter_wheel_sha256": "7dde7dd1fa860223c496cd8fc44aed8cc257dcf6a1af9c94363aa4b181b866a1",
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "engine_wheel_sha256": "65c8e0cfcb6c78fe65a3c56426eca46235e53c6bd8112d8f5db6fb512071c952",
+  "external_model_calls": 0,
+  "publication_eligible": false,
+  "schema": "graybench_installed_adapter_loopback_v1",
+  "tracks": {
+    "native": {
+      "adapter_manifest": {
+        "adapter": "example-native-adapter",
+        "class": "graybench_example_adapter.ExampleAdapter",
+        "coverage": "registered_package_tree",
+        "entry_point": {
+          "distribution": "graybench-example-adapter",
+          "name": "example-native-adapter",
+          "value": "graybench_example_adapter:ExampleAdapter",
+          "version": "0.1.0"
+        },
+        "files": {
+          "__init__.py": "c8d071f677a837d7533fc2cb29f2d3080d97b3eba74b769944366e127dd0d4be"
+        },
+        "schema": "adapter-code-v1"
+      },
+      "bundle_manifest_sha256": "02882153045918632379e2e9d3b3b2cbdfa54b68d206df1b8b92d2234866c051",
+      "fixture_answers": {
+        "fail": 1,
+        "pass": 1
+      },
+      "fixture_pass_at_1": 0.5,
+      "generation_http_calls": 2,
+      "locals_only": true,
+      "metadata_http_calls": 5,
+      "prompt_sha256": "203b6287035f57a6e0953d19c49460d41524f501b2826baca32264bc8d4e70fc",
+      "sentinel_controls": 4,
+      "synthetic_answers": 2,
+      "task": "normal/qiskitHumanEval/0",
+      "verified_chain": "dd7a5e77ab6e1e3d6917e95298e0c16c7c8f0993b3a9e3c35bb1e1c397b2394b",
+      "verified_on": [
+        "Linux",
+        "Windows"
+      ],
+      "windows_verified_without_adapter": true
+    },
+    "protected": {
+      "adapter_manifest": {
+        "adapter": "example-native-adapter",
+        "class": "graybench_example_adapter.ExampleAdapter",
+        "coverage": "registered_package_tree",
+        "entry_point": {
+          "distribution": "graybench-example-adapter",
+          "name": "example-native-adapter",
+          "value": "graybench_example_adapter:ExampleAdapter",
+          "version": "0.1.0"
+        },
+        "files": {
+          "__init__.py": "c8d071f677a837d7533fc2cb29f2d3080d97b3eba74b769944366e127dd0d4be"
+        },
+        "schema": "adapter-code-v1"
+      },
+      "bundle_manifest_sha256": "92115bd5f5c8769f17eb93fb87273292dfff3d431a6e2d5d48f960d70e4afbdf",
+      "fixture_answers": {
+        "fail": 1,
+        "pass": 1
+      },
+      "fixture_pass_at_1": 0.5,
+      "generation_http_calls": 2,
+      "locals_only": true,
+      "metadata_http_calls": 5,
+      "prompt_sha256": "ed674cbe78b7df08f90569d3aec307976b032615a7fdbbf9e67e00f5ca474e9f",
+      "sentinel_controls": 4,
+      "synthetic_answers": 2,
+      "task": "hard/qiskitHumanEval/113",
+      "verified_chain": "4c946c96bd3ff60aaecc4e8ae42cec910e2f748baa758961e348d62fcdffd418",
+      "verified_on": [
+        "Linux",
+        "Windows"
+      ],
+      "windows_verified_without_adapter": true
+    }
+  },
+  "verified_local_answers": 4,
+  "verified_sentinel_controls": 8
+}

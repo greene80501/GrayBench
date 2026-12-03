@@ -1,0 +1,109 @@
+{
+  "attempts_in_planned_ledgers": 0,
+  "candidate_executions": 0,
+  "current_designs": {
+    "native": "978b1a3a801522babc2c045d21287dec567eaa0a1d0faecac73038363ed4ed0a",
+    "protected": "372a493ce209ccd724c2017cd26c93d0922d384a29880248689c24006e2c821b"
+  },
+  "current_projection_reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "current_projection_sha256s": {
+    "native": "622050ac912628870ceefb0196d892443cc3ea6277edce00b4de2e39d6e8dd5e",
+    "protected": "ecbf713f22c32f6477ef0e09f5a3bab2e9e18e3c71b3f77c4ee26b20333f142e"
+  },
+  "current_source_docker_comparisons": {
+    "fixture_replies": true,
+    "junit_sha256": "98db7533d1576dcc358fe8b7ee964061580ac048b526e801074ef85a9c51fc95",
+    "provider_calls": 0,
+    "tests_passed": 2
+  },
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "previous_designs": {
+    "native": {
+      "design_sha256": "c34b77e721623d1afb6cde98e33e363840338ff2d2df05b6b723d3161d63eb63",
+      "engine_source_digest": "a93c733e12c85637d61d0bf876c8a95eece74b02277ee893acc3664464f32c8c"
+    },
+    "protected": {
+      "design_sha256": "5f538d01a2e61f203b1d22cda6d87140b607b1b1a60975c886150ca8f08fc6f2",
+      "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1"
+    }
+  },
+  "projection_script_sha256": "876b5024a0adb36dae6f119bb67fdd0d813e2ad08aa586c5f853a4e48cef4a9b",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "sealed_control_roster_sizes": {
+    "native/hard": 286,
+    "native/normal": 286,
+    "protected/hard": 286,
+    "protected/normal": 286
+  },
+  "source_revision": "e34596b10e1049a357e7b0de759995f7737348c4",
+  "tracks": {
+    "native": {
+      "hard": {
+        "executable_control_roster": "e2a18609432e21d5268ab8c619330f1ce90ae0a3d85076a612731c8a6a210c30",
+        "extraction": "unique_entrypoint_fence_v5",
+        "matching_executable_authored_controls": 286,
+        "public_roster": "7d90724193b20b45a164a704627815df99cba67b6734f7be6e467010f75f4134",
+        "request_count": 143,
+        "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+        "same_declared_dataset_digest": true,
+        "semantic_judge_manifest_differences": {},
+        "source_bound_identity_changes": {
+          "judge_identity": 143,
+          "request_identity": 143
+        },
+        "wire_roster": "00d1a1fc7e320027d458a2fde760d8dbb301bcfa7f03e23bf3e4ab60ff13c676"
+      },
+      "normal": {
+        "executable_control_roster": "c0307d408aad0d6d73894905cf223da95be331022e5bcbc92e9b1b0dd7e7f09c",
+        "extraction": "exact_prompt_suffix_v1",
+        "matching_executable_authored_controls": 286,
+        "public_roster": "751355835eaf1583c184a094d27ee3b37fb97ed643c96a009f5f9bdb595b412b",
+        "request_count": 143,
+        "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+        "same_declared_dataset_digest": true,
+        "semantic_judge_manifest_differences": {},
+        "source_bound_identity_changes": {
+          "judge_identity": 143,
+          "request_identity": 143
+        },
+        "wire_roster": "7e30850dff2ac0f6518a57f1766a848aa7f07d2006a9cc09e7967d3390d560c6"
+      }
+    },
+    "protected": {
+      "hard": {
+        "executable_control_roster": "c91ecfd81ed1e36462c3d9a4beefd6ad54042a5405fdeaa274d2566a3763ef8a",
+        "extraction": "unique_entrypoint_fence_v5",
+        "matching_executable_authored_controls": 286,
+        "public_roster": "a8ae298b4cf9bc95ce20315731d4feb3f23d47875371cca5dc4eb373b58a09de",
+        "request_count": 143,
+        "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+        "same_declared_dataset_digest": true,
+        "semantic_judge_manifest_differences": {},
+        "source_bound_identity_changes": {
+          "judge_identity": 131,
+          "request_identity": 143
+        },
+        "wire_roster": "6b2e53ad23c6f82c5bb15d65b29ea0b49b344be5a0a1287e8fbd8240d270ded8"
+      },
+      "normal": {
+        "executable_control_roster": "7cc162e8bd640eb11158471646331868751846e79e28d44efaf7717967760091",
+        "extraction": "unique_entrypoint_fence_v5",
+        "matching_executable_authored_controls": 286,
+        "public_roster": "b91e2c28ff0a75dfcfcdf4205cfe67069abfb4549bc467ea9254a20cbc7921ec",
+        "request_count": 143,
+        "runtime_digest": "0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+        "same_declared_dataset_digest": true,
+        "semantic_judge_manifest_differences": {},
+        "source_bound_identity_changes": {
+          "judge_identity": 131,
+          "request_identity": 143
+        },
+        "wire_roster": "364acda21dac1d4be6e2f636fd0da940297e58371a9bb08615c88a3ff0a6054f"
+      }
+    }
+  }
+}

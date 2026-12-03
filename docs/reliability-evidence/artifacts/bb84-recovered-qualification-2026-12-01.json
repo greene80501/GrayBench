@@ -1,0 +1,40 @@
+{
+  "cases_per_semantic_control": 1364,
+  "hard_suite_verified_controls": 12,
+  "judge_digest": "56f8fc4f23f439f79ea76667b275e661252dac390acbd232641996277680b7aa",
+  "original_infrastructure_outcome_preserved": true,
+  "original_log_sha256s": {
+    "normal-0.jsonl": "c144fc4b902c18fcd6108201fa2b62cc55c089e1f2c5bf645b8e89977938f123",
+    "normal-1.jsonl": "a042658b301de700e678f6e9b5fdd69ce51df768494bd579ef207b4667ff8901",
+    "normal-2.jsonl": "1df237ce1a39174133849c426d42c08ef454d05db163893847fb46bc7a38ef90"
+  },
+  "outcomes": {
+    "candidate_error": 1,
+    "fail": 8,
+    "pass": 3
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recovered_calls": 1364,
+  "recovered_controls": {
+    "global-phase-bb84": {
+      "case_digest": "5e7f672add51f2bbb301123d62f946604c9c7850322fc14fa21518c91eb69e12",
+      "original_execution": {
+        "calls_recorded": 715,
+        "reason": "case_execution_stopped"
+      },
+      "original_outcome": "infrastructure_error"
+    }
+  },
+  "recovery_log_sha256": "018af47560175c87ca9047f29cd9bba0ac5157a6b27f1f8b6d6fc8c5661d8895",
+  "schema": "graybench_bb84_infrastructure_recovery_v1",
+  "source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "suite": "normal",
+  "total_reserved_controls_verified": 24,
+  "verified_controls": 12,
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "width_rejections": 1360
+}

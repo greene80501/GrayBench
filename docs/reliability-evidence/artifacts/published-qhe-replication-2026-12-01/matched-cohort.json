@@ -1,0 +1,73 @@
+{
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "input_receipts_sha256": "8a1d97d3319b64d868a9c7445b08eda319556ae378006662e3f558c8e51b4fac",
+  "native_worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "published_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "replay_plan_sha256": {
+    "assertion_messages_only": "f3179ca0edbe73e48fc966a88cc6f2d40e3ab35a3062c341ee8742a792f621e6",
+    "other_code_changed": "475a0aba82f923648250dbd94902cfbbcb27ccb01479246c78046328dc3f7c7d"
+  },
+  "schema": "graybench_published_qhe_exact_prompt_comparison_v1",
+  "suites": {
+    "hard": {
+      "historical_paper": {
+        "answers": 665,
+        "passes": 308,
+        "percent": 46.3158
+      },
+      "pinned_gains": 5,
+      "pinned_losses": 5,
+      "replies_by_test_relation": {
+        "assertion_messages_only": 555,
+        "exact_bytes": 55,
+        "other_code_changed": 55
+      },
+      "same_runtime_pinned_tests": {
+        "answers": 665,
+        "passes": 357,
+        "percent": 53.6842
+      },
+      "same_runtime_released_tests": {
+        "answers": 665,
+        "passes": 357,
+        "percent": 53.6842
+      },
+      "task_count": 133,
+      "tasks_with_changed_pass": [
+        "qiskitHumanEval/71",
+        "qiskitHumanEval/9"
+      ]
+    },
+    "normal": {
+      "historical_paper": {
+        "answers": 635,
+        "passes": 453,
+        "percent": 71.3386
+      },
+      "pinned_gains": 6,
+      "pinned_losses": 0,
+      "replies_by_test_relation": {
+        "assertion_messages_only": 540,
+        "exact_bytes": 55,
+        "other_code_changed": 40
+      },
+      "same_runtime_pinned_tests": {
+        "answers": 635,
+        "passes": 436,
+        "percent": 68.6614
+      },
+      "same_runtime_released_tests": {
+        "answers": 635,
+        "passes": 430,
+        "percent": 67.7165
+      },
+      "task_count": 127,
+      "tasks_with_changed_pass": [
+        "qiskitHumanEval/100",
+        "qiskitHumanEval/71"
+      ]
+    }
+  }
+}

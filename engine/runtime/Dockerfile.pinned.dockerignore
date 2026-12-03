@@ -1,0 +1,4 @@
+**
+!requirements.lock
+!engine/parser/requirements.lock
+!engine/runtime/build-requirements.lock

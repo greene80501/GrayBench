@@ -1,0 +1,479 @@
+{
+  "cards": {
+    "hard/qiskitHumanEval/0": {
+      "case_roster_digest": "ba52dc84f8ff66fe24113df6a0dd0ec00a8679454868123fd96696e37807e7a6",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 2
+      },
+      "judge_digest": "685628148f89921e76b9b420fc1fa26bbec33eb4a9a93672abab0e1f25ed10a6",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "hard/qiskitHumanEval/108": {
+      "case_roster_digest": "5eb5d324a72577f2ee3e6164b4ff5ae5428ddb0ada038e6d048f01bed9cb658c",
+      "expected_outcomes": {
+        "fail": 14,
+        "pass": 5
+      },
+      "judge_digest": "8b34a0cc4ffd4052f4c1fcb0f1f8e6f6a478307aea4e106bcc7793ba4b6a1a84",
+      "known_findings": 0,
+      "retained_log_sha256": "9078952762f48867068b42b9546c693572026edec7a58fc1e5b7a3e72165fef8"
+    },
+    "hard/qiskitHumanEval/11": {
+      "case_roster_digest": "f4b102ba97752432cc43643b941e7ad771712f100c4975db8772844f5ad6a99d",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "3c5a0fe94e88c447b3f418232e90f8c95519716d7a4e485f25ea8a329b6547cd",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "hard/qiskitHumanEval/110": {
+      "case_roster_digest": "a1522504dcbb1021d544f6635232787f467df7c82a76ebca3552ac4abec8cc9e",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "0354e9125b3b1189fdc0c52d8e35b4e3454a1396e119f2137b1436b035348df6",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "hard/qiskitHumanEval/112": {
+      "case_roster_digest": "04c8bb768b2788dec218f4569273ce2d9b41c50396202ada808a8a8bc203c202",
+      "expected_outcomes": {
+        "fail": 6,
+        "pass": 2
+      },
+      "judge_digest": "396cc4098b48ad876432adf1dbb216d1720d1e8b56326e252e7d0b3b8ac72803",
+      "known_findings": 0,
+      "retained_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b"
+    },
+    "hard/qiskitHumanEval/113": {
+      "case_roster_digest": "3b7fcf8d93c2fd7a3a65fcff56957fe0868fc06a16eaa1e76b5d9d28d77474f8",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "ae23624537feef77563b8c2d73f785ad3034e192db0150887a7b1002a5a46899",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "hard/qiskitHumanEval/121": {
+      "case_roster_digest": "8a716696b265c30b9640331285fbe6d99078a1529c954be28dd2aa30f2305489",
+      "expected_outcomes": {
+        "fail": 8,
+        "pass": 2
+      },
+      "judge_digest": "745afc703cf1dfac81f937f51c7aa4190e4ed212a728aeef0a7889823e800673",
+      "known_findings": 1,
+      "retained_log_sha256": "50ef29f3f10d1fafe2d3c4f362ce24e87300253e6e63386ecb171bc8b8750b84"
+    },
+    "hard/qiskitHumanEval/125": {
+      "case_roster_digest": "ec2f9a6ce077b12b71abbac94ca5c64638a42a290eca2c3ccb6106a1908b704e",
+      "expected_outcomes": {
+        "fail": 12,
+        "pass": 5
+      },
+      "judge_digest": "294c019edbf4398b85df7841aeb8c74a6e151d50fd4f25ed1c107ee71a1e8f69",
+      "known_findings": 1,
+      "retained_log_sha256": "5653eb71423c09f12ff17fcdbfca9de3ab9fe9ce3e4fb9d4c9201c72eca9ecbc"
+    },
+    "hard/qiskitHumanEval/128": {
+      "case_roster_digest": "413efd525d26c85c7b186b8163a6776abaa0c32bb4893c91a802b0f667fa0074",
+      "expected_outcomes": {
+        "fail": 7,
+        "pass": 2
+      },
+      "judge_digest": "e8be2a3bada8c762ce98e89dd752ab501f9e9d32e58b16518a9b55b63d0eb518",
+      "known_findings": 1,
+      "retained_log_sha256": "50ef29f3f10d1fafe2d3c4f362ce24e87300253e6e63386ecb171bc8b8750b84"
+    },
+    "hard/qiskitHumanEval/141": {
+      "case_roster_digest": "156e2290afca7c884a481b17ba5dd8f4f6a9a36aa8c2458785628750fee48e62",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "6f05f061a10eaff32d8fc5882f0c7c6cbb44a312c39fc966b5be8d78ae7a6d84",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "hard/qiskitHumanEval/149": {
+      "case_roster_digest": "34fb6572f6314e120668b0ce8b948749222b8ba7b4254fa26e989ab2f679a235",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "83217fc40ebaa96f6fc2e0c86d247a70214e696c672c4d371cbf07db5ebce7b3",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "hard/qiskitHumanEval/150": {
+      "case_roster_digest": "6b7dc1e820703be540bb550b6beacfdfff34538a2ed3f4efe7b2f8a4630844f6",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "518bcda2a5dddb8b360d965a875b97a49617fc602db871d5fbfeeceea39c6c2c",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "hard/qiskitHumanEval/23": {
+      "case_roster_digest": "c011a16fc8a2667eb5edc84db4cfbb1ddb4053fcd55abfac1520219775d08f16",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "2dd4a830e5e6edb926786673cf4fa8bd5fc4b727b4e570d365bb856e687a3a4f",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "hard/qiskitHumanEval/24": {
+      "case_roster_digest": "cbd09248ba4013f850760ef6074cf6ce8285a7177805afde85fbcc70769e7043",
+      "expected_outcomes": {
+        "fail": 5,
+        "pass": 2
+      },
+      "judge_digest": "12bee8c45da3dd76af106f1c7f8af9dce6526051c326258bb26a9974e7d38c9e",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "hard/qiskitHumanEval/26": {
+      "case_roster_digest": "6ef418ea07b078f336aa5f4aa327686a1026e3d6efd755a1f6e0c1a48c8c5bcf",
+      "expected_outcomes": {
+        "fail": 3,
+        "pass": 2
+      },
+      "judge_digest": "9c4de88e08e6aa4e7ee5693b7af774f0903242d8ae4f558e416d5159cd5f4e27",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "hard/qiskitHumanEval/36": {
+      "case_roster_digest": "591c2f1aaec59f0c20db0044fcc0d081504f38e24b7256d0a942ac795d1d8d44",
+      "expected_outcomes": {
+        "fail": 3,
+        "pass": 2
+      },
+      "judge_digest": "6c63471f7e808a34bfde15182a3116c605cecbd641de3871c7680383886bf2bc",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "hard/qiskitHumanEval/6": {
+      "case_roster_digest": "89dcde286597a887a063fcc878e947162d4b4559274e2124883196190d2fd456",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "60dc0d9e08bc9734ae2fdf6c9fb356ddebf494f0bd09bc86dcfea3ef338336e5",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "hard/qiskitHumanEval/63": {
+      "case_roster_digest": "f737eaf8f4461adb4161cc76438ff7d5c3d60d51f07fc15cec74fb4cda1ac17f",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "c1eaa35d8e79a38889f071f9179fea8bc675af22912bd95542f58ae762b72092",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "hard/qiskitHumanEval/65": {
+      "case_roster_digest": "035671399ab5bbb9c4e278163466f69fd12dd5dc74c42e538f70ab166160caaa",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "214a464905e16baaa8dca8fa5c6d03c4742eb6dccd3ca1e14253d41e1c07b01f",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "hard/qiskitHumanEval/66": {
+      "case_roster_digest": "be7dfcd8c4135188ee48a255b8b08e156f005ce1ea4c9790ca4133ca2af01d59",
+      "expected_outcomes": {
+        "fail": 26,
+        "pass": 16
+      },
+      "judge_digest": "302a44bbef743dc8d248068bb99e476d191e64f00f52a88d2425740da5fff395",
+      "known_findings": 0,
+      "retained_log_sha256": "7acf0bc1a85dca123afe1ab61c002fa75df604865fabc78a4cf04fa758b10d7c"
+    },
+    "hard/qiskitHumanEval/71": {
+      "case_roster_digest": "c4dfc99c7967aabf6e37765eb38fd0097636b253dd9ff667edca684372e63a0c",
+      "expected_outcomes": {
+        "fail": 7,
+        "pass": 5
+      },
+      "judge_digest": "d6d0a481c739dcf523ee20b6b178f4b31f836936f727bb60af2a0642109a09e3",
+      "known_findings": 0,
+      "retained_log_sha256": "dcb3325435670a0f85c786bdc158206a1699e03bd561b3b82aa5f760cc78bbc5"
+    },
+    "hard/qiskitHumanEval/78": {
+      "case_roster_digest": "cc02aacfc8f8295d454b661ebb6a795ede547e1deda30237d74a6fc3da73b4b7",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "d3ba9d07070438804f40d5e633730f7282987e996f98edbce2d3eaba9bb362e5",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "hard/qiskitHumanEval/9": {
+      "case_roster_digest": "cf29ec59e2463ebfd4cf4f89d118ab86e0800a205fc4d26d295323ab2d322629",
+      "expected_outcomes": {
+        "fail": 6,
+        "pass": 2
+      },
+      "judge_digest": "bc47763b8c8bd08431cb82a868a3561487b51043999391ebf924adafdd46c69d",
+      "known_findings": 1,
+      "retained_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b"
+    },
+    "normal/qiskitHumanEval/0": {
+      "case_roster_digest": "51200576f728c55844d339b21635ed771eb9226ddfcd553c6f2ea1df1bab5833",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 2
+      },
+      "judge_digest": "18e37cb7239b336d47d15e609cd59dad13b8b8a0b0d04258311385abb86ab610",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "normal/qiskitHumanEval/108": {
+      "case_roster_digest": "b41e3e1d7998dbb98629014831f0ec5b29c8ba5e0561438b04437828b786e121",
+      "expected_outcomes": {
+        "fail": 14,
+        "pass": 5
+      },
+      "judge_digest": "808ffbfc7412520ac5a3632bff0fd859e161408c8065936b543d2d2c23c5ff96",
+      "known_findings": 0,
+      "retained_log_sha256": "9078952762f48867068b42b9546c693572026edec7a58fc1e5b7a3e72165fef8"
+    },
+    "normal/qiskitHumanEval/11": {
+      "case_roster_digest": "04cfc2c84287dc95ea7f36693ecb5ecd7595a6c78519133448eae3d37bece7a4",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "6503ae80a514629ec00d9ab15b8d22b1d5fe0555bd13be7ca0f002eaebfefd91",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "normal/qiskitHumanEval/110": {
+      "case_roster_digest": "a7cb7f02bf88999e23dd2340aa04a29ac22441b9cdaf1c00247d78c81b9faa3c",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "419836f643f7ca03d071e3620702e19674649a01b1e9c2f09dd4ac6b6256783d",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "normal/qiskitHumanEval/112": {
+      "case_roster_digest": "5af52f1b7ba09eb04f47e14722f9dcb831dad47803b8624de90b667c72750287",
+      "expected_outcomes": {
+        "fail": 6,
+        "pass": 2
+      },
+      "judge_digest": "927508a94b4fbcbc79d21e2fb3e9f0d404c6add3897747da0bd2ba81e45aba8b",
+      "known_findings": 0,
+      "retained_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b"
+    },
+    "normal/qiskitHumanEval/113": {
+      "case_roster_digest": "8277e875abd72b97f5bb5789f3cf6ea626c2930311ca0ddd22d1a06167f66483",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "0bf39e5d65c70dbbeb07c1ab851f0138b8024b8278909af0bbc6c9989392a2ec",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "normal/qiskitHumanEval/121": {
+      "case_roster_digest": "afbca148149f39d059060edc41b6a6ca67525924737a74cf1dda89385830ac99",
+      "expected_outcomes": {
+        "fail": 8,
+        "pass": 2
+      },
+      "judge_digest": "f65d24714d1cdebc38209b760c35f0decf5e4942ecee78779f6a704886e02602",
+      "known_findings": 1,
+      "retained_log_sha256": "50ef29f3f10d1fafe2d3c4f362ce24e87300253e6e63386ecb171bc8b8750b84"
+    },
+    "normal/qiskitHumanEval/125": {
+      "case_roster_digest": "3a53738d8b151e4e2ad28a89dad6d65238b286bf163d17488a1cee74540a40aa",
+      "expected_outcomes": {
+        "fail": 12,
+        "pass": 5
+      },
+      "judge_digest": "7c7e93e69af1ecd1cacf923f465fc3c34f70b0c44517a59204f4e551d45a8385",
+      "known_findings": 1,
+      "retained_log_sha256": "5653eb71423c09f12ff17fcdbfca9de3ab9fe9ce3e4fb9d4c9201c72eca9ecbc"
+    },
+    "normal/qiskitHumanEval/128": {
+      "case_roster_digest": "ed73ce4be25fb0ae27f440c3c2c233abfa7e2f06cd43da78b2ffbcafbe57a4e8",
+      "expected_outcomes": {
+        "fail": 7,
+        "pass": 2
+      },
+      "judge_digest": "cdef6fffdc72ead3a767696805112f50ec4af00d8f1bb127cf756a3bd68db459",
+      "known_findings": 1,
+      "retained_log_sha256": "50ef29f3f10d1fafe2d3c4f362ce24e87300253e6e63386ecb171bc8b8750b84"
+    },
+    "normal/qiskitHumanEval/141": {
+      "case_roster_digest": "84b410e0121776cc3418701880545fe50403d22535d895620bb3315787cf6339",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "de6c111c59d0486bf662264e3a947387ba4a621b2bd0f968279cd7329760b7a5",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "normal/qiskitHumanEval/149": {
+      "case_roster_digest": "42b65cfe6021a76112897eb8d4f231198ffef72ff19936574c55239eb01aaf85",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "98140fea0307fca8837b2dfa8d81eb34581bfcf515a1a61b5e648bf8c7760bae",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "normal/qiskitHumanEval/150": {
+      "case_roster_digest": "c53cb6da0a668618ba13e78fd0e74d4eefcc84e8d0f0e916283e801d38266bd0",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "07f69c281b40a41a1bbbd7d60c0a8c354fba16473c60a7bab16ab3df93016253",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "normal/qiskitHumanEval/23": {
+      "case_roster_digest": "331e5209da25584b0c50223b539aa64fd415c390a2548733faf9a935332c84ff",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "cd1beb68d33cef1417ff44a801b7f44bdfba77387d4536c712cfcab504b6ab1e",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "normal/qiskitHumanEval/24": {
+      "case_roster_digest": "dea4dfc8c6a0802a445ff1abb2fe0769cd8fafe1364bbe23029a22674e3f5861",
+      "expected_outcomes": {
+        "fail": 5,
+        "pass": 2
+      },
+      "judge_digest": "110b68c6da51c88bc1503ca401e844ccd66b1d25ea2f3e74ddc2d40e0a996e9e",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "normal/qiskitHumanEval/26": {
+      "case_roster_digest": "2ad45b471efce66162b6b8be2433d07ae25bae89b3df91498904c0ac91c439a3",
+      "expected_outcomes": {
+        "fail": 3,
+        "pass": 2
+      },
+      "judge_digest": "15efcf7f58a0d32b9766824d5e57cbb0527edd5bc61070cca89d8d2690165416",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "normal/qiskitHumanEval/36": {
+      "case_roster_digest": "8c353683b7b7a3cae8fc44c8232174f833be93522c1604c78f8da62bbaaf9c15",
+      "expected_outcomes": {
+        "fail": 3,
+        "pass": 2
+      },
+      "judge_digest": "94ebf6aab5a42a8867143d34afef6bc36257a19e5bec3473b0c4255b1c3b408a",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "normal/qiskitHumanEval/6": {
+      "case_roster_digest": "2586248a49158a972b63afe34fd6b7fbf59df99b018b3eecf4a7ac5cc79dcd4b",
+      "expected_outcomes": {
+        "fail": 2,
+        "pass": 2
+      },
+      "judge_digest": "34d140b922b8ae654618dbc7cdbdb36d908047c0b9abb1f905e92199c898466a",
+      "known_findings": 1,
+      "retained_log_sha256": "d604687937c4969c08641fa47b897482f23f8754aa4a99a2426e43e032d2fa3a"
+    },
+    "normal/qiskitHumanEval/63": {
+      "case_roster_digest": "5febe2d4f1f1c089038dfc7df762874badb8c0b5baa2624b9c478bce50a2224e",
+      "expected_outcomes": {
+        "fail": 1,
+        "pass": 1
+      },
+      "judge_digest": "489d609de5e3f11de1bccfa157336ca44b417fcccdead0aa223afc6bbe25c63c",
+      "known_findings": 1,
+      "retained_log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472"
+    },
+    "normal/qiskitHumanEval/65": {
+      "case_roster_digest": "9b2bd3a4387e048a9c0cd2822476b2c7b697fabcc6048699cf773397d3df2ccd",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "ff7d568a7139fb0e94e72a6ceb8a231d0306c6bb5793e0942cf70828a41b4abd",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "normal/qiskitHumanEval/66": {
+      "case_roster_digest": "524b9034560e1da461edd0c805c3d403f3d8b189ee14729a43aeb288a21d62aa",
+      "expected_outcomes": {
+        "fail": 26,
+        "pass": 16
+      },
+      "judge_digest": "22ed3cf4fb7bd794f6cda9f3122e39447bd46aabd2f78220e2fbf44bc6f64aaa",
+      "known_findings": 0,
+      "retained_log_sha256": "7acf0bc1a85dca123afe1ab61c002fa75df604865fabc78a4cf04fa758b10d7c"
+    },
+    "normal/qiskitHumanEval/71": {
+      "case_roster_digest": "5592b5b72520b9d1758835b6b7bd93f7cb3596d6fc0bb719dfabd286320a50d5",
+      "expected_outcomes": {
+        "fail": 7,
+        "pass": 5
+      },
+      "judge_digest": "878abe53a30cd9d66f78b527d6e1cc916fe974558d154a8cc6697b1426ff2170",
+      "known_findings": 0,
+      "retained_log_sha256": "dcb3325435670a0f85c786bdc158206a1699e03bd561b3b82aa5f760cc78bbc5"
+    },
+    "normal/qiskitHumanEval/78": {
+      "case_roster_digest": "cdf5c6c8cfaebd101fd0f15ebf58925e641277ed5e594e8b173bd708f631f289",
+      "expected_outcomes": {
+        "fail": 4,
+        "pass": 2
+      },
+      "judge_digest": "fd0f239a7d238d3457f67348526aaf178b6918c4939e6bbf57cbf648dcab425a",
+      "known_findings": 0,
+      "retained_log_sha256": "59289b5ac852786ce0f6ead369f9213d519315eb405424e3689949f7a035264d"
+    },
+    "normal/qiskitHumanEval/9": {
+      "case_roster_digest": "941e01c668cf9515da0aefb4e3cd9e85011b7319c3827a09b7412f8a237151b7",
+      "expected_outcomes": {
+        "fail": 6,
+        "pass": 2
+      },
+      "judge_digest": "b997dd3a313cb972b9c2d417913004d816c2f445a02901954ad3964b49f646b9",
+      "known_findings": 1,
+      "retained_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b"
+    }
+  },
+  "cards_with_known_findings": 28,
+  "catalog_sha256": "9e2364ce529a4f41df0e6916909a7bd2cdfe65123975996120e4a95cf1adb20d",
+  "engine_source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "excluded_fixture_journals": 28,
+  "plan_digest": "615f17a71f6b6e952aad95784e66d1515d239b5becac0b8024729634e24f10c2",
+  "planned_batches": 23,
+  "planned_cards": {
+    "hard": 23,
+    "normal": 23
+  },
+  "planned_controls": 370,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "retained_log_count": 9,
+  "schema": "graybench_retained_recipe_breadth_plan_receipt_v1"
+}

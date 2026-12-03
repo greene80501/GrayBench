@@ -1,0 +1,118 @@
+{
+  "engine_source_digest": "0ce627be69a4eab47fdb9f1e2039a2d17e9ad46e4b3f6ef25fabfb6e29c3b5b4",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "runs": {
+    "native/hard": {
+      "assembled_worker_payload_digest": "c28cfb432c6582b8948677ea96ec37ebd19d1eb178d18b952990095b710898fc",
+      "control_file_sha256": "1ad75486d88b9fe967dc1b8f9ee2cee2431b9616c5e66f112519fa33c589ba80",
+      "controls": 286,
+      "extraction": "unique_entrypoint_fence_v6",
+      "ledger_chain": "92b8d7e02bec5c7db72941bbf6c24843aa4c9dc1c5d0751fa04180d09474aa79",
+      "manifest_sha256": "e6c1974584cfbfc74d16d66c10176149dc1694c5938bdc876aa0bc88d021c016",
+      "outcome_counts": {
+        "fail": 143,
+        "pass": 143
+      },
+      "plan_digest": "55623fb0f23d11d56dd0fb7e56403965a0bd15cf50838850ddaecaa577fccd96",
+      "run_id": "7723bf8763d04e2aa72d34b5c4e591e8",
+      "state": "passed",
+      "suite": "hard",
+      "tasks": 143,
+      "track": "native"
+    },
+    "native/normal": {
+      "assembled_worker_payload_digest": "e3922899633a24f511fcc06cbdff8bce1a3f9efe62fd5940787f83e9a5be66b4",
+      "control_file_sha256": "3d5fd83bc443c39691a3f72964f7a0adaafd28406a7ed068a354d5274d6b012e",
+      "controls": 286,
+      "extraction": "exact_prompt_suffix_v1",
+      "ledger_chain": "60de1c55f48864f36b5e94d9be49b6abaa1c3d273e0189a564d037a10cf38065",
+      "manifest_sha256": "523b667eb19e1124cbc5dae5f390447ef1863a0eb26c0ac0e7e22705a9db9207",
+      "outcome_counts": {
+        "fail": 143,
+        "pass": 143
+      },
+      "plan_digest": "03a09b27b5a783b886a7ff1f7f0d64281b314978cc026558390b4a8a18fd4b15",
+      "run_id": "f4a8986b7a6d40f0b27df992ef6cd4c5",
+      "state": "passed",
+      "suite": "normal",
+      "tasks": 143,
+      "track": "native"
+    },
+    "protected/hard": {
+      "bundle_manifest_sha256": "383bebbbd398e4a232b366fcb885c878aef2449840f1dc86cfa6393d44fbf601",
+      "candidate_max_elapsed_ns": 885104615,
+      "candidate_median_elapsed_ns": 70538350,
+      "candidate_timed_case_count": 3840,
+      "control_file_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf",
+      "control_kinds": {
+        "fresh_value": 24,
+        "recipe": 262
+      },
+      "controls": {
+        "fail": 143,
+        "pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v6",
+      "fresh_value_case_outcomes": {
+        "returned": 3840
+      },
+      "fresh_value_startup_rechecks": 0,
+      "frozen_controls_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf",
+      "ledger_chain": "d84573ff1f02bbff89888adeda1c83163862a808c105ab94ff77e2b113c6346e",
+      "manifest_sha256": "383bebbbd398e4a232b366fcb885c878aef2449840f1dc86cfa6393d44fbf601",
+      "outcome_counts": {
+        "fail": 143,
+        "pass": 143
+      },
+      "plan_digest": "5305324a497be6f9f1de3c7599c4eaeec3aad500f1397cf743a1f7f99ba4ae40",
+      "run_id": "7b2cc9a4423a49e6b0de14c2a0755f53",
+      "seal_record_sha256": "a9c06351c158e33274c1c4084f6867d540a6ab430e1e9a76ff7b39b3607222e1",
+      "state": "passed",
+      "suite": "hard",
+      "tasks": 143,
+      "terminal_result_sha256": "28a1ab2175985fedac074a2ee28dc6745c2867bd055e6b723a2e0d6c1faa2d05",
+      "track": "protected"
+    },
+    "protected/normal": {
+      "bundle_manifest_sha256": "4200a2d46977838a6419ae4db5ebe8ef9d2e4a3e30186bcd908846dadb8e9722",
+      "candidate_max_elapsed_ns": 793004501,
+      "candidate_median_elapsed_ns": 70737204,
+      "candidate_timed_case_count": 3840,
+      "control_file_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614",
+      "control_kinds": {
+        "fresh_value": 24,
+        "recipe": 262
+      },
+      "controls": {
+        "fail": 143,
+        "pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v6",
+      "fresh_value_case_outcomes": {
+        "returned": 3840
+      },
+      "fresh_value_startup_rechecks": 0,
+      "frozen_controls_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614",
+      "ledger_chain": "ad5ddf2f8123a785297cab7b4edeb7267eeb36c4bf0d77d25b2a601f91a8efb1",
+      "manifest_sha256": "4200a2d46977838a6419ae4db5ebe8ef9d2e4a3e30186bcd908846dadb8e9722",
+      "outcome_counts": {
+        "fail": 143,
+        "pass": 143
+      },
+      "plan_digest": "b013e2b4909eee6c15e65377d4a1ae75bd5bc8188bfe3dcd6a161e793ef5878c",
+      "run_id": "5d4444d0c3d744baa68ea2b967c7e85d",
+      "seal_record_sha256": "23be551354ce34fefe859e015dec65324684a5f645308cfe04d319abde8f95b5",
+      "state": "passed",
+      "suite": "normal",
+      "tasks": 143,
+      "terminal_result_sha256": "904a7f646020d705f964b820aa14cbf2247c9d7e295538057ebb6a4bcc72267e",
+      "track": "protected"
+    }
+  },
+  "schema": "graybench_task140_v2_sealed_dual_track_controls_v1",
+  "source_commit": "9fea1832385b4f684f75e74bfdc42245cbbf5b7a",
+  "total_controls": 1144,
+  "verified_on_linux_and_windows": true
+}

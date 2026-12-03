@@ -1,0 +1,137 @@
+{
+  "finding_requirements": {
+    "hard/qiskitHumanEval/140": {
+      "015b90096830188aff81c5564d7a92e85cc1187019da75d94fd3796810f79e87": [
+        "probability-mass"
+      ]
+    },
+    "normal/qiskitHumanEval/140": {
+      "015b90096830188aff81c5564d7a92e85cc1187019da75d94fd3796810f79e87": [
+        "probability-mass"
+      ]
+    }
+  },
+  "schema_version": "1",
+  "tasks": {
+    "hard/qiskitHumanEval/140": [
+      {
+        "alternatives": [
+          "tuple-arrays",
+          "variable-support"
+        ],
+        "oracle_cases": [
+          "threshold-0",
+          "threshold-1",
+          "threshold-2",
+          "threshold-3",
+          "threshold-3.5",
+          "threshold-3.9"
+        ],
+        "public_clause": "Each vector contains 16 finite int or float values in [0, 1]",
+        "rejections": {
+          "boolean-probability": "candidate_error",
+          "negative-probability": "candidate_error",
+          "nonfinite-probability": "candidate_error",
+          "short-vector": "candidate_error"
+        },
+        "requirement_id": "vector-shape"
+      },
+      {
+        "alternatives": [
+          "nonuniform",
+          "mass-inside"
+        ],
+        "oracle_cases": [
+          "threshold-0",
+          "threshold-1",
+          "threshold-2",
+          "threshold-3",
+          "threshold-3.5",
+          "threshold-3.9"
+        ],
+        "public_clause": "difference of at most 1e-12 between its sum and 1.",
+        "rejections": {
+          "mass-1.6": "fail",
+          "mass-outside": "fail"
+        },
+        "requirement_id": "probability-mass"
+      },
+      {
+        "alternatives": [
+          "nonuniform",
+          "tiny-positive-margin"
+        ],
+        "oracle_cases": [
+          "threshold-1",
+          "threshold-3.5"
+        ],
+        "public_clause": "For each vector, Shannon entropy in bits must be strictly greater than epsilon.",
+        "rejections": {
+          "entropy-equality": "fail",
+          "nonuniform-equality": "fail"
+        },
+        "requirement_id": "strict-entropy"
+      }
+    ],
+    "normal/qiskitHumanEval/140": [
+      {
+        "alternatives": [
+          "tuple-arrays",
+          "variable-support"
+        ],
+        "oracle_cases": [
+          "threshold-0",
+          "threshold-1",
+          "threshold-2",
+          "threshold-3",
+          "threshold-3.5",
+          "threshold-3.9"
+        ],
+        "public_clause": "Each vector contains 16 finite int or float values in [0, 1]",
+        "rejections": {
+          "boolean-probability": "candidate_error",
+          "negative-probability": "candidate_error",
+          "nonfinite-probability": "candidate_error",
+          "short-vector": "candidate_error"
+        },
+        "requirement_id": "vector-shape"
+      },
+      {
+        "alternatives": [
+          "nonuniform",
+          "mass-inside"
+        ],
+        "oracle_cases": [
+          "threshold-0",
+          "threshold-1",
+          "threshold-2",
+          "threshold-3",
+          "threshold-3.5",
+          "threshold-3.9"
+        ],
+        "public_clause": "difference of at most 1e-12 between its sum and 1.",
+        "rejections": {
+          "mass-1.6": "fail",
+          "mass-outside": "fail"
+        },
+        "requirement_id": "probability-mass"
+      },
+      {
+        "alternatives": [
+          "nonuniform",
+          "tiny-positive-margin"
+        ],
+        "oracle_cases": [
+          "threshold-1",
+          "threshold-3.5"
+        ],
+        "public_clause": "For each vector, Shannon entropy in bits must be strictly greater than epsilon.",
+        "rejections": {
+          "entropy-equality": "fail",
+          "nonuniform-equality": "fail"
+        },
+        "requirement_id": "strict-entropy"
+      }
+    ]
+  }
+}

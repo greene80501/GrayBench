@@ -1,0 +1,59 @@
+{
+  "cli_planning": {
+    "generations": 0,
+    "ledger_verified": true,
+    "scheduled": 2
+  },
+  "code_review": {
+    "blocking_findings_after_fixes": 0,
+    "targeted_rerun_passed": 9
+  },
+  "docker_qualified": false,
+  "engine_source_digest": "30d56b8703e09140c35b754f12126ea1a9162296771437a118b0f859aa779a9d",
+  "independent_task_admission": false,
+  "kind": "task14-ordered-shot-verification-v1",
+  "lint": {
+    "formatted_files_checked": 263,
+    "passed": true
+  },
+  "release_eligible": false,
+  "replay": {
+    "cases_verified": 4,
+    "ledgers_reopened_readonly": 4,
+    "ordered_shots": 200,
+    "source_bound": true,
+    "tampered_bitstring_rejected": true
+  },
+  "report_sha256": "3633839dc9899ecb432b9f1b7eec136c018e47efc3ee0a1bf8a28128209927b1",
+  "superseded_runs": "Pre-review full runs stopped when source changed. One printed a failure marker without a terminal report; the final run tested the reviewed source.",
+  "test_results": {
+    "focused": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 68.426,
+      "local_junit": {
+        "bytes": 19878,
+        "name": "task14-shot-capture-final-focused-20261128.xml",
+        "sha256": "2758544d9d03220540a4a3665b31db029d15c7450b85d60e0ad9f5078c7ad765"
+      },
+      "passed": 100,
+      "skipped": 6,
+      "tests": 106
+    },
+    "full": {
+      "errors": 0,
+      "failures": 0,
+      "junit_seconds": 672.811,
+      "local_junit": {
+        "bytes": 414597,
+        "name": "task14-shot-capture-final-full-2-20261128.xml",
+        "sha256": "5ce18dd460eee7c5d7fe2733c6b2b968774558c9ec7da4f06f577fabdb7d6bf7"
+      },
+      "passed": 1922,
+      "skipped": 297,
+      "tests": 2219,
+      "warning_category": "Qiskit Diagonal deprecation",
+      "warnings": 48
+    }
+  }
+}

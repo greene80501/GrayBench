@@ -1,79 +1,109 @@
-# GrayBench 2
+# GrayBench
 
-Reproducible evaluation of Qiskit code generation on the official **Qiskit HumanEval normal and hard** suites. These are not Humanity's Last Exam or the generic Python HumanEval benchmark.
+GrayBench runs Qiskit HumanEval code-generation experiments in Normal and Hard.
+The Python 3.12 engine records the model, requests, responses, evaluation
+environment, and judgments so each run can be replayed and audited.
+The qualified evaluator image pins Qiskit 2.4.2. The engine supports OpenAI,
+Gemini, Anthropic, Ollama, and compatible Chat Completions endpoints.
+[Provider and adapter configuration](engine/README.md#campaigns-and-provenance)
 
-See [evaluation methodology](docs/METHODOLOGY.md) and [published comparison references](docs/COMPARISONS.md). Scores describe success on a particular dataset and environment; no benchmark can promise 100% correctness or eliminate unknown training contamination.
+| Track | What it evaluates |
+| --- | --- |
+| Native | Uses the pinned Qiskit HumanEval prompt and original tests. Candidate code and tests share a sandboxed Python process, so candidate code can inspect the tests at runtime. |
+| Protected | Keeps trusted tests outside the candidate container. Each selected condition freezes its public task contract and judgment rules. Revised contracts can differ from Native. |
 
-## Setup (Python 3.12)
+Each standard offline run covers **143 of 151 tasks** in one suite. The eight
+tasks per suite requiring external services stay in the exclusion report.
+In the checked-in Protected plans, the public prompt differs from Native for
+141 of the 143 offline tasks in each suite. Report each track and suite on its
+own. Within a paired comparison, GrayBench checks that both models receive the
+same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
 
-```sh
-git clone https://github.com/greene80501/GrayBench.git
-cd GrayBench
-uv sync --locked --extra dev
-```
+Both tracks matched a passing and a failing authored control for every offline
+Normal and Hard task. Linux executed the preflight and both Linux and Windows
+verified the sealed results. The Protected handoff adds targeted control
+evidence for all 286 offline task cards. Independent review and validation on
+an independently authored holdout remain open.
+[Current qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
+[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) ·
+[Reliability plan](docs/RELIABILITY_PLAN.md)
 
-The project pins Python 3.12 and the Qiskit runtime stack. `uv.lock` locks transitive dependencies. `requirements.lock` is a hash-checked export used by the evaluator container. Run `uv lock` and regenerate that export deliberately when updating dependencies; revalidate references afterward.
+For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
 
-Create a local `.env` using `.env.example`. Keep it out of source control. `graybench models check` checks presence, not remote authentication. Model lists are examples; exact API snapshot IDs are accepted.
+## Prepare a plan
 
-## Validate before spending
-
-```sh
-# Read-only dataset inspection and planning
-uv run graybench dataset -s normal
-uv run graybench run -p openai -m gpt-4o-mini-2024-07-18 -s normal --dry-run
-
-# Local reference audit only (never executes model output)
-uv run graybench validate canonical -s normal --backend local -o data/local-normal.json
-
-# Build a disposable Linux evaluator with Graphviz and the locked dependencies
-docker build -t graybench-evaluator:2.0 .
-uv run graybench validate canonical -s normal --backend docker -o data/preflight-normal.json
-uv run graybench validate canonical -s hard --backend docker -o data/preflight-hard.json
-```
-
-Reference validation writes a complete report even when some references fail and exits nonzero in that case. Inspect the report. Its eligible task IDs are frozen before generation; unavailable tasks remain listed with reasons. Live runs accept only Docker preflights, and use their immutable image IDs. Changing dependencies, dataset identity or task selection changes comparability.
-
-The offline profile excludes external IBM-service tasks. It does not substitute fake successes. A partial validated set is explicitly an **offline subset**, not an official full-suite score.
-
-## Run a benchmark
+With uv installed, run these commands from the repository root. The inventory step downloads
+and verifies the two pinned datasets. It can reuse an existing dataset cache.
 
 ```sh
-uv run graybench run -p openai -m gpt-4o-mini-2024-07-18 -s normal --preflight data/preflight-normal.json --max-tokens 16384 --budget 5 -o results/openai-normal
-uv run graybench run -p google -m gemini-3.6-flash -s hard --preflight data/preflight-hard.json --max-tokens 16384 --budget 10 -o results/google-hard
+cd engine
+uv sync --locked --extra dataset --extra qiskit
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli inventory ../data/datasets --download
 ```
 
-`--budget` is a per-run estimated USD ceiling, checked conservatively before requests. It is not a provider billing limit. Verify rates and account billing before large runs. Unknown pricing blocks automatic live runs. For a smoke test, add `--limit 3`; never compare that score with a full run.
+The [example model](engine/examples/ollama-qwen3-8b.json) targets Qwen3 8B on
+local Ollama. Planning works without a running model or API key. For another
+model, provide its adapter, exact model ID, endpoint, and any declared settings
+in a model spec. Use an environment variable name for hosted credentials and
+keep the value outside the spec. [Provider configuration](engine/README.md#campaigns-and-provenance)
 
-`--prompt-profile environment` is a separate exploratory track that uniformly discloses the installed SDK versions and requests code only. The default `official` profile adds no system message. Never mix their scores.
+Use the [external adapter walkthrough](docs/reliability-evidence/external-adapter-model-metadata.md#install-an-adapter-and-plan-a-run)
+for an API with its own JSON request and response format.
 
-One returned answer per task; no repair, test feedback, tools or extra attempt for an empty response. Only explicit rate-limit errors may be retried. The default cap is 16,384 output tokens. Reasoning models can consume their limit without delivering an answer; retain finish reasons and compare caps as separate experiments. Actual provider settings are saved with responses. Temperature zero is not a guarantee of deterministic output.
-
-The evaluator has no network, credentials, user-profile mount or host repository mount, runs as an unprivileged user, and has CPU/memory/process limits. Only disposable task files are mounted, read-only. This reduces execution risk; it does not prove that hostile code cannot exploit a runtime flaw or inspect in-process tests.
-
-## Results
+Replace `IMAGE_ID` and `PARSER_IMAGE_ID` with the immutable local image IDs,
+including the `sha256:` prefix. The parser image is for the Protected QPY
+condition. Build and verify both images from a clean checkout using
+the [evaluator and parser recipe](engine/runtime/README.md).
+Planning freezes those identities. Dispatch checks that the selected images are available.
 
 ```sh
-uv run graybench results list
-uv run graybench results show RUN_ID --verbose
-uv run graybench results leaderboard -s hard
-uv run graybench results export --run RUN_ID --output results/export
-uv run graybench results rescore RUN_ID --preflight data/preflight-normal.json --output results/rescored.json
-uv run pytest
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-plan examples/ollama-qwen3-8b.json ../data/datasets native-normal.json --name native-normal --label "Pinned normal offline" --suite normal --image IMAGE_ID --extraction exact_prompt_suffix_v1 --exception-policy test_exception_is_failure_v1
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v7 --exception-policy test_exception_is_failure_v1
 ```
 
-Results default to `data/results.db`. JSONL exports include prompts, full responses, usage and outcomes. Comparison groups separate datasets, selected tasks, runtime images, settings and agent-system tracks. Historical unvalidated runs remain accessible through results list/export but are not silently mixed into the new comparison groups. A rescore writes a separate report and preserves the original run and answers; it makes no provider requests. Unknown cost stays unknown. Scores include Wilson intervals and numerator/denominator; incomplete and duplicate attempts cannot be marked complete.
+Normal appends the reply verbatim to the pinned function stub. Hard
+accepts standalone Python or a fenced answer with an unambiguous
+definition of the requested function. Both use the original task text.
+The plans freeze extraction and count pinned-test exceptions as failures.
+[Native answer formats](docs/reliability-evidence/native-answer-format-conditions.md) ·
+[Current Native preflight](docs/reliability-evidence/artifacts/native-current-preflight-1328ce-2026-12-02.json)
 
-A sweep YAML may contain `provider`, `models`, `suite`, `preflight`, `budget` and `max_tokens` per entry. Budgets apply per model run; a sweep is not a single shared spending allowance. GrayGate is a separate agent-system integration and has no assumed zero cost or fabricated token counts.
-
-## Development
+For a chat-oriented Normal comparison that accepts complete functions,
+select `unique_entrypoint_fence_v7` for every model in that comparison.
+Report the extraction rule with the score.
 
 ```sh
-uv run pytest
-uv run ruff check graybench tests --select E9,F63,F7,F82
-uv run black --check graybench tests
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-normal.json --name protected-normal --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite normal --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli campaign-plan examples/ollama-qwen3-8b.json ../data/datasets protected-hard.json --name protected-hard --image IMAGE_ID --parser-image PARSER_IMAGE_ID --task-conditions examples/qhe-protected-development-conditions.json --offline-suite hard --protocol-version 3.3 --extraction unique_entrypoint_fence_v6
 ```
 
-Normal-suite prefixes and hard-suite argument contracts are part of the official task. Never strip required interfaces in pursuit of a harder test, patch generated imports, modify tests to fit model outputs, or select favorable repeated runs.
+GrayBench retains the original response and the extraction outcome for both
+tracks. The Protected examples use version 6 extraction, which preserves
+literal backticks in valid Python and rejects competing fenced definitions.
+[Version 6 verification](docs/reliability-evidence/current-admission-review-packet.md#checks-for-parser-v6)
 
-MIT licensed application; the upstream dataset is Apache-2.0. See upstream dataset terms and attribution in [methodology](docs/METHODOLOGY.md).
+## Run and verify
+
+1. Freeze a [checkpointed reference plan](docs/reliability-evidence/campaign-sentinels.md#resume-a-large-reference-check)
+   with a correct and incorrect authored control per task. Create the ledger
+   with `native-create --sentinel-plan` for Native or
+   `campaign-create --sentinel-plan` for Protected. Use the run ID returned by
+   creation in all subsequent commands.
+2. Run `sentinel-check --phase before` against the frozen controls in local
+   Docker. A successful check opens the dispatch gate.
+3. Record provider metadata with `campaign-observe`, then run `campaign-run`.
+   Dispatch may incur API charges. Use the same ledger and run ID to continue
+   after a step limit or `predispatch_metadata_unavailable`. An uncertain
+   generation delivery keeps the run incomplete and requires explicit closeout.
+   [Dispatch and recovery](engine/README.md#campaigns-and-provenance)
+4. After all judgments, run `sentinel-check --phase after`. Use `summary`
+   for outcomes and coverage, `verify-ledger` to verify the event chain, and
+   `ledger-bundle` with `ledger-bundle-verify` to export and replay evidence.
+   [Ledger bundle verification](docs/reliability-evidence/artifacts/ledger-bundles-2026-11-28/README.md)
+5. For comparisons, freeze paired plans before dispatch and use matched
+   task scope, track, prompt conditions, and judgment protocol.
+   [Paired comparison procedure](docs/reliability-evidence/paired-comparisons.md)
+
+Historical V2 commands and pilot references are in the
+[archived README](README-v2.md). See the [engine reference](engine/README.md)
+for protocol versions, reports, and qualification evidence.

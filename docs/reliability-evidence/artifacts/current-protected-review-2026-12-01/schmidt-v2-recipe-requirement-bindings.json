@@ -1,0 +1,54 @@
+{
+  "cards": 16,
+  "circuit_synthesis_control_log_sha256": "ff06143774fa5d5acc3c64550f38c06e45d1e8a94e1e616dab242b67fbfd572b",
+  "circuit_synthesis_plan_sha256": "fb31efd6cbabe16680819c413e521ea5c9f6849ffa97cb41093ae62281164bbf",
+  "controls_matching_expectation": 226,
+  "correct_controls_passed": 86,
+  "coverage_sha256": "331430f75400caed87990afb25a768c081f9f89ae47af01ff026b92582a20d58",
+  "engine_source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+  "historical_replay": {
+    "control_log_sha256": "dcb3325435670a0f85c786bdc158206a1699e03bd561b3b82aa5f760cc78bbc5",
+    "controls": 194,
+    "controls_matching_expectation": 194,
+    "outcomes": {
+      "fail": 116,
+      "pass": 78
+    },
+    "plan_sha256": "e216642b3dfdb9947d88b022d160fb0a5761830daf3311773eb688b6657358cd",
+    "provider_requests": 0,
+    "source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+    "unexpected": []
+  },
+  "incorrect_controls_rejected": 140,
+  "independent_review": false,
+  "linked_clauses": 98,
+  "log_order_reversed_on_verified_replay": true,
+  "notes_reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "notes_sha256": "7f29613d6568d620908c66369c2226809285bb3e152f493f5fbf22ec992a17ed",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "recipe_oracles_sha256": "7083c39ebdf2f530f6784b5006d3f794c98d3ee80cae74853058e4c9f7df9c7d",
+  "requirements_sha256": "403e6bbdaa97639943de652e0d0e0387908b0c5c886e51a5b6f6ed887c4977f8",
+  "target_sha256": "4d430b929d1b9808b6bbfe359f4389db126a9f98b99d0b6946c5a9e1ad0ef479",
+  "task_keys": [
+    "hard/qiskitHumanEval/102",
+    "hard/qiskitHumanEval/104",
+    "hard/qiskitHumanEval/112",
+    "hard/qiskitHumanEval/12",
+    "hard/qiskitHumanEval/125",
+    "hard/qiskitHumanEval/66",
+    "hard/qiskitHumanEval/71",
+    "hard/qiskitHumanEval/9",
+    "normal/qiskitHumanEval/102",
+    "normal/qiskitHumanEval/104",
+    "normal/qiskitHumanEval/112",
+    "normal/qiskitHumanEval/12",
+    "normal/qiskitHumanEval/125",
+    "normal/qiskitHumanEval/66",
+    "normal/qiskitHumanEval/71",
+    "normal/qiskitHumanEval/9"
+  ]
+}

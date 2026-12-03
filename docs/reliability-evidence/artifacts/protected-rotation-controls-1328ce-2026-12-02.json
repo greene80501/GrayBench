@@ -1,0 +1,67 @@
+{
+  "auditor_sha256": "2d94b81cc01102046d57dabb1a67be2312a8c7fe1f74a34990b2fe624fe236d9",
+  "cards": 8,
+  "cards_without_controls_in_reconciled_packets": 154,
+  "control_log_sha256": "43008e0719d323fe8b0fffaf25a39e623a5e212a9ce975bb09c9f5260df48ecb",
+  "controls": 62,
+  "cross_platform_review_receipt_sha256": "99645e7853a495de3d975146cc4371254c3ff4e4bd3173eb26c96c6bb09189f7",
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "executed_on": "Linux",
+  "initial_invalid_authored_wrapper": {
+    "affected_cases": 4,
+    "control_log_sha256": "b4cd7723f9f68208ff035985e1c11219c8c2b3c4beac60ff78fb69c71273d24f",
+    "correction": "Build an Instruction for a circuit containing a barrier",
+    "frozen_plan_sha256": "0a663d423c7435b3cbc034d3de58d6ac442639f5d94196cd5cd3f5cf3625169d"
+  },
+  "matches": 62,
+  "outcomes": {
+    "hard/qiskitHumanEval/13": {
+      "fail": 4,
+      "pass": 2
+    },
+    "hard/qiskitHumanEval/38": {
+      "fail": 6,
+      "pass": 3
+    },
+    "hard/qiskitHumanEval/7": {
+      "fail": 6,
+      "pass": 2
+    },
+    "hard/qiskitHumanEval/8": {
+      "fail": 5,
+      "pass": 3
+    },
+    "normal/qiskitHumanEval/13": {
+      "fail": 4,
+      "pass": 2
+    },
+    "normal/qiskitHumanEval/38": {
+      "fail": 6,
+      "pass": 3
+    },
+    "normal/qiskitHumanEval/7": {
+      "fail": 6,
+      "pass": 2
+    },
+    "normal/qiskitHumanEval/8": {
+      "fail": 5,
+      "pass": 3
+    }
+  },
+  "plan_sha256": "709afea7666e2503ef37f7091af7a84311b16508e8771f102620c116b79539d4",
+  "prior_review_packet_sha256": "ad45479d5258fde0b3517ff2baab8220bcd84e3174254d6711ca3553e41175ea",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "requirements_linked": 42,
+  "review_target_digest": "d658cf23ce9529456609b306f20cadf6be4ff532b7961c5edd48649c7c9db5b0",
+  "review_target_sha256": "d658cf23ce9529456609b306f20cadf6be4ff532b7961c5edd48649c7c9db5b0",
+  "schema": "frozen-rotation-controls-v1",
+  "unexpected_outcomes": [],
+  "unsigned_notes_sha256": "302baa41b08b0be3441ebbdaaade7719e796d096ac24ebbb3c2d3aa047b29796",
+  "updated_worklist_sha256": "97655eb2aacef1aade277106293d51a077b2039b585e847f7ccfcace1ddd3d4a",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "witness_summary_sha256": "093caadd6b83c2962b5d9a155dd4efde8dace586b6867ecf445aac8904412c9b"
+}

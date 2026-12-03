@@ -1,0 +1,43 @@
+{
+  "additional_controlled_cards": 46,
+  "additional_controls": 370,
+  "current_controlled_cards": 62,
+  "current_controls": 534,
+  "external_service_exclusions": 16,
+  "notes": {
+    "findings": {
+      "cards": 16,
+      "clauses": 52,
+      "notes_sha256": "9a6e4142d0b571188805111a6326c737b70f68db862d6d501f1a15f9aeb5ca94",
+      "target_digest": "3f384c244c851bc1228c135a6af4401bd38299a32602e461e17e069c113af081"
+    },
+    "recipes": {
+      "cards": 12,
+      "clauses": 74,
+      "notes_sha256": "f6149bf89929555803ed056858afc46c527c69d709f12a093ecabbacdfaa4e0c",
+      "target_digest": "82756ece9efaefaf53bb31d71e3da9fef7a545e4d0b01297c4cbfa03dad1e1e9"
+    },
+    "values": {
+      "cards": 8,
+      "clauses": 34,
+      "notes_sha256": "f28c55100ff478ccbbc7f73a1564d799ebdb12cdefceea83551bf4d662af6593",
+      "target_digest": "2e10c39df4ae188278f7a40a7a614ceb943647b00be9236056f9c46280082122"
+    }
+  },
+  "offline_cards": 286,
+  "packet_files_verified": 38,
+  "packet_manifest_sha256": "743cb577eda4c34079a48e007f8c0fe80939696958cd9cc45eded6fe47bf4b72",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "retained_plan_digest": "615f17a71f6b6e952aad95784e66d1515d239b5becac0b8024729634e24f10c2",
+  "retained_run_sha256": "bae59262770c52dd21523c547bc9933deb63d654908a06982849d60ac20ba5fb",
+  "schema": "graybench_retained_recipe_breadth_coverage_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "unsigned_notes_cards": 36,
+  "unsigned_notes_clauses": 160,
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "99e4d625973d74d877254025f43b205f1c71a21ce47784d2b2b8d67467ad2fa1"
+}

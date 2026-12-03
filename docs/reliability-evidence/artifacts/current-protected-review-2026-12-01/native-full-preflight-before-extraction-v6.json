@@ -1,0 +1,53 @@
+{
+  "archive_commit": "76843bbd4b49f9e624686cd01e8b2c3ee1ebceca",
+  "control_counts": {
+    "expected_fail": 286,
+    "expected_pass": 286,
+    "unexpected": 0
+  },
+  "design_sha256": "8e1355f76775143621116a349aed219a8900f94a2a275335da8b78967e1176fb",
+  "engine_source_digest": "ee40ccc9c3686ea4d557298553da1b41b23c9ba2062e4fe1eaa278384cae94e8",
+  "finished_at": "2026-12-01T22:45:40.040112+00:00",
+  "finished_sha256": "79c2f5692e45c9f2ad286d3022bf6ea58a606d740dede950975d3ff80ae77598",
+  "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "schema": "graybench_native_full_preflight_two_platforms_v1",
+  "started_at": "2026-12-01T22:33:58.066562+00:00",
+  "suites": {
+    "hard": {
+      "bundle_manifest_sha256": "dffcb3f9ac50a4ff119ef53572874ae4a38f7066b2011800ce674cbfe38bc20b",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "unique_entrypoint_fence_v5",
+      "ledger_chain": "c04c9216799a486a4749646717d194331f7ef19e9ffb6bbe0e46dae5659cf439",
+      "plan_digest": "2048c95a2f7c800405f1a377474667d025419cb691603fe0fc0bf2128ec01c74",
+      "tasks": 143,
+      "terminal_sha256": "c7f79ed82a3dbc0ac20f0467a4217ec27706b44ee6383390706bcb39f0d5bf76",
+      "terminal_state": "passed",
+      "unexpected": {}
+    },
+    "normal": {
+      "bundle_manifest_sha256": "6fb61300b3c6da17b54ffb5acc79ba6f0dc264d18952cfd789cd1b2ae259ccbf",
+      "controls": 286,
+      "direct_zero_negative_controls": 143,
+      "expected_and_observed": {
+        "fail/fail": 143,
+        "pass/pass": 143
+      },
+      "extraction": "exact_prompt_suffix_v1",
+      "ledger_chain": "abf7d1419dbd696affb90f41b37b7fb41883f1395c6b9083588b56a7ec65bcab",
+      "plan_digest": "d0d9f3169c97b457c8ef2e2774ea858f90a89951d032d8d2b1731dac8301a501",
+      "tasks": 143,
+      "terminal_sha256": "64af2f6c4e7c798e6c91d17eaa9cd5a7e7dc5041baa146f76ae92874cc3ba1d2",
+      "terminal_state": "passed",
+      "unexpected": {}
+    }
+  },
+  "verification_script_sha256": "367bd7982203a8a105494a0c93b2029944c099ec756125aff963bc6a851ee753",
+  "windows_and_linux_replayed_both_raw_ledger_bundles": true
+}

@@ -1,0 +1,160 @@
+{
+  "archived_task14_controls": {
+    "analysis_source_digest": "973e42b6c1a011538951f5cdaeb473c45335c276fd258bf94978ce878f794912",
+    "docker_qualified": false,
+    "kind": "staged_aer_ledger_bundle_demo_v1",
+    "model_generations": 0,
+    "records": [
+      {
+        "anchored_verification": true,
+        "archive_head": "f0966412fe4fabe566c5ace996670b9edc6968e90e72807352060d1266382c21",
+        "files": {
+          "judgments.jsonl": {
+            "bytes": 37312,
+            "sha256": "a828938e4ab79111ca87279d26ea61761aeedc1deba8f3b34621dcefd3f15a0b"
+          },
+          "ledger.sqlite": {
+            "bytes": 208896,
+            "sha256": "df9ce02e2ea7fadcd73830da0f8c3d4d21cb45c8bb140dbab3841a7bc7c092cb"
+          },
+          "summaries.jsonl": {
+            "bytes": 2479,
+            "sha256": "22051a76176de6cc59ed66fabc3c03a1f7aea59ed23310e6f8db6f0db839c4f6"
+          }
+        },
+        "manifest_sha256": "70140994c0a6efbf37371fc85267a347eee2c43268ded974296f6948b51269ae",
+        "outcome": "pass",
+        "recorded_ordered_shots": 100,
+        "shot_order_sha256": "3c5fe107dd22e4e7fc2044fb241312061a1f470e6f2c2ffdb83b97d73a5f3c0e",
+        "suite": "normal",
+        "terminal_sha256": "faa52a3a1fee79668300632687bc623821d335e84d2575e0357d4e952fe6bcb7"
+      },
+      {
+        "anchored_verification": true,
+        "archive_head": "be5f7196c168bb3e9924bd8d95eb0956ce8a5eda1d2ec637bc002fc58d215fe3",
+        "files": {
+          "judgments.jsonl": {
+            "bytes": 37300,
+            "sha256": "474a44a377a1f0e7834925ac764c52890369e2d75cbd7a2818fe4261193895af"
+          },
+          "ledger.sqlite": {
+            "bytes": 208896,
+            "sha256": "8ddeaf6df4189d694b0efeac79836719384ae7feb25d87719d95d8eeaecd1ee3"
+          },
+          "summaries.jsonl": {
+            "bytes": 2477,
+            "sha256": "75436a80bd2fa0f45c66a136866a07fd9a0a0fd9a7b8beee38a9b43cf86ec8b2"
+          }
+        },
+        "manifest_sha256": "90aee425cb144ada58e0c2a6d8d42cb49201a05a13a3d62133ebf4cc759ecb3e",
+        "outcome": "pass",
+        "recorded_ordered_shots": 100,
+        "shot_order_sha256": "3c5fe107dd22e4e7fc2044fb241312061a1f470e6f2c2ffdb83b97d73a5f3c0e",
+        "suite": "hard",
+        "terminal_sha256": "faa52a3a1fee79668300632687bc623821d335e84d2575e0357d4e952fe6bcb7"
+      },
+      {
+        "anchored_verification": true,
+        "archive_head": "2c4a0d5c7fcc5716b088a3e9c0925360ef08ed0cf9677eef9967d229daac2558",
+        "files": {
+          "judgments.jsonl": {
+            "bytes": 38188,
+            "sha256": "57d71ccd15568e481665e643e996eac0933e11429fcca5fe11ad021f42a68442"
+          },
+          "ledger.sqlite": {
+            "bytes": 212992,
+            "sha256": "9074f0b6fd571d6c4e0e8ee9d6acde47ff217f3bb3d62ea1eda2e49602c7c7f9"
+          },
+          "summaries.jsonl": {
+            "bytes": 2479,
+            "sha256": "b738e4405745b378e3b9555513b89da908f3b0f9fecff2a330d18f3f471b3993"
+          }
+        },
+        "manifest_sha256": "baeec3df189ed022e69c98a638fb71ae58da737af37515ef54aaee13b848e8f6",
+        "outcome": "fail",
+        "recorded_ordered_shots": 0,
+        "shot_order_sha256": null,
+        "suite": "normal",
+        "terminal_sha256": "a26760a76378b7c49389c019b0a03b3a52b688ed2cec0858a292c87bbf2e45f6"
+      },
+      {
+        "anchored_verification": true,
+        "archive_head": "43717d1c756d2031dcf2f1b4719711c9774602c0dcbc6642a2bce49521f1a2a2",
+        "files": {
+          "judgments.jsonl": {
+            "bytes": 38175,
+            "sha256": "121cfb9d664b67792cbe80d8968a7c733d2b1f6c2c185b13417365b86b4e6fc0"
+          },
+          "ledger.sqlite": {
+            "bytes": 212992,
+            "sha256": "e0136d2f5f66f54fdee77cc97bad573f662836bb885d2dc6ac2a85a7903ce2fb"
+          },
+          "summaries.jsonl": {
+            "bytes": 2477,
+            "sha256": "d2848b18b824585c4d206ae0d922f815f487f4da74fa261b696f30f263441f49"
+          }
+        },
+        "manifest_sha256": "fbe55adfa9739f9248a7856c6e55e865cacf83860da64f4ad909d3356c74e84d",
+        "outcome": "fail",
+        "recorded_ordered_shots": 0,
+        "shot_order_sha256": null,
+        "suite": "hard",
+        "terminal_sha256": "a26760a76378b7c49389c019b0a03b3a52b688ed2cec0858a292c87bbf2e45f6"
+      }
+    ]
+  },
+  "commit_during_backup": {
+    "bundle_chain_head": "f0966412fe4fabe566c5ace996670b9edc6968e90e72807352060d1266382c21",
+    "bundle_manifest_sha256": "3b600a8ea67c4f32bad257dccdf9e29cf973d9bc1194e71c3ce7a352e34c4d44",
+    "exported_runs": 1,
+    "source_chain_head_after_commit": "88cc43679fa7e7f77694743cb7cc99594417ec32feeb9623b4ada5edc99430f6",
+    "source_runs": 2,
+    "writer_progress": {
+      "remaining_pages": 308,
+      "total_pages": 564
+    }
+  },
+  "engine_analysis_source_digest": "973e42b6c1a011538951f5cdaeb473c45335c276fd258bf94978ce878f794912",
+  "historical_source_guard": {
+    "new_summary_withheld_score_on_source_mismatch": true,
+    "older_analysis_replay_refused": true,
+    "reexport_preserved_exact_judgment_bytes": true
+  },
+  "host_python": "3.12.14",
+  "kind": "graybench_ledger_bundle_local_verification_v1",
+  "legacy_schema": {
+    "historical_table_absent": true,
+    "sealed_rollback_mode": true,
+    "unchanged_source_sha256": "4eebc91148bba2419e45c2d141177da3aa4938edc7086ae41fac3d304dca45ec",
+    "verified_manifest_sha256": "fd03964da78dea11112549818dc3f5203d6e013331e5529e74fa277ca3afddaa"
+  },
+  "tests": {
+    "focus": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 35,
+      "report": "ledger-bundle-reviewed-v2-20261128.xml",
+      "scope": "bundle and ledger evidence",
+      "sha256": "90c53941e037000c2e1f6bd9ed5864c3232888fdeb55c83fb97d169c287fd98b",
+      "skipped": 0
+    },
+    "full_engine": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 1929,
+      "report": "ledger-bundle-full-20261128.xml",
+      "scope": "full engine suite with pinned data and host sampler; no Docker image configured",
+      "sha256": "d53c618d6f6b1da343131bb2c64397889f9529fad21eaff1d577c363e62a5503",
+      "skipped": 297
+    },
+    "staged_aer": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 4,
+      "report": "ledger-bundle-staged-aer-review-20261128.xml",
+      "scope": "four pinned Aer host worker controls",
+      "sha256": "a9c18303dbd0967cda949a3192dadca6d169d77c7e616e2b13f1ca5d36e20287",
+      "skipped": 0
+    }
+  }
+}

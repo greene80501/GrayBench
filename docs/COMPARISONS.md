@@ -11,7 +11,7 @@ Numbers below are **published results, not scores produced by this overhaul**. T
 | granite-3.3-8b-qiskit | 27.15 | 14.57 |
 | granite-3.2-8b-qiskit | 24.50 | 9.93 |
 
-[IBM's official table](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant) states these models used their respective system prompts. Matching model weights alone is insufficient: dataset revision, prompt template, runtime, decoding, token cap and task coverage must also match. IBM's table labels Qiskit versions used for **training**; do not misrepresent those as complete evaluation-environment specifications.
+[IBM's official table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models) states these models used their respective system prompts. Matching model weights alone is insufficient: dataset revision, prompt template, runtime, decoding, token cap and task coverage must also match. IBM's table labels Qiskit versions used for **training**; do not misrepresent those as complete evaluation-environment specifications.
 
 ## Original paper: a different dataset size
 
@@ -25,6 +25,44 @@ Numbers below are **published results, not scores produced by this overhaul**. T
 | granite-8b-code-qk | 46.53 |
 
 [The original QHE paper, v1](https://arxiv.org/html/2406.14712v1) reports greedy decoding on **101 tasks**. Comparing those percentages directly against the current 151-task suite, or a credential-free subset, is invalid. This is one concrete explanation for apparently conflicting benchmark numbers.
+
+The paper's printed BB84 example for task 63 expects `"11"`; the currently
+pinned normal and hard records expect `"1"`. The latter records also fail their
+own canonical solution in 39 of 40 independent protected replays. This is a
+specific task-level warning against treating a shared task ID as a frozen test,
+not evidence that either historical score can be repaired by changing the
+expected string. See the [paper's example](https://arxiv.org/pdf/2406.14712)
+and [local protected repeat](reliability-evidence/reference-scan-77f29ff.md).
+
+## QSpark: mixed 101-task and 151-task figures
+
+The [QSpark paper](https://arxiv.org/pdf/2507.12642) reports QHE pass@1 under
+greedy decoding for its ORPO model as 56.29% (85/151) and GRPO model as 49.00%
+(74/151). It explicitly says its evaluation used 151 public tasks and a custom
+script because the original evaluator was unavailable. The paper's same table
+copies the older baseline percentages, including Granite-8B-Code-QK's 46.53%,
+from the original **101-task** paper. Its difficulty table likewise places
+78/68/5-task results beside older 54/45/2-task results. Therefore the table's
+cross-model percentage differences do not identify a controlled model effect.
+
+QSpark reports that even its canonical references passed only 134/151 under its
+runtime (69/78 basic, 63/68 intermediate, 2/5 advanced), and notes version
+sensitivity. Our pinned normal and hard files each contain 151 tasks, but their
+recorded difficulty labels are 79 basic, 67 intermediate and 5 difficult.
+The currently pinned normal file is SHA-256
+`1fb8d49195a08c023cc93b489b5d2ae0c2118047a5306f6fd374e3b4e95a94e6`;
+the hard file is SHA-256
+`3809e1faa0d9bd3b2a366f2c25b36084705602d91318f30acffbd7e0b76df8c9`.
+We have not established that QSpark used either exact file or a matching runtime,
+request format and scoring path. Its 134/151 reference count cannot be directly
+compared to our protected bridge's pass/unsupported/failure partition.
+
+At [public QSPARK commit 48295f8](https://github.com/TMUDeV/QSPARK/blob/48295f8dfd38007b171fe038bde8ce570f7e4833/qiskit_benchmark_evaluation.py),
+the named evaluation script reads saved completions, looks for a top-level
+`QuantumCircuit`, and reports compile rate, simulation rate, fidelity and depth.
+It does not invoke each QHE task's unit test or compute the paper's pass@1 table.
+That inspected script cannot by itself reproduce the paper's percentages; this
+does not establish that the authors did not use another script for those figures.
 
 ## Historical GrayBench Kimi run
 
@@ -50,3 +88,47 @@ Direct comparison of ScienceEval's committed dataset at `f90e004468a1b18fcb71f4d
 5. Attribute disagreements to a verified setting or report them as unresolved. Never change tests merely to make percentages agree.
 
 Sources accessed 2026-09-13. A broad HumanEval score advertised on a model card is a different benchmark from Qiskit HumanEval and is not a valid QHE reference.
+
+## Reproducibility recheck, 2026-09-19
+
+The [IBM table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models)
+still reports the four normal/hard pairs above and model-specific system prompts.
+Its installation examples are not complete benchmark run manifests. In particular,
+the Mistral model listing describes Qiskit 2.1 training while the table names 2.2;
+neither establishes the precise evaluator dependency lock.
+
+Pinned primary model cards inspected:
+
+- [Mistral, revision 0c541958](https://huggingface.co/Qiskit/mistral-small-3.2-24b-qiskit/blob/0c541958022de04bd7c200b14a4b7a58977ae751/README.md).
+- [Qwen, revision 9dbc517d](https://huggingface.co/Qiskit/Qwen2.5-Coder-14B-Qiskit/blob/9dbc517d40b6baa7c20bfa0d7ca1a988c99fba2a/README.md).
+
+Their inference examples use a 512-token generation cap. This is not evidence that
+the published evaluation used that cap. Exact dataset revisions, evaluation
+dependency locks, decoding settings and per-task outputs remain unverified for
+these table rows. Native-template replication and shared-prompt comparison remain
+separate experiments; no local score has been certified against either reference.
+
+## Native Hard paired development results
+
+The comparison graded three answers for each of the same 143 offline tasks.
+Both models used the same public prompts, extractor and Qiskit 2.4.2 image,
+with provider defaults and no system prompt. Both sets of before and after
+reference checks passed. The scores count all 429 returned answers for each
+model.
+
+| Model | Pass | Test fail | Candidate error | Timeout | Pass@1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `gpt-4o-mini-2024-07-18` | 45 | 84 | 298 | 2 | 10.5% |
+| `gemini-3.8-flash` | 282 | 110 | 37 | 0 | 65.7% |
+
+The saved evidence records four extraction failures for GPT-4o mini and ten
+for Gemini. GPT-4o mini recorded 211 import errors during candidate execution.
+Of those, 122 tried to import `Aer` from `qiskit` and 20 referenced
+`qiskit.providers.aer`. Both routes were removed in Qiskit 1.0. A separate
+import probe in the exact image confirmed that Aer 0.17.0 is installed and
+available from `qiskit_aer`. [Qiskit 1.0 release notes](https://quantum.cloud.ibm.com/docs/en/api/qiskit/release-notes/1.0)
+
+The local paired report has SHA-256
+`a99b0391cad76696e1ebe96385561cacf0977acc1fc50e3a4867a0f9c0439412`.
+This measures performance with the pinned runtime and the upstream prompts.
+The audit read the archived verdicts and ran an authored import probe. It made zero provider requests.

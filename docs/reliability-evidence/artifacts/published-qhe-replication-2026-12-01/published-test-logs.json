@@ -1,0 +1,540 @@
+{
+  "analysis": "Static test shape and released log categories",
+  "candidate_executions": 0,
+  "input_files": {
+    "hard-answers.json": "29623997a1cee388c00242ff7f2123766ea9aa638880292e948d5a4e9639d8cd",
+    "hard-tasks.json": "d6bacd0504e3bcc46384bcfa111dd72fb28e151ad0e22a56cb0f03285dc42bd5",
+    "manifest.json": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+    "normal-answers.json": "60596ce99fdb142a49e5c90ab09881854d08f99aaf1ddf1a3fb0c5625685f483",
+    "normal-tasks.json": "9a2f06eb559311eec0628c1d10df7d703f4e11886df05d4c622390efe569ecdf"
+  },
+  "invocation_inferred_from_logs": false,
+  "provider_calls": 0,
+  "release_commit": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "suites": {
+    "hard": {
+      "all_answers": {
+        "entry_point_missing": 512,
+        "explicit_test_error": 3242,
+        "other_nonpass": 2,
+        "pass": 3127,
+        "runtime_import_error": 2804,
+        "runtime_other_error": 476,
+        "syntax_error": 1162
+      },
+      "expected_test_shapes": 151,
+      "logs_with_explicit_test_error_marker": 3242,
+      "model_count": 15,
+      "models": {
+        "Claude Fable 5.1": {
+          "all": {
+            "explicit_test_error": 271,
+            "pass": 423,
+            "runtime_import_error": 61
+          },
+          "graybench_shared_ids": {
+            "explicit_test_error": 246,
+            "pass": 423,
+            "runtime_import_error": 46
+          }
+        },
+        "Claude Opus 4.6": {
+          "all": {
+            "explicit_test_error": 342,
+            "pass": 333,
+            "runtime_import_error": 80
+          },
+          "graybench_shared_ids": {
+            "explicit_test_error": 313,
+            "pass": 333,
+            "runtime_import_error": 69
+          }
+        },
+        "GPT-5": {
+          "all": {
+            "entry_point_missing": 401,
+            "explicit_test_error": 105,
+            "pass": 182,
+            "runtime_import_error": 31,
+            "syntax_error": 36
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 369,
+            "explicit_test_error": 105,
+            "pass": 182,
+            "runtime_import_error": 26,
+            "syntax_error": 33
+          }
+        },
+        "GPT-6 Astra": {
+          "all": {
+            "explicit_test_error": 261,
+            "pass": 482,
+            "runtime_import_error": 12
+          },
+          "graybench_shared_ids": {
+            "explicit_test_error": 226,
+            "pass": 482,
+            "runtime_import_error": 7
+          }
+        },
+        "Gemini 3 Flash": {
+          "all": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 193,
+            "pass": 246,
+            "runtime_import_error": 134,
+            "runtime_other_error": 1,
+            "syntax_error": 179
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 185,
+            "pass": 246,
+            "runtime_import_error": 109,
+            "runtime_other_error": 1,
+            "syntax_error": 172
+          }
+        },
+        "Gemini 3.1 Pro Preview": {
+          "all": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 277,
+            "pass": 439,
+            "runtime_import_error": 37
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 1,
+            "explicit_test_error": 243,
+            "pass": 439,
+            "runtime_import_error": 32
+          }
+        },
+        "Gemini 3.6 Flash": {
+          "all": {
+            "entry_point_missing": 4,
+            "explicit_test_error": 173,
+            "other_nonpass": 1,
+            "pass": 308,
+            "runtime_import_error": 91,
+            "runtime_other_error": 3,
+            "syntax_error": 175
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 4,
+            "explicit_test_error": 168,
+            "other_nonpass": 1,
+            "pass": 308,
+            "runtime_import_error": 67,
+            "runtime_other_error": 3,
+            "syntax_error": 164
+          }
+        },
+        "Gemma-3-4B-IT": {
+          "all": {
+            "explicit_test_error": 119,
+            "pass": 1,
+            "runtime_import_error": 524,
+            "runtime_other_error": 81,
+            "syntax_error": 30
+          },
+          "graybench_shared_ids": {
+            "explicit_test_error": 118,
+            "pass": 1,
+            "runtime_import_error": 489,
+            "runtime_other_error": 81,
+            "syntax_error": 26
+          }
+        },
+        "Granite-3.2-8B-Qiskit": {
+          "all": {
+            "entry_point_missing": 3,
+            "explicit_test_error": 419,
+            "pass": 86,
+            "runtime_import_error": 234,
+            "runtime_other_error": 5,
+            "syntax_error": 8
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 411,
+            "pass": 86,
+            "runtime_import_error": 203,
+            "runtime_other_error": 5,
+            "syntax_error": 8
+          }
+        },
+        "LLaMA-3.1-8B": {
+          "all": {
+            "entry_point_missing": 72,
+            "explicit_test_error": 37,
+            "pass": 1,
+            "runtime_import_error": 26,
+            "runtime_other_error": 35,
+            "syntax_error": 584
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 67,
+            "explicit_test_error": 37,
+            "pass": 1,
+            "runtime_import_error": 24,
+            "runtime_other_error": 35,
+            "syntax_error": 551
+          }
+        },
+        "Mistral-3.2-24B-Qiskit": {
+          "all": {
+            "entry_point_missing": 3,
+            "explicit_test_error": 311,
+            "pass": 177,
+            "runtime_import_error": 252,
+            "runtime_other_error": 12
+          },
+          "graybench_shared_ids": {
+            "explicit_test_error": 311,
+            "pass": 177,
+            "runtime_import_error": 215,
+            "runtime_other_error": 12
+          }
+        },
+        "Mistral-7B-Instruct-v0.3": {
+          "all": {
+            "entry_point_missing": 1,
+            "explicit_test_error": 18,
+            "pass": 3,
+            "runtime_import_error": 619,
+            "runtime_other_error": 4,
+            "syntax_error": 110
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 1,
+            "explicit_test_error": 18,
+            "pass": 3,
+            "runtime_import_error": 585,
+            "runtime_other_error": 4,
+            "syntax_error": 104
+          }
+        },
+        "Muse-Glimmer-30B": {
+          "all": {
+            "entry_point_missing": 5,
+            "explicit_test_error": 361,
+            "pass": 214,
+            "runtime_import_error": 154,
+            "runtime_other_error": 17,
+            "syntax_error": 4
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 4,
+            "explicit_test_error": 328,
+            "pass": 214,
+            "runtime_import_error": 148,
+            "runtime_other_error": 17,
+            "syntax_error": 4
+          }
+        },
+        "Quantum RAG": {
+          "all": {
+            "entry_point_missing": 17,
+            "explicit_test_error": 173,
+            "pass": 64,
+            "runtime_import_error": 228,
+            "runtime_other_error": 241,
+            "syntax_error": 32
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 14,
+            "explicit_test_error": 168,
+            "pass": 64,
+            "runtime_import_error": 208,
+            "runtime_other_error": 233,
+            "syntax_error": 28
+          }
+        },
+        "Qwen2.5-Coder-14B-Qiskit": {
+          "all": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 182,
+            "other_nonpass": 1,
+            "pass": 168,
+            "runtime_import_error": 321,
+            "runtime_other_error": 77,
+            "syntax_error": 4
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 2,
+            "explicit_test_error": 182,
+            "other_nonpass": 1,
+            "pass": 168,
+            "runtime_import_error": 281,
+            "runtime_other_error": 77,
+            "syntax_error": 4
+          }
+        }
+      },
+      "pass_log_forms": {
+        "single_true_array": 3127
+      },
+      "shared_id_answers": {
+        "entry_point_missing": 466,
+        "explicit_test_error": 3059,
+        "other_nonpass": 2,
+        "pass": 3127,
+        "runtime_import_error": 2509,
+        "runtime_other_error": 468,
+        "syntax_error": 1094
+      },
+      "task_and_test_shape_digest": "71291738f38953fac217874af69ee337a5c58972290c53e81f74617fe64466ef",
+      "task_count": 151,
+      "top_level_check_calls": {
+        "1": 151
+      }
+    },
+    "normal": {
+      "all_answers": {
+        "entry_point_missing": 537,
+        "other_nonpass": 5,
+        "pass": 6569,
+        "runtime_import_error": 2398,
+        "runtime_other_error": 496,
+        "syntax_error": 1320
+      },
+      "expected_test_shapes": 151,
+      "logs_with_explicit_test_error_marker": 0,
+      "model_count": 15,
+      "models": {
+        "Claude Fable 5.1": {
+          "all": {
+            "pass": 534,
+            "runtime_import_error": 220,
+            "syntax_error": 1
+          },
+          "graybench_shared_ids": {
+            "pass": 534,
+            "runtime_import_error": 180,
+            "syntax_error": 1
+          }
+        },
+        "Claude Opus 4.6": {
+          "all": {
+            "pass": 541,
+            "runtime_import_error": 199,
+            "runtime_other_error": 14,
+            "syntax_error": 1
+          },
+          "graybench_shared_ids": {
+            "pass": 541,
+            "runtime_import_error": 159,
+            "runtime_other_error": 14,
+            "syntax_error": 1
+          }
+        },
+        "GPT-5": {
+          "all": {
+            "entry_point_missing": 317,
+            "pass": 351,
+            "runtime_import_error": 62,
+            "syntax_error": 25
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 296,
+            "pass": 351,
+            "runtime_import_error": 48,
+            "syntax_error": 20
+          }
+        },
+        "GPT-6 Astra": {
+          "all": {
+            "pass": 745,
+            "runtime_import_error": 10
+          },
+          "graybench_shared_ids": {
+            "pass": 710,
+            "runtime_import_error": 5
+          }
+        },
+        "Gemini 3 Flash": {
+          "all": {
+            "entry_point_missing": 1,
+            "pass": 474,
+            "runtime_import_error": 125,
+            "runtime_other_error": 1,
+            "syntax_error": 154
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 1,
+            "pass": 474,
+            "runtime_import_error": 90,
+            "runtime_other_error": 1,
+            "syntax_error": 149
+          }
+        },
+        "Gemini 3.1 Pro Preview": {
+          "all": {
+            "pass": 737,
+            "runtime_import_error": 18
+          },
+          "graybench_shared_ids": {
+            "pass": 702,
+            "runtime_import_error": 13
+          }
+        },
+        "Gemini 3.6 Flash": {
+          "all": {
+            "entry_point_missing": 1,
+            "pass": 483,
+            "runtime_import_error": 137,
+            "runtime_other_error": 1,
+            "syntax_error": 133
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 1,
+            "pass": 483,
+            "runtime_import_error": 98,
+            "runtime_other_error": 1,
+            "syntax_error": 132
+          }
+        },
+        "Gemma-3-4B-IT": {
+          "all": {
+            "pass": 492,
+            "runtime_import_error": 254,
+            "syntax_error": 9
+          },
+          "graybench_shared_ids": {
+            "pass": 492,
+            "runtime_import_error": 217,
+            "syntax_error": 6
+          }
+        },
+        "Granite-3.2-8B-Qiskit": {
+          "all": {
+            "entry_point_missing": 18,
+            "pass": 155,
+            "runtime_import_error": 122,
+            "runtime_other_error": 112,
+            "syntax_error": 348
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 18,
+            "pass": 153,
+            "runtime_import_error": 93,
+            "runtime_other_error": 108,
+            "syntax_error": 343
+          }
+        },
+        "LLaMA-3.1-8B": {
+          "all": {
+            "entry_point_missing": 120,
+            "pass": 43,
+            "runtime_import_error": 78,
+            "runtime_other_error": 47,
+            "syntax_error": 467
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 109,
+            "pass": 43,
+            "runtime_import_error": 72,
+            "runtime_other_error": 45,
+            "syntax_error": 446
+          }
+        },
+        "Mistral-3.2-24B-Qiskit": {
+          "all": {
+            "pass": 507,
+            "runtime_import_error": 234,
+            "runtime_other_error": 9,
+            "syntax_error": 5
+          },
+          "graybench_shared_ids": {
+            "pass": 507,
+            "runtime_import_error": 196,
+            "runtime_other_error": 9,
+            "syntax_error": 3
+          }
+        },
+        "Mistral-7B-Instruct-v0.3": {
+          "all": {
+            "entry_point_missing": 1,
+            "pass": 71,
+            "runtime_import_error": 503,
+            "runtime_other_error": 38,
+            "syntax_error": 142
+          },
+          "graybench_shared_ids": {
+            "pass": 70,
+            "runtime_import_error": 466,
+            "runtime_other_error": 38,
+            "syntax_error": 141
+          }
+        },
+        "Muse-Glimmer-30B": {
+          "all": {
+            "entry_point_missing": 3,
+            "pass": 718,
+            "runtime_import_error": 24,
+            "runtime_other_error": 7,
+            "syntax_error": 3
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 3,
+            "pass": 683,
+            "runtime_import_error": 19,
+            "runtime_other_error": 7,
+            "syntax_error": 3
+          }
+        },
+        "Quantum RAG": {
+          "all": {
+            "entry_point_missing": 27,
+            "pass": 312,
+            "runtime_import_error": 220,
+            "runtime_other_error": 179,
+            "syntax_error": 17
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 27,
+            "pass": 312,
+            "runtime_import_error": 182,
+            "runtime_other_error": 177,
+            "syntax_error": 17
+          }
+        },
+        "Qwen2.5-Coder-14B-Qiskit": {
+          "all": {
+            "entry_point_missing": 49,
+            "other_nonpass": 5,
+            "pass": 406,
+            "runtime_import_error": 192,
+            "runtime_other_error": 88,
+            "syntax_error": 15
+          },
+          "graybench_shared_ids": {
+            "entry_point_missing": 49,
+            "other_nonpass": 5,
+            "pass": 406,
+            "runtime_import_error": 154,
+            "runtime_other_error": 86,
+            "syntax_error": 15
+          }
+        }
+      },
+      "pass_log_forms": {
+        "single_true_array": 6569
+      },
+      "shared_id_answers": {
+        "entry_point_missing": 504,
+        "other_nonpass": 5,
+        "pass": 6461,
+        "runtime_import_error": 1992,
+        "runtime_other_error": 486,
+        "syntax_error": 1277
+      },
+      "task_and_test_shape_digest": "e42dcfd1e989ebec0fd5c6678006e2f11362da7cd75f9d8c55b750297857a23d",
+      "task_count": 151,
+      "top_level_check_calls": {
+        "0": 151
+      }
+    }
+  }
+}

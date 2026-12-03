@@ -1,0 +1,26 @@
+{
+  "coverage_sha256": "5f639e2e7b0df7b4b1d8559e5118127d646af3618745e0d864a5f040c14506e2",
+  "fail": 12,
+  "log_sha256": "ea5174e39c2fc9c2b9868383b4eb5b411c617494291a68e9cbfdadea9ba7b472",
+  "pass": 12,
+  "plan_sha256": "6a55289267aeda8edac6f75aa8c5a7ddcd27628d2952d400e97a9eeea093a084",
+  "previous_control_roster": {
+    "hard": {
+      "current_sha256": "83e51254780b937bfabe260575fa4d354df1eb2de95a0acac6c875aeb67278ec",
+      "source_control_file_sha256": "63a6b86350dfe9178cc07c51b2494805223e3398a2955e170ea4b8c351c4fabf"
+    },
+    "normal": {
+      "current_sha256": "7060aaf91724b7b4b53a3684d42c8220dfc3b5014e34e1400bd284c99ec90db8",
+      "source_control_file_sha256": "d7cecb7d33bb46406dfcf59ea2f90aa498e6271f1a30332492bfc8210044a614"
+    }
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "schema": "graybench_repaired_recipe_replay_v1",
+  "source_digest": "8d0f98778f438d9d8c05af32234cae9ce9ab86bce4ae71d5abcbbd904fcaf658",
+  "tasks": 12
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": "1",
+  "id": "scienceeval-gemini-2-5-pro",
+  "source_url": "https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/README.md#-evaluation-results",
+  "source_location": "Evaluation results table, Qiskit_HumanEval column",
+  "source_accessed": "2026-11-28",
+  "model_label": "Gemini-2.5-Pro",
+  "score_percent": 52.98,
+  "metric_label": "Qiskit_HumanEval percentage",
+  "conditions": {},
+  "source_notes": [
+    {
+      "url": "https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/benchmarks/Qiskit_HumanEval/run.py",
+      "observation": "The committed runner requests code only, selects the last Python fence if present, removes triple-quoted text and import and definition lines, may retry empty content up to ten attempts, and reports pass@1 through human-eval. The public table omits the exact run configuration and per-task results for this model."
+    }
+  ],
+  "reference_corpus": {
+    "url": "https://raw.githubusercontent.com/ScienceOne-AI/ScienceEval/1683e4987bab03b706307b5cb9b4a46e8fed5e89/benchmarks/Qiskit_HumanEval/Qhumaneval.jsonl",
+    "sha256": "6e447d84713b4f0d335ceeb95bbbb4eaf809543ef9dbe7cb6463300d4841628d"
+  }
+}

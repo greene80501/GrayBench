@@ -1,0 +1,51 @@
+{
+  "admission_binding_digest": "5fcbfe05c1048e5dbdaa25c9499b89e110c89f8de3931887be89061775570a3d",
+  "admission_target_digest": "ebe750abf6f5247b16bdfc82d623657b04738942f64bac5bd2dcba4ada5a62aa",
+  "bound_judgments": 2,
+  "changed_signer_policy_blocked_resume_before_network": true,
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "hosted_provider_requests": 0,
+  "ledger_database_sha256": "cdeaf94dd6d8e3368644bbfcb80fb514388fd6544372d96980d367fa00d99fe4",
+  "ledger_integrity": "verified",
+  "legacy_entrypoint_blocked_before_transport": true,
+  "local_only_verification_made_no_requests": true,
+  "loopback_generation_requests": 2,
+  "loopback_metadata_requests": 16,
+  "protocol_digest": "bb7a0a788603a45eb6e83941c427bf8ad38e7344071745c0216b1e77fd06a5b2",
+  "public_only_requests_matched": true,
+  "publication_eligible": false,
+  "qualification_outcomes": {
+    "fail": 2,
+    "pass": 4
+  },
+  "request_body_digests": [
+    "f87ad89f49c53a3f84775a187cc4ae02807b17bf653a650b38f7ffdade26f951",
+    "bdd13261de57f4455b6be0194c551679b5befb06e32d33abe99222d191757d4c"
+  ],
+  "run_id": "9f367138f7854b95b33ab6ff8666d991",
+  "schema": "graybench_private_holdout_campaign_smoke_v1",
+  "scope": "synthetic circuit pair and recording loopback endpoint",
+  "score": {
+    "hard": {
+      "pass_at_1": 0.0,
+      "passes": 0,
+      "planned_samples": 1,
+      "tasks": 1
+    },
+    "normal": {
+      "pass_at_1": 1.0,
+      "passes": 1,
+      "planned_samples": 1,
+      "tasks": 1
+    }
+  },
+  "source_digest": "53e79f3505e2a3b3efca50fe6a53cf72244edd1eefd52ac59b3e7466c14a6088",
+  "terminal_reentry_made_no_requests": true,
+  "verification_fixture_sha256": "0febe2ec8ae310638dbc0e25f814fc5907852502b8d9a1308f57cd0e200f1a44",
+  "windows_campaign_regression": {
+    "junit_sha256": "48760f25614ea69e60d39ee26b3bc291e5b35e42807c5fb8d9f1573ac7ba2559",
+    "passed": 370,
+    "skipped": 91
+  },
+  "windows_offline_replay_matches": true
+}

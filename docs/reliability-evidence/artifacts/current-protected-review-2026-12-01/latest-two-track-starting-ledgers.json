@@ -1,0 +1,84 @@
+{
+  "candidate_executions": 0,
+  "engine_source_digest": "ee40ccc9c3686ea4d557298553da1b41b23c9ba2062e4fe1eaa278384cae94e8",
+  "model_requests": 0,
+  "origin_checkout": "13551ddf7e59705236e7664406fe3635c6014b65",
+  "publication_eligible": false,
+  "retained_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "sealed_starting_ledgers": {
+    "native/hard": {
+      "starting_manifest_sha256": "ed3e889836085bbc9fd77e83cd0fcd8ee95a2464d48e846b8d8e4c44aa9d961f"
+    },
+    "native/normal": {
+      "starting_manifest_sha256": "2408981ad16b274c235435698fac34dd734e01992fb7567656156ca8e1698bca"
+    },
+    "protected/hard": {
+      "starting_manifest_sha256": "a81a10294b9fbf279633453b4c07885f8ea739965d0a848b0aadcfabd265116e"
+    },
+    "protected/normal": {
+      "starting_manifest_sha256": "d129a6236b1fed78bd846235385355d174c0727e277567de7c1a0e86eb810775"
+    }
+  },
+  "tracks": {
+    "native": {
+      "design_sha256": "8e1355f76775143621116a349aed219a8900f94a2a275335da8b78967e1176fb",
+      "projection_sha256": "1c6b115cb8f0c8bfa9d5299e0a6904a23328e9fad088aac390478bff950db115",
+      "suites": {
+        "hard": {
+          "bound_judges": 143,
+          "executable_control_roster": "e2a18609432e21d5268ab8c619330f1ce90ae0a3d85076a612731c8a6a210c30",
+          "repaired_manifest_count": 0,
+          "same_executable_controls": 286,
+          "same_provider_requests": 143,
+          "sentinel_plan_digest": "2048c95a2f7c800405f1a377474667d025419cb691603fe0fc0bf2128ec01c74",
+          "setup_sha256": "0187c562ae6ab405041a06f63c125b0285619ecf927cc40482ead565a658d952",
+          "starting_ledger_chain": "4857937276ef1692de9dbaafce6bab6a47a5e1414ad73b4ae268133a5bbf157f",
+          "wire_roster": "00d1a1fc7e320027d458a2fde760d8dbb301bcfa7f03e23bf3e4ab60ff13c676"
+        },
+        "normal": {
+          "bound_judges": 143,
+          "executable_control_roster": "c0307d408aad0d6d73894905cf223da95be331022e5bcbc92e9b1b0dd7e7f09c",
+          "repaired_manifest_count": 0,
+          "same_executable_controls": 286,
+          "same_provider_requests": 143,
+          "sentinel_plan_digest": "d0d9f3169c97b457c8ef2e2774ea858f90a89951d032d8d2b1731dac8301a501",
+          "setup_sha256": "2cc9c708ee0b9bbf77523edcae4f535257792f292b589027588eba735bd8471d",
+          "starting_ledger_chain": "98116c8141371eb7df3b9d2644107e1c49322b5df326b982fce6d15e406def01",
+          "wire_roster": "7e30850dff2ac0f6518a57f1766a848aa7f07d2006a9cc09e7967d3390d560c6"
+        }
+      }
+    },
+    "protected": {
+      "design_sha256": "2d38358a373596dbc8eb8aea2171e7faba7bba98825681b9be477ad0b1922a50",
+      "projection_sha256": "9855e8a434fb99b57444395b2ee2a8c686fc0757bb67794cc42cdc0069b22e24",
+      "suites": {
+        "hard": {
+          "bound_judges": 143,
+          "executable_control_roster": "c91ecfd81ed1e36462c3d9a4beefd6ad54042a5405fdeaa274d2566a3763ef8a",
+          "repaired_manifest_count": 6,
+          "same_executable_controls": 286,
+          "same_provider_requests": 143,
+          "sentinel_plan_digest": "179d112cdf476ec22b02e36e8e17976c429ecfe8fda5a000c1570d170ba8b49a",
+          "setup_sha256": "d38a5d7afab9b29a1ffbadb5dbfdbd0283c5f3f73f760a06b95c04e661b85088",
+          "starting_ledger_chain": "efc90d87a3eea613809682e5f5bc70db617eafddc4b2b1c3c1e803832bcd4c8f",
+          "wire_roster": "6b2e53ad23c6f82c5bb15d65b29ea0b49b344be5a0a1287e8fbd8240d270ded8"
+        },
+        "normal": {
+          "bound_judges": 143,
+          "executable_control_roster": "7cc162e8bd640eb11158471646331868751846e79e28d44efaf7717967760091",
+          "repaired_manifest_count": 6,
+          "same_executable_controls": 286,
+          "same_provider_requests": 143,
+          "sentinel_plan_digest": "5935a0423a5bfda82339c0ad1d7754c0ea12009e70967a136fd14b0c1cd94104",
+          "setup_sha256": "38b02db0ba0e7e547e6d93d7a5fa065bd94f94d5920662efc6755e52728b23b6",
+          "starting_ledger_chain": "fd19df1e8b94c6e1f687832fc4b829c51337608cfd7f04edbaa788c82a13529c",
+          "wire_roster": "364acda21dac1d4be6e2f636fd0da940297e58371a9bb08615c88a3ff0a6054f"
+        }
+      }
+    }
+  },
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ]
+}

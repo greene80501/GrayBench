@@ -1,0 +1,215 @@
+{
+  "admission_control_audit": {
+    "controls_by_card": {
+      "hard/qiskitHumanEval/137": 12,
+      "hard/qiskitHumanEval/138": 11,
+      "hard/qiskitHumanEval/144": 10,
+      "normal/qiskitHumanEval/137": 12,
+      "normal/qiskitHumanEval/138": 11,
+      "normal/qiskitHumanEval/144": 10
+    },
+    "inventory_sha256": "e3a5aedacc083825bed50d1211efa780785e1e672a8a30f92533adbf36cec13d",
+    "matching_frozen_judge_controls": 66,
+    "report_sha256": "21aab790ff8bc59ae07d2774a26a88221772d333f21cd9ca0e87207ef8820771",
+    "unexpected_outcomes": 0,
+    "windows_matches_linux": true
+  },
+  "control_chain_head": "a88ca19fb95643a83888b9a436bdd120472315df5b126471428fe60c4bd3056c",
+  "control_log_sha256": "f83d5b8227be0a25950da3a9b23a24212bec1a4b51ce54285a78246b7b2f60b9",
+  "control_tool_sha256": "80a091fa102c1fa24f015abec32da98483a7e929e557a5949b00094f752a20a1",
+  "controls": 66,
+  "decisive_last_matrix_checks": {
+    "hard/qiskitHumanEval/137": {
+      "case_id": "epsilon-0.5",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "571143f789e75ae3012ed933ef9fd5622e3731fbd0b0541eacbaabd6f95f736d",
+      "rejected_metric": "0.000000"
+    },
+    "hard/qiskitHumanEval/138": {
+      "case_id": "epsilon-1",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "02ca25fa4c67f859d17fb2f97f0055fcd716cd1feb0bb77ca2f2ed4867e09c60",
+      "rejected_metric": "1.000000"
+    },
+    "hard/qiskitHumanEval/144": {
+      "case_id": "dataset",
+      "earlier_accepted_matrices": 9,
+      "judgment_digest": "fa696bd1cf626d5b8f670208cfb2cbc5f2ec36334af5547119d8604a2db4d612",
+      "rejected_metric": "1.000000"
+    },
+    "normal/qiskitHumanEval/137": {
+      "case_id": "epsilon-0.5",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "9b3c423f8400decc9e2647aad66852b04dc4573ec1da1fd115819d952a61486f",
+      "rejected_metric": "0.000000"
+    },
+    "normal/qiskitHumanEval/138": {
+      "case_id": "epsilon-1",
+      "earlier_accepted_matrices": 31,
+      "judgment_digest": "5fee20e26dd904a43476ed616b147b370cac6599ec21b2566e0b72bb0718e835",
+      "rejected_metric": "1.000000"
+    },
+    "normal/qiskitHumanEval/144": {
+      "case_id": "dataset",
+      "earlier_accepted_matrices": 9,
+      "judgment_digest": "6d1e53dbf4d987e4ca78481f87c79f2fc4b06b9e692f5501d5a30352bd6bd9aa",
+      "rejected_metric": "1.000000"
+    }
+  },
+  "declared_judges": {
+    "hard/qiskitHumanEval/137": "870e4ff5e5b1b76be7187e6418d5f9900350a1cb7b395d303f5f60d39694be01",
+    "hard/qiskitHumanEval/138": "d73aa7b9527dc36a4487c80390b76700bd7f9a4597808a8142bd5fdf8390423f",
+    "hard/qiskitHumanEval/144": "6eddea51867c227b1a963836c63a73585b66e28dc143b4ab796e0a3c022954f1",
+    "normal/qiskitHumanEval/137": "3d7891ad9ad30be069eda8e29714ecd9141a68fde3a6b3f0dd581b442d17fafb",
+    "normal/qiskitHumanEval/138": "3fa3ff88541f300bea98bc660f4b27d526d6eecc812f3c5c55cffbb1c77a3ba0",
+    "normal/qiskitHumanEval/144": "fabea901f03d9d71a88fce59c546b85c1c432ba95f90e16328155cb3274e0cf8"
+  },
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "independent_review": false,
+  "known_finding_witnesses_for_review": {
+    "hard/qiskitHumanEval/137": {
+      "author_controls": [
+        {
+          "case_digest": "4f2ec605f1d2cc83b1e087dd4be305411e3347fca1cf44fa565e9c2a419d7ac6",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "06cf3df7ea51dc664c1a0a26e37df8fb798cd172477dfa397d6092484d68274e",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "c2d01ef6f8972500a4420608ce702b2a49b4931db35313af8f599aba23b5d6a6",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "bd3fccc8741019e1a1c53a19d0ee642d1c1a54456126d1f8a031bb66dde2cc9e",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices."
+      ],
+      "finding_sha256": "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28"
+    },
+    "hard/qiskitHumanEval/138": {
+      "author_controls": [
+        {
+          "case_digest": "7f43afe8f818706fbe2aed8afc5a7dad084b00369e53296af0651f4b3102605f",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "8564de1dc7d8110a16933341313245cd9c0f1d52f62c53b007a15e50a9043b6d",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "36b76e1167807c24a3de4be46db9c4d84857aa8d2bc1d2212af2dff0d5b34920",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "53556286a755fdd19d5a93d5da7bfb0e73b872f8ba71f610deb70eb2b11177a1",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        },
+        {
+          "case_digest": "2605e0dba41d88bdf409e30c808e9f340b8f11878807c571ee098f80c12e8ecd",
+          "outcome": "fail",
+          "witness": "equality"
+        },
+        {
+          "case_digest": "49c54b04c8caf239e7d3abcd80f023b76b2cd7970ed7494ab2b76101e9c204e3",
+          "outcome": "fail",
+          "witness": "wrong-last-matrix"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices.",
+        "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon."
+      ],
+      "finding_sha256": "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c"
+    },
+    "normal/qiskitHumanEval/137": {
+      "author_controls": [
+        {
+          "case_digest": "a11e367ce7233b05e3ad33666128c680712fb58dac2452571039959467695dd8",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "533ae0e3ff93e1d23b7d29f7471043e88326f21b721fde79d0b8ba04d84f4e5e",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "e34e1e0ae7ec8f8c9a110f7550132c73baaa7546e5e27fdac07f17560d67a48a",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "db6730ff9aee8c78b5a22a79d1b7423c676bc896a0d37e766b4ee1e56de2c337",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices."
+      ],
+      "finding_sha256": "dcf7b4878eaa35f8745c6abf254c3fd682e84a5d0230dab5bf2717d10a489d28"
+    },
+    "normal/qiskitHumanEval/138": {
+      "author_controls": [
+        {
+          "case_digest": "f8405d35481fccf4f64aec552f829a209292d2ec0b235f39737fa54a249fc28e",
+          "outcome": "pass",
+          "witness": "one-phased-bell"
+        },
+        {
+          "case_digest": "53a722345b63ecf0cad856d53a5033cd76c76651fc7c1cfbdbd42fee03fed0ac",
+          "outcome": "pass",
+          "witness": "three-bell"
+        },
+        {
+          "case_digest": "560fd2c496525346c651fcbfd844ad22563904d5d97219c49bb12184cf104cb1",
+          "outcome": "pass",
+          "witness": "maximum-size"
+        },
+        {
+          "case_digest": "2849742cce88ea99097eae531f53dd984966eb64f51c514f83a7d293c4c97f78",
+          "outcome": "candidate_error",
+          "witness": "over-maximum-size"
+        },
+        {
+          "case_digest": "7ccbae297195e6c459533211db5efd5653a4b6b5e1ba546b5e8894c06e00314d",
+          "outcome": "fail",
+          "witness": "equality"
+        },
+        {
+          "case_digest": "e5d1b74bac01b08e6ed32ee0e663b9c27342674eb95791ec0ecbf69e93aefff3",
+          "outcome": "fail",
+          "witness": "wrong-last-matrix"
+        }
+      ],
+      "covered_public_clauses": [
+        "Return one to 32 matrices.",
+        "Each matrix's rounded quantum mutual information between its two qubits must be strictly greater than epsilon."
+      ],
+      "finding_sha256": "e23c1e9e359dbb0e24847a148b16138ba796eb6529899c13efd91a53e057376c"
+    }
+  },
+  "outcomes": {
+    "candidate_error": 18,
+    "fail": 24,
+    "pass": 24
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_density_dataset_boundaries_v1",
+  "source_digest": "8ac56f4f7c16e363bceb304a350ec557b5a3503363248905d3a432d99310c96f",
+  "windows_matches_linux": true
+}

@@ -1,0 +1,90 @@
+{
+  "fresh_case_execution": {
+    "fresh_checks": [
+      {
+        "case": "rounded",
+        "evidence_sha256": "8908779211bc69e3878f921da49108982735070ec819a253ae98b1ace5331b27",
+        "execution_policy": "fresh_container_per_case_v3",
+        "oracle_outcome": true,
+        "suite": "normal",
+        "wire": "returned"
+      },
+      {
+        "case": "historical_rounding_rejection",
+        "evidence_sha256": "8671c6db5622a8ad72c0cc1b8e4824e198d9fdd080a8cf3b50f850d6d7e12e6f",
+        "execution_policy": "fresh_container_per_case_v3",
+        "suite": "normal",
+        "wire": "candidate_error"
+      },
+      {
+        "case": "out_of_tolerance",
+        "evidence_sha256": "31053d5aee83d3863e5821b736eda1f21dae534f436b78152d71eafd3a4c0dd1",
+        "execution_policy": "fresh_container_per_case_v3",
+        "oracle_outcome": false,
+        "suite": "normal",
+        "wire": "returned"
+      },
+      {
+        "case": "rounded",
+        "evidence_sha256": "e3debee364919c234bf92606c55028c7dede26e59649aa8c3f1992590d55e1b3",
+        "execution_policy": "fresh_container_per_case_v3",
+        "oracle_outcome": true,
+        "suite": "hard",
+        "wire": "returned"
+      },
+      {
+        "case": "historical_rounding_rejection",
+        "evidence_sha256": "f7f29f11a2125687593adedacf807688371be9df5f39bd5437f93eb08c877703",
+        "execution_policy": "fresh_container_per_case_v3",
+        "suite": "hard",
+        "wire": "candidate_error"
+      },
+      {
+        "case": "out_of_tolerance",
+        "evidence_sha256": "0b0d822cdf9da7e805bcceb9694b7c73047580f7c577cc7e2a5e6ae206434666",
+        "execution_policy": "fresh_container_per_case_v3",
+        "oracle_outcome": false,
+        "suite": "hard",
+        "wire": "returned"
+      }
+    ],
+    "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+    "linux_tests_passed": 20,
+    "source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+    "test_log_sha256": "e62b842035619ef718ef90a42abff16a99caadf66103934b16175df38722bc81"
+  },
+  "host_oracle": {
+    "Linux": {
+      "accepted": 1336,
+      "cases": 480,
+      "provider_calls": 0,
+      "publication_eligible": false,
+      "rejected": 2608,
+      "source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+      "source_roster_sha256": "d697987a153ee33be3159223eb05d2d9eab719796a83d1d722220b812cde00a3",
+      "v1_disagreements": {},
+      "v2_disagreements": 0
+    },
+    "Windows": {
+      "accepted": 1336,
+      "cases": 480,
+      "provider_calls": 0,
+      "publication_eligible": false,
+      "rejected": 2608,
+      "source_digest": "d929be6664557fb57c58dba13d337480aa9dd5d0d72a9ea074c92ea29ce588c1",
+      "source_roster_sha256": "d697987a153ee33be3159223eb05d2d9eab719796a83d1d722220b812cde00a3",
+      "v1_disagreements": {
+        "phase-and-term-order": 4,
+        "qiskit-schmidt": 4
+      },
+      "v2_disagreements": 0
+    }
+  },
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "windows_focused_tests": {
+    "passed": 62,
+    "skipped": 9
+  },
+  "windows_test_log_sha256": "086f7ccaa33f00e5915246115a91567fa4adaa19a3359a55fd16e3d2a7a5334f"
+}

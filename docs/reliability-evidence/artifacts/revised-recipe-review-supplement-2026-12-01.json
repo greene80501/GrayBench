@@ -1,0 +1,25 @@
+{
+  "additional_controls": 90,
+  "additional_public_clause_links": 52,
+  "additional_unsigned_note_cards": 10,
+  "combined_controls": 624,
+  "combined_public_clause_links": 294,
+  "combined_unsigned_note_cards": 62,
+  "control_log_sha256": "6b1f7d0ba8041a713692d7d17ab1979befeca74340e59acc987059ed56d76d73",
+  "controlled_cards": 62,
+  "inventory_digest": "5f7b27a42e2631169191c8e5657c95312748e0a8ee13a105e60c306dc28cc233",
+  "notes_sha256": "e92c05aabb2ce999749e18231ce4cc3b6816b4da19c8b43aea296297b7e1c431",
+  "packet_files_verified": 13,
+  "packet_manifest_sha256": "fa1775b48816b5b1cc21a68e936b11f8094ea176f178889744a20d6b694c0184",
+  "plan_sha256": "b22850da4501f8b48a799e1d8483efe801ebbc092fa5bee46e168c5e9450c27c",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_current_revised_recipe_evidence_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "target_digest": "d6af3fda11739aa747c2400ca9fc28849e046d86222077cb46dd42f67c1f619c",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "ce6493077470d9c408ef3a91ffd6856644a2ea0a0b32a3c50f24f19bdb0af9d5"
+}

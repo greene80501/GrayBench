@@ -1,0 +1,150 @@
+{
+  "additional_generation_requests_for_scoring": 0,
+  "answers_submitted_to_judge": 8,
+  "api_errors": {
+    "FakePerth import": 2,
+    "GHZ import": 1,
+    "StagedPassManager.transpile": 2
+  },
+  "cases": {
+    "hard": [
+      {
+        "case_id": "hard-20-paper-wrapper-12288",
+        "condition": "paper-wrapper",
+        "context": 12288,
+        "finish": "length",
+        "generation_response_sha256": "d2a5571596f43995acd754e302b1352bf05582446eab6c63f73db4165c4487b2",
+        "outcome": "candidate_error",
+        "parsed": false,
+        "sandbox_worker_started": false,
+        "tokens": 8192,
+        "worker_exception_type": null,
+        "worker_phase": null
+      },
+      {
+        "case_id": "hard-20-paper-wrapper-24576",
+        "condition": "paper-wrapper",
+        "context": 24576,
+        "finish": "stop",
+        "generation_response_sha256": "60694354c55393d957c7202f271d5a2d86c569f23e345d5847c5636f62ddc7a9",
+        "observed_api_error": "FakePerth import",
+        "outcome": "candidate_error",
+        "parsed": true,
+        "sandbox_worker_started": true,
+        "tokens": 467,
+        "worker_exception_type": "ImportError",
+        "worker_phase": "candidate"
+      },
+      {
+        "case_id": "hard-20-task-only-12288",
+        "condition": "task-only",
+        "context": 12288,
+        "finish": "stop",
+        "generation_response_sha256": "718e2cc21d5d7a5329a016c4c5abc78ac5730fef1c0b733307037f842055a4a2",
+        "observed_api_error": "FakePerth import",
+        "outcome": "candidate_error",
+        "parsed": true,
+        "sandbox_worker_started": true,
+        "tokens": 1807,
+        "worker_exception_type": "ImportError",
+        "worker_phase": "candidate"
+      },
+      {
+        "case_id": "hard-20-task-only-24576",
+        "condition": "task-only",
+        "context": 24576,
+        "finish": "stop",
+        "generation_response_sha256": "db577d71b1064a90000c4096f5a55428352d2eb29f6083a270186f05b335a6b6",
+        "observed_api_error": "GHZ import",
+        "outcome": "candidate_error",
+        "parsed": true,
+        "sandbox_worker_started": true,
+        "tokens": 1334,
+        "worker_exception_type": "ImportError",
+        "worker_phase": "candidate"
+      }
+    ],
+    "normal": [
+      {
+        "case_id": "normal-29-paper-wrapper-12288",
+        "condition": "paper-wrapper",
+        "context": 12288,
+        "finish": "length",
+        "generation_response_sha256": "5d6daecfaa058e63014f4d3e5e1029e245f59e0684e0958efe1824c9794b1641",
+        "outcome": "candidate_error",
+        "parsed": false,
+        "sandbox_worker_started": false,
+        "tokens": 8192,
+        "worker_exception_type": null,
+        "worker_phase": null
+      },
+      {
+        "case_id": "normal-29-paper-wrapper-24576",
+        "condition": "paper-wrapper",
+        "context": 24576,
+        "finish": "length",
+        "generation_response_sha256": "1ac22165e7f63465215b32a39603a52685a21f49b0050d58baa8185a24bf04b5",
+        "outcome": "candidate_error",
+        "parsed": false,
+        "sandbox_worker_started": false,
+        "tokens": 8192,
+        "worker_exception_type": null,
+        "worker_phase": null
+      },
+      {
+        "case_id": "normal-29-task-only-12288",
+        "condition": "task-only",
+        "context": 12288,
+        "finish": "stop",
+        "generation_response_sha256": "3c9097bf44e463879daca6e8a82cce4f24ca637b21ff9e69323cbc24eca821f4",
+        "observed_api_error": "StagedPassManager.transpile",
+        "outcome": "candidate_error",
+        "parsed": true,
+        "sandbox_worker_started": true,
+        "tokens": 764,
+        "worker_exception_type": "AttributeError",
+        "worker_phase": "test"
+      },
+      {
+        "case_id": "normal-29-task-only-24576",
+        "condition": "task-only",
+        "context": 24576,
+        "finish": "stop",
+        "generation_response_sha256": "908ee86ab9deb41343c93e4ec96d028cb63214eddae0f4978eb1c41700402e4e",
+        "observed_api_error": "StagedPassManager.transpile",
+        "outcome": "candidate_error",
+        "parsed": true,
+        "sandbox_worker_started": true,
+        "tokens": 792,
+        "worker_exception_type": "AttributeError",
+        "worker_phase": "test"
+      }
+    ]
+  },
+  "engine_source_digest": "b46234a9477e5c1f7ded5af5a92eb18f285a0e4e06d76af07fad84ca9387772c",
+  "exact_historical_request_bodies_reproduced": 2,
+  "finish_counts": {
+    "length": 3,
+    "stop": 5
+  },
+  "generation_report_sha256": "721bafa6aa64359f62f0f5575a6817180e09b14ba13c54b48abeec3b7300670e",
+  "hosted_api_requests": 0,
+  "local_generation_requests": 8,
+  "model_digest": "17052f91a42e97930aa6e28a6c6c06a983e6a58dbb00434885a0cf5313e376f7",
+  "native_reports_sha256": {
+    "hard": "0dae071948fe6646aed740f1f43740b3fb0cd6bb3d0e061b09bdc275813552c1",
+    "normal": "7ce799cdc52f76df68eadf31be4a852755cef04ce6812f07339c6a96c8c6d6fd"
+  },
+  "ollama_server_version": "0.40.19",
+  "output_cap": 8192,
+  "plan_digest": "18350ea1e692ce477fa304cdfe407cf276ea12bf103919b69ee10a22b271ad31",
+  "plan_file_sha256": "26de8239a57b164e2eff1149b396d6d4f05f80c800dfa7d1b3a47f4c194f0eb9",
+  "publication_eligible": false,
+  "replicated_native_reports_on": [
+    "Linux",
+    "Windows"
+  ],
+  "sandbox_worker_executions": 5,
+  "schema": "graybench_local_gpt_oss_prompt_context_v1",
+  "verification_script_sha256": "a6219eaae0827665c4932a7506e0e79f84c73e0b9d6178d7063a40f0f92359c4"
+}

@@ -1,0 +1,22 @@
+{
+  "coverage_sha256": "0d210ab3b0ff42deddccffc7940f35e1e331837bb75c05a20831b9b674e28f01",
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "excluded_external_service": 16,
+  "independent_review_pending": true,
+  "manifest_sha256": "9fda8275da705231a7ec3c78cf3fc7e25c45132543a1000f4a65bb7ed05df0b9",
+  "private_call_matches": 3840,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "published": false,
+  "recipe_cards": 262,
+  "recipe_target_sha256": "f577102cb3071239fcad975e56c4ab78c463f324e85ea8d6a4a0e6cc99b5331a",
+  "replayed_on": [
+    "Linux",
+    "Windows"
+  ],
+  "trusted_recipe_payload_matches": 262,
+  "unsigned_recipe_notes_sha256": "99b428527604bc0820e683d415cf0509b46ef4bc6e9efb27cbce467ddd785f92",
+  "value_cards": 24,
+  "value_review_target_sha256": "8437014d147c0aaf0a0521cce209d064e487d7c37f0562c8d5164ec9d0d292f6",
+  "verified_packet_files": 12
+}

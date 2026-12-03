@@ -1,0 +1,219 @@
+{
+  "candidate_executions": 0,
+  "provider_requests": 0,
+  "published_input_sha256": {
+    "source/hard-tasks.json": "d6bacd0504e3bcc46384bcfa111dd72fb28e151ad0e22a56cb0f03285dc42bd5",
+    "source/manifest.json": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+    "source/normal-tasks.json": "9a2f06eb559311eec0628c1d10df7d703f4e11886df05d4c622390efe569ecdf"
+  },
+  "published_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "schema": "graybench_published_qhe_task_alignment_v1",
+  "suites": {
+    "hard": {
+      "alignment_sha256": "9c7d5e0ec7a647bff4acd7b5e300379a607a4ad46b714fca9007270e2df0b4a1",
+      "all": {
+        "other_test_code_changed_ids": [
+          9,
+          34,
+          35,
+          41,
+          43,
+          46,
+          71,
+          84,
+          93,
+          100,
+          102,
+          104,
+          112,
+          122,
+          125,
+          127,
+          129,
+          130
+        ],
+        "other_test_code_changed_ids_with_same_task_text_and_entry_point": [
+          9,
+          34,
+          35,
+          46,
+          71,
+          84,
+          93,
+          100,
+          122,
+          125,
+          127,
+          129,
+          130
+        ],
+        "same_entry_point": 150,
+        "same_task_text": 140,
+        "same_task_text_and_entry_point": 140,
+        "task_count": 151,
+        "test_relations": {
+          "assertion_messages_only": 117,
+          "exact_bytes": 16,
+          "other_code_changed": 18,
+          "same_ast": 0
+        },
+        "test_relations_with_same_task_text_and_entry_point": {
+          "assertion_messages_only": 113,
+          "exact_bytes": 14,
+          "other_code_changed": 13,
+          "same_ast": 0
+        }
+      },
+      "offline": {
+        "other_test_code_changed_ids": [
+          9,
+          34,
+          35,
+          41,
+          46,
+          71,
+          84,
+          93,
+          100,
+          102,
+          104,
+          112,
+          125,
+          127,
+          130
+        ],
+        "other_test_code_changed_ids_with_same_task_text_and_entry_point": [
+          9,
+          34,
+          35,
+          46,
+          71,
+          84,
+          93,
+          100,
+          125,
+          127,
+          130
+        ],
+        "same_entry_point": 142,
+        "same_task_text": 133,
+        "same_task_text_and_entry_point": 133,
+        "task_count": 143,
+        "test_relations": {
+          "assertion_messages_only": 115,
+          "exact_bytes": 13,
+          "other_code_changed": 15,
+          "same_ast": 0
+        },
+        "test_relations_with_same_task_text_and_entry_point": {
+          "assertion_messages_only": 111,
+          "exact_bytes": 11,
+          "other_code_changed": 11,
+          "same_ast": 0
+        }
+      },
+      "pinned_dataset": {
+        "repo": "Qiskit/qiskit_humaneval_hard",
+        "revision": "315e167a479d5c546565d7f9f8c63a644c84cb50",
+        "sha256": "3809e1faa0d9bd3b2a366f2c25b36084705602d91318f30acffbd7e0b76df8c9"
+      }
+    },
+    "normal": {
+      "alignment_sha256": "93a7976e6e918809f1ea058d4e6c840dfaf4bb54ed3bbd532f62eac8cc094a69",
+      "all": {
+        "other_test_code_changed_ids": [
+          9,
+          41,
+          71,
+          84,
+          93,
+          100,
+          102,
+          104,
+          112,
+          122,
+          125,
+          127,
+          129,
+          130,
+          131
+        ],
+        "other_test_code_changed_ids_with_same_task_text_and_entry_point": [
+          41,
+          71,
+          84,
+          93,
+          100,
+          125,
+          127,
+          129,
+          130
+        ],
+        "same_entry_point": 150,
+        "same_task_text": 133,
+        "same_task_text_and_entry_point": 133,
+        "task_count": 151,
+        "test_relations": {
+          "assertion_messages_only": 119,
+          "exact_bytes": 17,
+          "other_code_changed": 15,
+          "same_ast": 0
+        },
+        "test_relations_with_same_task_text_and_entry_point": {
+          "assertion_messages_only": 110,
+          "exact_bytes": 14,
+          "other_code_changed": 9,
+          "same_ast": 0
+        }
+      },
+      "offline": {
+        "other_test_code_changed_ids": [
+          9,
+          41,
+          71,
+          84,
+          93,
+          100,
+          102,
+          104,
+          112,
+          125,
+          127,
+          130,
+          131
+        ],
+        "other_test_code_changed_ids_with_same_task_text_and_entry_point": [
+          41,
+          71,
+          84,
+          93,
+          100,
+          125,
+          127,
+          130
+        ],
+        "same_entry_point": 142,
+        "same_task_text": 127,
+        "same_task_text_and_entry_point": 127,
+        "task_count": 143,
+        "test_relations": {
+          "assertion_messages_only": 117,
+          "exact_bytes": 13,
+          "other_code_changed": 13,
+          "same_ast": 0
+        },
+        "test_relations_with_same_task_text_and_entry_point": {
+          "assertion_messages_only": 108,
+          "exact_bytes": 11,
+          "other_code_changed": 8,
+          "same_ast": 0
+        }
+      },
+      "pinned_dataset": {
+        "repo": "Qiskit/qiskit_humaneval",
+        "revision": "a0066805f7a15cb48e9d0cface2210056185be6d",
+        "sha256": "1fb8d49195a08c023cc93b489b5d2ae0c2118047a5306f6fd374e3b4e95a94e6"
+      }
+    }
+  }
+}

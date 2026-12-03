@@ -1,0 +1,104 @@
+{
+  "engine_source_digest": "d405cc9f415ae8ed61eaf64dfbfb2b6c10563c908577a1bd5b134f99c9260c4b",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "focused_linux_pytest": "77 passed in 1.95s",
+  "parser_image": "sha256:91e10653e197a3811829f66abfab56c273830e18c0e6e205ee358a9b7cb8d356",
+  "plans": {
+    "native/hard": {
+      "judge_digest": "f15be96dba7b070d74b54c8095ff1b619b28f91486054804944e6315d3e03b0a",
+      "offline_tasks": 143,
+      "outcomes": {
+        "competing_raw_entry_point": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "fenced_literal_backticks": {
+          "extraction_method": "single_fence",
+          "outcome": "pass"
+        },
+        "outside_unclosed_fence": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "raw_literal_backticks": {
+          "extraction_method": "raw",
+          "outcome": "pass"
+        }
+      },
+      "plan_sha256": "ba9459d19308281d49845cd70c13ed521f8fa35890d41f52fd3566a684bf71ba"
+    },
+    "native/normal": {
+      "judge_digest": "6f90d9945b4948aa90872a3ebdf0585b3ef4392db25a7d1aaf1c0481fa613f28",
+      "offline_tasks": 143,
+      "outcomes": {
+        "competing_raw_entry_point": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "fenced_literal_backticks": {
+          "extraction_method": "single_fence",
+          "outcome": "pass"
+        },
+        "outside_unclosed_fence": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "raw_literal_backticks": {
+          "extraction_method": "raw",
+          "outcome": "pass"
+        }
+      },
+      "plan_sha256": "adb0c55c134251f635ddf0365581eec42fdb16ad5ef8cb3de0485f0ee00a5e59"
+    },
+    "protected/hard": {
+      "judge_digest": "6d8219fdb8fe2e1bab028eaa14afee04d619cec4a72a081c126c27ab96a8a9b2",
+      "offline_tasks": 143,
+      "outcomes": {
+        "competing_raw_entry_point": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "fenced_literal_backticks": {
+          "extraction_method": "single_fence",
+          "outcome": "pass"
+        },
+        "outside_unclosed_fence": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "raw_literal_backticks": {
+          "extraction_method": "raw",
+          "outcome": "pass"
+        }
+      },
+      "plan_sha256": "4e0ff1ab1298c27c21db17b98bc2c006eff067de8b2c211c8a72e959a4db0377"
+    },
+    "protected/normal": {
+      "judge_digest": "04e8759bf435ff495bb97f2f812ec54f53891718b5d842a422da22cf09d537b4",
+      "offline_tasks": 143,
+      "outcomes": {
+        "competing_raw_entry_point": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "fenced_literal_backticks": {
+          "extraction_method": "single_fence",
+          "outcome": "pass"
+        },
+        "outside_unclosed_fence": {
+          "extraction_method": "rejected",
+          "outcome": "candidate_error"
+        },
+        "raw_literal_backticks": {
+          "extraction_method": "raw",
+          "outcome": "pass"
+        }
+      },
+      "plan_sha256": "ba41eb6b5cafd7259181f0e664931de375b1c50f6f3d1ade780eb6d2894f9b94"
+    }
+  },
+  "policy": "unique_entrypoint_fence_v6",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "schema": "graybench_python_backticks_qualification_v1"
+}

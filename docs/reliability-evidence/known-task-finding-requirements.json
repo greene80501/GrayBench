@@ -1,0 +1,259 @@
+{
+  "finding_requirements": {
+    "hard/qiskitHumanEval/0": {
+      "eb6d70237b9ce5368304f48c24bbf2a3731e7c173610462914b4e4457dacd8e3": [
+        "requested-width"
+      ]
+    },
+    "hard/qiskitHumanEval/11": {
+      "c6a3e0e549a021c309c44c176e357c8f890ebe1fc9ea6d068ed848be37696dcf": [
+        "input-action"
+      ]
+    },
+    "hard/qiskitHumanEval/110": {
+      "e3b76168037c4b8b57909e3d2b771d82781ec51dc04d1156af5d3dce5750c2a5": [
+        "length"
+      ]
+    },
+    "hard/qiskitHumanEval/26": {
+      "cca698edb205da2c1a9f30b90e342c268b1dc3498397d11dd206834e10deb930": [
+        "pair",
+        "readout"
+      ]
+    },
+    "hard/qiskitHumanEval/6": {
+      "e9a351761a33b92a923c2b1e7cadcd76a21130a6b2c18adb315924cd6b09a484": [
+        "requested-width"
+      ]
+    },
+    "normal/qiskitHumanEval/0": {
+      "eb6d70237b9ce5368304f48c24bbf2a3731e7c173610462914b4e4457dacd8e3": [
+        "requested-width"
+      ]
+    },
+    "normal/qiskitHumanEval/11": {
+      "c6a3e0e549a021c309c44c176e357c8f890ebe1fc9ea6d068ed848be37696dcf": [
+        "input-action"
+      ]
+    },
+    "normal/qiskitHumanEval/110": {
+      "e3b76168037c4b8b57909e3d2b771d82781ec51dc04d1156af5d3dce5750c2a5": [
+        "length"
+      ]
+    },
+    "normal/qiskitHumanEval/26": {
+      "cca698edb205da2c1a9f30b90e342c268b1dc3498397d11dd206834e10deb930": [
+        "pair",
+        "readout"
+      ]
+    },
+    "normal/qiskitHumanEval/6": {
+      "e9a351761a33b92a923c2b1e7cadcd76a21130a6b2c18adb315924cd6b09a484": [
+        "requested-width"
+      ]
+    }
+  },
+  "schema_version": "2",
+  "tasks": {
+    "hard/qiskitHumanEval/0": [
+      {
+        "alternatives": [
+          "named-register"
+        ],
+        "mutants": [
+          "constant-three"
+        ],
+        "public_clause": "given int 'n_qubits'",
+        "requirement_id": "requested-width"
+      }
+    ],
+    "hard/qiskitHumanEval/11": [
+      {
+        "alternatives": [
+          "operator-column"
+        ],
+        "mutants": [
+          "fixed-upstream-example"
+        ],
+        "public_clause": "representing its action on the all-zero computational basis state",
+        "requirement_id": "input-action"
+      },
+      {
+        "alternatives": [
+          "canonical"
+        ],
+        "mutants": [
+          "reversed-wires"
+        ],
+        "public_clause": "little-endian computational-basis order",
+        "requirement_id": "basis-order"
+      }
+    ],
+    "hard/qiskitHumanEval/110": [
+      {
+        "alternatives": [
+          "equivalent-copies"
+        ],
+        "mutants": [
+          "empty-list"
+        ],
+        "public_clause": "list of exactly n QuantumCircuit objects",
+        "requirement_id": "length"
+      },
+      {
+        "alternatives": [
+          "different-syntax"
+        ],
+        "mutants": [
+          "identity-list"
+        ],
+        "public_clause": "must equal the original input's action",
+        "requirement_id": "action"
+      }
+    ],
+    "hard/qiskitHumanEval/26": [
+      {
+        "alternatives": [
+          "unmeasured"
+        ],
+        "mutants": [
+          "wrong-pair-unmeasured"
+        ],
+        "public_clause": "Bell state on qubits 0 and 1",
+        "requirement_id": "pair"
+      },
+      {
+        "alternatives": [
+          "readout"
+        ],
+        "mutants": [
+          "wrong-readout"
+        ],
+        "public_clause": "An optional single terminal readout measures qubit 0 into classical bit 0.",
+        "requirement_id": "readout"
+      }
+    ],
+    "hard/qiskitHumanEval/6": [
+      {
+        "alternatives": [
+          "x-preparation"
+        ],
+        "mutants": [
+          "fixed-width"
+        ],
+        "public_clause": "exactly num_qubits qubits",
+        "requirement_id": "requested-width"
+      },
+      {
+        "alternatives": [
+          "phase-conjugation"
+        ],
+        "mutants": [
+          "wrong-endian"
+        ],
+        "public_clause": "basis index 1 in Qiskit's little-endian ordering",
+        "requirement_id": "basis-order"
+      }
+    ],
+    "normal/qiskitHumanEval/0": [
+      {
+        "alternatives": [
+          "named-register"
+        ],
+        "mutants": [
+          "constant-three"
+        ],
+        "public_clause": "given int 'n_qubits'",
+        "requirement_id": "requested-width"
+      }
+    ],
+    "normal/qiskitHumanEval/11": [
+      {
+        "alternatives": [
+          "operator-column"
+        ],
+        "mutants": [
+          "fixed-upstream-example"
+        ],
+        "public_clause": "representing its action on the all-zero computational basis state",
+        "requirement_id": "input-action"
+      },
+      {
+        "alternatives": [
+          "canonical"
+        ],
+        "mutants": [
+          "reversed-wires"
+        ],
+        "public_clause": "little-endian computational-basis order",
+        "requirement_id": "basis-order"
+      }
+    ],
+    "normal/qiskitHumanEval/110": [
+      {
+        "alternatives": [
+          "equivalent-copies"
+        ],
+        "mutants": [
+          "empty-list"
+        ],
+        "public_clause": "list of exactly n QuantumCircuit objects",
+        "requirement_id": "length"
+      },
+      {
+        "alternatives": [
+          "different-syntax"
+        ],
+        "mutants": [
+          "identity-list"
+        ],
+        "public_clause": "must equal the original input's action",
+        "requirement_id": "action"
+      }
+    ],
+    "normal/qiskitHumanEval/26": [
+      {
+        "alternatives": [
+          "unmeasured"
+        ],
+        "mutants": [
+          "wrong-pair-unmeasured"
+        ],
+        "public_clause": "Bell state on qubits 0 and 1",
+        "requirement_id": "pair"
+      },
+      {
+        "alternatives": [
+          "readout"
+        ],
+        "mutants": [
+          "wrong-readout"
+        ],
+        "public_clause": "An optional single terminal readout measures qubit 0 into classical bit 0.",
+        "requirement_id": "readout"
+      }
+    ],
+    "normal/qiskitHumanEval/6": [
+      {
+        "alternatives": [
+          "x-preparation"
+        ],
+        "mutants": [
+          "fixed-width"
+        ],
+        "public_clause": "exactly num_qubits qubits",
+        "requirement_id": "requested-width"
+      },
+      {
+        "alternatives": [
+          "phase-conjugation"
+        ],
+        "mutants": [
+          "wrong-endian"
+        ],
+        "public_clause": "basis index 1 in Qiskit's little-endian ordering",
+        "requirement_id": "basis-order"
+      }
+    ]
+  }
+}

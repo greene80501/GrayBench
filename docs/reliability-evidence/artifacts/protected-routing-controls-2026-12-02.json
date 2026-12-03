@@ -1,0 +1,249 @@
+{
+  "audit_script_sha256": "5171aaccb3929d053a4031de4107d82db4d896f9d71ac0d18efd6c80f991080d",
+  "cards": 4,
+  "cards_without_controls_and_with_known_findings": 16,
+  "cards_without_controls_in_reconciled_packets": 176,
+  "control_log_sha256": "7602a95d3510d35e2770c9d459a0577a55252391c265b87b85a1ea522dfcbd42",
+  "control_plan_sha256": "915925e074231810db38b5253a95a022b0e3c003e6093ddd87504bef0a5c2861",
+  "current_source_cards": 36,
+  "current_source_controls": 246,
+  "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "findings_linked": 4,
+  "native_cross_check": {
+    "cases": {
+      "hard/147/fixed_prebuilt": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/147/reference": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/147/unchanged_control": {
+        "outcome": "fail",
+        "phase": "test",
+        "result_sha256": "cb5e1fc3e54dd5a1ac0dd5e8e6f7609296c56c7ca61dbe086e9727f4e3ceb746"
+      },
+      "hard/148/extra_gate_control": {
+        "outcome": "fail",
+        "phase": "test",
+        "result_sha256": "f539554a2d32d8aefb0e0e3309edb43d37418f112ebfb2aa4abf5538df4f007a"
+      },
+      "hard/148/moved_single_qubit_gate": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "hard/148/reference": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/147/fixed_prebuilt": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/147/reference": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/147/unchanged_control": {
+        "outcome": "fail",
+        "phase": "test",
+        "result_sha256": "cb5e1fc3e54dd5a1ac0dd5e8e6f7609296c56c7ca61dbe086e9727f4e3ceb746"
+      },
+      "normal/148/extra_gate_control": {
+        "outcome": "fail",
+        "phase": "test",
+        "result_sha256": "f539554a2d32d8aefb0e0e3309edb43d37418f112ebfb2aa4abf5538df4f007a"
+      },
+      "normal/148/moved_single_qubit_gate": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      },
+      "normal/148/reference": {
+        "outcome": "pass",
+        "phase": "test",
+        "result_sha256": "18e7fd28960d3b4c823c1222868feaa46076af5f4acdbddf78e608f04d5260cf"
+      }
+    },
+    "control_log_sha256": "3e0646adccda96638aa48b861337a99f1266091d7a27380a27e409471eb35619",
+    "engine_source_digest": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+    "executed_on": "Linux",
+    "plan_sha256": "d1083379ae3fe6eb02d2487942dbacab4e0f4fd9b87241b370dd9d16bd70bb7b",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "receipt_replayed_on": "Windows",
+    "receipt_sha256": "eb4f6eb176ab355f7ca15af2a2f140a156f227765b1ee8aeb0c072c3d20d60fd",
+    "schema": "graybench_native_routing_counterexample_diagnostic_v1"
+  },
+  "new_controls": 32,
+  "notes_sha256": "8dfcf9f5a03eed4ba1ca4eee36e1aaead42d19813356c46c84cd6f6bef82d4ae",
+  "outcomes": {
+    "fail": 18,
+    "pass": 14
+  },
+  "packet_files_verified": 19,
+  "packet_manifest_sha256": "14c174c3d6818c35a2f4cd028b410c47c3a903fa8277f301730d96a66071e0cf",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "receipt_sha256": "be1741cec5f43e03febf535ca7baa5d99900f331056a3e9328c3bdbd350d0513",
+  "requirement_links": 16,
+  "routing_fixture_source_sha256": "118ba473a7df25ca7fec36ee934171a017ea120a58804b13d9aac5e4709710c2",
+  "schema": "graybench_protected_routing_findings_v1",
+  "scope": "Authored Native and Protected diagnostics with each track's frozen prompts and interfaces",
+  "selected_witnesses": {
+    "hard/qiskitHumanEval/147/conjugated-x": {
+      "calls": 8,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/147/controlled-ry": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/147/discard-input-same-width": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/147/fixed-hadamards": {
+      "calls": 2,
+      "detail": "Incorrect controlled-Y action at spectator-x",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/147/nested-controlled-y": {
+      "calls": 8,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/147/wrong-global-phase": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/148/ignored-layout-metadata": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/148/reorder-disjoint": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/148/restore-placement": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "hard/qiskitHumanEval/148/wrong-angle": {
+      "calls": 4,
+      "detail": "Changed logical gate, parameters or order at wire-order",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/148/wrong-direction": {
+      "calls": 2,
+      "detail": "Wrong CX direction at reverse-direction",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/148/wrong-global-phase": {
+      "calls": 1,
+      "detail": "Incorrect logical operator at empty",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/148/wrong-same-wire-order": {
+      "calls": 4,
+      "detail": "Changed logical gate, parameters or order at wire-order",
+      "outcome": "fail"
+    },
+    "hard/qiskitHumanEval/148/wrong-spectator": {
+      "calls": 3,
+      "detail": "Unexpected logical gate at spectator",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/147/conjugated-x": {
+      "calls": 8,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/147/controlled-ry": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/147/discard-input-same-width": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/147/fixed-hadamards": {
+      "calls": 2,
+      "detail": "Incorrect controlled-Y action at spectator-x",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/147/nested-controlled-y": {
+      "calls": 8,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/147/wrong-global-phase": {
+      "calls": 1,
+      "detail": "Incorrect controlled-Y action at pinned-input",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/148/ignored-layout-metadata": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/148/reorder-disjoint": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/148/restore-placement": {
+      "calls": 11,
+      "detail": null,
+      "outcome": "pass"
+    },
+    "normal/qiskitHumanEval/148/wrong-angle": {
+      "calls": 4,
+      "detail": "Changed logical gate, parameters or order at wire-order",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/148/wrong-direction": {
+      "calls": 2,
+      "detail": "Wrong CX direction at reverse-direction",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/148/wrong-global-phase": {
+      "calls": 1,
+      "detail": "Incorrect logical operator at empty",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/148/wrong-same-wire-order": {
+      "calls": 4,
+      "detail": "Changed logical gate, parameters or order at wire-order",
+      "outcome": "fail"
+    },
+    "normal/qiskitHumanEval/148/wrong-spectator": {
+      "calls": 3,
+      "detail": "Unexpected logical gate at spectator",
+      "outcome": "fail"
+    }
+  },
+  "target_digest": "08eb17821006ff6770d9d6d85ca74dd0156be64d52ce97c512e08394f832c48d",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "witnesses_sha256": "c4cebd8bd581d0c9ab3c8cd559ad112f468c30d593124c4c995c1ae3c9b57763",
+  "worklist_sha256": "91a0741307949491283ff3868b072143778f89c0458f478957acc6624e24c495"
+}

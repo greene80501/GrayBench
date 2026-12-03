@@ -1,0 +1,226 @@
+{
+  "barrier_graph_prototypes": {
+    "barrier-graph": {
+      "graph_calls": 16,
+      "outcomes": [
+        [
+          "normal",
+          "manual-filter",
+          "pass",
+          "infrastructure_error",
+          "Nonstandard instruction graph is not implemented"
+        ],
+        [
+          "normal",
+          "removed-operations",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "normal",
+          "changed-phase",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "normal",
+          "changed-metadata",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "manual-filter",
+          "pass",
+          "infrastructure_error",
+          "Nonstandard instruction graph is not implemented"
+        ],
+        [
+          "hard",
+          "removed-operations",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "changed-phase",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "changed-metadata",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ]
+      ],
+      "plan_digest": "48bbdce2bcbcb66948481a6a2e3ae0b9874ee69d6891df105907ee2027c55407",
+      "verified_outcomes": 8
+    },
+    "barrier-graph-anchors": {
+      "graph_calls": 28,
+      "outcomes": [
+        [
+          "normal",
+          "manual-filter",
+          "pass",
+          "pass",
+          null
+        ],
+        [
+          "normal",
+          "removed-operations",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "normal",
+          "changed-phase",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "normal",
+          "changed-metadata",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "manual-filter",
+          "pass",
+          "pass",
+          null
+        ],
+        [
+          "hard",
+          "removed-operations",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "changed-phase",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ],
+        [
+          "hard",
+          "changed-metadata",
+          "fail",
+          "fail",
+          "Input circuit changed"
+        ]
+      ],
+      "plan_digest": "11ee02d3e2867ac24ae9610a611e5aee0081e6cfda88c9ebfeab63caefb050cb",
+      "verified_outcomes": 8
+    }
+  },
+  "barrier_v1_mutation_probe": {
+    "control_log_sha256": "7f50d4192da7742a4671bea7ebabcc529a2125842686fe87ab22dade1ad60071",
+    "controls": 4,
+    "matches": 2,
+    "outcomes": {
+      "hard/qiskitHumanEval/113": {
+        "pass": 1,
+        "unsupported": 1
+      },
+      "normal/qiskitHumanEval/113": {
+        "pass": 1,
+        "unsupported": 1
+      }
+    },
+    "plan_sha256": "cb16ac14321636f15f214b5b316aea5ad98ea88bc0dcaef4480b268329b6bc83",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "schema": "frozen-barrier-input-mutation-audit-v1",
+    "unexpected_outcomes": [
+      {
+        "actual": "unsupported",
+        "expected": "fail",
+        "task_key": "hard/qiskitHumanEval/113/clear-input"
+      },
+      {
+        "actual": "unsupported",
+        "expected": "fail",
+        "task_key": "normal/qiskitHumanEval/113/clear-input"
+      }
+    ]
+  },
+  "controls": {
+    "control_log_sha256": "6b1f7d0ba8041a713692d7d17ab1979befeca74340e59acc987059ed56d76d73",
+    "controls": 90,
+    "matches": 90,
+    "outcomes": {
+      "hard/qiskitHumanEval/113": {
+        "fail": 6,
+        "pass": 2
+      },
+      "hard/qiskitHumanEval/141": {
+        "fail": 6,
+        "pass": 4
+      },
+      "hard/qiskitHumanEval/149": {
+        "candidate_error": 1,
+        "fail": 4,
+        "pass": 2
+      },
+      "hard/qiskitHumanEval/150": {
+        "fail": 9,
+        "pass": 3
+      },
+      "hard/qiskitHumanEval/63": {
+        "candidate_error": 1,
+        "fail": 5,
+        "pass": 2
+      },
+      "normal/qiskitHumanEval/113": {
+        "fail": 6,
+        "pass": 2
+      },
+      "normal/qiskitHumanEval/141": {
+        "fail": 6,
+        "pass": 4
+      },
+      "normal/qiskitHumanEval/149": {
+        "candidate_error": 1,
+        "fail": 4,
+        "pass": 2
+      },
+      "normal/qiskitHumanEval/150": {
+        "fail": 9,
+        "pass": 3
+      },
+      "normal/qiskitHumanEval/63": {
+        "candidate_error": 1,
+        "fail": 5,
+        "pass": 2
+      }
+    },
+    "plan_sha256": "b22850da4501f8b48a799e1d8483efe801ebbc092fa5bee46e168c5e9450c27c",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "schema": "frozen-revised-task-controls-v1",
+    "unexpected_outcomes": []
+  },
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "replay_verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "requirements_sha256": "4532bc06afd4ba9a14306ac6f64d449dc6075cb9e392ab45d6016021c4d75a90",
+  "schema": "graybench_protected_recipe_mutation_audit_v1",
+  "source_digest": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3"
+}

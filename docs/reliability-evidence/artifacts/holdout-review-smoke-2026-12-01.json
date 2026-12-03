@@ -1,0 +1,38 @@
+{
+  "candidate_executions": 0,
+  "declared_protected_public_records": 286,
+  "fixture": "renamed public Qiskit task",
+  "local_rfc3161_fixture": {
+    "accuracy_microseconds": 1023456,
+    "imprint_sha256": "00684ce688e3619fdf75bb74204867207707742e19d764c4d3d6a0ca0f84edce",
+    "policy": "1.2.3.4.5",
+    "receipt_sha256": "b8571d90a6b654a9fc8e034dd9cccab7e7ac2a5f39e984f6d6a9270b80adc54f",
+    "scheme": "rfc3161-sha256",
+    "signed_utc_time": "2026-12-01T23:47:21+00:00",
+    "trusted_ca_sha256": "63c08e6762808c38b5962aa6eb9cfc8ce93a4041e7fe15c5e2bda429a48c2a41"
+  },
+  "notes_change_rejected": true,
+  "pinned_records": 302,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_holdout_review_smoke_v1",
+  "statement_sha256": "cf14cd9e78fa82f76475824fbebdb3013e27cd0d7eb6abdbb0750c6af3c40986",
+  "target": {
+    "engine_source_digest": "727501e1482d274d417e5cc15136c04aaa7ddb1a2fa447f1c49d5a8c283f65db",
+    "families": 1,
+    "flagged_pairs": 4,
+    "holdout_sha256": "91f6e012cd76802b0fd1f98a2a7d39efe1cb71c5a42b14939b535cf132bd6063",
+    "identity_overlaps": 0,
+    "method": "holdout-review-target-v1",
+    "publication_eligible": false,
+    "report_sha256": "1e79026439f20d42f6bc73c4f62b0fbc6a5bf9042b2c344430283afc0e277784",
+    "target_digest": "00684ce688e3619fdf75bb74204867207707742e19d764c4d3d6a0ca0f84edce"
+  },
+  "target_imprint_change_rejected": true,
+  "target_reproduced_on": [
+    "Linux",
+    "Windows"
+  ],
+  "windows_openssh_signed_status": "rejection_recorded",
+  "windows_signer_namespace": "graybench-holdout-review-v1@github.com"
+}

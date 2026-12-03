@@ -18,7 +18,7 @@ This secondary experiment was introduced after observing outdated imports in bas
 
 ## Attempts and generation settings
 
-Each task receives one returned generation, including refusals and empty or truncated answers. Only explicit rate-limit errors may be retried. Record provider response and actual request parameters. Default output cap is 16,384 tokens; this is a declared protocol choice, not a promise that every reasoning model has enough capacity. Report finish reasons and study alternative caps as separate, preregistered experiments. Never retry only the failures and report the best score.
+Each task receives one returned generation, including refusals and empty or truncated answers. New campaign plans freeze one dispatch per sample, and new native and protected run creation enforces that policy even if a setup file is edited. A rate limit is an operational failure under this policy; it does not authorize a second answer. This v2 methodology described retrying explicit rate-limit errors, while older development tracks can still carry a separately identified retry condition; those tracks are not publishable as native or protected scores. Record provider response and the client-submitted request bytes' digest and actual request parameters. This digest documents what GrayBench handed to HTTPX; it cannot prove what reached the provider. Default output cap is 16,384 tokens; this is a declared protocol choice, not a promise that every reasoning model has enough capacity. Report finish reasons and study alternative caps as separate, preregistered experiments. Never retry only the failures and report the best score.
 
 Temperature zero does not guarantee bitwise reproducibility. Some models require their own sampling settings; the actual request is authoritative. A reasoning model's internal token accounting may differ from another model's. Equal token limits are a compute-control convention, not equivalent reasoning capacity. Tools or agent systems such as GrayGate belong in a separately labeled track.
 
@@ -50,7 +50,7 @@ The 2026-09-13 Docker preflight passes all 143 offline references in each suite.
 - [Normal dataset](https://huggingface.co/datasets/Qiskit/qiskit_humaneval), revision `a0066805f7a15cb48e9d0cface2210056185be6d`.
 - [Hard dataset](https://huggingface.co/datasets/Qiskit/qiskit_humaneval_hard), revision `315e167a479d5c546565d7f9f8c63a644c84cb50`.
 - [Original QHE paper, version 1](https://arxiv.org/html/2406.14712v1): 101 tasks and greedy-decoding pass@1. Those published scores are not directly comparable with a modern 151-task run.
-- [IBM Qiskit Code Assistant evaluation table](https://quantum.cloud.ibm.com/docs/en/guides/qiskit-code-assistant): reports normal/hard scores and model-specific system prompts.
+- [IBM Qiskit Code Assistant evaluation table](https://qiskit.qotlabs.org/docs/guides/qiskit-code-assistant#available-models): reports normal/hard scores and model-specific system prompts.
 - [Google SDK migration](https://ai.google.dev/gemini-api/docs/migrate): supported `google-genai` client.
 
 Sources accessed 2026-09-13. Published numbers are comparison references, never targets used to tune the evaluator until a model achieves them.

@@ -1,0 +1,49 @@
+{
+  "candidate_executions": 0,
+  "cards_without_control_evidence_in_either_inventory": 210,
+  "cards_without_controls_and_with_known_findings": 50,
+  "current_inventory": "829300bdfc231d9cc220d49913b3e5266f91f35ee1684a3e8641128bb5d99551",
+  "current_source": "1328ce312e5b5aea20e00f9d27bf8f457c88e0b5719d824356d04fb010d42d6a",
+  "current_task113_controls": 22,
+  "current_task113_requirement_links": 14,
+  "independent_reviews": 0,
+  "offline_cards": 286,
+  "overlapping_controls_counted_once": 76,
+  "packet_manifest_sha256": {
+    "breadth": "743cb577eda4c34079a48e007f8c0fe80939696958cd9cc45eded6fe47bf4b72",
+    "current": "0ce2c7d08e2741a40a500b6de07994fc0156636b4dcddafec9b38ebe0f1a25c0",
+    "recipe_supplement": "fa1775b48816b5b1cc21a68e936b11f8094ea176f178889744a20d6b694c0184",
+    "values": "67a732a247bd804371fc00c661b275d13a31d22833ae1de342ac9e6cd51e09f4"
+  },
+  "predecessor_controlled_cards": 76,
+  "predecessor_controlled_cards_with_matching_inputs": 74,
+  "predecessor_controls": 802,
+  "predecessor_controls_superseded_for_task113": 20,
+  "predecessor_controls_with_matching_inputs": 782,
+  "predecessor_inventory": "5f7b27a42e2631169191c8e5657c95312748e0a8ee13a105e60c306dc28cc233",
+  "predecessor_source": "61be7fd93c03eb58a2c62ed2a32120e592799b53abf1e9e74f2c9963633dd7c3",
+  "predecessor_unsigned_requirement_links": 358,
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "qualification": {
+    "changed_engine_package_files": [
+      "evaluation_recipes.py",
+      "oracle_review.py"
+    ],
+    "changed_recipe_cards": [
+      "hard/qiskitHumanEval/113",
+      "normal/qiskitHumanEval/113"
+    ],
+    "identical_value_cards": 24,
+    "pinned_public_task_records": 302,
+    "recipe_projection_digest": "db8644706c8c7086b4529c5a3fb3a88e811df9211611388fcdda6fe77fda4ea5",
+    "unchanged_recipe_execution_projections": 260,
+    "value_judge_and_cases_sha256": "7fb4897dd2539d6f0381b4e9770feebe6fef14f32f418e005d521768a0fe9b74"
+  },
+  "schema": "graybench_protected_task113_transition_evidence_v1",
+  "verified_on": [
+    "Linux",
+    "Windows"
+  ],
+  "worklist_sha256": "f85d1e6e44c1c8738c3168f30b6f09f1f964b2ac4bb50630e3440ec41d2fd45f"
+}

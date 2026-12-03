@@ -1,0 +1,21 @@
+{
+  "broken_image_id": "sha256:d46256d3f173e3498da1426fca049c4a62f2a9363cff0e3c64914650c03410d9",
+  "broken_passes": 0,
+  "cases": 5,
+  "cases_sha256": "3ed1bf86072b5eea8dd7425c071a7a785183c5ff760557803c1af45c21a1cadb",
+  "healthy_image_id": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "healthy_passes": 5,
+  "image_control_sha256": "0514b96ab48f056beaf829d683090f472a17fe2a4c16705abbe9816bcc43941e",
+  "matches_published_error": 5,
+  "model": "gemini-3.6-flash",
+  "package_inventories_and_versions_identical": true,
+  "plan_sha256": "6c986168094e7fda4e1ddbcabbefdd43866af11c1d4afc219a39c06b9b488554",
+  "provider_calls": 0,
+  "publication_eligible": false,
+  "runtime_tests_passed": 5,
+  "source_manifest_sha256": "2cf5133a9d82378855cd0a82b6c88809e9a0ca8f2bb02108daa50c15e2d9dee1",
+  "source_revision": "1c4a349094524b15e99171fa57c10a05d09e3f71",
+  "suite": "hard",
+  "task_id": "qiskitHumanEval/94",
+  "worker_sha256": "9f715c58752c9f8631a19a429b43ba344fa3e042d1a008240bfc86e371ac599e"
+}

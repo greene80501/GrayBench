@@ -1,0 +1,24 @@
+{
+  "schema": "graybench_oracle_fourier_frozen_controls_v1",
+  "engine_source_digest": "e856996da2e3870bd173e36e93b104d8e180b526c2daad9cd0391f2d1ba20abc",
+  "cards": 10,
+  "planned_clauses": 40,
+  "plan_sha256": "ff97884f554b5634560289502197a78efec01da132fe0a20c5a75e691e3451e9",
+  "host_graph_diagnostic": {
+    "controls": 60,
+    "outcomes": {
+      "fail": 40,
+      "pass": 20
+    },
+    "unexpected": []
+  },
+  "cross_platform_plan_check": {
+    "windows_reproduced_linux_plan_bytes": true,
+    "rejected_changed_plan_digest": true,
+    "existing_circuit_plan_controls": 32
+  },
+  "isolated_execution_pending": true,
+  "independent_review_pending": true,
+  "provider_requests": 0,
+  "publication_eligible": false
+}
