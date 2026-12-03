@@ -152,3 +152,28 @@ the final review packet, the Task 51 target, the requirement map and the
 control log to reproduce the unsigned notes.
 [Qualification script](qualify_task51_recipe_controls.py) ·
 [Recipe review procedure](signed-admission-reviews.md#link-known-findings-to-the-verified-controls)
+
+
+## Effect on the full Protected roster
+
+The Task 51 registry change gives the recipe judges new source hashes.
+The roster audit checked both private archive digests, compared the
+engine file inventories and verified that the only module change adds
+the two findings to the current registry. A negative check rejected an
+unrelated function edit.
+
+All 262 recipe judges retained identical execution inputs and trusted
+payloads after removing the source stamp for comparison. All 24
+structured-value judges and case rosters matched exactly. The transition
+worklist records fresh controls for both Task 51 cards and retained
+controls with matching execution inputs for the other 284 offline cards.
+The earlier evidence retains its original source and verdicts. The
+worklist describes targeted evidence for review. Scoring admission still
+requires independent reviews and resolution of the relevant findings.
+
+Run the transition verifier with the previous complete review ZIP, the
+Task 51 review archive, the exact `datasets.py` bytes from commits
+`d610857` and `e2c29dd`, and an empty output directory. Using
+`--check` reproduced the same receipt and worklist on Linux and Windows.
+[Transition receipt](artifacts/task51-protected-roster-transition-2026-12-03.json)
+· [Transition verifier](reconcile_task51_protected_transition.py)
