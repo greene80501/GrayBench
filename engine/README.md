@@ -701,9 +701,11 @@ uv run graybench native-step LEDGER.sqlite RUN_ID CACHE
 uv run graybench summary LEDGER.sqlite RUN_ID
 ```
 
-The default `raw_or_single_python_fence_v1` extraction accepts a raw normal
-function-body suffix or a complete replacement function (and one Python code
-fence). For a **normal-suite exact prompt suffix** condition, add
+New Native CLI plans default to `unique_entrypoint_fence_v7` for both suites.
+It accepts Python source, a Normal function-body suffix, or a fenced answer
+with an unambiguous entry point. To reproduce the earlier CLI default, pass
+`--extraction raw_or_single_python_fence_v1` explicitly. For a **normal-suite
+exact prompt suffix** condition, add
 `--extraction exact_prompt_suffix_v1` to `native-plan`. That condition
 concatenates the public prompt and raw response without choosing a code block
 or replacing the prefix. Valid top-level helpers and replacement definitions
