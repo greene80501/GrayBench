@@ -63,3 +63,37 @@ receipt chain and may observe different sampled counts.
 python -IB audit_native_sampling_sources.py CACHE artifacts/native-sampling-audit-2026-12-03/sampling-census.json --check
 python -IB repeat_native_bell_histogram.py verify RECEIPTS --plan-sha256 b1d5a366a4eee0565f6a449a5c0df9148226b6ecc07d2ca7842f793ec69e8cb4
 ```
+
+
+## Admission and Protected verification
+
+The current admission registry records Task 28's unseeded rounding and
+phase-blindness findings, plus Task 96's fidelity equality finding,
+on both Normal and Hard cards. The inventory migration changed only
+those four cards. The earlier 302-card snapshot still verifies under
+its frozen registry. The current audited snapshot requires explicit
+resolution of the six new finding-to-card entries.
+[Inventory migration](artifacts/native-sampling-audit-2026-12-03/admission-migration.json)
+
+| Protected task | Accepted controls per suite | Rejected controls per suite |
+| --- | --- | --- |
+| 28 | Statevector probabilities and exact parity ratios with independently scaled series | Repeated Z histograms across all bases, biased histogram heights |
+| 96 | Exact histogram decoding and a bitstring-based decoder with equivalent Bell preparation | Incorrect Bell phase, a one-count change in the noisy histogram |
+
+For Task 96, both original-preparation controls returned the exact
+histogram used in the Native equality witness. Protected accepted this
+histogram by matching its trusted sample. The equivalent reversed-wire
+preparation produced different counts after transpilation and also
+passed when its decoder returned the actual observed histogram.
+[Protected control receipt](artifacts/native-sampling-audit-2026-12-03/protected-review.json)
+
+The unsigned review packet binds eight public clauses and six finding
+links to the sixteen isolated controls. Windows reproduced the Linux
+target notes from the private packet and rejected a missing finding
+link. The source transition audit verified matching execution inputs
+for all 262 Protected recipe judges and matching case rosters for
+all 24 structured-value judges. This verification used zero hosted
+model requests and zero real quantum jobs. Independent review remains
+open.
+[Requirement map](artifacts/native-sampling-audit-2026-12-03/finding-requirements.json) Â·
+[Reproduction script](qualify_bell_sampling_findings.py)
