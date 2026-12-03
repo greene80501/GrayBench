@@ -125,8 +125,9 @@ reviews. An empty structural checklist is not external verification;
 
 ## One-task Ollama run
 
-This walkthrough sends one answer request for Native Hard Task 0, then verifies its
-ledger in a separate directory. Use Bash from `engine/` after the locked install
+This walkthrough sends one answer request for Native Normal Task 0, then verifies
+its ledger in a separate directory. Set `GRAYBENCH_SUITE=hard` before the first
+block to exercise Hard. Use Bash from `engine/` after the locked install
 and dataset inventory above. The [evaluator build guide](runtime/README.md) supplies
 the image ID. The [model spec](examples/ollama-qwen3-8b.json) expects
 `qwen3:8b` on Ollama at `http://localhost:11434`. If Ollama uses a different
@@ -136,28 +137,30 @@ endpoint, pass a local copy of the model spec with that URL to `native-plan`.
 image_id=sha256:REPLACE_WITH_INSPECTED_IMAGE_ID
 cache=../data/datasets
 run_dir=$(mktemp -d)
+suite=${GRAYBENCH_SUITE:-normal}
+task_key="$suite/qiskitHumanEval/0"
 
 gb() {
   uv run --locked --extra dataset --extra qiskit graybench "$@"
 }
 
 gb native-plan examples/ollama-qwen3-8b.json "$cache" "$run_dir/setup.json" \
-  --name ollama-smoke --label 'One Native Hard task' --suite hard \
-  --population custom_development --task hard/qiskitHumanEval/0 --repeats 1 \
-  --image "$image_id" --extraction unique_entrypoint_fence_v6 \
+  --name ollama-smoke --label "One Native $suite task" --suite "$suite" \
+  --population custom_development --task "$task_key" --repeats 1 \
+  --image "$image_id" --extraction unique_entrypoint_fence_v7 \
   --exception-policy test_exception_is_failure_v1
 
-cat > "$run_dir/controls.json" <<'JSON'
+cat > "$run_dir/controls.json" <<JSON
 [
   {
     "case_id": "requested-width",
-    "task_key": "hard/qiskitHumanEval/0",
+    "task_key": "$task_key",
     "expected": "pass",
     "completion": "from qiskit import QuantumCircuit\ndef create_quantum_circuit(n_qubits):\n    return QuantumCircuit(n_qubits)\n"
   },
   {
     "case_id": "zero-width",
-    "task_key": "hard/qiskitHumanEval/0",
+    "task_key": "$task_key",
     "expected": "fail",
     "completion": "from qiskit import QuantumCircuit\ndef create_quantum_circuit(n_qubits):\n    return QuantumCircuit(0)\n"
   }
@@ -196,9 +199,7 @@ gb ledger-bundle-verify "$run_dir/bundle" --expected-manifest-digest "$bundle_di
 
 The summary reports the outcome and coverage for this one development task.
 For a larger experiment, use the [full-suite and paired-run setup](../README.md).
-The current v6 walkthrough ran end to end on local Ollama. Windows and
-Linux verified the exported bundle against its recorded manifest digest.
-[Walkthrough evidence](../docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#version-6-walkthrough)
+[Walkthrough evidence](../docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#version-7-chat-walkthrough)
 
 ## Run a provider batch
 
