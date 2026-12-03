@@ -68,3 +68,50 @@ zero generation attempts. All 206 prior provider request paths and
 bodies matched their previous bytes. Docker isolation and release
 admission remain pending.
 [Development condition map](../../engine/examples/qhe-protected-development-conditions.json)
+
+## Fresh-container Task 51 calibration
+
+On December 3, 2026, a frozen 740-trial schedule reused the authored Qwen
+baseline references. The wrong control changed only the conditional receiver
+Z correction to identity. All trials ran in fresh local Docker sandboxes
+with zero model requests.
+
+| Judge | Suite | Correct reference accepted | Incorrect control accepted |
+| --- | --- | ---: | ---: |
+| Pinned Native | Normal | 300/300 | 30/30 |
+| Pinned Native | Hard | 299/300 | 30/30 |
+| Protected channel check | Normal | 20/20 | 0/20 |
+| Protected channel check | Hard | 20/20 | 0/20 |
+
+Native checks output counts in the computational basis, where the missing
+Z correction changes phase without changing the measured probabilities.
+The protected channel check rejected all 40 incorrect controls on the
+channel criterion. Native Hard recorded one generic upstream assertion
+failure on the correct reference. The separate initial Native Normal Qwen
+gate also recorded a reference failure. Under independent fair shots, the
+unseeded 1,024-shot Hadamard count check has about a 0.128% probability
+of falling outside its acceptance range. The generic failure messages
+do not locate the exact assertions that fired.
+
+The calibration used evaluator image
+`sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac`
+with Python 3.12.14 and Qiskit 2.4.2. A separate verifier validated the
+same 740 receipts on Linux and Windows. The executions used one local
+Docker host. The collector's embedded verifier stopped on the Protected
+receipt layout after writing all scheduled trials.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Frozen trial plan | `84a5f39dcf902a2272433097b505d816781a792b5352908a11077622ad9a4a0c` |
+| Final receipt in the chain | `9875923aaa9a5eb23c33285c097beabaed4d890c5f50d9596873db9c95c5ec05` |
+| Receipt archive | `bfe30b106b4582af5b1f7ef0ae3510719c839c6c6f37dd765b8cb834960aefe1` |
+
+The current admission registry records both findings on the Normal and
+Hard task cards. Refresh earlier inventories with
+`graybench admission-refresh-findings OLD_INVENTORY CACHE NEW_INVENTORY`
+for current review. The new findings require explicit resolution before
+admission. Historical score and control records bind their own versions.
+Fresh Protected controls on the registration change reproduced all four
+expected outcomes. Only the source provenance fields changed in the judge
+manifests.
+[Finding registry and migration](admission-control-audit.md#frozen-findings-and-task-62) · [Verified migration of the 302-card inventory](artifacts/task51-admission-2026-12-03.json)
