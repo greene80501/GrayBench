@@ -75,6 +75,30 @@ conditional roster-only range. The Hard result is inside it. A
 matched reproduction requires IBM's evaluation configuration or per-task
 answers and verdicts.
 
+## Legacy CLI extraction comparison
+
+The former Native CLI default used `raw_or_single_python_fence_v1`. A
+static audit compared it with `unique_entrypoint_fence_v7` on the same
+850 saved answers, including both full IBM Qwen suites. The audit
+reproduced the archived v7 extraction methods and candidate code hashes
+and made zero model requests or candidate executions.
+
+| Saved-answer cohort | Returned answers | Legacy compilable | Chat v7 compilable | Recorded v7 passes among newly compilable answers |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-4o mini Native Normal | 429 | 367 | 426 | 11 |
+| Gemini 3.8 Flash Native Normal | 135 | 122 | 133 | 9 |
+| IBM Qwen Native Normal | 143 | 134 | 140 | 0 |
+| IBM Qwen Native Hard | 143 | 131 | 132 | 0 |
+
+Both rules produced byte-identical code for all 754 answers that compiled
+under both. The 77 additional compilable programs came from earlier
+extraction rejections. Twenty passed in the recorded v7 judgments.
+Compilation measures whether a candidate can proceed to judging.
+The original benchmark scores retain their recorded policies.
+New `native-plan` invocations default to v7 in both suites and still
+accept explicit legacy and literal-suffix selections.
+[Assembly audit summary](artifacts/native-cli-extraction-audit-2026-12-03.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
