@@ -18,3 +18,6 @@ IBM retired **ibm_brisbane** on November 3, 2025. The two Task 122 references an
 These are canonical-reference diagnostics. The standard development denominator is 143 offline tasks per suite. Linux and Windows both verified the recorded result chains. The machine-readable receipt records the exact task IDs, environment, and verified log digests.
 
 [Machine-readable receipt](artifacts/native-external-service-diagnostic-2026-12-03.json)
+
+A follow-up tested the function contracts for Tasks 97 and 98 on two pinned
+backend snapshots using both SDK backend types. [Offline snapshot calibration](native-backend-snapshot-calibration-2026-12-03.md)
