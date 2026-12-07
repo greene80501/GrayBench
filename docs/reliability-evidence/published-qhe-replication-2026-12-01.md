@@ -591,6 +591,29 @@ reported scores still use the original Native test.
 [Cardinality diagnostic](artifacts/fable-5-1-task138-cardinality-diagnostic-2026-12-07.json) ·
 [Task 138 oracle review](task137-138-density-oracle-review.md)
 
+## Claude Fable 5.1 on matched Hard tasks
+
+The published prompt and entry point match 133 of the 143 offline Hard
+tasks. The paper recorded **409/665 passes (61.50%)** on the five saved
+answers per matched task. GrayBench recorded **438/665 (65.86%)** on the
+same answers, a difference of **4.36 percentage points**. The replay resumed
+from its validated evidence prefix after the Linux host restarted. Windows
+independently verified the complete evidence. The replay made zero model
+requests.
+[Matched Hard replay receipt](artifacts/published-fable-5-1-matched-hard-2026-12-07.json)
+
+| Relationship between released and pinned tests | Answers | Published passes | GrayBench passes | Gained passes | Lost passes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Identical test bytes | 55 | 33 | 33 | 0 | 0 |
+| Only assertion messages differ in the parsed test source | 555 | 354 | 378 | 39 | 15 |
+| Other changes in the parsed test source | 55 | 22 | 27 | 10 | 5 |
+
+All 55 verdicts agreed on tasks with identical test bytes. Of the 69
+disagreements, 54 occurred where the tests' parsed source differed only
+in assertion message expressions. This comparison measures agreement on
+saved answers and leaves the contribution of the historical SDK, code
+assembly, and runner unresolved.
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)

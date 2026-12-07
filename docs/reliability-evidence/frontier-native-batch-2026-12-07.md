@@ -33,6 +33,17 @@ is 3.22 percentage points. The paper used a different model revision, five
 samples per task, an added generation prompt, and a historical evaluator.
 [Published score audit](external-baseline-comparability.md#published-scores-on-the-offline-task-ids)
 
+## GPT-6.2 Astra Normal
+
+**122/143 passed (85.31%).** All 143 Responses Batch answers completed
+under the same model ID and requested settings as Hard. Twenty-one
+answers failed during testing, including 14 assertion failures. The
+grader recorded zero candidate-format errors. The final reference
+checks resumed from validated checkpoints after the Linux host
+restarted. All 286 opening and 286 closing controls passed, and Windows
+reproduced the sealed Linux report.
+[Normal receipt](artifacts/frontier-native-astra-normal-2026-12-07.json)
+
 ## Claude Fable 5.2
 
 | Suite | Pass@1 | Test failures | Candidate errors |
@@ -63,3 +74,35 @@ models passed 94 tasks. Astra alone passed seven, Fable alone passed 17, and
 neither passed 25. These are observed counts for one answer per model per task.
 The task-to-prompt digest map has SHA-256
 `3c598040c967ae235cea973ed4c247f2b47f2b2e7d18d2865f6cd9ab96dd02e9`.
+
+The two Normal batches also used identical user prompt text. Both models
+passed 122 tasks, Fable alone passed nine, and neither passed 12.
+The Normal task-to-prompt digest map has SHA-256
+`3cb935a9279fe12dcf8c840ff567354972338c5a61d0a60423c49d41b6c16b28`.
+
+## Gemini 4 Carbon Hard saved-answer replay
+
+Google completed the original Hard batch with all 143 answers under
+`gemini-4-carbon`. GrayBench's frozen capture limit was 16,777,216 bytes.
+Google returned 22,281,974 bytes in the inline result, leaving the original
+ledger without a terminal capture. A separate bounded read of the same job
+recovered the result and matched all 143 response keys to the registered
+requests. It made zero new generation calls.
+
+The pinned Native evaluator passed **97/143 (67.83%)** in the saved-answer
+replay. The 115 responses with `STOP` yielded 97 passes and 18 test failures.
+All 28 responses with `MAX_TOKENS` had empty final answer text and produced
+candidate-format errors.
+GrayBench requested high thinking and a 32,768-token output cap. The replay
+keeps all 143 tasks in the denominator.
+
+Linux executed the saved answers and Windows independently verified the
+replay evidence. The original batch passed its opening reference checks
+and remains unsealed. The replay is development evidence under the frozen
+evaluator and carries a separate evidence record.
+[Recovery and replay receipt](artifacts/frontier-native-carbon-hard-retrieved-replay-2026-12-07.json)
+
+Future inline campaigns can freeze smaller shards with
+`--max-items-per-job` and a larger capture ceiling with
+`--max-response-bytes`, up to 64 MiB. Both settings belong to the batch
+protocol, so the original registration retains its original limit.
