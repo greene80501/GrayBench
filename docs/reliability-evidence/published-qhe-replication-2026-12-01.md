@@ -580,6 +580,17 @@ five for returning 100 density matrices where it expected 10. Those two
 tasks have identical test bytes across the releases. The historical cause
 of the Task 138 verdicts remains unresolved.
 
+Task 138's prompt gives no list length. Its Native test requires exactly ten
+matrices at three tolerances. A paired diagnostic reran all five saved
+answers with the original test and with only the length check changed to
+require a nonempty list. All five failed the original test, returning 98
+or 100 matrices where ten were expected. With the diagnostic check, one
+answer passed and four returned an empty list at a tested tolerance. The
+diagnostic used the same pinned sandbox and made zero model requests. The
+reported scores still use the original Native test.
+[Cardinality diagnostic](artifacts/fable-5-1-task138-cardinality-diagnostic-2026-12-07.json) ·
+[Task 138 oracle review](task137-138-density-oracle-review.md)
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
