@@ -119,3 +119,20 @@ matched the original, as did the evaluator and planned reference controls.
 The environment receipt recorded a new observation timestamp. This check
 created no provider jobs.
 [Transport preflight receipt](artifacts/frontier-native-carbon-hard-transport-preflight-2026-12-07.json)
+
+### Hard verdicts by Gemini finish reason
+
+All three Hard batches sent the same 143 user prompts and used the same
+Native evaluator configuration. Google reported 32,765–32,771 thought tokens
+for the 28 responses that reached the cap. Astra or Fable passed 20 of
+these tasks, and both passed 11. [Google's usage fields](https://aistudio.google.com/api-reference/generate-content)
+
+| Gemini finish reason | Tasks | Astra passes | Fable passes | Gemini replay passes |
+| --- | ---: | ---: | ---: | ---: |
+| `STOP` | 115 | 87 | 94 | 97 |
+| `MAX_TOKENS` | 28 | 14 | 17 | 0 |
+| Full roster | 143 | 101 | 111 | 97 |
+
+The 115-task subset is determined by Gemini's finish reason. The reported
+scores use the full roster. This diagnostic made zero model requests.
+[Matched outcomes and token usage ranges](artifacts/frontier-native-hard-token-cap-diagnostic-2026-12-07.json)
