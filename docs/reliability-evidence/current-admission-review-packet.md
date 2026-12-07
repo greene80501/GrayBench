@@ -462,6 +462,22 @@ public requirements and four documented findings. The packet contains
 with documented findings are Task 62 in Normal and Hard.
 [Position and coverage receipt](artifacts/protected-position-and-equator-controls-2026-12-02.json)
 
+### Consolidated Protected runner
+
+Linux reran 46 retained controls on Tasks 1, 14, 114 and 115 in both
+suites using the exact consolidated engine. All 16 expected passes and
+30 expected failures matched. Linux and Windows rebuilt the 13-file
+review packet with the same bytes. The packet covers 286 offline cards
+and records eight with controls bound to the consolidated source.
+
+The prior integrated packet and this packet use the same routed public
+contracts. Their trusted recipe payloads changed on Tasks 1 and 114 in
+both suites. Another 228 recipe manifests changed only in the recorded
+graph RPC and worker file hashes after excluding the shared engine source
+stamp. Those hashes bind each verdict to the runner used for execution.
+Independent review remains pending.
+[Consolidated controls and packet verification](artifacts/consolidated-protected-review-controls-2026-12-07.json)
+
 ## Reproduction
 
 The two full offline plans account for 286 tasks and 16 external-service

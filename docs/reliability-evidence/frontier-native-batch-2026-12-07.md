@@ -106,3 +106,10 @@ Future inline campaigns can freeze smaller shards with
 `--max-items-per-job` and a larger capture ceiling with
 `--max-response-bytes`, up to 64 MiB. Both settings belong to the batch
 protocol, so the original registration retains its original limit.
+
+An offline registration verified three shards of 48, 48 and 47 with a
+32 MiB capture ceiling per shard. All 143 request bodies and digests
+matched the original, as did the evaluator and planned reference controls.
+The environment receipt recorded a new observation timestamp. This check
+created no provider jobs.
+[Transport preflight receipt](artifacts/frontier-native-carbon-hard-transport-preflight-2026-12-07.json)
