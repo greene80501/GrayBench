@@ -99,6 +99,43 @@ New `native-plan` invocations default to v7 in both suites and still
 accept explicit legacy and literal-suffix selections.
 [Assembly audit summary](artifacts/native-cli-extraction-audit-2026-12-03.json)
 
+## Saved-answer correctness audit
+
+A separate diagnostic checked 15 of Qwen's 59 recorded Native Normal
+passes. It selected task IDs with documented test gaps and froze a check
+of an explicit original prompt requirement for each. Fourteen answers
+passed the selected checks after calibration. Task 0 failed on the valid
+input `n_qubits=1` in two fresh sandboxes. The answer applies a wrap-around
+CX whose control and target are the same at width one. The archived verdict
+and the fresh upstream replay both passed. The initial Task 114 negative
+control retained node 7 in the graph, so the check accepted it and
+calibration was incomplete. A separate follow-up used a graph with node 7
+missing. The corrected control failed and the saved Qwen answer passed.
+[Audit receipt](artifacts/qwen-normal-contract-audit-2026-12-03/summary.json) ·
+[Task 114 prior graph diagnostic](task114-graph-review.md)
+
+The audit confirms one missed failure, a difference of one answer out of
+143. That finding accounts for at most 0.70 percentage points of the
+observed 6.16-point Normal gap if the paired conditions are comparable.
+It cannot establish IBM's grading for the task. The Native score remains
+the result under the pinned upstream tests. The other 44 Native passes
+were outside this audit, and the selected checks cover finite inputs.
+No model calls were made.
+
+To rerun either phase, copy its frozen rules into a fresh audit directory as
+`frozen-checks.json`. Run the driver in the archived Qwen engine environment
+with the pinned image available in local Docker. `SOURCE` is the archived
+full-Normal run directory containing `setup.json` and `bundle/`. `CACHE` is
+the pinned dataset cache.
+
+```sh
+python -IB docs/reliability-evidence/audit_qwen_normal_contracts.py "$AUDIT" "$SOURCE" "$CACHE"
+```
+
+[Audit driver](audit_qwen_normal_contracts.py) ·
+[Initial rules](artifacts/qwen-normal-contract-audit-2026-12-03/initial-checks.json) ·
+[Follow-up rules](artifacts/qwen-normal-contract-audit-2026-12-03/follow-up-checks.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
