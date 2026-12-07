@@ -114,6 +114,54 @@ the same baseline audit as the earlier papers. GrayBench's current
 `gemini-3.8-flash` development plans use a different model, 143 tasks, and
 three samples per task. The reported percentages are contextual references.
 
+### Published scores on the offline task IDs
+
+The 35 pinned public result files reproduce all 30 Standard and Hard pass@1
+values in Table 2. Twenty-seven cells match one file. Granite Hard and both
+Fable 5.1 cells match several files with identical per-task pass flags.
+The offline columns recompute each published score using the 143 task IDs in
+GrayBench’s frontier runs and all five recorded answers per retained task.
+[Paper results](https://arxiv.org/html/2610.28678v1#S4.T2) ·
+[Pinned released results](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71/data/results) ·
+[Run identities and counts](artifacts/quantum-leap-offline-roster-2026-12-07.json)
+
+| Published model | Standard, 151 | Standard, 143 | Hard, 151 | Hard, 143 |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-6 Astra | 98.7% | 99.30% | 63.8% | 67.41% |
+| Gemini 3.1 Pro Preview | 97.6% | 98.18% | 58.1% | 61.40% |
+| Claude Fable 5.1 | 70.7% | 74.69% | 56.0% | 59.16% |
+| Claude Opus 4.6 | 71.7% | 75.66% | 44.1% | 46.57% |
+| Gemini 3.6 Flash | 64.0% | 67.55% | 40.8% | 43.08% |
+| Gemini 3 Flash | 62.8% | 66.29% | 32.6% | 34.41% |
+| GPT-5 | 46.5% | 49.09% | 24.1% | 25.45% |
+| Muse-Glimmer-30B | 95.1% | 95.52% | 28.3% | 29.93% |
+| Mistral-Qiskit | 67.2% | 70.91% | 23.4% | 24.76% |
+| Qwen-Qiskit | 53.8% | 56.78% | 22.3% | 23.50% |
+| Granite-Qiskit | 20.5% | 21.40% | 11.4% | 12.03% |
+| Quantum RAG | 41.3% | 43.64% | 8.5% | 8.95% |
+| Mistral-7B | 9.4% | 9.79% | 0.4% | 0.42% |
+| Gemma-3-4B | 65.2% | 68.81% | 0.1% | 0.14% |
+| LLaMA-3.1-8B | 5.7% | 6.01% | 0.1% | 0.14% |
+
+The eight omitted Hard tasks account for 600 responses across the 15 models.
+The released evaluator marked every one as non-passing. For example, GPT-6
+Astra has 482 Hard passes in both columns. The denominator changes from
+755 to 715. The 143-ID table controls for those omissions while retaining the
+paper’s model versions, prompts, tests, runtime, and sampling. The task
+alignment audit found exact prompt text and entry-point agreement for 127
+Normal and 133 Hard offline IDs. The paper also added a generation wrapper.
+[Task alignment](published-qhe-replication-2026-12-01.md#alignment-with-graybenchs-pinned-task-revisions) ·
+[Prompt and decoding details](https://arxiv.org/html/2610.28678v1#A1.SS1)
+
+To verify the receipt, run this from `engine/` with the locked environment.
+The command caches public artifacts by Git blob identifier and checks each
+file’s bytes before counting verdicts.
+
+```sh
+uv run --locked python ../docs/reliability-evidence/audit_quantum_leap_roster.py \
+  CACHE ../docs/reliability-evidence/artifacts/quantum-leap-offline-roster-2026-12-07.json --check
+```
+
 ## Public-release drift check
 
 The upstream repository's [first public release, `0.1.0`](https://github.com/qiskit-community/qiskit-human-eval/releases/tag/0.1.0),
