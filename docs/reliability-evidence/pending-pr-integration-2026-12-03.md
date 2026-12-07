@@ -98,3 +98,15 @@ and JUnit digests. The two Batch fixture tests used recorded protocol data and
 made zero hosted model requests. They verified scoring and offline replay
 through both task tracks.
 [Full regression receipt](artifacts/integrated-full-regression-2026-12-03.json)
+
+## Consolidated review with both Protected judge fixes
+
+The consolidated review branch combines the earlier integration with the
+Task 1 and Task 114 return-handling fixes. Its engine tree is
+`df9aee4c4f53aee50d904f1554ddddff26408dcd`. The targeted Windows suite
+ran on Python 3.12.14 and recorded **404 passes, 96 skips, and zero failures**.
+It covers the provider adapters, Batch workflow, extraction policies,
+saved-answer replay, and Protected return-contract planning. Ninety-four
+skips require evaluator images or Docker fixtures. The full Linux regression
+for this same engine tree is underway.
+[Windows test list and results](artifacts/consolidated-windows-2026-12-07.json)

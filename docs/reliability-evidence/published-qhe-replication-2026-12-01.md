@@ -556,6 +556,30 @@ reaching the tests and eight passed. The worker, candidate code and
 test bytes stayed fixed across both runtime conditions.
 [SDK version replay](artifacts/native-loading-sdk-replay-2026-12-01/README.md)
 
+## Claude Fable 5.1 on matched Normal tasks
+
+The published export contains five saved code answers for each of 127
+offline Normal tasks whose public prompt text and entry point match the
+GrayBench dataset. The paper recorded **494/635 passes (77.80%)** on those
+answers. GrayBench’s pinned Native evaluator recorded **539/635 (84.88%)**.
+Linux executed the saved code and Windows reproduced the report from the
+archived evidence. This replay made zero model requests.
+[Matched replay and test-source receipt](artifacts/published-fable-5-1-matched-normal-2026-12-07.json)
+
+| Relationship between released and pinned tests | Answers | Published passes | GrayBench passes | Gained passes | Lost passes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Identical test bytes | 55 | 45 | 45 | 5 | 5 |
+| Only assertion messages differ in the parsed test source | 540 | 409 | 464 | 115 | 60 |
+| Other changes in the parsed test source | 40 | 40 | 30 | 0 | 10 |
+
+The matching counts in the first row conceal ten verdict changes. The five
+published Task 96 answers logged a missing `qiskit_ibm_runtime` import, then
+passed in GrayBench's pinned environment. The five Task 138 answers were
+recorded as passes in the released outcomes. The pinned test rejected all
+five for returning 100 density matrices where it expected 10. Those two
+tasks have identical test bytes across the releases. The historical cause
+of the Task 138 verdicts remains unresolved.
+
 ## Reproduce the audit
 
 The [summary](artifacts/published-qhe-replication-2026-12-01/summary.json)
