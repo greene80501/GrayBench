@@ -75,6 +75,7 @@ reviewer packet to the same `engine` Git tree.
 
 | Verified check | Result |
 | --- | --- |
+| Full Linux regression | 4,456 passed, 19 skipped, 6 expected failures, 0 failures |
 | Focused Linux regression | 515 passed, 1 skipped |
 | Focused Windows compatibility | 324 passed, 29 skipped |
 | OpenAI Responses Batch through a local fixture | Native Normal and Protected Hard both completed and replayed |
@@ -90,3 +91,10 @@ validation remain pending.
 
 [Integrated reviewer receipt](artifacts/integrated-reviewer-receipt-2026-12-07.json) ·
 [Saved-answer correctness audit](native-normal-replay-and-qwen-baseline-2026-12-03.md#saved-answer-correctness-audit)
+
+The full regression used Python 3.12.14. The receipt binds the tested engine
+tree to the integrated review branch and records the Linux and Windows logs
+and JUnit digests. The two Batch fixture tests used recorded protocol data and
+made zero hosted model requests. They verified scoring and offline replay
+through both task tracks.
+[Full regression receipt](artifacts/integrated-full-regression-2026-12-03.json)
