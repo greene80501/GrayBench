@@ -44,6 +44,12 @@ restarted. All 286 opening and 286 closing controls passed, and Windows
 reproduced the sealed Linux report.
 [Normal receipt](artifacts/frontier-native-astra-normal-2026-12-07.json)
 
+A fresh sandbox execution of all 143 stored answers repeated all 122 passes
+and 21 failures. Windows independently verified the replay using the
+original sealed answers, extraction policy, evaluator image, and test
+bytes. The replay made zero new model requests.
+[Normal fresh execution receipt](artifacts/frontier-native-astra-normal-fresh-execution-2026-12-07.json)
+
 ## Claude Fable 5.2
 
 | Suite | Pass@1 | Test failures | Candidate errors |

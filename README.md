@@ -28,6 +28,8 @@ an independently authored holdout remain open.
 [Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
+[Development results and published comparisons](docs/COMPARISONS.md)
+
 For a first end-to-end run, follow the [one-task Ollama walkthrough](engine/README.md#one-task-ollama-run).
 
 ## Prepare a plan

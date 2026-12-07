@@ -1,6 +1,40 @@
-# Published comparison references
+# GrayBench results and published comparisons
 
-Numbers below are **published results, not scores produced by this overhaul**. They must not be used to tune a harness toward a preferred outcome. Live comparison runs are reported separately from these published references.
+The current GrayBench results use the Python 3.12 evaluator. A standard
+offline suite covers 143 tasks. The denominator counts answers, including
+multiple samples per task where recorded. The run receipts identify the
+prompt, model revision, decoding settings, extractor, and evaluator.
+
+## GrayBench development results
+
+| Model | Native Normal | Native Hard | Evidence |
+| --- | ---: | ---: | --- |
+| GPT‑6.2 Astra | 122/143 (85.31%) | 101/143 (70.63%) | [Frontier batches](reliability-evidence/frontier-native-batch-2026-12-07.md#gpt-62-astra-normal) |
+| Claude Fable 5.2 | 131/143 (91.61%) | 111/143 (77.62%) | [Frontier batches](reliability-evidence/frontier-native-batch-2026-12-07.md#claude-fable-52) |
+| Gemini 4 Carbon | Full run held at preflight | 97/143 (67.83%), saved-answer replay | [Recovery and finish reasons](reliability-evidence/frontier-native-batch-2026-12-07.md#gemini-4-carbon-hard-saved-answer-replay) |
+| GPT‑4o mini, 2024-07-18 | Separate saved-answer investigation | 45/429 (10.49%) | [Hard paired run](#native-hard-paired-development-results) · [Normal archive](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#saved-native-normal-answers) |
+| Gemini 3.8 Flash | Separate saved-answer investigation | 282/429 (65.73%) | [Hard paired run](#native-hard-paired-development-results) · [Normal archive](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#saved-native-normal-answers) |
+| IBM Qwen2.5-Coder-14B-Qiskit Q4_K_M | 59/143 (41.26%) | 35/143 (24.48%) | [Pinned local checkpoint and IBM comparison](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#ibm-qwen25-coder-14b-qiskit-q4_k_m) |
+
+The pinned Qwen checkpoint also passed 1/7 tasks in each Protected pilot.
+Those pilots use the Protected public contracts and their own evaluator.
+[Protected pilot controls](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#protected-qwen-pilot-after-the-judge-fixes)
+
+## Reproductions and published references
+
+| Model and comparison population | Published Normal / Hard | GrayBench Normal / Hard | Evidence |
+| --- | --- | --- | --- |
+| IBM Qwen2.5-Coder-14B-Qiskit Q4_K_M, exact weights | 35.10% / 26.49% | 41.26% / 24.48%, fresh local generations | [Checkpoint and comparability limits](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#ibm-qwen25-coder-14b-qiskit-q4_k_m) |
+| Gemini 3.6 Flash, published answers on 143 shared IDs per suite | 483/715 (67.55%) / 308/715 (43.08%) | 460/715 (64.34%) / 361/715 (50.49%) using saved answers. Fresh generations scored 542/715 (75.80%) / 440/715 (61.54%). | [Prompt, SDK and dependency audit](reliability-evidence/published-qhe-replication-2026-12-01.md#gemini-36-flash) |
+| Gemma 3 4B IT, published answers on 143 shared IDs per suite | 492/715 (68.81%) / 1/715 (0.14%) | 72/715 (10.07%) / 0/715 using saved answers. Fresh generations scored 79/715 (11.05%) / 9/715 (1.26%). | [Normal replay](reliability-evidence/published-qhe-replication-2026-12-01.md#completed-gemma-normal-follow-up) · [Hard replay](reliability-evidence/published-qhe-replication-2026-12-01.md#completed-gemma-hard-follow-up) |
+| Claude Fable 5.1, saved answers with matching prompts and entry points | 494/635 (77.80%) / 409/665 (61.50%) | 539/635 (84.88%) / 438/665 (65.86%), same saved answers | [Normal replay](reliability-evidence/published-qhe-replication-2026-12-01.md#claude-fable-51-on-matched-normal-tasks) · [Hard replay](reliability-evidence/published-qhe-replication-2026-12-01.md#claude-fable-51-on-matched-hard-tasks) |
+| Claude Haiku 4.5, published zero-shot Normal and GrayBench offline Normal | 75/151 (49.7%) / — | 56/143 (39.16%) with the unique-entry-point rule / — | [Parser and roster audit](reliability-evidence/published-qhe-replication-2026-12-01.md#gemma-haiku-and-gpt-oss) |
+| GPT-OSS 20B, public IBM table and GrayBench offline runs | 27.15% / 15.89% | 57/143 (39.86%) / 37/143 (25.87%), fresh local generations | [Prompt and runtime differences](reliability-evidence/published-qhe-replication-2026-12-01.md#gemma-haiku-and-gpt-oss) |
+
+The [published baseline registry](reliability-evidence/external-baseline-comparability.md)
+records more published models, including results filtered to the offline
+task IDs where per-task labels were available. Shared IDs can still have
+different prompt or test bytes.
 
 ## Current IBM model table
 
