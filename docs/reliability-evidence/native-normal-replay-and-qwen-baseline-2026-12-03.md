@@ -75,6 +75,29 @@ conditional roster-only range. The Hard result is inside it. A
 matched reproduction requires IBM's evaluation configuration or per-task
 answers and verdicts.
 
+## Protected Qwen pilot after the judge fixes
+
+The same pinned Q4_K_M model returned seven answers per suite using the local
+Ollama runtime. The pilot used the original six task IDs plus Task 114 to
+check the return-type failure that stopped the earlier Normal run. The local
+qualification combined the exact inputs from the Task 1 and Task 114 draft
+pull requests. It ran without hosted API requests.
+[Task 1 fix](https://github.com/greene80501/GrayBench/pull/12) ·
+[Task 114 fix](https://github.com/greene80501/GrayBench/pull/13)
+
+| Protected pilot | Passed | Test failures | Candidate errors |
+| --- | ---: | ---: | ---: |
+| Normal | 1/7 | 3 | 3 |
+| Hard | 1/7 | 1 | 5 |
+
+All 14 reference controls passed before and after each suite. Both pilots
+judged all seven answers. The judge recorded the Normal Task 114 answer as a
+failure and the Hard Task 1 answer as a candidate error. Both pilot campaigns
+completed. Windows reproduced the Linux scores from their sealed ledgers.
+These results use the Protected task contracts and the seven-task pilot
+roster. The earlier full Native scores remain in the table above.
+[Protected pilot verification receipt](artifacts/qwen-protected-requalified-pilots-2026-12-07.json)
+
 ## Legacy CLI extraction comparison
 
 The former Native CLI default used `raw_or_single_python_fence_v1`. A
