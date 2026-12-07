@@ -36,6 +36,10 @@ records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have
 different prompt or test bytes.
 
+The [Marqov and Polystacks audit](reliability-evidence/external-baseline-comparability.md#marqov-and-polystacks)
+adds 16 published model rows, archived unit-test results, and an isolated
+reproduction of the runner's uncalled test function.
+
 ## Current IBM model table
 
 | Model | QHE normal (%) | QHE hard (%) |

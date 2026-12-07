@@ -162,6 +162,75 @@ uv run --locked python ../docs/reliability-evidence/audit_quantum_leap_roster.py
   CACHE ../docs/reliability-evidence/artifacts/quantum-leap-offline-roster-2026-12-07.json --check
 ```
 
+## Marqov and Polystacks
+
+The May 2026 leaderboard covers 151 standalone-code prompts and reports
+execution and “semantic” counts. The table below preserves both fields
+from the published release. The v1.1 columns are reconstructed from
+the same model IDs in the saved answer archive. Counts are out of 151
+per model.
+[Published leaderboard](https://polystacks.dev/benchmarks) ·
+[Pinned release results](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/1085666b2536daab287d92e9e5c94142ad36e4b3/results/2026-05.json)
+
+| Published model label | Execution passes | Published semantic passes | v1.1 unit-test passes | v1.1 unit-test nulls |
+| --- | ---: | ---: | ---: | ---: |
+| Claude Opus 4.7 | 111 | 108 | 150 | 1 |
+| Claude Sonnet 4.6 | 108 | 102 | 150 | 1 |
+| Claude Opus 4.6 | 96 | 94 | 147 | 4 |
+| Qwen3 Coder 480B | 57 | 56 | 146 | 5 |
+| Gemini 2.5 Pro | 56 | 55 | 125 | 26 |
+| DeepSeek V4 Pro | 59 | 53 | 140 | 11 |
+| DeepSeek V4 Flash | 48 | 45 | 143 | 8 |
+| Qwen3 Coder Plus | 44 | 44 | 143 | 8 |
+| Gemini 2.5 Flash | 43 | 43 | 138 | 13 |
+| GPT OSS 120B | 36 | 35 | 146 | 5 |
+| GPT OSS 20B | 27 | 27 | 119 | 32 |
+| Gemma 4 12B | 28 | 27 | 115 | 36 |
+| Codestral | 25 | 25 | 144 | 7 |
+| Kimi K2.6 | 26 | 26 | 144 | 7 |
+| Mistral Large | 19 | 19 | 75 | 76 |
+| Llama 4 Scout | 12 | 11 | 142 | 9 |
+
+The method describes the original semantic metric as execution-level
+validation. Ten leaderboard rows have different execution and semantic
+counts. The v1.1 archive has 18 full model files, including two local
+aliases outside the leaderboard. Across those **2,718** entries it
+records **2,448 passes, zero failures, and 270 nulls**. The tagged v1.1
+files and the inspected main revision contain the same full-model records.
+[Methodology](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/1085666b2536daab287d92e9e5c94142ad36e4b3/METHODOLOGY.md) ·
+[v1.1 archive](https://github.com/marqov-dev/quantum-llm-benchmarks/tree/v1.1/results/v11)
+
+The original suite hash matches the recovered v1.0 dataset. All 151
+instruction strings are identical in v1.1. The later dataset adds entry
+points, tests, and reference solutions. None of those instructions is
+byte-identical to the full pinned GrayBench Normal or Hard prompt.
+The entry points match, and 142 of the 143 offline v1.1 tests match
+GrayBench Normal byte for byte. Task 104 differs. Zero Hard tests match
+byte for byte.
+[Original dataset revision](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/921787066f7659dc28f5aec796d5af20c0a47f6c/quantum_eval/_data/benchmarks/humaneval/humaneval.jsonl)
+
+All 151 v1.1 test bodies define `check` and leave it uncalled at module
+scope. The published runner appends the test body before its success
+marker. In the pinned GrayBench image, that template accepted an authored
+Task 0 function that returned four qubits when asked for three. Adding
+only the `check` invocation rejected the wrong-width answer and still
+accepted the correct control.
+[Published test wrapper](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/1085666b2536daab287d92e9e5c94142ad36e4b3/quantum_eval/validator.py#L545-L563)
+
+The archive's `qwen-14b-qiskit:latest` file has 46 original semantic
+passes and 134 later unit-test passes on the 142 matching offline tests.
+The later run leaves eight answers unscored. GrayBench's Normal evaluator
+replayed those saved answer strings under its own extraction and function
+contract. It recorded one pass, one assertion failure, and 140 candidate
+errors. Of the candidate errors, 138 were syntax errors and two were
+import errors. This diagnostic measures compatibility of code generated
+for Marqov's standalone-program prompts with the Native contract. The
+archive labels the model by its Ollama alias. GrayBench's local Q4_K_M
+baseline has its own weight and prompt receipts. The audit made zero
+model requests.
+[Archived Qwen results](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/v1.1/results/v11/qwen-14b-qiskit_latest_humaneval.jsonl) ·
+[Source hashes, sandbox evidence, and cross-platform verification](artifacts/polystacks-public-result-audit-2026-12-07.json)
+
 ## Public-release drift check
 
 The upstream repository's [first public release, `0.1.0`](https://github.com/qiskit-community/qiskit-human-eval/releases/tag/0.1.0),
