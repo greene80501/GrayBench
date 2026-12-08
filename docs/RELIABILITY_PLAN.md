@@ -323,6 +323,23 @@ comparison workflow. Admission still requires an independently authored
 holdout and authorized reviewer signatures.
 [Release readiness receipt](reliability-evidence/artifacts/protected-release-readiness-2026-12-08.json)
 
+### Matched Native and Proctored evidence
+
+The combined reviewer handoff covers the same 143 Normal and 143 Hard
+offline source tasks in both tracks. The verifier compares each task's
+content hash and confirms the same eight external-service exclusions per
+suite. The controls use the same engine source, base evaluator image,
+and code extraction policy. Each track retains its own judge and verdicts.
+
+From a fresh extraction, Linux and Windows both reconstructed the
+1,144 Native control results and all 572 Proctored reference results
+from the sealed ledgers. Verification used the pinned dataset cache
+and made zero model requests or candidate executions. The handoff
+includes unsigned Proctored notes for 36 cards. Independent assessments
+and an independently authored holdout remain release requirements.
+[Handoff receipt](reliability-evidence/artifacts/dual-track-review-handoff-2026-12-08.json) ·
+[Portable verifier](reliability-evidence/verify_dual_track_review_handoff.py)
+
 ## Sources and evidence register
 
 Live sources were consulted on September 13, 2026. Moving pages must be archived with dates/revisions during implementation; current documentation is not proof of historical server behavior. Research findings support the design choices; numerical release thresholds and schedules in this plan are proposed engineering judgments.
