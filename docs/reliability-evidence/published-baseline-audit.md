@@ -285,6 +285,26 @@ Normal roster. These are recalculated published labels. The isolated
 GrayBench replay above covers the 11 exact checker matches.
 [Cross-platform alignment and published-run receipt](artifacts/vibecoding-published-task-alignment-2026-12-08.json)
 
+### Paired replay registration
+
+The larger replay freezes the two no-retrieval published runs on all
+127 offline tasks with matching Normal prompts and entry points.
+Linux and Windows independently reproduced the plan byte for byte.
+It uses the published harness's body indentation rule to recover the
+candidate program, then gives the identical program to each checker
+revision in the same pinned Native runtime. It schedules 508 answer
+executions for 254 saved answers, plus 12 opening and 12 closing
+controls. The 11 exact-checker tasks are included in both arms to
+measure whether repeated runs change outcomes even with identical
+checker bytes.
+
+The plan keeps the published labels separate from both replay arms.
+The historical request bytes and original runtime identity are
+unavailable. The queued run can measure checker effects under the
+common runtime. At registration it made zero model calls and recorded
+zero sandbox results.
+[Frozen paired plan and source hashes](artifacts/vibecoding-published-task-alignment-2026-12-08.json)
+
 ## Quantum Leap Hard dependency check
 
 On the 11 offline Hard tasks with matching prompt text after whitespace

@@ -142,6 +142,13 @@ task in each suite. Windows verified the exact staged engine source and
 passed the focused compatibility regression.
 [Production CLI and sandbox verification](artifacts/native-namespace-cli-qualification-2026-12-08.json)
 
+The full separate-globals reference scans on 934c9aa accepted all
+**143 Normal and 143 Hard canonical answers** in the pinned Linux
+image. Windows independently verified every task and code digest,
+checker manifest, and verdict chain. These are positive reference
+checks. The full Linux regression is tracked separately.
+[Full Native reference receipt](artifacts/native-namespace-full-references-934c9aa-2026-12-08.json)
+
 ### All September archive verdicts
 
 Linux executed the complete set of **1,001** eligible saved answers.
