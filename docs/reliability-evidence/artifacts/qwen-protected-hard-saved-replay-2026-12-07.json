@@ -4,6 +4,18 @@
   "execution_host": "Linux",
   "extraction": "unique_entrypoint_fence_v6",
   "model_label": "graybench-qwen25-14b-qiskit:q4_k_m-6448d4f",
+  "original_ledger_reconciliation": {
+    "answer_and_judgment_pairs": 143,
+    "answer_and_original_verdict_map_sha256": "04ff5b1aaa1929aa3d243b0371a2b3a57877abcfd9e6f92781d9bb751afe3b4a",
+    "candidate_executions": 0,
+    "checkpoint_chain_head": "c8f8a11c27f0dd60af1fb0d9df01f2df58824e84e3596f9a4caee9d29c09ee06",
+    "checkpoint_event_position": 1662,
+    "checkpoint_sha256": "193899c7ed17fba6c605c601904c5da3081300875822e719ea8a8991c9da5ebf",
+    "provider_requests": 0,
+    "run_id": "38655d7c7a2345039dfdca45a92c063d",
+    "source_closing_progress_at_verification": 123,
+    "state": "checkpoint_verified_waiting_for_original"
+  },
   "private_review_archive": {
     "bytes": 18257694,
     "candidate_executions": 0,

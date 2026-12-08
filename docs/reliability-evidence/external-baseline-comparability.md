@@ -412,3 +412,39 @@ Minds preprint and pinned author evaluation guide describe routing
 evaluation. The corresponding QHE runner, per-task outcomes, and exact
 strict-accuracy definition remain unverified.
 [Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Linked preprint](https://arxiv.org/html/2510.15416v1) · [Pinned author evaluation guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/evals/README.md)
+
+### Quantum API Drift version-fidelity results
+
+Rasyidi and Faiz use 50 Qiskit HumanEval tasks, three samples per prompt,
+and Python 3.10 with Qiskit 0.43.3, 1.3.0, and 2.0.0. The matched REST
+configurations cap responses at 1,024 tokens. The Codex CLI row is a
+separate reference configuration. Each column reports the paper's
+pass@1 when the prompt and execution SDK version match.
+[Methods and Table 8](https://arxiv.org/html/2607.04072v1)
+
+The 50 released base descriptions exactly match the corresponding
+GrayBench Hard prompts and share all 50 offline task IDs. The released
+dataset wraps them in 150 version-specific prompts. All 50 checker
+strings differ from the pinned upstream tests. The study's lightweight
+execution checks measure SDK compatibility on this derivative condition.
+[Published tasks and prompts](https://huggingface.co/datasets/arasyi/quantum-api-drift/tree/f419797/data) · [Roster audit](artifacts/published-qiskit-api-drift-overlap-2026-12-07.json)
+
+| Model | Qiskit 0.43.3 | Qiskit 1.3.0 | Qiskit 2.0.0 |
+| --- | ---: | ---: | ---: |
+| Claude Opus 4.7 | 72.00% | 43.33% | 85.33% |
+| GPT-5.3 Codex | 64.71% | 35.77% | 79.84% |
+| GPT-5.4, Codex CLI reference | 67.33% | 25.33% | 82.00% |
+| Grok 4.20 | 58.67% | 51.33% | 63.33% |
+| GPT-5.4, API | 69.33% | 26.67% | 70.00% |
+| Claude Sonnet 4.6 | 60.67% | 21.33% | 70.00% |
+| Kimi K2 | 56.67% | 42.00% | 50.00% |
+| Nemotron 3 Super | 48.67% | 35.57% | 49.33% |
+| GPT-OSS 120B | 51.68% | 34.67% | 42.67% |
+| Gemma 4 31B | 42.67% | 13.33% | 47.33% |
+| Qwen3-Coder | 41.33% | 28.67% | 31.33% |
+| Devstral 2 | 36.91% | 28.77% | 33.11% |
+| GPT-5.4 nano | 36.00% | 22.67% | 40.00% |
+| Qwen3 32B | 37.33% | 18.67% | 29.33% |
+| GLM-4.7 Flash | 23.33% | 20.67% | 24.67% |
+| Llama 3.3 | 35.33% | 4.00% | 12.67% |
+| Llama 4 Scout | 13.33% | 2.00% | 6.67% |
