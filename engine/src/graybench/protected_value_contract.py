@@ -41,7 +41,8 @@ def fresh_candidate_budgets_ns(timeout: float, case_count: int) -> tuple[int, in
 def retryable_startup_capture(capture: dict) -> bool:
     """A host startup failure with no candidate write and verified teardown."""
     return (
-        capture.get("reason") in (
+        capture.get("reason")
+        in (
             "worker_capture_incomplete",
             "worker_startup_timeout",
             "worker_payload_not_delivered",

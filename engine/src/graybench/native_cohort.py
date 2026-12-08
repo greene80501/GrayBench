@@ -80,10 +80,9 @@ class NativeCohort(Contract):
         if any(not reason.strip() for reason in self.excluded.values()):
             raise ValueError("Native exclusions require explicit reasons")
         if self.population == "offline_143":
-            if (
-                self.task_keys != offline_task_keys(self.suite)
-                or self.excluded != offline_exclusions(self.suite)
-            ):
+            if self.task_keys != offline_task_keys(
+                self.suite
+            ) or self.excluded != offline_exclusions(self.suite):
                 raise ValueError("Offline cohort must be the exact 143-task pinned subset")
         if set(self.dataset_pin) != {"repo", "revision", "sha256"} or any(
             not value for value in self.dataset_pin.values()

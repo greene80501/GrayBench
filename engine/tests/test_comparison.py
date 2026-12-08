@@ -215,9 +215,7 @@ def test_comparison_rejects_extra_assistance_even_when_request_hashes_match(
         make_plan(left, right, tasks, seed=1, configuration_comparison="Fixture assistance")
 
 
-def test_comparison_checks_public_prompts_independently_of_the_adapter(
-    protocol, task, monkeypatch
-):
+def test_comparison_checks_public_prompts_independently_of_the_adapter(protocol, task, monkeypatch):
     old, tasks = setup(protocol, task)
 
     def append_hint(public, system):

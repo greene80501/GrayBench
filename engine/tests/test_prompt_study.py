@@ -350,7 +350,9 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
     texts = (
         {
             "control": None,
-            "format": "Return one Python answer in the form the task requests, without Markdown or prose.",
+            "format": (
+                "Return one Python answer in the form the task requests, without Markdown or prose."
+            ),
         }
         if format_only
         else SYSTEM_TEXTS
@@ -436,7 +438,8 @@ def test_real_http_prompt_study_cli_replays_scored_and_incomplete_runs(
     if format_only:
         assert all(
             not {"generation", "evidence", "judgment"} & slot.keys()
-            for stage in report["conditions"].values() for slot in stage["slots"]
+            for stage in report["conditions"].values()
+            for slot in stage["slots"]
         )
     if complete and format_only:
         assert report["status"] == "development_only"

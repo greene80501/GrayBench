@@ -235,7 +235,9 @@ def _read_condition(setup, public, ledger, run, *, format_only=False):
                     finish_class = "unknown_finish"
                 else:
                     if format_only:
-                        finish_class = classify_finish(provider.name, generation, raw)["finish_class"]
+                        finish_class = classify_finish(provider.name, generation, raw)[
+                            "finish_class"
+                        ]
                     try:
                         parsed = extract(
                             generation.text, public[row["task_key"]], protocol.extraction

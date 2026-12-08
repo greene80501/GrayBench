@@ -205,7 +205,12 @@ def test_gemini_can_use_affected_google_model_with_provider_sampling_defaults(ta
         model="models/gemini-3.6-flash",
         base_url="https://generativelanguage.googleapis.com/v1beta",
         settings=(
-            Setting(name="maxOutputTokens", value=8192, support="documented", evidence="Model docs"),
+            Setting(
+                name="maxOutputTokens",
+                value=8192,
+                support="documented",
+                evidence="Model docs",
+            ),
         ),
     )
     prepared = Gemini().prepare(model, task, None)
