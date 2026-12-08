@@ -5,6 +5,22 @@ offline suite covers 143 tasks. The denominator counts answers, including
 multiple samples per task where recorded. The run receipts identify the
 prompt, model revision, decoding settings, extractor, and evaluator.
 
+[Machine-readable development results](reliability-evidence/artifacts/development-score-index-2026-12-08.json)
+records planned, returned, judged, and passing answers separately.
+Each row identifies its track, suite, run condition, evidence, and status.
+Partial replays report the observed fraction with the original planned
+denominator visible. Held runs and registrations without a verified
+result have empty score fields. All rows are development evidence.
+
+The [index builder](reliability-evidence/build_development_score_index.py)
+recomputes the counts from the public receipts. It normalizes file line
+endings to LF before hashing them so Windows and Linux checkouts agree.
+From the repository root, verify the checked-in index with Python 3.12.
+
+```sh
+python docs/reliability-evidence/build_development_score_index.py docs/reliability-evidence/artifacts/development-score-index-2026-12-08.json --check
+```
+
 ## GrayBench development results
 
 | Model | Native Normal | Native Hard | Evidence |
