@@ -1925,3 +1925,16 @@ hash had been recomputed. It verifies the saved evidence locally and
 makes zero model requests.
 [Consolidated handoff receipt](artifacts/consolidated-protected-review-handoff-2026-12-08.json) ·
 [Portable verifier](verify_consolidated_protected_review.py)
+
+### Current Task 2 value review supplement
+
+All 18 Bell-amplitude controls matched their declared outcomes under the
+exact current Normal and Hard judges. The controls exercise correct
+states, global phase, relative phase, normalization, value shape, and
+sampled differences on either side of the published amplitude
+tolerance. Linux executed the controls. Windows verified every result and
+reconstructed the ten unsigned requirement links. The focused packet binds
+both known-finding links to the current private value case and keeps the
+base inventory and coverage hashes fixed.
+[Task 2 coverage and outcome details](protected-task2-value-development.md#review-controls-on-the-current-protected-judge) ·
+[Supplement receipt](artifacts/protected-task2-current-value-review-2026-12-08.json)
