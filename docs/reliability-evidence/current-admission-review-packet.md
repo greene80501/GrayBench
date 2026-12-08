@@ -1796,6 +1796,11 @@ the source archive, JUnit reports, and log digests.
 [Cross-platform regression receipt](artifacts/cross-platform-exact-regression-a1aa2f3-2026-12-08.json) ·
 [Windows skip reasons](artifacts/windows-exact-regression-a1aa2f3-2026-12-08.json)
 
+The private regression archive contains both frozen source archives, source
+receipts, test logs, JUnit reports, and the combined verifier. Fresh extractions
+on Windows and Linux reproduced the exact cross-platform receipt by reading
+the saved evidence. [Portable verification receipt](artifacts/portable-regression-proof-a1aa2f3-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet
