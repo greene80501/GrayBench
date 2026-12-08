@@ -236,6 +236,8 @@ with the original receipts intact. When the provider omits the statistics,
 the original checks on the keyed response roster still apply. Historical
 registrations replay their frozen policy.
 [Gemini Batch statistics](https://aistudio.google.com/api-reference/batch-api#Resource:GenerateContentBatch)
+For a separately saved inline body, use the
+[offline recovery export](../docs/reliability-evidence/saved-answer-judging.md#recover-retained-gemini-inline-answers).
 
 Claude Message Batches use a workspace-scoped Anthropic API key. GrayBench
 submits the frozen Messages inputs directly and matches the downloaded JSONL

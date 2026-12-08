@@ -180,6 +180,36 @@ binds the input export digests, setup, engine and evidence chains.
 The retained files are under `outputs/portable-external-native-replay-20261201/`
 in the benchmark workspace.
 
+## Recover retained Gemini inline answers
+
+If a Gemini inline result was saved separately after a capture-limit failure,
+bind that result to its accepted job and the frozen answer roster. Supply the
+exact retained JSON body for each affected shard. GrayBench uses separately
+recorded terminal captures for shards whose bodies are already in the ledger.
+It checks the accepted job, terminal state, result keys, model names, and
+reported counts before writing an external answer export.
+
+```sh
+python -m graybench.cli batch recover-inline SOURCE.sqlite RUN_ID EXPORT.json --response 0 RETAINED.json
+python -m graybench.cli batch recover-inline SOURCE.sqlite RUN_ID EXPORT.json --response 0 RETAINED.json --check
+```
+
+Repeat `--response SHARD BODY.json` for each separately retained body. Use a
+stable read-only source snapshot for both commands. Save the printed proof
+with the export. It records the source chain head, exact registration,
+accepted jobs, file hashes, and whether each body came from a stored capture
+or an operator-supplied file. Supplied files retain their operator-supplied
+provenance. The command opens the original ledger read-only, makes
+zero provider requests, and writes a new diagnostic export. Use
+`external-answer-plan` to prepare its separate sandbox replay.
+
+Linux and Windows reproduced the same recovery proof for all 143 answers
+in the retained Gemini Carbon Hard response. The task prompts and answers
+matched the earlier independently verified export. Freezing a fresh target
+with the same Native settings also produced identical replay plans on
+both platforms.
+[Recovery verification](artifacts/gemini-inline-recovery-verification-2026-12-08.json)
+
 ## Compare two saved-answer replays
 
 Use the [paired comparison tool](compare_saved_answers.py) with the archived

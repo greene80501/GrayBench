@@ -194,6 +194,27 @@ def bound_batch_id(
     return _bound_batch_document(registration, index, claim, acceptance)[0]
 
 
+def _gemini_job_id(registration, index, document):
+    job_id, metadata = document.get("name"), document.get("metadata")
+    model = registration.protocol.evaluation.model.model.removeprefix("models/")
+    if type(metadata) is not dict or (
+        metadata.get("name") != job_id
+        or metadata.get("displayName") != registration.shard(index).name
+        or metadata.get("model") != f"models/{model}"
+    ):
+        raise ValueError("Gemini receipt does not match the frozen batch")
+    return job_id
+
+
+def inspect_retained_gemini_document(registration, index, job_id, document):
+    """Check the accepted job and result shape without asserting a wire capture."""
+    if registration.protocol.generation.route != "gemini-inline-v1":
+        raise ValueError("Retained inline results require the Gemini inline batch route")
+    if type(document) is not dict or _gemini_job_id(registration, index, document) != job_id:
+        raise ValueError("Retained Gemini results differ from the accepted batch")
+    return _observe_batch_status(registration, index, document)
+
+
 def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, dict]:
     raw = acceptance.body.encode("utf-8")
     if len(raw) > MAX_BATCH_RECEIPT_BYTES:
@@ -233,14 +254,7 @@ def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, 
         ):
             raise ValueError("OpenAI receipt does not match the frozen batch")
     else:
-        job_id = value.get("name")
-        model = protocol.evaluation.model.model.removeprefix("models/")
-        if (
-            metadata.get("name") != job_id
-            or metadata.get("displayName") != shard.name
-            or metadata.get("model") != f"models/{model}"
-        ):
-            raise ValueError("Gemini receipt does not match the frozen batch")
+        job_id = _gemini_job_id(registration, index, value)
     status_path = poll_path(registration, job_id)
     expected_path = claim.path if acceptance.method == "POST" else status_path
     if acceptance.path != expected_path:
@@ -483,7 +497,7 @@ def gemini_inline_rows(document: dict) -> list[dict]:
     return rows
 
 
-def _gemini_counts_disagree(document, rows, planned):
+def gemini_counts_disagree(document, rows, planned):
     metadata = document["metadata"]
     if "batchStats" not in metadata:
         return False
@@ -629,7 +643,7 @@ def _observe_batch_status(
             rows = gemini_inline_rows(document)
             result_digest = identity(sorted(identity(row) for row in rows))
             if registration.protocol.generation.gemini_terminal_count_policy is not None:
-                counts_disagree = _gemini_counts_disagree(
+                counts_disagree = gemini_counts_disagree(
                     document, rows, len(registration.shard(index).items)
                 )
         return BatchPollObservation(

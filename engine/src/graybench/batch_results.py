@@ -177,11 +177,26 @@ def reconcile_batch(
     conflicting_files: tuple[str, ...],
 ) -> BatchResults:
     """Parse a verified terminal capture and its bound file reads in schedule order."""
+    document = parse_provider_json(terminal.evidence["response_body"])
+    return reconcile_batch_document(
+        registration, index, terminal.digest, document, observation, files, conflicting_files
+    )
+
+
+def reconcile_batch_document(
+    registration: BatchRegistration,
+    index: int,
+    receipt_digest: str,
+    document: dict,
+    observation: BatchPollObservation,
+    files: dict[str, BatchRead],
+    conflicting_files: tuple[str, ...],
+) -> BatchResults:
+    """Reconcile an identity-checked result document, retaining its evidence digest."""
     shard = registration.shard(index)
     model = registration.protocol.evaluation.model
     route = registration.protocol.generation.route
     gemini, anthropic = route == "gemini-inline-v1", route == ANTHROPIC_BATCH_ROUTE
-    document = parse_provider_json(terminal.evidence["response_body"])
     paths = result_file_paths(observation)
     unavailable = tuple(
         role for role in paths if role not in files and role not in conflicting_files
@@ -253,7 +268,7 @@ def reconcile_batch(
     return BatchResults(
         roster_digest=registration.roster.digest,
         shard_index=index,
-        terminal_receipt=terminal.digest,
+        terminal_receipt=receipt_digest,
         provider_state=observation.provider_state,
         file_receipts={role: capture.digest for role, capture in files.items()},
         unavailable_files=unavailable,

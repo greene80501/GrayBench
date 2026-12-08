@@ -6,6 +6,7 @@ import sys
 from contextlib import closing, contextmanager
 from email.parser import BytesParser
 from email.policy import default
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -106,6 +107,137 @@ def test_batch_cli_replays_an_unguarded_archive_without_provider_access(
     )
     with closing(Ledger(ledger.path, readonly=True)) as reopened:
         assert reopened.verify()["chain_head"] == expected["chain_head"]
+
+
+def test_batch_cli_recovers_retained_gemini_body_after_frozen_capture_limit(
+    ledger, tmp_path, monkeypatch, run_cli
+):
+    journal, roster, protocol, _ = planned(ledger, ROUTES[1], repeats=2, max_response_bytes=1024)
+    (shard,) = roster.shards
+    first, second = shard.items
+    create = journal.claim_creation(RUN_ID, 0)
+    journal.record_acceptance(
+        RUN_ID, 0, method="POST", path=create.path, http_status=200, body=gemini_ack(shard)
+    )
+    terminal = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED"))
+    terminal["response"]["inlinedResponses"] = [
+        gemini_row(second.key, refused=True),
+        gemini_row(first.key),
+    ]
+    terminal["metadata"]["batchStats"] = {"requestCount": "2", "successfulRequestCount": "2"}
+    # The response remains a normal result document when it exceeds the old capture cap.
+    terminal["metadata"]["diagnosticPadding"] = " " * 1024
+    raw = canonical(terminal)
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, stream=httpx.ByteStream(raw))
+        )
+    ) as client:
+        transport = Transport(protocol.evaluation.model, client=client, max_response_bytes=1024)
+        status = journal.poll(RUN_ID, 0, transport)
+    assert status["last_poll"]["kind"] == "transport_error" and not status["terminal"]
+    before = ledger.verify()
+
+    def forbidden(*_args, **_kwargs):
+        pytest.fail("Retained Gemini recovery attempted to construct a provider transport")
+
+    monkeypatch.setattr(cli, "Transport", forbidden)
+    body = tmp_path / "retained.json"
+    body.write_bytes(raw)
+    output = tmp_path / "export.json"
+    command = ("batch", "recover-inline", ledger.path, RUN_ID, output, "--response", "0", body)
+    proof = run_cli(*command)
+    assert proof["answers"] == 2 and proof["publication_eligible"] is False
+    assert proof["source_chain_head"] == before["chain_head"]
+    assert proof["shards"][0]["provenance"] == "operator_supplied_body"
+    assert proof["shards"][0]["body_sha256"] == sha256(raw).hexdigest()
+    assert proof["export_sha256"] == sha256(output.read_bytes()).hexdigest()
+    answer = json.loads(output.read_bytes())["tasks"][0]
+    assert answer["completions"] == ["return 12", ""]
+    original = journal._registration(RUN_ID).requests[first.task_key]
+    assert answer["task_prompt"] == original.body["contents"][0]["parts"][0]["text"]
+    assert run_cli(*command, "--check") == proof
+    with pytest.raises(StateError, match="at most one retained body"):
+        run_cli(*command, "--response", "0", body, "--check")
+
+    for invalid in ("wrong job", "missing row", "wrong count"):
+        changed = json.loads(raw)
+        if invalid == "wrong job":
+            changed["name"] = changed["metadata"]["name"] = "batches/different-operation"
+            message = "differ from the accepted batch"
+        elif invalid == "missing row":
+            changed["response"]["inlinedResponses"].pop()
+            changed["metadata"].pop("batchStats")
+            message = "complete frozen result roster"
+        else:
+            changed["metadata"]["batchStats"]["successfulRequestCount"] = "1"
+            message = "contradictory Gemini batch counts"
+        body.write_bytes(canonical(changed))
+        with pytest.raises(StateError, match=message):
+            run_cli(*command, "--check")
+    assert sha256(output.read_bytes()).hexdigest() == proof["export_sha256"]
+    assert ledger.verify() == before
+
+
+def test_recovered_gemini_export_combines_shards_and_rejects_conflicting_saved_body(
+    ledger, tmp_path, run_cli
+):
+    journal, roster, protocol, _ = planned(ledger, ROUTES[1], repeats=2, max_items=1)
+    recorded, retained = roster.shards
+    bodies = []
+    for shard in (recorded, retained):
+        job_id = f"batches/test-shard-{shard.index}"
+        create = journal.claim_creation(RUN_ID, shard.index)
+        journal.record_acceptance(
+            RUN_ID,
+            shard.index,
+            method="POST",
+            path=create.path,
+            http_status=200,
+            body=gemini_ack(shard, job_id=job_id),
+        )
+        terminal = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED", job_id=job_id))
+        (item,) = shard.items
+        terminal["response"]["inlinedResponses"] = [
+            gemini_row(item.key, refused=shard.index == retained.index)
+        ]
+        bodies.append(canonical(terminal))
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(200, stream=httpx.ByteStream(bodies[0]))
+        )
+    ) as client:
+        transport = Transport(protocol.evaluation.model, client=client)
+        journal.poll(RUN_ID, recorded.index, transport)
+
+    body = tmp_path / "retained.json"
+    body.write_bytes(bodies[1])
+    output = tmp_path / "export.json"
+    command = (
+        "batch",
+        "recover-inline",
+        ledger.path,
+        RUN_ID,
+        output,
+        "--response",
+        retained.index,
+        body,
+    )
+    evidence = run_cli(*command)
+    assert [entry["provenance"] for entry in evidence["shards"]] == [
+        "recorded_terminal_capture",
+        "operator_supplied_body",
+    ]
+    assert json.loads(output.read_bytes())["tasks"][0]["completions"] == ["return 12", ""]
+    assert run_cli(*command, "--check") == evidence
+
+    changed = json.loads(bodies[0])
+    first_row = changed["response"]["inlinedResponses"][0]
+    first_row["response"]["candidates"][0]["content"]["parts"][0]["text"] = "return 13"
+    conflicting = tmp_path / "conflicting.json"
+    conflicting.write_bytes(canonical(changed))
+    with pytest.raises(StateError, match="differs from the recorded terminal result"):
+        run_cli(*command, "--response", recorded.index, conflicting, "--check")
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned dataset required")

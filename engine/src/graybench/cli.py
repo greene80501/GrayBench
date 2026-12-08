@@ -23,6 +23,7 @@ from graybench.batch_pair import (
     make_batch_pair_plan,
 )
 from graybench.batch_plan import build_batch_roster
+from graybench.batch_recovered_answers import recovered_inline_export
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
     BinaryContrast,
@@ -330,6 +331,16 @@ def _batch_arguments(commands):
     replay.add_argument("bundle", type=Path)
     replay.add_argument("run_id")
     replay.add_argument("--manifest-sha256", required=True)
+    recover_inline = actions.add_parser(
+        "recover-inline", help="Bind retained Gemini inline bodies to an offline replay export"
+    )
+    recover_inline.add_argument("ledger", type=Path)
+    recover_inline.add_argument("run_id")
+    recover_inline.add_argument("output", type=Path)
+    recover_inline.add_argument(
+        "--response", action="append", nargs=2, required=True, metavar=("SHARD", "RETAINED_BODY")
+    )
+    recover_inline.add_argument("--check", action="store_true", help="Verify an existing export")
     pair = actions.add_parser("pair-plan", help="Freeze a matched comparison before dispatch")
     for side in ("left", "right"):
         pair.add_argument(f"{side}_ledger", type=Path)
@@ -553,6 +564,28 @@ def _run_batch_command(args):
         return _create_batch(args)
     if action in {"pair-plan", "pair-commit", "compare"}:
         return _batch_pair_command(args)
+    if action == "recover-inline":
+        if not args.ledger.is_file():
+            raise StateError("Batch ledger must already exist")
+        try:
+            paths = {int(index): Path(path) for index, path in args.response}
+            if len(paths) != len(args.response):
+                raise ValueError("Supply at most one retained body per shard")
+            encoded, proof = recovered_inline_export(args.ledger, args.run_id, paths)
+            if args.check:
+                if (
+                    read_regular_file(
+                        args.output, limit=len(encoded), label="Recovered answer export"
+                    )
+                    != encoded
+                ):
+                    raise ValueError("Recovered answer export differs from the bound result")
+            else:
+                with args.output.open("xb") as stream:
+                    stream.write(encoded)
+            return proof
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise StateError(str(exc)) from exc
     if action == "replay":
         with (
             verified_ledger_bundle_snapshot(
