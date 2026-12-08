@@ -583,9 +583,9 @@ requests. [Full separate-globals replay](artifacts/quantum-leap-hard-separate-gl
 
 The pinned Hard archive contains five Task 125 answers per model for
 15 models. Its published labels mark all 75 as nonpasses. Forty-six
-answers across 12 models show the same missing \`circ_to_gate\` name error.
+answers across 12 models show the same missing `circ_to_gate` name error.
 Each of those archived code samples has a top-level definition of
-\`circ_to_gate\`. In the corresponding Normal archive, 53 of 75 answers
+`circ_to_gate`. In the corresponding Normal archive, 53 of 75 answers
 for the same task ID have passing labels.
 [Released Hard records](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEvalHard.json) ·
 [Released Normal records](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEval.json)
