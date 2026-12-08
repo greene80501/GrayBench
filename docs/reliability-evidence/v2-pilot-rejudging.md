@@ -86,3 +86,41 @@ Normal run and its one-answer recovery retain separate plans. Runs with
 environment-specific instructions retain their original policy and are
 reported separately. The replay needs zero provider requests.
 [Archive alignment and registered replay](artifacts/september-v2-native-replay-preflight-fff1c33-2026-12-08.json)
+
+### Completed Hard replay and a sampler name collision
+
+Linux judged all 429 saved answers in the three completed Hard archives.
+Windows verified the original exports, regenerated the plans, and checked
+each judgment. The pinned reference answers passed on all 143 tasks before
+and after grading.
+
+| Archived run | Prompt policy | Archived passes | Shared-globals replay passes | Held replay judgments |
+| --- | --- | ---: | ---: | ---: |
+| GPT-4o mini `169b51cc` | Official prompt | 14 | 19 | 4 |
+| Gemini 3.6 Flash `d0c71f39` | Official prompt | 87 | 83 | 7 |
+| GPT-4o mini `d5a1e4aa` | Environment instruction | 19 | 19 | 0 |
+
+Each row has 143 saved answers. The exception policy held the first two
+run-level scores because test-phase errors remained unattributed. In the
+first GPT-4o mini archive, v4 recovered three passing programs from
+answers previously marked as missing the requested function.
+
+All four Gemini answers that lost a pass failed during testing with the
+same missing-backend `ValueError`. The candidates import Aer's `Sampler`.
+The tests import IBM Runtime's different `Sampler` under the same name.
+The shared namespace replaces the candidate's binding before it is called.
+The archived V2 evaluator source matches its recorded fingerprint and
+used separate candidate and test namespaces.
+
+With the current image, unchanged task tests, and identical payloads, all
+four responses passed when only the namespace separation changed. The
+same result held for the four programs extracted by V2. All 16
+reference-control trials passed. Windows verified all 32 receipts.
+Removing IBM Runtime from a separate diagnostic image produced
+missing-module errors in the tests.
+
+The separate-globals diagnostic has its own worker and plan identities.
+A registered follow-up covers all 429 saved Hard answers, with opening
+and closing reference checks on 143 tasks per phase. The diagnostic and
+replays made zero provider requests.
+[Hard replay and paired namespace evidence](artifacts/september-v2-hard-replay-and-namespace-audit-2026-12-08.json)

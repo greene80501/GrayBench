@@ -167,6 +167,12 @@ bind both phases to the frozen judge and ledger. This is a local screening
 mechanism for selected controls. The controls and runtime still need
 independent qualification for release.
 
+Freeze candidate and checker namespace policy as part of the Native judge.
+A confirmed Aer and IBM Runtime name collision changed four saved Hard
+verdicts while the canonical controls passed. Compare namespace conditions
+on a fixed answer roster before using a changed worker for new scores.
+[Paired namespace evidence](reliability-evidence/v2-pilot-rejudging.md#completed-hard-replay-and-a-sampler-name-collision)
+
 Recent Qiskit-specific preprints support treating version validity separately. Bugs4Q revalidation found benchmark labels could become invalid across runtimes; a separate API-drift study measures requested-version fidelity. These are supporting preprints, not established replication standards. [Brahmbhatt et al., July 2026](https://arxiv.org/abs/2607.09007), [Rasyidi and Faiz, July 2026](https://arxiv.org/abs/2607.04072).
 
 ## 11. Replace manual recovery with an immutable ledger
