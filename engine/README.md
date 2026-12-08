@@ -561,11 +561,23 @@ reasoning, finish reason, and usage. It observes the server and model
 through the same Ollama metadata endpoints used for chat.
 [Ollama generate API](https://docs.ollama.com/api/generate)
 
+Ollama chat and completion can also freeze local runner settings such as
+`num_gpu` and `num_thread` in the request. Ollama 0.40.21 supports CPU-only
+execution with `num_gpu: 0`.
+[Ollama 0.40.21 scheduler](https://github.com/ollama/ollama/blob/v0.40.21/server/sched.go)
+
 For a Native Normal literal continuation, select this adapter with
 `--extraction exact_prompt_suffix_v1`. The extraction rule appends the
 returned text to the public prefix. The report freezes the adapter and
 extraction as distinct protocol settings. Ollama chat uses `"adapter": "ollama"`.
 [Raw completion qualification](../docs/reliability-evidence/artifacts/ollama-raw-completion-qualification-2026-12-08.json)
+
+A live check used the cached `qwen3:8b` model through Ollama 0.40.21.
+The CPU-only request used four threads and a 32-token cap. Linux
+graded the saved suffix in the pinned Native sandbox. The answer
+reached the cap and failed the task assertion. Windows verified the
+sealed ledger. This is one development task's request-to-verdict evidence.
+[Live completion receipt](../docs/reliability-evidence/artifacts/ollama-live-raw-completion-2026-12-08.json)
 
 OpenAI Responses uses assistant messages marked `final_answer` when present
 and falls back to unphased assistant messages. A response containing only

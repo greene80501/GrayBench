@@ -328,6 +328,8 @@ class Ollama(Adapter):
             "seed",
             "num_predict",
             "num_ctx",
+            "num_gpu",
+            "num_thread",
             "stop",
             "think",
             "keep_alive",

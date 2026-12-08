@@ -278,6 +278,8 @@ def test_ollama_completion_uses_exact_prompt_bytes_and_supported_controls(model,
             "adapter": completion.name,
             "settings": (
                 Setting(name="num_predict", value=128, support="documented", evidence="fixture"),
+                Setting(name="num_gpu", value=0, support="documented", evidence="fixture"),
+                Setting(name="num_thread", value=4, support="documented", evidence="fixture"),
                 Setting(name="think", value=False, support="documented", evidence="fixture"),
             ),
         }
@@ -291,7 +293,7 @@ def test_ollama_completion_uses_exact_prompt_bytes_and_supported_controls(model,
         "raw": True,
         "stream": False,
         "think": False,
-        "options": {"num_predict": 128},
+        "options": {"num_predict": 128, "num_gpu": 0, "num_thread": 4},
     }
     with pytest.raises(CapabilityError, match="system prompt"):
         completion.prepare(spec, public, "Add an instruction")
