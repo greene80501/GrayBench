@@ -1418,6 +1418,13 @@ review packet. The packet binds the unchanged public task text, revised
 judge, and new control log. It remains unsigned development evidence.
 [Task 131 review receipt](artifacts/protected-task131-review-transition-2026-12-07.json)
 
+The complete 4,502-case regression at `2536bbb` reported the same two
+failures on Linux and Windows. Both route tests expected the older Task 131
+recipe. Commit `2ead6da` updated the test fixture to the active recipe.
+On the corrected `b9ade5e` snapshot, all 52 backend-profile tests
+passed on each host. The complete corrected regression remains pending.
+[Regression transition receipt](artifacts/task131-backend-profile-regression-transition-2026-12-07.json)
+
 ### Required-return review update
 
 The latest private review packet preserves all 286 public task contracts
