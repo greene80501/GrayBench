@@ -110,6 +110,24 @@ The run roster, verdict log and Task 37 cross-check have SHA-256 digests
 `867537f8fe36ea4869b04c895567a9e12cd7f784718fbafb55c967b100faa58f` and
 `35c96473e8d03aa095db85ba82661071646bae80618e7f3b528cae40f3dbc78c`.
 
+### Frontier saved answers on the three changed checkers
+
+A follow-up replay used one archived answer per model, suite, and task
+for GPT-6.2 Astra and Claude Fable 5.2 on Tasks 37, 67, and 111. The same
+12 saved answers were graded with the pinned Hugging Face checker and
+the checker from Qiskit's GitHub commit `555f329`. The public prompt,
+entry point, extracted code, and sandbox were held fixed. All 24
+reference and negative controls matched.
+
+All 12 verdicts agreed across the two checker versions and with their
+archived outcomes. Five answers passed, six failed at the test, and one
+received a candidate error. This measures checker sensitivity on these
+answers. The earlier Task 37 reference result still demonstrates that
+the two checkers can disagree. Linux ran the replay and Windows verified
+the verdicts against the previously verified batch plans, with zero new
+model requests.
+[Frontier checker replay receipt](artifacts/frontier-native-qiskit-checker-revision-replay-2026-12-08.json)
+
 ## Interpret the results
 
 - `condition_checks` compares declared fields. `matches` means the compared
