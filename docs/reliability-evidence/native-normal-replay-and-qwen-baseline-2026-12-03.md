@@ -80,6 +80,25 @@ conditional roster-only range. The Hard result is inside it. A
 matched reproduction requires IBM's evaluation configuration or per-task
 answers and verdicts.
 
+### SDK version replay pilot
+
+The GGUF score commit adds the aggregate metrics to the model card. Its
+bundled deployment parameters set temperature to zero and specify a stop
+sequence. The original model card describes training with Qiskit 2.0. The
+score release leaves the evaluation SDK and effective settings unresolved.
+[GGUF score commit](https://huggingface.co/Qiskit/Qwen2.5-Coder-14B-Qiskit-GGUF/commit/6448d4fec9561f0fd45d90677eaba3633befb05b) ·
+[Pinned deployment parameters](https://huggingface.co/Qiskit/Qwen2.5-Coder-14B-Qiskit-GGUF/blob/6448d4fec9561f0fd45d90677eaba3633befb05b/params) ·
+[Original model card](https://huggingface.co/Qiskit/Qwen2.5-Coder-14B-Qiskit/blob/main/README.md)
+
+We froze six task IDs per suite by hashing the task keys before reading their
+archived outcomes. Two replay images kept all installed package versions equal
+except Qiskit 2.4.2 versus 2.0.0. Both added the same SymEngine, SymPy and mpmath
+wheels required by the older SDK. A third arm reused the original evaluator to
+check for effects from those additions. All 72 reference checks matched. The
+12 saved answers had the same verdict in all three arms. Windows verified the
+Linux evidence. The pilot used zero provider requests and covers only these 12
+answers. [SDK-version pilot receipt](artifacts/qwen-native-sdk-version-pilot-2026-12-08.json)
+
 ### Same Qwen answers under both judges
 
 Tasks 0 and 82 have identical public records across the current Native and
