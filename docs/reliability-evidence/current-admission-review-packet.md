@@ -1375,3 +1375,20 @@ copies reproduced the base review targets, both BB84 addenda and the
 complete 286-card worklist. Verification used the archive, pinned dataset
 cache and documented repository scripts.
 [Fresh extraction receipt](artifacts/protected-handoff-replay-1328ce-2026-12-02.json)
+
+### Task 128 review update
+
+Linux and Windows reproduced the transition across all 286 offline task
+configurations. For 260 recipe routes the frozen execution inputs matched.
+For 24 structured-value routes the inputs matched and the formatted
+contract module had the same Python syntax tree. The two Task 128 routes
+changed only the exception policy in their trusted payloads. Both public
+contracts retained their exact digests.
+
+The updated private packet binds two passing and two failing authored
+controls for Task 128 to the current judge. Linux executed all four.
+Linux and Windows rebuilt the same 13 packet files and agreed on the
+bundle verification report. The earlier receipts remain bound to their
+recorded source and judge identities. Independent task assessment and
+holdout qualification remain pending.
+[Task 128 review transition receipt](artifacts/protected-task128-review-transition-2026-12-07.json)
