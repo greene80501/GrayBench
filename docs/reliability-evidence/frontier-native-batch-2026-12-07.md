@@ -177,3 +177,24 @@ Both Gemini Hard rows use the saved-answer replay, with all 143 tasks
 included. Linux reproduced the four Windows estimates from the paired
 task rows. The calculation used zero API calls.
 [Paired task rows and calculation receipt](artifacts/frontier-native-paired-sensitivity-2026-12-07.json)
+
+## Historical batch token use
+
+These list-rate estimates apply the published batch prices to provider
+usage records for the 143-answer Native runs. Output includes recorded
+reasoning tokens. Amounts are before account discounts, credits, and taxes.
+[OpenAI prices](https://developers.openai.com/api/docs/pricing) ·
+[Anthropic prices](https://platform.claude.com/docs/en/about-claude/pricing#batch-processing) ·
+[Gemini prices](https://aistudio.google.com/docs/pricing#gemini-4-carbon)
+
+| Model | Suite | Input tokens | Output tokens | Estimated batch charge |
+| --- | --- | ---: | ---: | ---: |
+| GPT-6.2 Astra | Normal | 12,063 | 51,067 | $1.07 |
+| Claude Fable 5.2 | Normal | 19,914 | 120,503 | $2.49 |
+| GPT-6.2 Astra | Hard | 9,051 | 63,223 | $1.30 |
+| Claude Fable 5.2 | Hard | 13,644 | 184,001 | $3.73 |
+| Gemini 4 Carbon | Hard | 12,878 | 2,484,980 | $24.88 |
+
+Linux independently checked the Windows totals against the retained batch
+records. This analysis used zero new provider requests.
+[Usage evidence](artifacts/frontier-native-batch-usage-estimates-2026-12-07.json)
