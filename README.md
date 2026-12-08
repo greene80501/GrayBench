@@ -76,6 +76,18 @@ extraction and exception policies with the score.
 [Saved-answer replay and local Qwen comparison](docs/reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md) ·
 [Native chat v7 preflight](docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#offline-roster-reference-check)
 
+To keep upstream checker imports from replacing candidate imports, add
+`--namespace-policy separate_globals_v1` to `native-plan` and use the same
+option in `native-reference-scan`. This setting gives the checker its own
+Python globals within the Native worker. It creates a distinct judge
+identity. Use the same policy for both models in a comparison.
+
+Linux and Windows froze 24 plans and matched all 1,716 prepared request
+pairs across both policies, six adapters, and the two offline suites.
+Each pair used the original public task and matched the request path,
+body, and declared headers. Planning made zero provider calls.
+[Request parity receipt](docs/reliability-evidence/artifacts/native-namespace-prepared-request-parity-934c9aa-2026-12-08.json)
+
 Use `exact_prompt_suffix_v1` to reproduce a literal continuation
 protocol, where the reply is appended verbatim to the pinned stub.
 
