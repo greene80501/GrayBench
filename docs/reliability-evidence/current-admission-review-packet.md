@@ -1505,3 +1505,13 @@ matches the path, body, and public headers of all 105 retained attempts.
 It will verify the full archive and run only after the Normal reference
 checks pass.
 [Current reference and replay registration](artifacts/fff1c33-protected-reference-and-qwen-replay-registration-2026-12-08.json)
+
+### Windows regression for the current engine
+
+The exact `fff1c33` archive passed **4,081 tests** and skipped **441** on
+Windows with Python 3.12.14 and OpenSSL 3.5.7. The checkout verified 1,810
+tracked repository files, including 475 engine files, against their
+Git identities. An independent verifier matched the JUnit and log digests
+and the terminal counts. The receipt records the skip reasons. The Linux
+run with the pinned sandbox images is a separate qualification.
+[Windows exact-source receipt](artifacts/windows-exact-source-regression-fff1c33-2026-12-08.json)

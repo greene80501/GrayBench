@@ -64,3 +64,25 @@ The focused regression passed 45 tests with two Docker-dependent skips.
 | Engine source | `b624f586bec90c819463bd5640d12fccfb543f9fca33e3a78438789712f75703` |
 | Archive planning verification | `9828ef8aef8ea984ae2c4d4843e60c36b957462423ee181f6bee3503bbd1dd33` |
 | Focused regression JUnit | `5c71c6d231061ad68dbfb99fc5e2b45804b3f77f118374c7a93b9515ed407c20` |
+
+## Current-source replay of the September archives
+
+The Python 3.12 engine at `fff1c33` rebuilt all 11 plans from the same
+export bytes and preserved every source slot and its historical verdict.
+Windows verified the captured prompt, system instruction, model label, and
+projected answer for 1,001 eligible slots. There were 146 API errors and
+141 unreturned slots in the ten scheduled runs. The older Kimi export
+still lacks a verified dataset pin and schedule.
+
+Both v4 and v7 rejected the same nine eligible answers. All 992 others
+assembled to byte-identical Python under both policies. This comparison
+used the same current judge assembly on both sides and executed zero
+candidate programs.
+
+The full v4 replay is registered on Linux with the current pinned evaluator
+image. It runs opening and closing references for each of three frozen
+cohorts before any verdicts can support a comparison. The invalid Gemini
+Normal run and its one-answer recovery retain separate plans. Runs with
+environment-specific instructions retain their original policy and are
+reported separately. The replay needs zero provider requests.
+[Archive alignment and registered replay](artifacts/september-v2-native-replay-preflight-fff1c33-2026-12-08.json)
