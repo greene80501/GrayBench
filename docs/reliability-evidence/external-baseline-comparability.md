@@ -231,6 +231,38 @@ model requests.
 [Archived Qwen results](https://github.com/marqov-dev/quantum-llm-benchmarks/blob/v1.1/results/v11/qwen-14b-qiskit_latest_humaneval.jsonl) ·
 [Source hashes, sandbox evidence, and cross-platform verification](artifacts/polystacks-public-result-audit-2026-12-07.json)
 
+### Paired checker invocation on archived answers
+
+We froze a replay of all 143 offline Claude Opus 4.7 replies and the
+other 75 offline replies that already define their named task entry point.
+The selection rule covered all 2,574 offline rows across the 18 model
+archives. The full Opus cohort has 142 published unit-test passes and one
+null. The archived rescoring pipeline synthesizes a zero-argument wrapper
+for 141 of those programs.
+
+The two arms use the same archived response, extractor, wrapper, and
+template in fresh containers. The second arm adds the call to the
+published checker. The plan also tests one published reference program
+for every offline task with its checker called. The isolated qualification
+accepted the correct Task 0 circuit in both arms and rejected the wrong
+qubit count only when the checker ran.
+
+Windows and Linux independently built the same 579-arm plan from the
+21 hash-verified source files. The replay uses Python 3.12.14 and Qiskit
+2.4.2 in the pinned GrayBench image. It tests the checker call in that
+runtime. Comparisons for the other models cover the selected entry-point
+subsets. [Replay registration](artifacts/polystacks-invocation-replay-registration-2026-12-08.json)
+
+To reproduce from the repository root, use a checkout of the pinned
+Polystacks revision as `ARCHIVE`. Run the middle command on Linux with the
+local pinned image available.
+
+```sh
+python docs/reliability-evidence/replay_polystacks_test_invocation.py ARCHIVE plan PLAN.json
+python docs/reliability-evidence/replay_polystacks_test_invocation.py ARCHIVE run PLAN.json VERDICTS.jsonl
+python docs/reliability-evidence/replay_polystacks_test_invocation.py ARCHIVE verify PLAN.json VERDICTS.jsonl
+```
+
 ## Public-release drift check
 
 The upstream repository's [first public release, `0.1.0`](https://github.com/qiskit-community/qiskit-human-eval/releases/tag/0.1.0),
