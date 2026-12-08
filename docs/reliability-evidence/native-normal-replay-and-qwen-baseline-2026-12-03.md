@@ -186,6 +186,22 @@ policy. Their trusted test payloads matched field for field outside that
 policy. Forty focused regression tests passed.
 [Exception and extraction receipts](artifacts/qwen-protected-hard-judge-diagnostic-2026-12-07.json)
 
+### Full saved-answer compilation audit
+
+The Protected Hard run returned 143 answers. Under both the
+frozen version 6 extractor and version 7, 79 answers compiled, 63 had
+syntax errors, and one was rejected by the extractor. Every answer kept
+the same compilation status. The two extractors selected identical code
+for all 142 answers they accepted for compilation. This audit only
+compiled the selected source in Python 3.12. It made zero model calls
+and executed zero candidates.
+
+An immutable SQLite backup captured the 143 answers and recorded judgments
+while the original run continued its closing controls. The checkpoint
+replay binds those exact answers to the revised judgments without new
+generation. The original run retains its own ledger and closing controls.
+[Full compilation audit and replay checkpoint](artifacts/qwen-protected-hard-complete-extraction-2026-12-07.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
