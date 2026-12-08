@@ -199,3 +199,19 @@ The setup-bound control run retained the five prior probes per suite and
 added the magic-only file and the missing symbolic-encoding byte. All
 14 controls matched their expected outcomes. Windows independently
 verified the Linux judgments and the requirements map. [Roster and control receipt](artifacts/protected-qpy-v3-roster-verification-2026-12-08.json)
+
+## Replay of archived model answers
+
+We replayed the Task 82 answers from the Qwen2.5-Coder-14B-Qiskit Q4_K_M
+Protected Normal and Hard runs and the GPT-6.2 Astra Protected Normal batch.
+All three source judgments passed using V2. We froze the archived request and
+response hashes, then ran each answer once with V2 and once with V3. Both arms
+used the same pinned evaluator, parser, public task and V7 extraction. The two
+original Qwen runs used V6 extraction.
+
+All six evaluations passed at the Bell-state oracle. Each replay produced a
+238-byte QPY file byte-identical to that answer's original artifact. Windows
+independently verified the Linux replay evidence. The replay used zero provider
+requests. These were three selected Task 82 passes. The malformed-header controls
+above cover the cases that can change verdicts. The original score records keep
+their frozen judge, including the unscored Astra source batch. [Paired replay receipt](artifacts/task82-archived-answer-qpy-v2-v3-2026-12-08.json)
