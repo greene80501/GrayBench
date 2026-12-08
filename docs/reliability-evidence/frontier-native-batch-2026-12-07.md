@@ -169,6 +169,13 @@ The 115-task subset is determined by Gemini's finish reason. The reported
 scores use the full roster. This diagnostic made zero model requests.
 [Matched outcomes and token usage ranges](artifacts/frontier-native-hard-token-cap-diagnostic-2026-12-07.json)
 
+The version 2 response audit used the provider's reported thought-token
+counts to identify all 28 capped replies as reasoning-only. The earlier
+audit identified their final text as empty. Windows and Linux reproduced
+the updated classification from the same 143 archived responses. The
+saved verdicts keep their original score and denominator.
+[Archived response audit replay](artifacts/carbon-hard-reasoning-count-audit-2026-12-08.json)
+
 #### Sensitivity to the 28 empty answers at the cap
 
 The saved verdicts put Carbon at 97 passes, Astra at 101, and Fable at 111.

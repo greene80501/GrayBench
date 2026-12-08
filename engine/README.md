@@ -881,6 +881,15 @@ reparsed when the ledger records a bound HTTP response. Batch diagnostics
 use the reconciled generation and its provider-row digests. Older generations
 without a bound response capture identify their evidence as stored-only.
 The report emits evidence digests and omits the answer and reasoning text.
+Version 2 includes the provider-reported reasoning-token count for Gemini
+and OpenAI. A positive count can identify a reasoning-only response even
+when the provider returns no reasoning text. Missing or malformed counts
+appear as `null`, and reported zero stays zero. The report summarizes
+answer channels by finish class.
+[Gemini usage fields](https://aistudio.google.com/api-reference/generate-content#Resource:GenerateContentResponse) ·
+[OpenAI Responses usage](https://developers.openai.com/api/docs/guides/reasoning) ·
+[OpenAI Chat usage](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
+
 Linux and Windows reproduced the same reports for four partial hosted
 Native runs and two completed Protected fixture runs. All 241 stored
 hosted replies recorded ordinary stops. The report identified two
