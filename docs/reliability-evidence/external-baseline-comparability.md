@@ -629,6 +629,18 @@ requires 143 canonical passes and 143 rejections of incorrect answers.
 It runs locally with zero model requests.
 [Full Hard control registration](artifacts/adaptive-minds-full-hard-reference-registration-2026-12-08.json)
 
+The full plan now binds all 143 rendered prompt token sequences.
+They range from 56 to 207 tokens. The first four completed pilot pairs
+matched those sequences for both arms. The recorded BF16 run placed
+18 module groups on CPU and 14 on the RTX 5070. On those four pairs,
+median response times were 466 seconds for the base and 100 seconds
+for the specialist. Applying those medians to the full roster gives an
+early estimate of **22.5 hours of local inference**. This estimate
+depends on answer length and host load. The full reference check also
+has a separate Windows verifier that checks every receipt once the
+Linux run finishes.
+[Prompt binding and runtime observations](artifacts/adaptive-minds-full-hard-input-and-timing-2026-12-08.json)
+
 ### Quantum API Drift version-fidelity results
 
 Rasyidi and Faiz use 50 Qiskit HumanEval tasks, three samples per prompt,
