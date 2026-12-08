@@ -80,6 +80,18 @@ verdict depends on which block is selected. The diagnostic used the saved
 answers and kept all three original judgments in the reported score.
 [Extraction diagnostic](artifacts/frontier-native-fable-hard-extraction-audit-2026-12-07.json)
 
+The published Quantum Assistant parser picks the first fence containing the
+requested function. On these 143 saved Hard responses it selected compilable
+code with one top-level entry point 143 times. For the 140 responses accepted
+by v7, the selected code differed only by v7's final newline. For the three
+ambiguous responses, the published rule selected the first entry-point
+fence, whose previously recorded judgments were pass, fail, and pass.
+Substituting those three judgments would give **113/143** instead of the
+frozen **111/143**. This diagnostic reused the Native judgments and the
+published parser's block-selection rule. Linux and Windows reproduced the
+same result with zero provider requests and zero candidate executions.
+[Parser sensitivity receipt](artifacts/frontier-native-fable-public-parser-audit-2026-12-07.json) · [Pinned published parser](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/src/evaluate/runners/qiskit_humaneval.py)
+
 The two Hard batches used identical user prompt text on all 143 tasks. Both
 models passed 94 tasks. Astra alone passed seven, Fable alone passed 17, and
 neither passed 25. These are observed counts for one answer per model per task.
