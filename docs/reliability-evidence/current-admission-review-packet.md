@@ -1499,12 +1499,13 @@ the captured bytes, and their recorded digests.
 [Independent Normal sandbox verification](artifacts/task62-normal-independent-sandbox-verification-2026-12-08.json) ·
 [Independent Hard sandbox verification](artifacts/task62-hard-independent-sandbox-verification-2026-12-08.json)
 
-The queued Qwen Normal replay matches the current Normal reference
-judge, preserves the previous replay plan's 143 request envelopes, and
-matches the path, body, and public headers of all 105 retained attempts.
-It will verify the full archive and run only after the Normal reference
-checks pass.
-[Current reference and replay registration](artifacts/fff1c33-protected-reference-and-qwen-replay-registration-2026-12-08.json)
+The Qwen Normal replay matched the frozen Normal reference judge.
+It preserved the previous replay plan's 143 request envelopes, matched
+the path, body, and public headers of all 105 retained attempts, and
+judged all 143 saved answers after the current Normal reference checks
+passed. Five unsupported judgments keep the replay unscored.
+[Replay registration](artifacts/fff1c33-protected-reference-and-qwen-replay-registration-2026-12-08.json) ·
+[Verified replay](artifacts/qwen-protected-normal-complete-replay-fff1c33-2026-12-08.json)
 
 Protected Normal completed all **286** opening reference controls on the
 current `fff1c33` engine. The Linux sandbox accepted one correct control

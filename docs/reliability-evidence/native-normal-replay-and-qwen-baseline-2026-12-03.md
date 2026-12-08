@@ -358,6 +358,30 @@ separate control file with an edited score. The private original-run
 archive preserves the historical engine with the exact bundle and
 verification evidence.
 
+### Verified Qwen Protected Normal replay
+
+The original local Ollama collection was sealed with 143 answers. It
+preserved the first 72 answers and generated the remaining 71 locally
+across recovery runs. All 286 closing controls passed. The saved
+collection recorded 44 passes, 27 test failures, 63 candidate errors,
+eight unsupported judgments, and one infrastructure error. It remains
+unscored.
+
+The `fff1c33` Protected Normal judge matched all 286 current reference
+controls before grading those same 143 saved answers. Linux executed the
+replay, and Windows independently verified the original ledger and all
+replay judgments. The counts are **44 passes, 28 test failures, 66
+candidate errors, and five unsupported judgments**. The prior
+infrastructure error became a test failure. Three previously unsupported
+judgments became candidate errors. Every previously definitive judgment
+kept its original outcome.
+
+The five remaining unsupported judgments came from Tasks 9, 33, 48, 77,
+and 81. During grading, each answer raised an exception that the frozen
+graph protocol could not represent. The score remains withheld. The replay
+made zero model requests and preserves the sealed source separately.
+[Protected Normal replay receipt](artifacts/qwen-protected-normal-complete-replay-fff1c33-2026-12-08.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
