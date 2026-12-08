@@ -250,6 +250,13 @@ gb ledger-bundle RUN.sqlite BUNDLE
 gb batch replay BUNDLE RUN_ID --manifest-sha256 SAVED_MANIFEST_SHA256
 ```
 
+When automating this sequence, check that `batch grade` returns
+`state: "finished"` with `last_step.state: "judgments_complete"` before
+running the closing controls. If grading already finished, run the closing
+controls against the same ledger with the frozen control file. The closing
+controls, report, export, and replay use the saved answers and make no
+provider requests.
+
 Keep the export's manifest digest outside the bundle. A run with missing
 answers, unresolved judgments, failed controls, or missing or changed provider
 metadata remains unscored. Metadata observations record what the provider
