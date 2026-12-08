@@ -110,3 +110,18 @@ Twenty observations per task give limited coverage of rare failures.
 The targeted Task 66 diagnostic observed a false rejection in each
 suite and its evidence still applies. [Repeatability receipt](artifacts/native-20-round-reference-repeatability-4e6a252-2026-12-08.json) ·
 [Task 66: 600 trial results](task66-sampling-diagnostic.md#fresh-container-native-replay-on-november-29-2026)
+
+## Current startup policy calibration
+
+A fresh calibration on `1d73640` repeated one full round for each suite.
+Linux executed all 286 canonical answers in the pinned image using the
+current Native startup handshake and execution deadline. Windows
+independently rebuilt the cohorts and verified every answer and worker
+verdict against the frozen evidence chains.
+
+Native Normal and Native Hard each passed all 143 canonical answers.
+The scans used the v7 extractor, shared globals, and the
+test-exception-as-failure policy. They made zero model requests.
+The 20-round results above remain tied to their earlier checkpoint.
+[Current calibration receipt](artifacts/native-current-reference-pair-1d73640-2026-12-08.json) ·
+[Startup recovery verification](artifacts/native-startup-recheck-verification-2026-12-08.json)
