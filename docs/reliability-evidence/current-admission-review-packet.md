@@ -1869,3 +1869,18 @@ and the relevant finding in each suite. Linux and Windows reproduced the
 same notes. Independent assessments are still pending.
 [Task 63 controls and review scope](task63-explicit-bases-revision.md#current-protected-review-supplement) ·
 [Supplement receipt](artifacts/protected-task63-current-review-2026-12-08.json)
+
+### Current recipe review expansion
+
+The December 8 replay reserved 130 authored controls for Tasks 9, 23, 24,
+36, 65, 78, 108 and 112 in both suites. Before execution, GrayBench checked
+the historical case hashes and extracted code against the current 16 public
+contracts. It bound the replay to the exact current judges and review cards.
+
+Linux matched every expected verdict. All 38 correct controls passed and
+all 92 wrong answers failed. Windows independently verified the saved
+verdicts and rebuilt the 82 unsigned requirement links byte for byte. The
+private supplement contains the archived inputs, current logs, review target
+and replay commands. Task 9's known finding still requires an explicit
+reviewer disposition. The other requirement links also remain unsigned.
+[Current recipe review supplement receipt](artifacts/protected-current-recipe-review-expansion-2026-12-08.json)
