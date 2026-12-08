@@ -65,10 +65,12 @@ uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-pl
 uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-plan examples/ollama-qwen3-8b.json ../data/datasets native-hard.json --name native-hard --label "Pinned hard offline" --suite hard --image IMAGE_ID --extraction unique_entrypoint_fence_v7 --exception-policy test_exception_is_failure_v1
 ```
 
-Both chat plans send the original task text. The v7 extractor accepts
-standalone Python or a fenced answer with an unambiguous definition of the
-requested function. For Normal, it also accepts an indented body after
-the pinned function stub. Exceptions from the pinned test count as failures
+Both chat plans send the original task text. The v7 extractor accepts a
+complete, unambiguous definition of the requested function in plain text
+or a code fence. For Normal, Native executes the original public preamble
+before the returned module.
+It also accepts an indented body and appends it to the pinned function
+stub. Exceptions from the pinned test count as failures
 under the selected policy. Exceptions with candidate code in the traceback
 are recorded as candidate errors, even during the test phase. Report the
 extraction and exception policies with the score.

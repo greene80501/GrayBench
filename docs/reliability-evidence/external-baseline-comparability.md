@@ -840,6 +840,31 @@ image and shared globals. The 627 planned judgments include 30 reference
 controls and use zero new model calls.
 [Frozen current-engine registration](artifacts/qtestbench-current-native-registration-2026-12-08.json)
 
+The assembly audit found 198 complete archived modules with unchanged
+Python syntax trees. Native runs the public Normal preamble before each
+module. In 18 modules, the preamble contains a top-level import statement
+absent from the submitted top-level code. The one remaining archived reply
+was syntactically invalid both before and after prompt concatenation.
+
+A separate 28-judgment diagnostic selects all 18 cases by the static
+import rule and includes one reference for each of the ten tasks. It
+runs the module without candidate-side preamble execution and supplies
+the same public preamble to the checker in its own Python globals.
+Both still execute in the same Native sandbox process. The selection
+was frozen without using replay verdicts.
+[Assembly audit and checker-only registration](artifacts/qtestbench-current-native-preamble-registration-2026-12-08.json) ·
+[Static audit script](audit_qtestbench_preamble.py) ·
+[Checker-only replay script](replay_qtestbench_checker_only.py)
+
+The checker-only condition passed all ten references and matched the
+published labels on all 18 selected answers. Both labeled passes passed.
+Eight labeled nonpasses failed an assertion and eight raised candidate
+errors during the test. Linux executed the 28 judgments and Windows
+reproduced the verified receipt byte for byte. This establishes agreement
+with the archived labels for the selected cases. The paired comparison
+with the current Native pipeline uses the separately verified main replay.
+[Completed checker-only replay](artifacts/qtestbench-checker-only-preamble-verified-2026-12-08.json)
+
 The [frozen replay runner](replay_qtestbench_current_native.py) takes a
 study directory containing `registration.json`, `private-answers.json`,
 and `released-checks.json`, plus the pinned dataset cache. The `plan`
