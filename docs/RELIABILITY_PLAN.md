@@ -272,6 +272,11 @@ A release is ready only when its capability and information conditions are expli
 
 There must also be a defect process: published results can be challenged with a reproducer, affected runs can be marked superseded without deletion, and a correction includes the scope, cause and uniform rescoring rather than selective model changes. A newly found critical false-pass defect blocks certification until resolved.
 
+The [result correction workflow](COMPARISONS.md#result-corrections) binds
+development notices to frozen receipts and their full model rosters. The
+index preserves historical rows when a withdrawal or supersession removes
+a score from the current view.
+
 The promise should be **no known critical validity defect, no hidden assistance or selective treatment, independently checkable results, and precise disclosure of uncertainty**. Calling the outcome 100% accurate would go beyond what these tests can establish.
 
 ### Implementation evidence against the release gates

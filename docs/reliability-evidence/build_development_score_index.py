@@ -10,6 +10,84 @@ from pathlib import Path
 
 ARTIFACTS = Path(__file__).with_name("artifacts")
 ALLOWED_STATES = {"complete", "partial", "pilot", "held", "no_verified_result"}
+SCOPE_FIELDS = ("source", "track", "suite", "protocol", "state")
+
+
+def require_receipt(reference, hashes):
+    source = reference["source"]
+    if source not in hashes or hashes[source] != reference["source_lf_sha256"]:
+        raise ValueError(f"Correction receipt hash differs for {source}")
+
+
+def correction_scope(rows, scope, hashes):
+    require_receipt(scope, hashes)
+    selected = {
+        index: row for index, row in enumerate(rows)
+        if all(row[field] == scope[field] for field in SCOPE_FIELDS)
+    }
+    models = [row["model"] for row in selected.values()]
+    if not selected or sorted(models) != sorted(scope["models"]):
+        raise ValueError(f"Correction model roster differs for {scope['source']}")
+    return selected
+
+
+def apply_corrections(rows, hashes, notices):
+    """Separate retired scores from the current index and bind their original receipts."""
+    corrected = {}
+    retired = {}
+    successor_links = {}
+    bound_notices = {}
+    for notice in notices:
+        name, disposition = notice["id"], notice["disposition"]
+        if not name.strip() or name in bound_notices or not notice["reason"].strip():
+            raise ValueError("Corrections require a unique ID and a reason")
+        require_receipt(notice["evidence"], hashes)
+        affected = correction_scope(rows, notice["affected"], hashes)
+        if affected.keys() & corrected.keys():
+            raise ValueError("The result row was already corrected")
+        state = notice["affected"]["state"]
+        replacement = notice["replacement"]
+        if disposition == "held":
+            if state != "held" or replacement is not None:
+                raise ValueError("A held notice requires an unscored held result")
+        elif disposition in {"withdrawn", "superseded"} and state in {
+            "complete", "partial", "pilot"
+        }:
+            if (replacement is not None) != (disposition == "superseded"):
+                raise ValueError("Only a superseded correction specifies a replacement")
+            retired.update((index, {"correction_id": name, "result": row})
+                           for index, row in affected.items())
+        else:
+            raise ValueError("Invalid disposition for the correction's result state")
+        if replacement is not None:
+            validated = correction_scope(rows, replacement, hashes)
+            if replacement["state"] != "complete":
+                raise ValueError("Supersession requires a complete verified replacement")
+            replacements = {row["model"]: (index, row) for index, row in validated.items()}
+            if set(replacements) != {row["model"] for row in affected.values()}:
+                raise ValueError("Replacement must cover the full model roster")
+            for index, old in affected.items():
+                new_index, new = replacements[old["model"]]
+                if any(old[key] != new[key] for key in (
+                    "track", "suite", "task_count", "planned_answers"
+                )):
+                    raise ValueError("Replacement track, suite, task count or planned answers differ")
+                successor_links[index] = new_index
+        corrected.update((index, name) for index in affected)
+        bound_notices[name] = {**notice, "affected_rows": len(affected)}
+
+    for start in successor_links:
+        path = set()
+        current = start
+        while current in successor_links:
+            if current in path:
+                raise ValueError("Score corrections contain a replacement cycle")
+            path.add(current)
+            current = successor_links[current]
+
+    active = [row for index, row in enumerate(rows) if index not in retired]
+    retained = [retired[index] for index in sorted(retired)]
+    return active, retained, list(bound_notices.values())
 
 
 def build():
@@ -174,12 +252,18 @@ def build():
 
     keys = [(r["model"], r["track"], r["suite"], r["protocol"], r["state"]) for r in results]
     assert len(keys) == len(set(keys))
+    correction_catalog, _ = receipt("development-score-corrections")
+    if correction_catalog["schema"] != "graybench_development_score_corrections_v1":
+        raise ValueError("Unknown score correction catalog")
+    active, retained, notices = apply_corrections(results, sources, correction_catalog["notices"])
     return {
         "schema": "graybench_development_score_index_v1",
         "scope": "Documented current development results and investigations in the comparison index.",
         "sources_lf_sha256": sources,
         "publication_eligible": False,
-        "results": results,
+        "results": active,
+        "historical_results": retained,
+        "score_corrections": notices,
     }
 
 

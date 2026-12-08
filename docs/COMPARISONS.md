@@ -21,6 +21,26 @@ From the repository root, verify the checked-in index with Python 3.12.
 python docs/reliability-evidence/build_development_score_index.py docs/reliability-evidence/artifacts/development-score-index-2026-12-08.json --check
 ```
 
+## Result corrections
+
+Report a suspected scoring defect with the source receipt, affected
+protocol and task IDs, and a reproducer. Keep the original run archive
+and receipt available. Record the disposition in the
+[correction catalog](reliability-evidence/artifacts/development-score-corrections.json).
+
+The index binds each notice to the receipt's hash and the full model
+roster for the affected condition. A held notice explains an unscored
+run. A withdrawal removes its affected scores from the current results.
+A supersession links a complete, matched-roster replacement and
+preserves the original rows in `historical_results`. The catalog
+currently records six notices covering seven held rows.
+
+For a supersession, reproduce and verify the correction on the full
+affected cohort before entering the replacement. For a saved-answer
+correction, verify the original requests, task IDs, and returned answers
+through the frozen replay plan. Regenerate the index and update the
+affected comparison table together. [Saved-answer verification](reliability-evidence/saved-answer-judging.md)
+
 ## GrayBench development results
 
 | Model | Native Normal | Native Hard | Evidence |
