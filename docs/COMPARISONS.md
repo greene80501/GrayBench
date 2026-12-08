@@ -62,6 +62,11 @@ The [Marqov and Polystacks audit](reliability-evidence/external-baseline-compara
 adds 16 published model rows, archived unit-test results, and an isolated
 reproduction of the runner's uncalled test function.
 
+[Additional primary-study and leaderboard results](reliability-evidence/external-baseline-comparability.md#additional-evaluations-of-qiskit-humaneval)
+cover retrieval, test-feedback repair, open-weight answer selection, and
+vision-language fine-tuning. The records retain each study's generation
+budget, task population, and unresolved run details.
+
 ## Current IBM model table
 
 | Model | QHE normal (%) | QHE hard (%) |

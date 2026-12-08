@@ -292,3 +292,123 @@ protected value contracts also ask for different answer types and must be
 reported as a distinct track. We will compare per-task results on matched IDs
 and protocols before making any aggregate claim against an outside score; we
 will not tune a judge merely to reproduce a published percentage.
+
+## Additional evaluations of Qiskit HumanEval
+
+### Aalto retrieval study
+
+Doğa Türkseven's Aalto thesis reports 151 tasks for each of the Normal and
+Hard evaluations. Pass@1 uses greedy decoding. Pass@5 uses five samples at
+temperature 0.2. Both have a 4,096-token limit. The retrieval condition
+adds three retrieved passages. The runner normalizes imports before
+executing the candidate with the tests. Exact task hashes, checkpoint
+revisions, and per-task outcomes remain unverified. [Thesis, methodology and Tables 5–8](https://aaltodoc.aalto.fi/bitstreams/3dde92ec-ca5c-45b4-8a1d-30876b657c8f/download)
+
+All cells are percentages. Each pair gives the no-retrieval result followed
+by the retrieval result.
+
+| Model | Normal pass@1 | Hard pass@1 | Normal pass@5 | Hard pass@5 |
+| --- | ---: | ---: | ---: | ---: |
+| CodeLlama-13B-Instruct | 15.89 / 11.92 | 5.30 / 12.58 | 19.87 / 17.22 | 9.93 / 17.22 |
+| CodeLlama-34B-Instruct | 21.85 / 15.89 | 4.64 / 7.95 | 26.49 / 23.18 | 10.60 / 21.19 |
+| DeepSeek-Coder-6.7B-Instruct | 22.52 / 23.18 | 15.23 / 13.25 | 29.80 / 30.46 | 20.53 / 18.54 |
+| DeepSeek-Coder-33B-Instruct | 28.48 / 33.77 | 14.57 / 13.25 | 32.45 / 40.40 | 24.50 / 21.85 |
+| StarCoder2-15B-Instruct | 29.14 / 19.80 | 15.89 / 14.57 | 30.46 / 31.79 | 17.88 / 23.84 |
+
+### Quantum Assistant paper and public evaluation code
+
+Braz and Leite's journal abstract reports **41.72% Normal and 30.46% Hard**
+for the Qwen3-VL-8B rsLoRA rank-32 two-epoch model. Its Qwen2.5-Coder-14B-Qiskit
+row is 40.40% and 25.83%. The authors' public repository gives different
+figures for the same model labels. Keep these records tied to their
+respective sources until the exact runs can be reconciled. The IBM Qwen row
+does not identify GrayBench's separately evaluated Q4_K_M checkpoint.
+[Journal abstract](https://doi.org/10.1016/j.eswa.2026.133931) · [Pinned repository table](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/README.md#key-results)
+
+| Public repository result | Normal pass@1 | Hard pass@1 |
+| --- | ---: | ---: |
+| Qwen3-VL-8B rsLoRA r32, two epochs | 66/151 (43.71%) | 43/151 (28.48%) |
+| Qwen3-VL-8B rsLoRA r32, one epoch | 61/151 (40.40%) | 44/151 (29.14%) |
+| Qwen3-VL-8B rsLoRA r64, one epoch | 58/151 (38.41%) | 34/151 (22.52%) |
+| Qwen2.5-Coder-14B-Qiskit | 74/151 (49.01%) | 38/151 (25.17%) |
+| Qwen3-VL-8B-Instruct | 49/151 (32.45%) | 18/151 (11.92%) |
+| InternVL3.5-8B-MPO | 31/151 (20.53%) | 14/151 (9.27%) |
+| Ministral-3-8B-Instruct-2512 | 27/151 (17.88%) | 17/151 (11.26%) |
+
+The evaluation documents specify greedy vLLM generation, a 4,096-token
+limit, and 60-second code execution. They describe a longer Qiskit system
+prompt for the baseline and IBM rows and a shorter one for the fine-tuned
+rows. The pinned extractor selects the first matching entry-point fence
+and can fall back to the largest fence. GrayBench's frozen Native v7 rule
+rejects competing entry-point fences. Exact dataset and generation
+bindings for the discrepant journal and repository rows remain open.
+[Evaluation tables and settings](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/docs/evaluate.md#evaluation-framework) · [Pinned extractor](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/src/evaluate/runners/qiskit_humaneval.py) · [Published model collection](https://huggingface.co/collections/samuellimabraz/quantum-assistant)
+
+### QCentroid zero-shot, retrieval, and repair runs
+
+Novo et al. report these pass@1 percentages for 151 standard Qiskit
+HumanEval tasks. The agent columns use benchmark-test error feedback
+with up to one or five repair attempts. The paper reports five repetitions
+to check variability and presents one evaluation's scores. The
+parameter-specialized Granite reference is a historical result brought in
+from prior work. Table 3 gives no separate Hard column or per-task
+outcomes from which to recover the 143 offline scores.
+[Paper, Sections 3–4 and Table 3](https://arxiv.org/html/2603.22184v1#S4.T3)
+
+| Model | Zero-shot | Retrieval | One repair | Up to five repairs |
+| --- | ---: | ---: | ---: | ---: |
+| Granite specialization, historical | 46.5 | — | — | — |
+| GPT-5.2 Codex | 60.3 | 64.2 | 70.2 | 80.1 |
+| GPT-5.2 | 61.6 | 60.3 | 73.5 | 81.4 |
+| GPT-5 | 60.3 | 64.2 | 72.2 | 80.8 |
+| o3 | 53.6 | 57.0 | 69.5 | 79.5 |
+| GPT-4o | 44.4 | 46.4 | 58.9 | 65.6 |
+| GPT-4.1 | 47.0 | 51.7 | 64.9 | 74.2 |
+| GPT-4.1 with GPT-5 repair | — | — | 70.2 | 79.5 |
+| Claude Opus 4.6 | 68.9 | 70.9 | 80.8 | 85.4 |
+| Claude Sonnet 4.6 | 69.5 | 64.9 | 79.5 | 81.5 |
+| Claude Sonnet 4.5 | 61.6 | 57.6 | 62.9 | 76.2 |
+| Claude Haiku 4.5 | 49.7 | 51.7 | 64.2 | 70.9 |
+| Claude Haiku 3.5 | 42.4 | 41.7 | 45.0 | 56.9 |
+| Gemini 3 Pro | 68.9 | 64.2 | 74.2 | 75.5 |
+| Gemini 2.5 Pro | 54.3 | 54.3 | 60.6 | 65.6 |
+| Gemini 3 Flash | 61.6 | 61.6 | 70.9 | 76.8 |
+| Gemini 2.5 Flash | 45.1 | 49.1 | 55.7 | 66.2 |
+
+### QiskitHumanEvalSim and execution-based answer selection
+
+Menet et al. report the same eight excluded task IDs as GrayBench's pinned
+offline partition. The excluded IDs are 43, 97, 98, 122, 129, 133, 134, and 146. This confirms
+the ID overlap on the 143 standard tasks. Exact prompt, test, and runner
+identity remains unverified. Their Table 2 results are means over five
+seeds after generating ten candidate programs and test suites. Appendix C
+reports temperature 1.0, top-p 0.95, a 32,768-token limit, and up to nine
+retries for invalid output. This comparison records the selection
+condition and generation budget alongside each score.
+[Table 2 and Appendix C](https://arxiv.org/html/2602.06098v1) · [GrayBench ID policy](../../engine/src/graybench/qhe_population.py)
+
+| Selection method | Qwen3-235B-A22B-Instruct-2507 | GPT-OSS-120B | MiniMax-M2.1 |
+| --- | ---: | ---: | ---: |
+| Random selection | 52.73% | 41.96% | 43.78% |
+| MBR-Exec hard | 54.97% | 47.69% | 45.73% |
+| MBR-Exec soft | 54.97% | 47.13% | 46.71% |
+| CodeT hard | 59.02% | 51.33% | 50.49% |
+| CodeT soft | 62.24% | 54.13% | 53.85% |
+| MaxPass hard | 61.40% | 48.53% | 51.75% |
+| MaxPass soft | 63.22% | 54.13% | 54.13% |
+
+The same study reports 56.22% for Qwen3 with self-test feedback and last
+selection, 60.84% for self-test feedback followed by MaxPass soft, and
+72.31% with oracle-test feedback. The SimX experiments use rewritten
+docstrings that describe expected behavior from the tests. Those
+experiments use another prompt condition. [Results and experimental details](https://arxiv.org/html/2602.06098v1#S6)
+
+### Adaptive Minds leaderboard entries
+
+SOTA2 labels three entries as strict accuracy on 151 Qiskit HumanEval
+Hard tasks. It gives 10.6% for Qwen2.5-7B-Instruct, 15.0% for the Adaptive
+Minds router, and 15.2% for the quantum specialist. The linked Adaptive
+Minds preprint and pinned author evaluation guide describe routing
+evaluation. The corresponding QHE runner, per-task outcomes, and exact
+strict-accuracy definition remain unverified.
+[Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Linked preprint](https://arxiv.org/html/2510.15416v1) · [Pinned author evaluation guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/evals/README.md)
