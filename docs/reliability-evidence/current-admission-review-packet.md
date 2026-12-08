@@ -1884,3 +1884,26 @@ private supplement contains the archived inputs, current logs, review target
 and replay commands. Task 9's known finding still requires an explicit
 reviewer disposition. The other requirement links also remain unsigned.
 [Current recipe review supplement receipt](artifacts/protected-current-recipe-review-expansion-2026-12-08.json)
+
+### Task 9 cross-track false-pass controls
+
+The December 8 check froze five authored programs on the same Qiskit 2.4.2
+image for Native with shared globals, Native with separate globals, and
+Proctored. All three conditions accepted the Qiskit constructor and a
+hand-built equivalent in both suites. Both Native conditions also
+accepted three incorrect circuits per suite. The Proctored judge rejected
+all three.
+
+The incorrect circuits included a reconstruction of the RX-only finding,
+an RX-only variant with two full-width barriers, and the otherwise valid
+construction with the entangling layer removed. Each program's bytes
+matched across all six judgments. The first variant reproduces the
+reported circuit structure. The other two test the rotation and
+entangling-layer requirements with the barrier shape held fixed.
+
+Linux executed the 30 cross-track controls and six additional Proctored
+review controls. Windows verified the frozen evidence and rebuilt
+identical unsigned notes linking two requirements to the known finding
+in each suite. The historical Native test continues to measure acceptance
+by the pinned upstream checker. Independent assessment remains pending.
+[Cross-track replay and review packet receipt](artifacts/task9-native-protected-known-finding-2026-12-08.json)
