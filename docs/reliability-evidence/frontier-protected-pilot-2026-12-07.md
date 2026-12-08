@@ -111,6 +111,34 @@ Linux and Windows reproduced this audit from the sealed ledgers and replay
 evidence with zero model requests and zero candidate executions.
 [Per-task cross-track audit](artifacts/frontier-astra-normal-cross-track-audit-2026-12-07.json)
 
+### Cross-track saved-answer replay
+
+The follow-up replays all 143 Native-origin responses on the revised
+Protected judge and all 143 Protected-origin responses on the archived
+Native judge. Each original ledger and same-track verdict tape must verify
+before the replay reads any answers. The receiving judge retains its
+original task data, extraction, constraints, tests, and runtime image.
+The replay supplies the exact saved response for the matching task ID,
+with no prompt rewriting, answer repair, or new model requests.
+
+Each replay records the response hash, task judge, outcome, and the
+extracted-code hash when available. Compare verdicts within each response
+set to see how the complete judging pipeline changes the result for that
+fixed answer. The diagnostic includes differences in extraction and task
+contract. Identifying the effect of prompt wording alone would require a
+separate matched generation experiment. Keep the original track scores
+and report these cross-track cells as answer compatibility diagnostics.
+[Frozen replay registration](artifacts/frontier-astra-normal-cross-track-registration-2026-12-08.json)
+
+Run [the replay script](replay_astra_cross_track.py) with the pinned Python
+environment and each judge's original engine source. Its `export` command
+takes the original track, setup, dataset cache, private output file, audit
+receipt, sealed ledger, same-track replay plan, and same-track verdict tape.
+Use each receiving judge's source for `run` and `verify`. Those commands
+take the receiving track, setup, cache, output verdict tape, Native
+export, and Protected export. The `verify` command also takes a receipt
+output path. Keep the answer exports and full verdict tapes private.
+
 ## Matched Normal replay preflight
 
 The saved-answer setups for Astra and Gemini Carbon use the same 143
