@@ -399,14 +399,26 @@ outcomes from which to recover the 143 offline scores.
 ### QiskitHumanEvalSim and execution-based answer selection
 
 Menet et al. report the same eight excluded task IDs as GrayBench's pinned
-offline partition. The excluded IDs are 43, 97, 98, 122, 129, 133, 134, and 146. This confirms
-the ID overlap on the 143 standard tasks. Exact prompt, test, and runner
-identity remains unverified. Their Table 2 results are means over five
-seeds after generating ten candidate programs and test suites. Appendix C
-reports temperature 1.0, top-p 0.95, a 32,768-token limit, and up to nine
-retries for invalid output. This comparison records the selection
-condition and generation budget alongside each score.
-[Table 2 and Appendix C](https://arxiv.org/html/2602.06098v1) · [GrayBench ID policy](../../engine/src/graybench/qhe_population.py)
+offline partition. Their released loader excludes 43, 97, 98, 122, 129,
+133, 134, and 146 from the same 151 ID positions. Linux and Windows verified
+the archive at the pinned IBM commit. On the 143 offline tasks, **124**
+base prompts and entry points match GrayBench Native Normal, and **10**
+of those also have byte-identical raw tests. Across the full offline
+cohort, 131 raw tests differ, including 14 whose syntax trees still
+differ after assertion messages are removed.
+[Roster audit](artifacts/published-qiskit-human-eval-sim-overlap-2026-12-07.json) ·
+[Released datasets and loader](https://github.com/IBM/theory-of-coding-agents/tree/4368a76e0e60fbda5f1b699d01993a375819a6fd/datasets)
+
+The released loader also wraps the prompt in a Python fence and converts
+each checker into a pytest test. The released environment pins Python 3.11
+and Qiskit 2.0.2. Table 2 reports means over five seeds after generating ten
+candidate programs and ten test suites. Appendix D reports temperature
+1.0, top-p 0.95, a 32,768-token limit, and up to nine retries for invalid
+output. The pinned repository provides the configs with placeholder-only
+results and logs. Per-sample outputs and verdicts for Table 2 remain
+unavailable at that revision.
+[Table 2 and Appendix D](https://arxiv.org/html/2602.06098v4) ·
+[Released Qiskit environment](https://github.com/IBM/theory-of-coding-agents/blob/4368a76e0e60fbda5f1b699d01993a375819a6fd/environments/qiskit_human_eval.yaml)
 
 | Selection method | Qwen3-235B-A22B-Instruct-2507 | GPT-OSS-120B | MiniMax-M2.1 |
 | --- | ---: | ---: | ---: |
@@ -418,11 +430,28 @@ condition and generation budget alongside each score.
 | MaxPass hard | 61.40% | 48.53% | 51.75% |
 | MaxPass soft | 63.22% | 54.13% | 54.13% |
 
-The same study reports 56.22% for Qwen3 with self-test feedback and last
-selection, 60.84% for self-test feedback followed by MaxPass soft, and
-72.31% with oracle-test feedback. The SimX experiments use rewritten
-docstrings that describe expected behavior from the tests. Those
-experiments use another prompt condition. [Results and experimental details](https://arxiv.org/html/2602.06098v1#S6)
+The conference version reports initial and final results for ten rounds
+of self-test feedback over five seeds. Its B4 comparison reports 60.56%
+against 63.22% for MaxPass Soft on Qwen3-235B-A22B-Instruct.
+[Tables S1, S3 and S7](https://arxiv.org/html/2602.06098v4#A3.SS3)
+
+| Model | Initial | After ten rounds |
+| --- | ---: | ---: |
+| Qwen3-235B-A22B-Instruct-2507 | 53.00% | 56.22% |
+| Qwen3-Next | 50.35% | 56.08% |
+| Qwen3-Coder-Next | 43.50% | 52.31% |
+| Qwen3.5-397B-A17B | 55.66% | 59.30% |
+
+The same study reports 60.84% for Qwen3-235B with self-test feedback
+followed by MaxPass Soft, and 72.31% with oracle-test feedback. SimX is a
+separate prompt condition. Gemini 3 Pro added test-derived descriptions
+and examples, changing 142 offline prompts. The published SimX files also
+change the canonical answers and raw checks for Tasks 72, 74 and 81.
+The three checks retain identical syntax trees after assertion messages
+are removed. The paper reports a gain over the first round of 7.13
+percentage points on SimX, compared with 3.21 on Sim.
+[Section 5.4 and Appendix D.1.4](https://arxiv.org/html/2602.06098v4#S5.SS4) ·
+[Released SimX dataset](https://github.com/IBM/theory-of-coding-agents/blob/4368a76e0e60fbda5f1b699d01993a375819a6fd/datasets/qiskit_human_eval_X.jsonl)
 
 ### Leona Nala agent with DeepSeek V4 Pro
 
@@ -473,6 +502,13 @@ The first answer passed both the functional tests and LintQ on
 counts of **38/151 (25.17%)** and **74/151 (49.01%)**, respectively.
 Those counts retain the article's runtime and generation conditions.
 [Mellea Hard results and setup](https://mellea.ai/blogs/qiskit-ivr-lintq/#results)
+
+IBM's later CodeHelm example packages the LintQ validator and an executable
+configuration. The example selects three tasks from upstream Normal and
+uses an Ollama Mistral Qiskit model. It is a reproduction entry point for
+the validation workflow. The October GPT-OSS-120B Hard example outputs
+and verdicts are absent from the inspected release.
+[CodeHelm example and configuration](https://github.com/IBM/CodeHelm/tree/c74a14df813af60e4ef8e3b414a89d71dde8ae66/examples/mellea_lintq)
 
 ### Adaptive Minds leaderboard entries
 
