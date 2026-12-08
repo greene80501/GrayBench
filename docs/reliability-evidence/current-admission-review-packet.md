@@ -1670,6 +1670,41 @@ evidence. This run made zero model requests and supplies control
 qualification for Hard at this checkpoint.
 [Verified Protected Hard controls](artifacts/protected-hard-host-managed-reference-verified-2026-12-08.json)
 
+### Completed Protected Normal and Hard controls
+
+Linux matched all **572/572** expected outcomes at `2496e16`. Each offline
+suite had 143 canonical answers pass and 143 incorrect answers fail.
+Windows independently verified both sealed ledgers. Each Task 62 positive
+control recorded 1,364 returned cases with worker cleanup confirmed.
+The Hard total includes the same run as the earlier standalone Hard receipt.
+The reference runs made zero model requests.
+
+The [reference verifier](verify_protected_reference_packet.py) rechecked
+all 12 files in the existing unsigned packet and linked one positive and
+one negative checkpoint to each of its 286 offline cards. Each link binds
+the source task, exposed prompt, declared contract, and exact judge.
+Linux and Windows produced identical task matrices and summaries.
+The verifier rejected a Normal/Hard directory swap before writing evidence.
+[Both-suite control receipt](artifacts/protected-normal-hard-host-managed-reference-verified-2026-12-08.json)
+
+Reviewers can use the frozen engine at `2496e16`, the pinned Qiskit
+HumanEval cache, the existing private packet, and the accompanying sealed
+reference evidence:
+
+```text
+python -BP verify_protected_reference_packet.py \
+  protected-review-packet-2496e16-2026-12-08.json packet \
+  reference-registered.json reference-terminal.json \
+  reference-independently-verified.json DATASET_CACHE \
+  normal hard task-matrix.json summary.json
+```
+
+The reference checks show that the frozen judge distinguishes the two
+registered controls for each task. The admission gates still require
+independent review of the private cases and the allowed result channels,
+signed approvals, and a fresh holdout. The earlier packet and its review
+target are preserved byte for byte.
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet

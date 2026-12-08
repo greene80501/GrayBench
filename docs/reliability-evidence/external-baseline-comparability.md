@@ -622,11 +622,21 @@ this frozen GrayBench condition. The published strict-accuracy rows use a
 different population and an unresolved scorer.
 [Adapter snapshot](https://huggingface.co/pavan01729/adaptive-minds-loras/tree/9fd248f7d6afe30bce9fccbc915f8f582686b268/qwen2.5-7b/qwen25_quantum_v1_grpo) · [Matched pilot registration](artifacts/adaptive-minds-hard-paired-pilot-registration-2026-12-08.json)
 
-The full 143-task Hard reference check is registered behind the
-independent pilot verification. It will grade one canonical and one
-incorrect answer per task using the frozen Native checker. The check
-requires 143 canonical passes and 143 rejections of incorrect answers.
-It runs locally with zero model requests.
+The completed pilot passed **0/6** with the base model and **2/6** with
+the Quantum v1 specialist. Both gains came from tasks on which the base
+generated a candidate error. The other four tasks produced candidate
+errors on both arms. Linux matched all 12 opening and all 12 closing
+controls. Windows verified the saved generation, judgment, and runtime
+identities. The six-task pilot tests the local setup. Comparison with
+the paper's 151-task results requires the complete offline run and a
+record of the remaining scorer and population differences.
+[Verified pilot receipt](artifacts/adaptive-minds-hard-paired-pilot-verified-2026-12-08.json)
+
+The full 143-task Hard reference check was released by the verified
+pilot. It grades one canonical and one incorrect answer per task using
+the frozen Native checker. The check requires 143 canonical passes and
+143 rejections of incorrect answers. It runs locally with zero model
+requests.
 [Full Hard control registration](artifacts/adaptive-minds-full-hard-reference-registration-2026-12-08.json)
 
 The full plan now binds all 143 rendered prompt token sequences.

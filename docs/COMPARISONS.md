@@ -76,6 +76,12 @@ records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have
 different prompt or test bytes.
 
+The six-task Adaptive Minds Native Hard pilot passed **0/6** with
+Qwen2.5-7B-Instruct and **2/6** with the Quantum v1 specialist. The paper's
+published Hard scores are **10.6%** and **15.2%** on 151 tasks. The pilot
+establishes the local paired setup before the complete 143-task offline
+comparison. [Settings, pilot, and published scorer limits](reliability-evidence/external-baseline-comparability.md#adaptive-minds-leaderboard-entries)
+
 The two earlier GrayBench Qwen 2.5 runs each passed 38/143 of the current
 offline Hard task IDs. The current run passed 35/143 and disagreed on 23
 individual verdicts despite the similar totals.
