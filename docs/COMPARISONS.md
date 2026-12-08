@@ -20,7 +20,19 @@ The pinned Qwen checkpoint also passed 1/7 tasks in each Protected pilot.
 Those pilots use the Protected public contracts and their own evaluator.
 [Protected pilot controls](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#protected-qwen-pilot-after-the-judge-fixes)
 
-## Protected frontier registration
+## Protected frontier pilots and registration
+
+| Model | Protected Normal pilot | Protected Hard pilot |
+| --- | ---: | ---: |
+| GPT-6.2 Astra | 6/6 | 6/6 |
+| Claude Fable 5.2 | 5/6 | 5/6 |
+| Gemini 4 Carbon | 4/6 | 4/6 |
+
+These pilots used the same six task IDs per suite across all three models.
+Every pilot request matched its counterpart in the registered full suite.
+All 144 opening and closing controls passed, and Windows reproduced all
+six sealed reports. The scores describe the six-task pilots.
+[Protected pilot method and results](reliability-evidence/frontier-protected-pilot-2026-12-07.md)
 
 Gemini 4 Carbon, GPT-6.2 Astra, and Claude Fable 5.2 have local registrations
 on the same 143 Protected public tasks per suite. The six registrations
