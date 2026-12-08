@@ -283,6 +283,34 @@ original denominators and conditions.
 [Statistical method](exact-binary-comparisons.md)
 
 
+### Statistical sensitivity to fence selection
+
+We extended the same selection comparison to Carbon's 143 saved Hard
+answers. The alternate rule selected identically compiled code for all
+115 nonempty answers and rejected the same 28 empty final answers.
+Across 715 answers from the three models, 684 compiled identically, 28
+were rejected by both rules, and the three Fable Hard selections
+described above were the only other changes.
+
+Linux and Windows reconstructed the original four paired results,
+then repeated the same exact McNemar tests and Holm adjustment with
+the alternate fence selection.
+
+| Suite | Contrast | Frozen difference in pp | Alternate difference in pp | Frozen adjusted p | Alternate adjusted p |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Normal | Fable vs Astra | +6.29 | +6.29 | 0.01563 | 0.01172 |
+| Hard | Fable vs Astra | +6.99 | +8.39 | 0.12783 | 0.04531 |
+| Hard | Fable vs Carbon | +9.79 | +11.19 | 0.03762 | 0.00998 |
+| Hard | Astra vs Carbon | +2.80 | +2.80 | 0.54126 | 0.54126 |
+
+The two additional Fable passes moved its Hard contrast with Astra
+across 0.05 after adjustment. The Normal raw p-value stayed the same.
+Its adjusted value changed because Holm uses the full family of
+four comparisons. The sensitivity applies to these saved answers
+and depends on the paired test assumptions above. The results
+continue to use their original frozen conditions.
+[Matched parser and statistics evidence](artifacts/frontier-native-parser-statistical-sensitivity-2026-12-08.json)
+
 ## Historical batch token use
 
 These list-rate estimates apply the published batch prices to provider
