@@ -534,13 +534,36 @@ still passed, and every remaining label difference was one of the five
 Task 125 answers. The two arms each timed out on the same Task 140 answer.
 The published paper reports 308/755 (40.8%) on its 151-task roster.
 
-The separate [Task 125 namespace replay](published-qhe-replication-2026-12-01.md#why-task-125-produces-a-missing-function-error)
-reproduced the five published `circ_to_gate` errors by using separate
-checker globals. The full-roster replay uses shared globals throughout.
-Together these tests identify two mechanisms that reproduce the observed
-differences. The historical runner and exact environment remain open
-provenance questions. Both experiments used zero new model calls.
+The full-roster replay uses shared globals. An earlier [Task 125
+diagnostic](published-qhe-replication-2026-12-01.md#why-task-125-produces-a-missing-function-error)
+reproduced the published `circ_to_gate` errors by giving Python's test
+`exec` call separate globals and locals mappings. The historical runner
+and its exact environment remain open provenance questions.
 [Full replay receipt](artifacts/quantum-leap-hard-environment-verified-2026-12-08.json)
+
+#### Two checker namespace conditions on the masked image
+
+The follow-up pilot froze ten archived answers, the exact published tests,
+and the same image with both dependencies masked. Linux executed both
+conditions and Windows verified all 20 records and their input bindings.
+
+| Saved answers | Paper | Supported separate-globals mode | Split `exec` diagnostic |
+| --- | --- | --- | --- |
+| Task 0 positive controls | 3 pass | 3 pass | 3 `QuantumCircuit` name errors |
+| Task 125 residual cases | 5 nonpass | 5 pass | 5 `circ_to_gate` name errors |
+| Task 19 dependency control | Nonpass | Import error | Import error |
+| Task 94 dependency control | Nonpass | Missing OpenQASM importer | `QuantumCircuit` name error |
+
+GrayBench's supported separate-globals mode binds the submitted function
+in the checker namespace and executes imports and checker definitions in
+that same namespace. The split `exec` diagnostic instead puts top-level
+names in the locals mapping while checker functions resolve globals in
+a different mapping. It reproduced five exact Task 125 errors and also
+introduced failures on known passing answers. The pilot therefore
+supports a local explanation for those five errors and leaves the
+historical runner unresolved. The diagnostic stopped after the pilot.
+Both pilot conditions used zero model calls.
+[Cross-platform pilot receipt](artifacts/quantum-leap-hard-namespace-pilot-2026-12-08.json)
 
 For offline verification, put the released result flags and Hard answer
 archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.

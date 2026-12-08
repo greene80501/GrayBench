@@ -189,8 +189,14 @@ with that direct entry-point call in either suite.
 
 I replayed those 46 candidates in the pinned image with identical
 candidate and test bytes. The shared-namespace worker passed all 46.
-Giving the test function a separate globals dictionary reproduced the
-published error on all 46. The five Gemini 3.6 Flash payload hashes match
+Giving the test `exec` call distinct globals and locals mappings
+reproduced the published error on all 46. GrayBench's supported
+separate-globals mode gives the checker a single namespace of its own
+and binds the submitted function in it. In a follow-up pilot, the
+supported mode passed all five Gemini answers on Task 125. The split
+`exec` diagnostic reproduced their errors and also broke three answers
+that passed in the paper.
+[Namespace pilot](published-baseline-audit.md#two-checker-namespace-conditions-on-the-masked-image) The five Gemini 3.6 Flash payload hashes match
 the five task 125 records in the combined Hard discrepancy audit. Together
 with the 48 dependency cases, this accounts for all 53 published error
 signatures in controlled replays.
