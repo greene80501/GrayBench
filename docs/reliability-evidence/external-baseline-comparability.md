@@ -66,6 +66,43 @@ reproduction, not expected values for a GrayBench run with other models or a
 different prompt protocol. An output-only match in percentage would not verify
 that the same tasks passed.
 
+### IBM's quantum-verifiable rewards study
+
+Dupuis et al. report both suites under greedy decoding. The rightmost
+column is the paper's Hard condition with the imports withheld. The
+paper also reports a separate sampled experiment with 64 completions
+per task, temperature 1, and top-p 1. The table below records only the
+greedy condition. [Paper, Table 2](https://arxiv.org/html/2508.20907v1#S4.T2)
+
+| Model in the paper | Normal | Hard |
+| --- | ---: | ---: |
+| gpt-oss-20b | 27.15% | 15.89% |
+| Mistral-Small-3.2-24B-Instruct-2506 | 32.45% | 12.58% |
+| Qwen3-14B | 37.08% | 15.23% |
+| Qwen2.5-Coder-14B-Instruct | 39.73% | 18.54% |
+| Qwen3-Coder-30B-A3B-Instruct | 45.69% | 19.21% |
+| Qwen3-Coder-480B-A35B-Instruct | 51.65% | 25.82% |
+| Intern-S1 | 45.69% | 27.15% |
+| Qwen2.5-Coder-14B-Qiskit-Instruct | 45.03% | 22.51% |
+| Qwen2.5-Coder-14B-Qiskit-Instruct-SFT | 44.37% | 22.51% |
+| Qwen2.5-Coder-14B-Qiskit-Instruct-DPO | 50.33% | 26.49% |
+| Qwen2.5-Coder-14B-Qiskit-Instruct-SFT-GRPO | 46.35% | 26.49% |
+| Qwen2.5-Coder-14B-Qiskit-Instruct-DPO-GRPO | 45.69% | 28.48% |
+
+The Qiskit rows are the paper's training variants. Each needs a
+checkpoint attestation before being matched to the model-card or GGUF
+results elsewhere in this register. The paper cites the two benchmark
+datasets and describes the prompt format. The exact dataset revisions,
+roster and per-task judgments, extractor, model revisions, and evaluation
+environment remain unresolved for Table 2. [Benchmark description and methods](https://arxiv.org/html/2508.20907v1#S4) · [Evaluation hardware and libraries](https://arxiv.org/html/2508.20907v1#A5)
+
+The gpt-oss-20b row supplies a primary source for the published 27.15%
+Normal and 15.89% Hard values already compared with GrayBench's 143-task
+local runs. Qwen's public Qwen2.5-Coder-14B-Instruct weights identify
+another model that can be exercised locally once an exact revision is
+pinned. Its base instruction model and IBM's Qiskit-tuned Q4_K_M run
+are distinct comparison conditions. [GrayBench comparison table](../COMPARISONS.md#reproductions-and-published-references) · [Qwen model card](https://huggingface.co/Qwen/Qwen2.5-Coder-14B-Instruct)
+
 ## ScienceEval's public 151-task condition
 
 [ScienceEval's published table at commit `1683e498`](https://github.com/ScienceOne-AI/ScienceEval/blob/1683e4987bab03b706307b5cb9b4a46e8fed5e89/README.md#-evaluation-results)
