@@ -595,14 +595,21 @@ and verdicts are absent from the inspected release.
 
 ### Adaptive Minds leaderboard entries
 
-SOTA2 labels three entries as strict accuracy on 151 Qiskit HumanEval
-Hard tasks. It gives 10.6% for Qwen2.5-7B-Instruct, 15.0% for the Adaptive
-Minds router, and 15.2% for the quantum specialist. The authors' pinned training guide identifies the base as
-`Qwen/Qwen2.5-7B-Instruct` and the specialist as the published
-`qwen25_quantum_v1_grpo` adapter. It records 10.6% for the base and a
-4.6-point specialist gain on 151 Hard tasks. The original base revision,
-QHE scorer, per-task outcomes, and generation settings remain unverified.
-[Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Pinned author training guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/training/README.md#paper-table-2--benchmark-mapping) · [Linked preprint](https://arxiv.org/html/2510.15416v1)
+Table 2 of the June 2026 paper revision reports strict accuracy on 151
+Qiskit HumanEval Hard tasks. Qwen2.5-7B-Instruct scored **10.6%**, the
+Quantum v1 specialist **15.2%**, and the deployed router **15.0%**.
+The paper records greedy decoding, `enable_thinking=False`, and a
+single vLLM engine on an NVIDIA L40S. The Hard scorer implementation,
+output cap, exact dataset and base revisions, and per-task outcomes
+remain unresolved.
+[Primary paper and evaluation setup](https://arxiv.org/html/2510.15416v2#S6.T2) · [Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Pinned author training guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/training/README.md#paper-table-2--benchmark-mapping)
+
+All four base weight shards match their September 2024 public upload.
+The adapter tensor file matches its May 2026 public upload. For the
+pinned base template, explicitly disabling thinking produced the
+same prompt tokens for all 143 offline Hard tasks. This check made
+zero model calls.
+[Checkpoint and template evidence](artifacts/adaptive-minds-primary-paper-alignment-2026-12-08.json)
 
 GrayBench registered a six-task paired Native Hard pilot from the current
 143 offline tasks before generating either arm. The download verification
