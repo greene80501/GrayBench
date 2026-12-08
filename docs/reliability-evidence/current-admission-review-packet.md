@@ -1515,6 +1515,21 @@ phase report from the sealed ledger. The ledger contains zero provider
 attempts and zero generations.
 [Protected Normal reference receipt](artifacts/protected-normal-current-reference-qualification-fff1c33-2026-12-08.json)
 
+### Protected Hard reference hold
+
+Protected Hard matched **285/286** expected outcomes on the same engine.
+Windows independently verified all receipts. The Task 62 positive control
+returned successfully on the first 1,097 cases. For case 1,098, the host
+recorded incomplete Docker capture before the worker reported readiness
+or the host began sending its input. Cleanup was unverified. The capture
+used 657,294 bytes against the 3 MiB limit. The runner left the opening
+phase failed and the ledger contains zero model attempts.
+
+A fresh ledger has the exact same setup, authored controls, and judge plan.
+Its 286-control check is queued behind the active local sandbox jobs. The
+previous ledger and phase report remain tied to the infrastructure failure.
+[Hard reference hold and recovery plans](artifacts/protected-hard-reference-hold-and-recovery-fff1c33-2026-12-08.json)
+
 ### Portable Protected Normal review evidence
 
 The private reviewer archive combines the current unsigned admission
