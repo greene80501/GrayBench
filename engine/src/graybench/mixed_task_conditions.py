@@ -93,6 +93,9 @@ class ValueCondition(Contract):
     recipe: Literal["protected-value-v1"]
     oracle: str = Field(min_length=1)
     case_execution: CaseExecution = SHARED_CASE_WORKER
+    output_limit: int = Field(
+        default=1024**2, ge=1024, le=16 * 1024**2, exclude_if=lambda value: value == 1024**2
+    )
 
 
 TaskCondition = Annotated[RecipeCondition | ValueCondition, Field(discriminator="recipe")]
@@ -104,11 +107,9 @@ def condition_record(conditions: dict[str, TaskCondition]) -> dict:
 
 
 def condition_output_limit(condition: TaskCondition) -> int:
-    return (
-        1024 * 1024
-        if isinstance(condition, ValueCondition)
-        else recipe_output_limit(condition.recipe)
-    )
+    if isinstance(condition, ValueCondition):
+        return condition.output_limit
+    return recipe_output_limit(condition.recipe)
 
 
 def task_key(task: JudgeTask | RoutedTask) -> str:

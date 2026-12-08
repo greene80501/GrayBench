@@ -222,6 +222,48 @@ def test_fresh_case_policy_is_frozen_in_the_mixed_child_manifest(model, fixture)
     assert judge.configuration(graph)[1]["track"] == routes[graph_key].recipe
 
 
+def test_bb84_checked_in_value_budget_is_frozen_without_changing_legacy_requests(model, fixture):
+    cache, sources, _ = fixture
+    suite = sources[0].public.suite
+    (source,) = (
+        task for task in load_suite(suite, cache) if task.public.task_id == "qiskitHumanEval/62"
+    )
+    key = task_key(source)
+    map_file = (
+        Path(__file__).resolve().parents[1] / "examples/qhe-protected-development-conditions.json"
+    )
+    condition = TASK_CONDITIONS.validate_json(map_file.read_bytes())[key]
+    legacy_condition = ValueCondition(
+        recipe="protected-value-v1",
+        oracle=condition.oracle,
+        case_execution=condition.case_execution,
+    )
+
+    legacy = build_setup(
+        "legacy budget", model, (source,), IMAGE, task_conditions={key: legacy_condition}
+    )
+    future = build_setup(
+        "full numeric budget", model, (source,), IMAGE, task_conditions={key: condition}
+    )
+    (prior_task,) = legacy.tasks(cache)
+    (future_task,) = future.tasks(cache)
+    _, prior_judge = legacy.judge().configuration(prior_task)
+    _, future_judge = future.judge().configuration(future_task)
+
+    assert "output_limit" not in legacy_condition.model_dump(mode="json")
+    assert legacy.output_limit == prior_judge["runner"]["output_limit"] == 1024**2
+    assert future.output_limit == future_judge["runner"]["output_limit"] == 3 * 1024**2
+    assert future_task.revised == prior_task.revised
+    assert future.protocol.request_digests == legacy.protocol.request_digests
+    assert future.protocol.task_conditions_digest != legacy.protocol.task_conditions_digest
+    assert future.protocol.judge_digest != legacy.protocol.judge_digest
+    expected = {
+        **prior_judge,
+        "runner": {**prior_judge["runner"], "output_limit": future.output_limit},
+    }
+    assert future_judge == expected
+
+
 @pytest.mark.parametrize("checkpointed", [False, True])
 def test_mixed_cli_sends_only_public_prompts_and_replays_both_child_verdicts(
     fixture, tmp_path, monkeypatch, capsys, fixture_docker_endpoint, checkpointed
