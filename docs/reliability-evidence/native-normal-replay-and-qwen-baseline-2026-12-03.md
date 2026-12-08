@@ -149,6 +149,16 @@ preserves the first pilot and all 1,656 registered case payloads,
 checker versions, and evaluator configuration.
 [Pilot correction and successor registration](artifacts/february-qwen-pilot-control-expectation-correction-2026-12-08.json)
 
+The corrected five-task pilot matched all 40 opening and closing controls.
+For the ten saved answers, the two extraction rules produced identical
+verdict categories under each checker. One answer reached a different
+execution stage and was recorded as a candidate error under both rules.
+With the candidate program held fixed, the current checker changed both
+Task 9 answers from pass to fail. Both February runs had produced the
+same program, and it lacked the barrier required by the current checker.
+The pilot used a deliberately selected subset. The full replay is
+in progress. [Independently verified paired pilot](artifacts/february-qwen-verified-paired-pilot-2026-12-08.json)
+
 ## Protected Qwen pilot after the judge fixes
 
 The same pinned Q4_K_M model returned seven answers per suite using the local
