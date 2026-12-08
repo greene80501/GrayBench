@@ -304,6 +304,25 @@ source archive and engine tree to each platform's log and JUnit report.
 [Linux receipt](reliability-evidence/artifacts/linux-exact-regression-1d73640-2026-12-08.json) ·
 [Windows receipt](reliability-evidence/artifacts/windows-exact-regression-1d73640-2026-12-08.json)
 
+### December 8 Protected release audit
+
+The current Protected packet binds the exact public contract and judge for
+each of the 286 offline tasks. Its reference supplement matched all 572
+expected outcomes. The inventory has zero completed requirement rows and
+zero review attestations. In each suite, 53 of the 143 offline cards have
+unresolved findings in the inventory. Existing evidence includes a separate
+unsigned Task 82 note linking six clauses to 14 current controls. Reviewers
+still need to assess those links and record the disposition of each finding.
+
+The release audit now covers all seven built-in request routes, including
+Ollama raw completion. Windows and Linux checked 2,114 prepared requests
+across the 302 pinned source prompts and independently reproduced the same
+inventory totals. The audit prepared requests offline and executed zero
+candidates. The synthetic holdout proves the mechanics of the review and
+comparison workflow. Admission still requires an independently authored
+holdout and authorized reviewer signatures.
+[Release readiness receipt](reliability-evidence/artifacts/protected-release-readiness-2026-12-08.json)
+
 ## Sources and evidence register
 
 Live sources were consulted on September 13, 2026. Moving pages must be archived with dates/revisions during implementation; current documentation is not proof of historical server behavior. Research findings support the design choices; numerical release thresholds and schedules in this plan are proposed engineering judgments.
