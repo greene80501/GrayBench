@@ -81,6 +81,11 @@ This is a development replay on the revised Protected condition. The
 original run's closing controls remain pending in its sealed record.
 [Complete Astra replay receipt](artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json)
 
+The private review archive contains the original SQLite ledger, frozen
+replay plan, verdicts, and instructions for the pinned engine. A fresh
+extraction reproduced the verified report. The public receipt records the
+archive and manifest hashes.
+
 ### Astra Native and Protected Normal verdicts
 
 Across the same 143 task IDs, Astra passed 119 on both tracks, 19 on

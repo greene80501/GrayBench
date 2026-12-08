@@ -16,6 +16,20 @@
     "score_status": "unscored"
   },
   "parser_image": "sha256:91e10653e197a3811829f66abfab56c273830e18c0e6e205ee358a9b7cb8d356",
+  "private_review_archive": {
+    "bytes": 17038257,
+    "candidate_executions": 0,
+    "engine_source_digest": "bf089bba5886b2e71d5aec55cbb7e99de076ff80a920e238fb4c9603899b255f",
+    "file": "astra-protected-normal-replay-review-2026-12-07.zip",
+    "judged_samples": 143,
+    "manifest_sha256": "1ce0b1aaabcb8f9984a65aede86870ad530284248c1a48a5d82e97d14fbfc601",
+    "passes": 138,
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "sha256": "14c74901c534c6016c58235e9f57ab05e4beff67d7cd187439c0bb7c830a4287",
+    "state": "verified_from_fresh_extraction",
+    "tested_checkout": "2536bbb21c25be4be644d456fd6449883dce63eb"
+  },
   "provider_requests": 0,
   "purpose": "development_saved_answer_replay",
   "receipt": {
