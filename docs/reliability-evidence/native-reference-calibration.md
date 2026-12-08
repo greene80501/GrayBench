@@ -125,3 +125,21 @@ test-exception-as-failure policy. They made zero model requests.
 The 20-round results above remain tied to their earlier checkpoint.
 [Current calibration receipt](artifacts/native-current-reference-pair-1d73640-2026-12-08.json) ·
 [Startup recovery verification](artifacts/native-startup-recheck-verification-2026-12-08.json)
+
+## Current standard-image Native control registration
+
+The December 8 registration fixes four local opening-control runs.
+Each pairs one authored passing answer and one authored failing answer
+for every offline task. Normal and Hard both use 143 tasks, with separate
+runs for the shared-globals and separate-globals settings. All 1,144
+controls use the pinned Python 3.12.14 and Qiskit 2.4.2 evaluator image,
+version 7 extraction, and the same exception policy.
+
+The codes and public prompts match the earlier preflight controls.
+Windows rebuilt all four registrations against the current source.
+The setup files match after line-ending normalization and the
+checkpointed control plans match byte for byte. Execution started
+with the model dispatch gate closed. All four ledgers were empty of
+generation attempts at registration. A separate verifier is queued to
+replay the sealed ledgers after execution.
+[Standard-image Native registration](artifacts/current-native-standard-1144-control-registration-2026-12-08.json)
