@@ -622,6 +622,13 @@ this frozen GrayBench condition. The published strict-accuracy rows use a
 different population and an unresolved scorer.
 [Adapter snapshot](https://huggingface.co/pavan01729/adaptive-minds-loras/tree/9fd248f7d6afe30bce9fccbc915f8f582686b268/qwen2.5-7b/qwen25_quantum_v1_grpo) · [Matched pilot registration](artifacts/adaptive-minds-hard-paired-pilot-registration-2026-12-08.json)
 
+The full 143-task Hard reference check is registered behind the
+independent pilot verification. It will grade one canonical and one
+incorrect answer per task using the frozen Native checker. The check
+requires 143 canonical passes and 143 rejections of incorrect answers.
+It runs locally with zero model requests.
+[Full Hard control registration](artifacts/adaptive-minds-full-hard-reference-registration-2026-12-08.json)
+
 ### Quantum API Drift version-fidelity results
 
 Rasyidi and Faiz use 50 Qiskit HumanEval tasks, three samples per prompt,
