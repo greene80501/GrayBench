@@ -190,6 +190,30 @@ included. Linux reproduced the four Windows estimates from the paired
 task rows. The calculation used zero API calls.
 [Paired task rows and calculation receipt](artifacts/frontier-native-paired-sensitivity-2026-12-07.json)
 
+### Exact paired sensitivity check
+
+Linux and Windows reconstructed the discordant counts from the saved
+task verdicts. A two-sided exact McNemar calculation and a Holm
+adjustment over all four contrasts gave the following results.
+
+| Suite | Contrast | Exact p | Holm-adjusted p |
+| --- | --- | ---: | ---: |
+| Normal | Fable vs Astra | 0.00391 | 0.01563 |
+| Hard | Fable vs Astra | 0.06391 | 0.12783 |
+| Hard | Fable vs Carbon | 0.01254 | 0.03762 |
+| Hard | Astra vs Carbon | 0.54126 | 0.54126 |
+
+The analysis treats each suite separately and uses one binary verdict
+per model and task. It assumes independent, exchangeable discordance
+directions within each test under the null. The saved public cohort
+does not establish that assumption. This is a post hoc sensitivity
+check, and the Carbon comparison includes the 28 empty answers
+at its output cap. The observed scores and effect sizes retain their
+original denominators and conditions.
+[Exact paired evidence](artifacts/frontier-native-exact-sensitivity-2026-12-07.json) ·
+[Statistical method](exact-binary-comparisons.md)
+
+
 ## Historical batch token use
 
 These list-rate estimates apply the published batch prices to provider
