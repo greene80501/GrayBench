@@ -1705,6 +1705,29 @@ independent review of the private cases and the allowed result channels,
 signed approvals, and a fresh holdout. The earlier packet and its review
 target are preserved byte for byte.
 
+### Start an independent review
+
+The private portable package combines the exact `2496e16` engine and
+dependency lock, unsigned review packet, both sealed reference runs,
+verification script, and two focused signing targets. After a fresh
+extraction, Linux and Windows reproduced the same 572 control results,
+task matrix, summary, and signing targets without calling a model or
+executing a candidate. The public receipt identifies the archive and
+all task and reference evidence by hash.
+[Portable archive verification](artifacts/portable-protected-review-2496e16-2026-12-08.json)
+
+The included `START-HERE.md` lays out four initial cards. Task 2 covers
+the explicit Bell-state value contract in both suites. Task 82 covers
+the QPY file contract in both suites. Reviewers can inspect the relevant
+private calls and control receipts, record the scope and gaps they
+found, then sign an assessment using their own key.
+[Signature and trust policy](signed-admission-reviews.md#prepare-and-verify-an-assessment)
+
+These four cards offer a focused starting assignment. The package
+also carries evidence for the other 282 offline cards. Its verification
+confirms the handoff and the exact evidence. Admission still requires
+independent judgments and the complete set of signatures.
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet
