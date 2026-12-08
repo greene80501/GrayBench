@@ -1546,6 +1546,25 @@ outcomes and contain zero model attempts. The exact cause of startup
 delay remains open.
 [Repeated Task 62 hold](artifacts/protected-hard-repeated-task62-startup-hold-2026-12-08.json)
 
+### Host-managed cleanup for fresh Protected workers
+
+The Protected per-case recovery runner now uses explicit host removal
+as the single cleanup path. It records the policy in its manifest and
+requires verified teardown for a returned value, candidate error, or
+candidate timeout. A startup recheck still requires verified teardown
+and evidence that the host never started sending the payload.
+Unverified cleanup holds the case as an infrastructure error.
+
+On the pinned Docker image, three returning workers, one candidate
+exception, and one candidate timeout all had verified removal. A
+deliberately delayed test worker hit the startup deadline twice. Both
+containers were removed and neither received the candidate payload.
+The two original Hard reference ledgers still verify with their
+recorded holds. The Windows regression recorded 47 passes and three
+skips. Both suites have fresh 286-control plans and separate
+ledgers. Qualification on the revised runner is pending.
+[Cleanup and qualification receipt](artifacts/protected-host-managed-cleanup-2026-12-08.json)
+
 ### Portable Protected Normal review evidence
 
 The private reviewer archive combines the current unsigned admission

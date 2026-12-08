@@ -14,6 +14,7 @@ from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
     FRESH_CASE_CONTAINERS_V3,
     FRESH_CASE_EXECUTIONS,
+    HOST_MANAGED_REMOVAL,
     MAX_FRESH_TIMEOUT_SECONDS,
     SEPARATE_TIMING_CASE_EXECUTIONS,
     WORKER_NAME,
@@ -25,6 +26,7 @@ from graybench.protected_value_contract import (
     validate_value,
     value_check_outcome,
     value_payload,
+    verified_worker_cleanup,
 )
 from graybench.upstream_evidence import (
     OUTCOMES,
@@ -134,6 +136,11 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
         type(runner.get("startup_recheck_limit")) is not int or runner["startup_recheck_limit"] != 1
     ):
         raise ValueError("Invalid fresh case startup recheck policy")
+    require_worker_cleanup = "container_cleanup_policy" in runner
+    if require_worker_cleanup and (
+        not recover_startup or runner["container_cleanup_policy"] != HOST_MANAGED_REMOVAL
+    ):
+        raise ValueError("Invalid fresh case worker cleanup policy")
     if separate_timing:
         seconds = runner.get("timeout_seconds")
         if (
@@ -189,6 +196,12 @@ def validate_fresh_case_receipts(outcome, evidence, *, completion=None):
             raise ValueError("Invalid fresh case receipt output count")
         total += count
         status = receipt.get("outcome")
+        if (
+            require_worker_cleanup
+            and status in ("returned", "candidate_error", "timeout")
+            and not verified_worker_cleanup(capture)
+        ):
+            raise ValueError("Fresh case receipt lacks verified worker cleanup")
         if (
             recover_startup
             and (
