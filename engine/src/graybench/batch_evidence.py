@@ -307,9 +307,21 @@ def verify_batch_read(
     index: int,
     path: str,
     captured: BatchRead,
+    *,
+    response_limit: int | None = None,
+    read_adapter_digest: str | None = None,
 ) -> str | None:
     """Check the HTTP binding and return a complete decoded response if captured."""
-    return _verify_batch_exchange(registration, index, "GET", path, None, captured)
+    return _verify_batch_exchange(
+        registration,
+        index,
+        "GET",
+        path,
+        None,
+        captured,
+        response_limit=response_limit,
+        read_adapter_digest=read_adapter_digest,
+    )
 
 
 def inspect_batch_creation_capture(
@@ -400,7 +412,16 @@ def _bound_http_acceptance(registration, index, claim, method, path, captured, r
 
 
 def _verify_batch_exchange(
-    registration, index, method, path, body, captured, *, upload=None
+    registration,
+    index,
+    method,
+    path,
+    body,
+    captured,
+    *,
+    upload=None,
+    response_limit=None,
+    read_adapter_digest=None,
 ) -> str | None:
     evidence = captured.evidence
     shard = registration.shard(index)
@@ -421,7 +442,9 @@ def _verify_batch_exchange(
         "auth_header_names": list(request.credential_header_names or ()),
         "base_url": model.base_url,
         "credential_scope_id": model.credential_scope_id,
-        "adapter_code_digest": request.adapter_code_digest,
+        "adapter_code_digest": (
+            request.adapter_code_digest if read_adapter_digest is None else read_adapter_digest
+        ),
     }
     if (
         any(
@@ -443,9 +466,10 @@ def _verify_batch_exchange(
         complete=evidence.get("response_body") is not None or redacted,
         label="Batch HTTP capture",
     )
+    if response_limit is None:
+        response_limit = registration.protocol.generation.max_response_bytes
     if any(
-        evidence[key] is not None
-        and evidence[key] > registration.protocol.generation.max_response_bytes
+        evidence[key] is not None and evidence[key] > response_limit
         for key in ("response_bytes", "wire_bytes")
     ):
         raise ValueError("Captured batch response exceeded its frozen response limit")

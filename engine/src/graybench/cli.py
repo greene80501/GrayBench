@@ -23,7 +23,7 @@ from graybench.batch_pair import (
     make_batch_pair_plan,
 )
 from graybench.batch_plan import build_batch_roster
-from graybench.batch_recovered_answers import recovered_inline_export
+from graybench.batch_recovered_answers import recovered_inline_export, retrieve_inline
 from graybench.binary_comparison import (
     BinaryComparisonPlan,
     BinaryContrast,
@@ -331,6 +331,16 @@ def _batch_arguments(commands):
     replay.add_argument("bundle", type=Path)
     replay.add_argument("run_id")
     replay.add_argument("--manifest-sha256", required=True)
+    retrieve = actions.add_parser(
+        "retrieve-inline", help="Save or verify a bounded read of an accepted Gemini job"
+    )
+    retrieve.add_argument("ledger", type=Path)
+    retrieve.add_argument("run_id")
+    retrieve.add_argument("shard", type=int)
+    retrieve.add_argument("directory", type=Path)
+    mode = retrieve.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--max-response-bytes", type=int)
+    mode.add_argument("--check", action="store_true", help="Verify a saved read offline")
     recover_inline = actions.add_parser(
         "recover-inline", help="Bind retained Gemini inline bodies to an offline replay export"
     )
@@ -338,7 +348,10 @@ def _batch_arguments(commands):
     recover_inline.add_argument("run_id")
     recover_inline.add_argument("output", type=Path)
     recover_inline.add_argument(
-        "--response", action="append", nargs=2, required=True, metavar=("SHARD", "RETAINED_BODY")
+        "--response", action="append", nargs=2, default=[], metavar=("SHARD", "RETAINED_BODY")
+    )
+    recover_inline.add_argument(
+        "--capture", action="append", nargs=2, default=[], metavar=("SHARD", "CAPTURE_DIR")
     )
     recover_inline.add_argument("--check", action="store_true", help="Verify an existing export")
     pair = actions.add_parser("pair-plan", help="Freeze a matched comparison before dispatch")
@@ -422,13 +435,17 @@ def _create_batch(args):
     }
 
 
-def _batch_transport(registration):
+def _batch_transport(registration, *, max_response_bytes=None):
     context = registration.control_context
     timeout = context["setup"]["http_timeout"] if context else 600
     return Transport(
         registration.protocol.evaluation.model,
         timeout_seconds=timeout,
-        max_response_bytes=registration.protocol.generation.max_response_bytes,
+        max_response_bytes=(
+            registration.protocol.generation.max_response_bytes
+            if max_response_bytes is None
+            else max_response_bytes
+        ),
     )
 
 
@@ -564,14 +581,31 @@ def _run_batch_command(args):
         return _create_batch(args)
     if action in {"pair-plan", "pair-commit", "compare"}:
         return _batch_pair_command(args)
+    if action == "retrieve-inline":
+        try:
+            return retrieve_inline(
+                args.ledger,
+                args.run_id,
+                args.shard,
+                args.directory,
+                limit=args.max_response_bytes,
+                transport_factory=_batch_transport,
+            )
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise StateError(str(exc)) from exc
     if action == "recover-inline":
         if not args.ledger.is_file():
             raise StateError("Batch ledger must already exist")
         try:
             paths = {int(index): Path(path) for index, path in args.response}
-            if len(paths) != len(args.response):
+            captures = {int(index): Path(path) for index, path in args.capture}
+            if (
+                len(paths) != len(args.response)
+                or len(captures) != len(args.capture)
+                or paths.keys() & captures.keys()
+            ):
                 raise ValueError("Supply at most one retained body per shard")
-            encoded, proof = recovered_inline_export(args.ledger, args.run_id, paths)
+            encoded, proof = recovered_inline_export(args.ledger, args.run_id, paths, captures)
             if args.check:
                 if (
                     read_regular_file(

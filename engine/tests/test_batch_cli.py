@@ -49,7 +49,7 @@ from test_batch_openai_input import (
     responses_body,
     uploaded,
 )
-from test_batch_plan import RESPONSES_ROUTE, ROUTES, RUN_ID
+from test_batch_plan import RESPONSES_ROUTE, ROUTES, RUN_ID, batch_contract, frozen_inputs
 from test_batch_poll import gemini_status
 from test_batch_results import finish_gemini, gemini_row, planned
 
@@ -177,6 +177,136 @@ def test_batch_cli_recovers_retained_gemini_body_after_frozen_capture_limit(
             run_cli(*command, "--check")
     assert sha256(output.read_bytes()).hexdigest() == proof["export_sha256"]
     assert ledger.verify() == before
+
+
+def test_batch_cli_retrieves_only_the_accepted_oversized_gemini_result(
+    ledger, tmp_path, monkeypatch, run_cli
+):
+    provider, origin, route = ROUTES[1]
+    evaluation, requests = frozen_inputs(
+        provider,
+        origin,
+        tasks=1,
+        repeats=1,
+        credential_env=ENV,
+        credential_scope_id="gemini/fixture-project",
+    )
+    # An accepted job can outlive the engine source used to dispatch it.
+    requests = {
+        key: request.model_copy(update={"adapter_code_digest": "d" * 64})
+        for key, request in requests.items()
+    }
+    evaluation = evaluation.model_copy(
+        update={"request_digests": {key: request.digest for key, request in requests.items()}}
+    )
+    protocol = batch_contract(evaluation, route, max_response_bytes=1024)
+    roster = build_batch_roster(protocol, requests, run_id=RUN_ID)
+    (shard,) = roster.shards
+    journal = BatchJournal(ledger)
+    journal.register(protocol, roster, requests)
+    terminal = json.loads(gemini_status(shard, state="BATCH_STATE_SUCCEEDED"))
+    terminal["response"]["inlinedResponses"] = [gemini_row(shard.items[0].key)]
+    terminal["metadata"]["diagnosticPadding"] = "π" * 1024
+    raw = canonical(terminal)
+    assert len(raw) > 1024
+    response = raw
+    calls = []
+
+    def send(request):
+        calls.append((request.method, str(request.url), request.headers["x-goog-api-key"]))
+        return httpx.Response(200, stream=httpx.ByteStream(response))
+
+    monkeypatch.setenv(ENV, SECRET)
+    monkeypatch.setattr(
+        cli,
+        "Transport",
+        lambda spec, **kwargs: Transport(
+            spec, client=httpx.Client(transport=httpx.MockTransport(send)), **kwargs
+        ),
+    )
+    capture = tmp_path / "capture"
+    command = ("batch", "retrieve-inline", ledger.path, RUN_ID, 0, capture)
+    with pytest.raises(StateError, match="accepted job"):
+        run_cli(*command, "--max-response-bytes", 8192)
+    assert not calls and not capture.exists()
+
+    before_acceptance = ledger.verify()["chain_head"]
+    create = journal.claim_creation(RUN_ID, 0)
+    journal.record_acceptance(
+        RUN_ID, 0, method="POST", path=create.path, http_status=200, body=gemini_ack(shard)
+    )
+    before = ledger.verify()
+    with pytest.raises(StateError, match="limit"):
+        run_cli(*command, "--max-response-bytes", 67108865)
+    assert not calls and not capture.exists()
+
+    with pytest.raises(StateError, match="exceeded the response limit"):
+        run_cli(*command, "--max-response-bytes", 1024)
+    assert len(calls) == 1 and not capture.exists()
+
+    changed = json.loads(raw)
+    changed["name"] = changed["metadata"]["name"] = "batches/wrong-operation"
+    response = canonical(changed)
+    with pytest.raises(StateError, match="differ from the accepted batch"):
+        run_cli(*command, "--max-response-bytes", 8192)
+    assert len(calls) == 2 and not capture.exists()
+
+    response = raw
+    proof = run_cli(*command, "--max-response-bytes", 8192)
+    assert calls == [("GET", origin + "/batches/test-operation", SECRET)] * 3
+    assert (capture / "response.json").read_bytes() == raw
+    assert SECRET.encode() not in (capture / "receipt.json").read_bytes()
+    assert proof["provider_requests"] == 1 and proof["new_generations"] == 0
+    assert proof["original_adapter_code_digest"] == "d" * 64
+    assert proof["read_adapter_code_digest"] != proof["original_adapter_code_digest"]
+    assert proof["publication_eligible"] is False
+    assert proof["body_sha256"] == sha256(raw).hexdigest()
+    with pytest.raises(StateError, match="exists"):
+        run_cli(*command, "--max-response-bytes", 8192)
+    assert len(calls) == 3
+    assert ledger.verify() == before
+    assert "terminal_receipt" not in journal.status(RUN_ID, 0)
+
+    # Later events can extend the ledger without invalidating its capture ancestor.
+    with httpx.Client(
+        transport=httpx.MockTransport(
+            lambda _request: httpx.Response(
+                200, stream=httpx.ByteStream(gemini_status(shard, state="BATCH_STATE_RUNNING"))
+            )
+        )
+    ) as client:
+        with pytest.raises(ValueError, match="Adapter code differs"):
+            journal.poll(
+                RUN_ID, 0, Transport(evaluation.model, client=client, max_response_bytes=1024)
+            )
+    journal.register(protocol, build_batch_roster(protocol, requests, run_id="2" * 32), requests)
+    advanced = ledger.verify()
+    assert advanced["chain_head"] != before["chain_head"]
+    monkeypatch.delenv(ENV)
+    checked = run_cli(*command, "--check")
+    assert checked == {**proof, "provider_requests": 0}
+    export = tmp_path / "export.json"
+    recovered = run_cli(
+        "batch", "recover-inline", ledger.path, RUN_ID, export, "--capture", 0, capture
+    )
+    row = recovered["shards"][0]
+    assert row["provenance"] == "graybench_http_capture"
+    assert (
+        row["capture_receipt_sha256"] == sha256((capture / "receipt.json").read_bytes()).hexdigest()
+    )
+    assert json.loads(export.read_bytes())["tasks"][0]["completions"] == ["return 12"]
+    assert len(calls) == 3 and ledger.verify() == advanced
+    receipt_file = capture / "receipt.json"
+    receipt_bytes = receipt_file.read_bytes()
+    receipt = json.loads(receipt_bytes)
+    receipt["source_chain_head"] = before_acceptance
+    receipt_file.write_bytes(canonical(receipt))
+    with pytest.raises(StateError, match="ledger history"):
+        run_cli(*command, "--check")
+    receipt_file.write_bytes(receipt_bytes)
+    (capture / "response.json").write_bytes(raw.replace(b"return 12", b"return 13"))
+    with pytest.raises(StateError, match="digest"):
+        run_cli(*command, "--check")
 
 
 def test_recovered_gemini_export_combines_shards_and_rejects_conflicting_saved_body(

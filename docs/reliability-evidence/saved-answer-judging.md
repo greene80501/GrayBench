@@ -182,6 +182,29 @@ in the benchmark workspace.
 
 ## Recover retained Gemini inline answers
 
+Use `retrieve-inline` when a Gemini inline result exceeds the frozen batch
+capture limit and the accepted job is still available. Set an explicit
+response limit up to 64 MiB and give the command a new output directory.
+
+```sh
+python -m graybench.cli batch retrieve-inline SOURCE.sqlite RUN_ID 0 CAPTURE --max-response-bytes 33554432
+python -m graybench.cli batch retrieve-inline SOURCE.sqlite RUN_ID 0 CAPTURE --check
+python -m graybench.cli batch recover-inline SOURCE.sqlite RUN_ID EXPORT.json --capture 0 CAPTURE
+```
+
+The first command makes one authenticated GET to the job recorded for the
+shard. It bounds the encoded and decoded response sizes, verifies a
+successful terminal result against the frozen roster, and saves the exact
+decoded JSON and a receipt in separate files. Keep both files private.
+The original ledger and its response limit stay unchanged, and the read
+submits zero generations. Both subsequent commands work offline without
+the API credential. They check the saved HTTP evidence against the accepted
+job and its verified ledger history. The original adapter identity stays
+part of the run. The receipt separately identifies the built-in Gemini
+adapter used for the new GET, so an older accepted job can still be read
+after an engine update. The receipt is local evidence of the capture and
+carries no third-party signature.
+
 If a Gemini inline result was saved separately after a capture-limit failure,
 bind that result to its accepted job and the frozen answer roster. Supply the
 exact retained JSON body for each affected shard. GrayBench uses separately
@@ -194,12 +217,12 @@ python -m graybench.cli batch recover-inline SOURCE.sqlite RUN_ID EXPORT.json --
 python -m graybench.cli batch recover-inline SOURCE.sqlite RUN_ID EXPORT.json --response 0 RETAINED.json --check
 ```
 
-Repeat `--response SHARD BODY.json` for each separately retained body. Use a
-stable read-only source snapshot for both commands. Save the printed proof
+Repeat `--response SHARD BODY.json` for each separately retained body or
+`--capture SHARD CAPTURE` for each GrayBench retrieval. Use a stable read-only
+source snapshot when producing and verifying the export. Save the printed proof
 with the export. It records the source chain head, exact registration,
-accepted jobs, file hashes, and whether each body came from a stored capture
-or an operator-supplied file. Supplied files retain their operator-supplied
-provenance. The command opens the original ledger read-only, makes
+accepted jobs, file hashes, and the source of each body. The command opens the
+original ledger read-only, makes
 zero provider requests, and writes a new diagnostic export. Use
 `external-answer-plan` to prepare its separate sandbox replay.
 
@@ -209,6 +232,14 @@ matched the earlier independently verified export. Freezing a fresh target
 with the same Native settings also produced identical replay plans on
 both platforms.
 [Recovery verification](artifacts/gemini-inline-recovery-verification-2026-12-08.json)
+
+We also exercised `retrieve-inline` on Linux and Windows with the archived
+Carbon Hard response supplied by a mock HTTP transport. The 22,281,974-byte
+body exceeded the original 16 MiB limit and fit a 32 MiB retrieval limit.
+The export preserved all 143 saved prompts and replies, including empty
+replies. The ledger remained unchanged and both platforms verified the
+capture offline. The test made zero live provider requests.
+[Retrieval verification](artifacts/gemini-inline-retrieval-verification-2026-12-08.json)
 
 ## Compare two saved-answer replays
 
