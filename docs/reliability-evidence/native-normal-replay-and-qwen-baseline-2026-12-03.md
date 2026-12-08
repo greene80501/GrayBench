@@ -125,6 +125,24 @@ whose passing and failing controls matched under both images. Its selection
 uses the control outcomes and freezes the saved-answer hashes before replay.
 [Full reference receipt and conditional replay plan](artifacts/qwen-native-full-sdk-control-hold-2026-12-08.json)
 
+#### Saved answers on tasks eligible under both SDKs
+
+Linux evaluated 284 saved answers under both images. The matched packages,
+task bytes, and extracted programs isolate the installed SDK version in this
+diagnostic. Windows reconstructed all 568 verdicts from the retained evidence.
+
+| Eligible tasks | Qiskit 2.4.2 | Qiskit 2.0.0 | Changed verdicts |
+| --- | ---: | ---: | ---: |
+| Normal | 59/142 (41.55%) | 58/142 (40.85%) | 1 |
+| Hard | 35/142 (24.65%) | 35/142 (24.65%) | 0 |
+
+Normal Task 16 passed under 2.4.2. Under 2.0.0 the same program raised a
+`TranspilerError` during the check. Hard Task 99 moved from a candidate
+error in the original archive to a test failure in both replay images.
+The paired SDK results apply to the control-qualified tasks. The full-suite
+holds and original 143-task baseline each retain their own records.
+[Verified paired SDK diagnostic](artifacts/qwen-native-common-control-sdk-replay-2026-12-08.json)
+
 ### Same Qwen answers under both judges
 
 Tasks 0 and 82 have identical public records across the current Native and
