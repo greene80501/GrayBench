@@ -67,6 +67,20 @@ for all 143 archived requests. It retains the original ledger and requires
 zero model calls.
 [Task 131 replay receipt](artifacts/frontier-protected-astra-task131-replay-2026-12-07.json)
 
+### Completed Astra Normal replay
+
+The revised Protected judge passed **138/143 (96.50%)** of Astra's saved
+answers. Four failed the tests and one raised a candidate error. The
+replay reproduced all 126 original definitive judgments, recorded the
+Task 131 exception, and passed the 16 previously unjudged answers.
+Linux executed the saved answers and verified the complete evidence.
+Windows independently reproduced its verdict report. Both checks used
+zero model requests.
+
+This is a development replay on the revised Protected condition. The
+original run's closing controls remain pending in its sealed record.
+[Complete Astra replay receipt](artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json)
+
 ## Matched Normal replay preflight
 
 The saved-answer setups for Astra and Gemini Carbon use the same 143
@@ -76,6 +90,8 @@ its original batch was still in progress. The replay waits for that
 run's sealed archive and requires all 143 saved answers and matching
 original requests before judging. It uses zero new model calls.
 
-The original runs and their reports remain intact. A replay comparison
-requires complete, scorable evidence for both models.
+Windows independently checked the two frozen setups against the full
+dataset and obtained the same 143 public-task identities and judge
+digest. A replay comparison requires complete, scorable evidence for
+both models.
 [Matched replay preflight](artifacts/frontier-protected-normal-matched-replay-preflight-2026-12-07.json)

@@ -42,6 +42,12 @@ dispatch. Windows reproduced all six request rosters and both pair plans.
 The registration record predates opening reference checks and provider
 submission. [Protected registration evidence](reliability-evidence/artifacts/frontier-protected-frozen-registrations-2026-12-07.json)
 
+GPT-6.2 Astra passed **138/143 tasks (96.50%)** in the full Protected Normal
+saved-answer replay. Linux executed the saved answers under the revised
+Task 131 condition and Windows independently verified the verdict report.
+The original batch remains unscored under its frozen setup.
+[Complete Protected Normal replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#completed-astra-normal-replay)
+
 ## Reproductions and published references
 
 | Model and comparison population | Published Normal / Hard | GrayBench Normal / Hard | Evidence |
