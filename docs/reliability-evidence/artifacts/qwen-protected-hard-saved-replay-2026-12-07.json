@@ -78,6 +78,25 @@
       "observed": "infrastructure_error",
       "receipt_blob_sha256": "1b56e471c0c3613fdc887fd6d1e22165f4fa7138ac3d0ae84b572b57367508b2"
     },
+    "closing_startup_recovery": {
+      "client_killed_by_host": true,
+      "failed_case_recheck_recorded": false,
+      "failed_worker_present_at_later_inspection": false,
+      "payload_writer_started": false,
+      "regression_test": {
+        "passed_by_host": {
+          "Linux": 7,
+          "Windows": 7
+        },
+        "target": "test_fresh_protected_cases.py -k startup_recovery",
+        "tested_checkout": "b9ade5e8f5371e7f74bc5c06c3f21b855e99b30b"
+      },
+      "retryable_startup_capture": false,
+      "source_closing_receipt_sha256": "1b56e471c0c3613fdc887fd6d1e22165f4fa7138ac3d0ae84b572b57367508b2",
+      "stderr_known_categories": [],
+      "worker_cleanup_at_capture": "unverified",
+      "worker_started": false
+    },
     "engine_source_digest": "dfa041f136e6f841500fb2fdda841a1df03b46ff76d8d841d3a27a74845431b4",
     "matched_proof_sha256": "7991bb9d752caab47083d69088057f270d6332e32318abcdba9a646165b93a13",
     "original_chain_head": "6a86349bf123bea3af2d7abe8f17897103b806f84c7f2eb1ebe36ce16eba7a74",

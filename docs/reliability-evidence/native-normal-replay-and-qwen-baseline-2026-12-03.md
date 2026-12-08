@@ -223,6 +223,9 @@ closing infrastructure error among 286 controls. The expected-pass BB84
 control on Hard Task 62 stopped at its 1,361st case receipt when worker
 capture was incomplete. The original ledger retains that failure and the
 replay retains its own result and judge version.
+The host stopped the Docker client before the payload writer started.
+The capture records unverified cleanup, which fails the startup recheck
+gate. Seven startup recovery tests passed on Linux and Windows.
 [Full Protected Hard replay receipt](artifacts/qwen-protected-hard-saved-replay-2026-12-07.json)
 
 The private review archive includes the 143-answer SQLite checkpoint,
