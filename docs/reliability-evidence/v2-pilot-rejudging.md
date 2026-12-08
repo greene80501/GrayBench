@@ -158,10 +158,13 @@ reference scans have their own verified receipts.
 
 Linux then verified all 1,853 tracked files of the complete `4e6a252`
 checkout and passed four fixture checks representing those failure
-categories. The full regression on that checkpoint is queued behind the
-current replays. A separate Windows process waits for its completion and
-checks the result counts and hashes.
-[Fixture failure attribution and corrected checkout](artifacts/linux-regression-repository-fixture-recovery-2026-12-08.json)
+categories. The full regression finished on Python 3.12.14 with **4,535
+passes, 19 skips, six expected failures, and zero failures or errors**.
+Windows verified the exact Git trees, archive hash, JUnit counts, and
+logs. The receipt identifies the evaluator and parser image used at that
+checkpoint.
+[Fixture failure attribution](artifacts/linux-regression-repository-fixture-recovery-2026-12-08.json) ·
+[Complete Linux regression](artifacts/linux-regression-complete-4e6a252-2026-12-08.json)
 
 ### All September archive verdicts
 

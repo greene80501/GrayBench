@@ -263,6 +263,36 @@ python docs/reliability-evidence/replay_polystacks_test_invocation.py ARCHIVE ru
 python docs/reliability-evidence/replay_polystacks_test_invocation.py ARCHIVE verify PLAN.json VERDICTS.jsonl
 ```
 
+#### Completed replay
+
+Linux executed all 579 arms. Windows rebuilt the plan from the archived
+inputs, checked every verdict's case and payload binding, and reproduced
+the result counts.
+
+| Saved answers | Scheduled | Archived template passed | Explicit checker passed | Assertion failure | Execution error | Output limit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Claude Opus 4.7 offline cohort | 143 | 143 | 14 | 17 | 111 | 1 |
+| Other models' entry-point subset | 75 | 35 | 12 | 16 | 47 | 0 |
+
+The explicit checker accepted **138/143 published references**. On those
+138 tasks, the archived template passed all Opus programs, and the
+explicit checker passed 13. This experiment measures the effect of
+invoking the checker on the archived assembly and runtime. The results
+describe compatibility with that function contract and use zero new
+model calls.
+[Verified report](artifacts/polystacks-invocation-replay-verified-2026-12-08.json) ·
+[Per-arm verdict evidence](artifacts/polystacks-invocation-replay-verdicts-2026-12-08.jsonl)
+
+Repeating the 111 Opus execution errors reproduced each outcome and
+standard-error hash. In 53 cases, the checker passed arguments to the
+archived pipeline's zero-argument wrapper. Another 42 ended in
+`NameError`. The other 16 had different or unclassified errors. The
+report links each error class to its task ID and records whether the
+stderr hash matched. The same diagnostic reproduced the five reference
+failures.
+[Error attribution](artifacts/polystacks-invocation-error-attribution-2026-12-08.json) ·
+[Diagnostic runner](audit_polystacks_invocation_errors.py)
+
 ## Public-release drift check
 
 The upstream repository's [first public release, `0.1.0`](https://github.com/qiskit-community/qiskit-human-eval/releases/tag/0.1.0),

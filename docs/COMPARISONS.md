@@ -106,6 +106,11 @@ individual verdicts despite the similar totals.
 The [Marqov and Polystacks audit](reliability-evidence/external-baseline-comparability.md#marqov-and-polystacks)
 adds 16 published model rows, archived unit-test results, and an isolated
 reproduction of the runner's uncalled test function.
+In a paired replay of 143 archived Claude Opus 4.7 answers, the original
+template passed all 143 in the pinned runtime. Invoking the checker
+passed 14. The study also records the checker outcomes for 143 published
+reference programs and 75 answers from the other archives.
+[Completed replay](reliability-evidence/external-baseline-comparability.md#completed-replay)
 
 GrayBench reproduced all **199 published QTestBench solution labels**
 across ten matched Native Normal tasks. The two checker versions agreed
