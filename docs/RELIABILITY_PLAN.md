@@ -268,6 +268,22 @@ There must also be a defect process: published results can be challenged with a 
 
 The promise should be **no known critical validity defect, no hidden assistance or selective treatment, independently checkable results, and precise disclosure of uncertainty**. Calling the outcome 100% accurate would go beyond what these tests can establish.
 
+### Implementation evidence against the release gates
+
+The Python 3.12 engine and its development runs provide the following
+evidence. Release admission and independent verification remain open.
+
+| Planned gate | Verified implementation or experiment | Remaining release evidence |
+| --- | --- | --- |
+| Preserve the baseline | The original v2 evaluator and results remain available. Later replays bind the original answer and report verdict transitions. [Archived-answer procedure](reliability-evidence/saved-answer-judging.md) | Retain original and successor artifacts when issuing any final table. |
+| Freeze protocol and coverage | Native and Protected have explicit task lists, request settings, extraction rules, evaluator images, and exclusions. Standard offline cohorts cover 143 tasks per suite. [Protocol and run setup](../README.md#prepare-a-plan) | Freeze the named release and its independent holdout. The eight external-service tasks per suite remain in the exclusion records. |
+| Isolate the judge | The Protected track runs trusted checks outside the candidate container. The current reviewer packet binds all 286 offline public contracts and 26 fresh controls on the eight cards affected by the latest exception policies. [Reviewer packet and receipts](reliability-evidence/current-admission-review-packet.md#required-return-review-update) | Qualify candidate-side serialization integrity and resolve the six expected integrity failures recorded in the full Linux development regression. [Regression record](reliability-evidence/artifacts/task128-head-repository-regression-2026-12-07.json) |
+| Review task semantics | Both tracks have recorded correct and incorrect controls for every offline task. The Protected packets retain oracle bindings, targeted counterexamples, and unsigned assessment material. [Targeted audit handoff](reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) | Complete independent requirement-by-requirement review and measure remaining false accepts and false rejects. |
+| Verify provider and recovery behavior | OpenAI, Gemini, Anthropic, and Ollama development evidence records model and transport identities. Linux and Windows reproduced 94 local adapter, metadata, and recovery cases, including reopening uncertain deliveries. [Cross-platform cases](reliability-evidence/loopback-campaign-verification.md#python-312-consolidated-verification) · [Development runs](COMPARISONS.md#graybench-development-results) | Qualify each chosen model and route for its exact release campaign, including applicable settings and identity changes. |
+| Calibrate runtime and extraction | The Native and Protected reports pin the extractor and runtime. Saved-answer diagnostics quantify formatting differences, and a failed Native reference control held the Gemini Normal score. [Comparability and runtime evidence](reliability-evidence/frontier-native-batch-2026-12-07.md) | Complete release-specific resource calibration and stability checks across the full admitted roster. |
+| Reproduce reported results | Linux executed and Windows verified sealed results and full replays. The Astra Protected Normal and Qwen Protected Hard receipts bind their private review archives and independently verified scores. [Astra receipt](reliability-evidence/artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json) · [Qwen receipt](reliability-evidence/artifacts/qwen-protected-hard-saved-replay-2026-12-07.json) | Obtain independent reproduction and signed admission evidence. |
+| Publish a preregistered campaign | Development reports retain missing results, held scores, exact denominators, and distinct Native and Protected tracks. [Development comparison index](COMPARISONS.md) | Run and review a fresh campaign under the admitted protocol and holdout. |
+
 ## Sources and evidence register
 
 Live sources were consulted on September 13, 2026. Moving pages must be archived with dates/revisions during implementation; current documentation is not proof of historical server behavior. Research findings support the design choices; numerical release thresholds and schedules in this plan are proposed engineering judgments.
