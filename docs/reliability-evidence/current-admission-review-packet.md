@@ -1598,10 +1598,16 @@ passed two extended-length path checks specific to Windows. Both hosts
 passed two additional NumPy cases whose parameter IDs differ by platform.
 The six expected Linux failures cover unresolved candidate-output
 integrity checks. This regression records the tested coverage at
-`fff1c33`. The newer Native namespace-policy checkpoint `934c9aa` has
-its own full qualification run. No model provider requests were made.
+`fff1c33`. No model provider requests were made.
 [Cross-platform receipt](artifacts/fff1c33-exact-cross-platform-regression-2026-12-08.json) ·
 [Windows skip reasons](artifacts/windows-exact-source-regression-fff1c33-2026-12-08.json)
+
+Windows also finished the full suite at the newer Native namespace
+checkpoint `934c9aa` on Python 3.12.14. It recorded 4,088 passes, 441
+skips, and zero failures or errors across 4,529 cases, plus seven separate
+fixture checks. Verification matched the exact source archive and independently
+recounted the JUnit results. This run did not exercise Docker integration.
+[Windows `934c9aa` source and regression receipt](artifacts/windows-exact-source-regression-934c9aa-2026-12-08.json)
 
 ### Protected packet for the five required-return updates
 

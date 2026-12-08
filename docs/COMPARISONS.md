@@ -262,3 +262,19 @@ The local paired report has SHA-256
 `a99b0391cad76696e1ebe96385561cacf0977acc1fc50e3a4867a0f9c0439412`.
 This measures performance with the pinned runtime and the upstream prompts.
 The audit read the archived verdicts and ran an authored import probe. It made zero provider requests.
+
+Windows and Linux reproduced the **55.24 percentage-point** lead for Gemini
+from the registered comparison and both saved replay summaries. Gemini
+passed more answers on 93 tasks, GPT-4o mini on two, and they tied on 48.
+Resampling the 143 paired task families with the saved answers gave a 95%
+interval of **47.32 to 62.94 percentage points**. The interval describes
+variation across task families conditional on the saved answers. Independence
+of the three batch answers per task was unverified, so the report withholds a
+separate interval for variation from repeated generation on that fixed roster.
+
+If every one of GPT-4o mini's 211 archived import errors counted as a pass
+and all other verdicts stayed fixed, its total would be 256/429 (59.67%),
+still 26 passes below Gemini. This upper bound uses the recorded error
+categories and assumes every affected answer would pass. The recomputation
+executed no candidates and made zero provider requests.
+[Paired archive verification and import-error bound](reliability-evidence/artifacts/native-hard-matched-paired-uncertainty-2026-12-08.json)
