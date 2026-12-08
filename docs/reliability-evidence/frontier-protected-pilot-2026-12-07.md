@@ -66,3 +66,16 @@ digests. The replay plan verified the path, request body, and public headers
 for all 143 archived requests. It retains the original ledger and requires
 zero model calls.
 [Task 131 replay receipt](artifacts/frontier-protected-astra-task131-replay-2026-12-07.json)
+
+## Matched Normal replay preflight
+
+The saved-answer setups for Astra and Gemini Carbon use the same 143
+public tasks, extractor, judge, candidate image, and parser image. Both
+apply the Task 131 revision. GrayBench fixed Gemini's replay setup while
+its original batch was still in progress. The replay waits for that
+run's sealed archive and requires all 143 saved answers and matching
+original requests before judging. It uses zero new model calls.
+
+The original runs and their reports remain intact. A replay comparison
+requires complete, scorable evidence for both models.
+[Matched replay preflight](artifacts/frontier-protected-normal-matched-replay-preflight-2026-12-07.json)
