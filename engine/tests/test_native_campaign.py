@@ -693,7 +693,12 @@ def test_native_verifier_rejects_unclaimed_judgment(native_cache, ledger, monkey
             "judgment": {
                 "manifest": manifest,
                 **completion_binding(ledger.blob(generation)["text"]),
+                "native_container": "graybench-native-" + "a" * 32,
+                "native_payload_sha256": "a" * 64,
+                "native_worker_ready": True,
+                "native_payload_released": True,
                 "native_execution_started": True,
+                "native_cleanup_verified": True,
                 "worker_result": {"completed": True, "status": "pass", "phase": "test"},
                 "result_artifact": {
                     "name": "result.json",

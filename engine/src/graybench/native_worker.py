@@ -11,6 +11,7 @@ import sys
 
 MAX_PAYLOAD_BYTES = 8 * 1024 * 1024
 MAX_RESULT_BYTES = 16 * 1024
+WORKER_READY = b"graybench-native-worker-ready-v1\n"
 EXECUTION_START = b"graybench-native-execution-start-v1\n"
 
 
@@ -116,14 +117,18 @@ def main() -> int:
         os.fsync,
         os.close,
     )
-    mark_execution = len(sys.argv) == 3 and sys.argv[2] == "--mark-execution-start"
+    handshake = len(sys.argv) == 3 and sys.argv[2] == "--host-handshake"
+    mark_execution = handshake or (len(sys.argv) == 3 and sys.argv[2] == "--mark-execution-start")
     if len(sys.argv) != 2 and not mark_execution:
         return 2
     result_path = sys.argv[1]
-    raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
-    if len(raw) > MAX_PAYLOAD_BYTES:
-        return 2
     try:
+        if handshake:
+            sys.stdout.buffer.write(WORKER_READY)
+            sys.stdout.buffer.flush()
+        raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
+        if len(raw) > MAX_PAYLOAD_BYTES:
+            return 2
         payload = json.loads(raw)
         if not isinstance(payload, dict):
             return 2

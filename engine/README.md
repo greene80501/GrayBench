@@ -761,12 +761,17 @@ adequacy and stability before either condition can support publication. The
 defines both outcomes and their limits.
 
 The Native judge allows 15 seconds for Docker to start the worker and
-deliver the payload. The grading deadline starts when the host observes
-the worker's execution marker. The worker emits it after decoding the
-payload and before running candidate code or the checker. A startup
-failure holds the score for that run. A deadline exceeded after the
-marker counts as a candidate timeout. The judge manifest binds both
-limits and the timing rule. Older ledgers retain their recorded rule.
+deliver the payload. It releases the answer after the worker reports
+readiness. The grading deadline starts when the host observes the
+execution marker, which the worker emits after decoding the payload
+and before running candidate code or the checker.
+
+The judge can recheck startup once if no answer bytes were released
+and Docker confirms removal of the first container. The judgment
+records both attempts against the same saved answer and test payload.
+A startup failure after the release still holds the score. A deadline
+exceeded after the execution marker counts as a candidate timeout.
+The judge manifest records the two time limits and the recheck rule.
 
 Native evaluation also freezes how the candidate and checker names are bound.
 The default `shared_globals_v1` executes both pieces of code in the same

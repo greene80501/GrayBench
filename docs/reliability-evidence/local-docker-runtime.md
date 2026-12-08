@@ -140,6 +140,25 @@ without Docker integration. The suite covered a delayed worker launch,
 output before the marker, a nonterminating candidate, and replay of an
 older timeout record. [Timing regression receipt](artifacts/native-execution-timing-regression-2026-12-08.json)
 
+### Native recheck before answer release
+
+The Native host waits for worker readiness before writing the saved
+answer. It can attempt startup once more if the first attempt released
+no answer bytes and Docker confirmed removal of its container. The
+judgment retains the first capture alongside the final capture. Its
+verifier checks the answer and payload digests, confirms that the two
+container names differ, and rejects a recheck claim after answer release.
+
+In a pinned Linux Docker fault test, a delayed first launch reached its
+startup limit before receiving the answer. GrayBench removed the first
+container and the second passed. In the paired control, the first
+worker reached readiness, received the same answer, and stalled before
+execution. GrayBench removed that container and held the judgment after
+one attempt. Linux and Windows collected the same 173 regression cases.
+Linux passed all 173. Windows passed 151 and skipped 22 cases. The
+tests made zero generation requests.
+[Recheck verification](artifacts/native-startup-recheck-verification-2026-12-08.json)
+
 ### Resource use in the current Protected controls
 
 The audit replayed the five current control logs in the 20-card Protected

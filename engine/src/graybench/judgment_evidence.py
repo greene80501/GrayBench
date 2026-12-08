@@ -10,6 +10,7 @@ import re
 
 from graybench.contracts import NATIVE_TIMING_POLICY, PRIVATE_HOLDOUT_TRACK
 from graybench.identity import canonical, identity
+from graybench.native_startup import verify_native_startup
 from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
     FRESH_CASE_CONTAINERS_V3,
@@ -362,6 +363,7 @@ def validate_judgment_result(
             raise ValueError("Scored native verdict lacks observed native execution start")
         if outcome == "timeout" and evidence.get("reason") != "native_timeout":
             raise ValueError("Native timeout must bind the execution deadline")
+        verify_native_startup(evidence, ran_worker)
     if (
         manifest.get("track") == "qhe-pinned-native-v1"
         and outcome in {"pass", "fail"}

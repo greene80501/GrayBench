@@ -174,7 +174,12 @@ def interrupted_native_scan(native_cache, tmp_path, monkeypatch):
             digest,
             {
                 **evidence,
+                "native_container": "graybench-native-" + "a" * 32,
+                "native_payload_sha256": identity(json.loads(wire)),
+                "native_worker_ready": True,
+                "native_payload_released": True,
                 "native_execution_started": True,
+                "native_cleanup_verified": True,
                 "worker_result": observation,
                 "result_artifact": {
                     "name": "result.json",
