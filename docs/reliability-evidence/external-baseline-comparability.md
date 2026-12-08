@@ -344,6 +344,27 @@ rejects competing entry-point fences. Exact dataset and generation
 bindings for the discrepant journal and repository rows remain open.
 [Evaluation tables and settings](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/docs/evaluate.md#evaluation-framework) · [Pinned extractor](https://github.com/samuellimabraz/quantum-assistant/blob/2db111f9f1f6d5a3d24cf8c5a45f8bdfe3e2a5f1/src/evaluate/runners/qiskit_humaneval.py) · [Published model collection](https://huggingface.co/collections/samuellimabraz/quantum-assistant)
 
+The journal abstract also reports **17.88% Normal and 9.93% Hard** for
+Granite 3.3 8B Qiskit. Subtracting the abstract's reported improvements
+from the fine-tuned scores implies **24.50% Normal and 14.57% Hard** for the
+Qwen3-VL-8B-Instruct base, subject to rounding of the published figures.
+The repository's differing figures appear in a December 2025 evaluation
+revision. The released two-epoch model card repeats that earlier table.
+Exact reconciliation requires the journal and repository task-level outcomes
+and run settings.
+[Journal abstract](https://www.sciencedirect.com/science/article/pii/S0957417426028381) · [December 2025 evaluation table](https://github.com/samuellimabraz/quantum-assistant/blob/6edae31df8425d40f8ab55f1dd3cbe093d00d6a7/docs/evaluate.md#results-summary) · [Pinned two-epoch model card](https://huggingface.co/samuellimabraz/Qwen3-VL-8B-rslora-r32-2/blob/061b138e4c906bfc0d9dc22555cdbce92688d875/README.md)
+
+If the repository's 151-task suites contain GrayBench's exact 143-task
+offline rosters, removing eight tasks bounds its Qwen2.5-Coder-14B-Qiskit
+scores at **66–74/143 (46.15–51.75%) Normal** and **30–38/143
+(20.98–26.57%) Hard**. GrayBench's Q4_K_M result is 59/143 Normal and
+35/143 Hard. Under that roster assumption, the Normal result remains at
+least seven passes (4.90 percentage points) below the repository result after accounting
+for exclusions alone. The Hard result falls inside the bound. This
+calculation leaves the effects of model weights, prompts, and scoring
+unquantified.
+[Pinned repository counts](https://github.com/samuellimabraz/quantum-assistant/blob/6edae31df8425d40f8ab55f1dd3cbe093d00d6a7/docs/evaluate.md#results-summary) · [GrayBench's exact quantized checkpoint](native-normal-replay-and-qwen-baseline-2026-12-03.md#ibm-qwen25-coder-14b-qiskit-q4_k_m)
+
 ### QCentroid zero-shot, retrieval, and repair runs
 
 Novo et al. report these pass@1 percentages for 151 standard Qiskit
