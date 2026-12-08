@@ -99,6 +99,13 @@ check for effects from those additions. All 72 reference checks matched. The
 Linux evidence. The pilot used zero provider requests and covers only these 12
 answers. [SDK-version pilot receipt](artifacts/qwen-native-sdk-version-pilot-2026-12-08.json)
 
+The full replay freezes all 143 saved answers in each suite. Each matched
+SDK image gets the same answers, public tasks and checker. The gate requires
+all 286 passing and failing reference checks per suite and image before that
+suite's saved answers enter the analysis. The registration records the two
+source bundles, the image digests and the complete schedule before execution.
+[Full SDK replay registration](artifacts/qwen-full-sdk-replay-registration-2026-12-08.json)
+
 ### Same Qwen answers under both judges
 
 Tasks 0 and 82 have identical public records across the current Native and
