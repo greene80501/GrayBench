@@ -1486,8 +1486,8 @@ remains pending.
 The current plans register 572 authored controls, with one expected
 pass and one expected fail for every offline task in Normal and Hard.
 Both reference ledgers start with zero model attempts. The reference
-run waits for the Task 62 calibration to complete under the exact
-new judge identities.
+run started after Task 62 calibration passed under the exact current
+judge identities.
 
 The legacy Task 62 sandbox reproduced the output-cap failure with an
 authored reference. It reached 1 MiB after 770 case receipts and returned
@@ -1505,6 +1505,15 @@ matches the path, body, and public headers of all 105 retained attempts.
 It will verify the full archive and run only after the Normal reference
 checks pass.
 [Current reference and replay registration](artifacts/fff1c33-protected-reference-and-qwen-replay-registration-2026-12-08.json)
+
+Protected Normal completed all **286** opening reference controls on the
+current `fff1c33` engine. The Linux sandbox accepted one correct control
+and rejected one incorrect control for each of 143 tasks. Windows
+independently rebuilt the judge map and control plan from the frozen
+inputs, verified all 286 receipts against their cases, and recomputed the
+phase report from the sealed ledger. The ledger contains zero provider
+attempts and zero generations.
+[Protected Normal reference receipt](artifacts/protected-normal-current-reference-qualification-fff1c33-2026-12-08.json)
 
 ### Windows regression for the current engine
 
