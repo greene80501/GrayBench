@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 
-from graybench.contracts import PRIVATE_HOLDOUT_TRACK
+from graybench.contracts import NATIVE_TIMING_POLICY, PRIVATE_HOLDOUT_TRACK
 from graybench.identity import canonical, identity
 from graybench.protected_value_contract import (
     FRESH_CANDIDATE_TIME_FLOOR_PER_CASE,
@@ -349,8 +349,21 @@ def validate_judgment_result(
     elif require_completion:
         raise ValueError("Missing returned completion text")
     # Native results are parsed observations, not trusted-process attestations.
+    manifest = evidence["manifest"]
     if (
-        evidence["manifest"].get("track") == "qhe-pinned-native-v1"
+        manifest.get("track") == "qhe-pinned-native-v1"
+        and manifest.get("timing_policy") == NATIVE_TIMING_POLICY
+    ):
+        ran_worker = outcome in {"pass", "fail", "timeout"} or (
+            outcome == "candidate_error"
+            and ("exit_code" in evidence or "worker_result" in evidence)
+        )
+        if ran_worker and evidence.get("native_execution_started") is not True:
+            raise ValueError("Scored native verdict lacks observed native execution start")
+        if outcome == "timeout" and evidence.get("reason") != "native_timeout":
+            raise ValueError("Native timeout must bind the execution deadline")
+    if (
+        manifest.get("track") == "qhe-pinned-native-v1"
         and outcome in {"pass", "fail"}
         and "worker_result" not in evidence
     ):

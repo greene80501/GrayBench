@@ -170,6 +170,20 @@ def test_native_scored_verdict_requires_a_captured_worker_result(outcome):
         validate_judgment_result(outcome, evidence, identity(manifest))
 
 
+def test_native_timed_out_verdict_requires_execution_start_evidence():
+    historical = {"track": "qhe-pinned-native-v1"}
+    validate_judgment_result("timeout", {"manifest": historical}, identity(historical))
+    manifest = {**historical, "timing_policy": "begin_at_native_worker_marker_v1"}
+    evidence = {"manifest": manifest, "reason": "native_timeout"}
+    for marker in (None, False, 1):
+        claimed = {**evidence, "native_execution_started": marker}
+        with pytest.raises(ValueError, match="native execution start"):
+            validate_judgment_result("timeout", claimed, identity(manifest))
+    validate_judgment_result(
+        "timeout", {**evidence, "native_execution_started": True}, identity(manifest)
+    )
+
+
 def test_declared_binding_rejects_evidence_for_different_completion(ledger, protocol, task):
     protocol, task, judge = configured(protocol, task)
     protocol = protocol.model_copy(update={"judgment_evidence_policy": "cohort-bound-v1"})

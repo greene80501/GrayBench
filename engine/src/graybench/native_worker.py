@@ -11,6 +11,7 @@ import sys
 
 MAX_PAYLOAD_BYTES = 8 * 1024 * 1024
 MAX_RESULT_BYTES = 16 * 1024
+EXECUTION_START = b"graybench-native-execution-start-v1\n"
 
 
 def _candidate_frame(exc: BaseException) -> bool:
@@ -115,7 +116,8 @@ def main() -> int:
         os.fsync,
         os.close,
     )
-    if len(sys.argv) != 2:
+    mark_execution = len(sys.argv) == 3 and sys.argv[2] == "--mark-execution-start"
+    if len(sys.argv) != 2 and not mark_execution:
         return 2
     result_path = sys.argv[1]
     raw = sys.stdin.buffer.read(MAX_PAYLOAD_BYTES + 1)
@@ -125,6 +127,9 @@ def main() -> int:
         payload = json.loads(raw)
         if not isinstance(payload, dict):
             return 2
+        if mark_execution:
+            sys.stdout.buffer.write(EXECUTION_START)
+            sys.stdout.buffer.flush()
         result = run_payload(payload)
         encoded = serialize(result, sort_keys=True, separators=(",", ":")).encode("utf-8")
         if len(encoded) > MAX_RESULT_BYTES:

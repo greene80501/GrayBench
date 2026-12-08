@@ -174,6 +174,7 @@ def interrupted_native_scan(native_cache, tmp_path, monkeypatch):
             digest,
             {
                 **evidence,
+                "native_execution_started": True,
                 "worker_result": observation,
                 "result_artifact": {
                     "name": "result.json",

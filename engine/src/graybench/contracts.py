@@ -359,6 +359,7 @@ NativeExceptionPolicy = Literal[
 
 
 NativeNamespacePolicy = Literal["shared_globals_v1", "separate_globals_v1"]
+NATIVE_TIMING_POLICY = "begin_at_native_worker_marker_v1"
 
 
 class ModelObservationTiming(Contract):

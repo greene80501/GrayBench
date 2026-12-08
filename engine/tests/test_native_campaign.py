@@ -693,6 +693,7 @@ def test_native_verifier_rejects_unclaimed_judgment(native_cache, ledger, monkey
             "judgment": {
                 "manifest": manifest,
                 **completion_binding(ledger.blob(generation)["text"]),
+                "native_execution_started": True,
                 "worker_result": {"completed": True, "status": "pass", "phase": "test"},
                 "result_artifact": {
                     "name": "result.json",

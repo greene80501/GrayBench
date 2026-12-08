@@ -124,6 +124,22 @@ diagnostic replay to investigate and a new comparison plan for a new trial.
 [WSL VM configuration](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) ·
 [Linux pressure stall information](https://docs.kernel.org/accounting/psi.html)
 
+### Native startup and execution deadlines
+
+The Native worker emits an execution-start marker after decoding the
+payload and before running candidate code. The host gives the launch and
+payload delivery their own 15-second limit. The grading deadline starts
+when the host observes the marker. Startup delays and output-limit
+violations before the marker produce infrastructure errors that hold the
+run's score. The scorer requires execution-start evidence to count a
+Native timeout as a candidate outcome under the new timing policy.
+
+The Linux and Windows test runs collected the same 168 cases. Linux
+passed all 168 with the pinned image. Windows passed 146 and skipped 22
+without Docker integration. The suite covered a delayed worker launch,
+output before the marker, a nonterminating candidate, and replay of an
+older timeout record. [Timing regression receipt](artifacts/native-execution-timing-regression-2026-12-08.json)
+
 ### Resource use in the current Protected controls
 
 The audit replayed the five current control logs in the 20-card Protected
