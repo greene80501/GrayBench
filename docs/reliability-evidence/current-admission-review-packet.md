@@ -1754,8 +1754,13 @@ targets for the Bell-state value contract (Task 2) and the QPY artifact
 contract (Task 82), plus separate full targets for the 24 value cards
 and 262 recipe cards. Linux and Windows independently unpacked and
 verified all 502 files and rebuilt the four targets byte for byte.
-The archive is unsigned. The fresh reference supplement will bind both
-sealed control runs to the same packet.
+The archive is unsigned. The reference supplement binds both sealed
+control runs to the same packet. At `1d73640`, Linux matched all 286 Normal
+controls and all 286 Hard controls, with one expected pass and one expected
+failure per task. Windows rebuilt the 286-card result matrix from the
+sealed ledgers. Each Task 62 positive control returned all 1,364 cases.
+The runs used V6 extraction and the V2 QPY rule.
+[Both-suite reference supplement](artifacts/protected-reference-normal-hard-1d73640-2026-12-08.json)
 [Portable current-engine handoff verification](artifacts/portable-protected-review-1d73640-2026-12-08.json)
 
 ### V3 QPY review handoff
