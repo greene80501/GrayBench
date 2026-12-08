@@ -359,6 +359,15 @@ Linux executed 715 isolated calls, and Linux and Windows verified the
 plan and receipts. No model API calls were made.
 [Gemma joint replay](artifacts/published-qhe-replication-2026-12-01/gemma-normal-joint-invocation-replay.json)
 
+The December 8 follow-up checked the public leaderboard branch and its
+complete Git tree. The branch still points to the revision used in this
+replay. Its `scoring_v2` code documents the QuanBench-117 replay, while
+the preprint describes later release of the original experiment scripts.
+The exact Gemma label match remains evidence for the diagnostic condition.
+Historical attribution requires the original Qiskit HumanEval runner
+and its environment. [Public source tree](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/tree/1c4a349094524b15e99171fa57c10a05d09e3f71) ·
+[Preprint reproducibility statement](https://arxiv.org/html/2610.28678v1)
+
 ```sh
 python docs/reliability-evidence/replay_qhe_normal_invocation.py verify \
   REPLICATION_ARCHIVE PINNED_NATIVE_WORKER REPLAY_DIRECTORY --archive-model gemma --joint-only

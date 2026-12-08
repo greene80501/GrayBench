@@ -818,3 +818,31 @@ tasks and the released processed code, with the paper's generation
 conditions preserved as recorded.
 [Archive and replay-plan receipt](artifacts/qtestbench-public-overlap-2026-12-07.json) ·
 [Completed replay verification](artifacts/qtestbench-native-replay-verified-2026-12-08.json)
+
+#### Current Native extraction and assembly
+
+The follow-up freezes the same 199 archived programs and ten references
+on the current Native engine. The saved programs carry 119 consensus
+pass labels and 80 consensus nonpasses across the five published
+reports. The single missing archived slot remains outside the run.
+Linux and Windows built identical replay plans.
+
+| Condition | Candidate handling | Checker |
+| --- | --- | --- |
+| Published checker, raw | Execute the exact archived Python | QTestBench's released checker |
+| Pinned checker, raw | Execute the exact archived Python | GrayBench's pinned Normal checker |
+| Native pipeline | Run the v7 extraction and assembly path | GrayBench's pinned Normal checker |
+
+The two raw conditions repeat the earlier experiment on the current
+worker. The third tests whether ordinary GrayBench ingestion of the
+same bytes changes any verdicts. All three use the pinned Qiskit 2.4.2
+image and shared globals. The 627 planned judgments include 30 reference
+controls and use zero new model calls.
+[Frozen current-engine registration](artifacts/qtestbench-current-native-registration-2026-12-08.json)
+
+The [frozen replay runner](replay_qtestbench_current_native.py) takes a
+study directory containing `registration.json`, `private-answers.json`,
+and `released-checks.json`, plus the pinned dataset cache. The `plan`
+command creates `plan.json`. The `run` command checks the plan before
+executing any candidate. The `verify` command independently checks each
+verdict against the same inputs and creates `receipt.json`.
