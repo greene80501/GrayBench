@@ -1431,3 +1431,17 @@ verified the same 13 packet files.
 The packet remains available for independent review. Its hash and the
 targeted control summary are public.
 [Required-return review receipt](artifacts/protected-required-return-review-packet-2026-12-07.json)
+
+### Prompt rendering on the required-return revision
+
+On the engine in `b9ade5e`, Linux and Windows reproduced the same audit
+of 1,812 locally prepared requests. Each of the six built-in adapters
+preserved the pinned user prompt in its request body across all 151 Normal
+and 151 Hard prompts. The audit used the full prompt collection, including
+the 16 external-service prompts that remain outside offline scoring.
+It made zero provider requests.
+
+The admission inventory matches the tested engine source. It binds 286
+Protected public contracts and judges, and contains zero signed reviews.
+The publication gate remains closed.
+[Current-source prompt and admission receipt](artifacts/current-original-prompt-release-audit-dfa041f-2026-12-07.json)
