@@ -184,6 +184,22 @@ from both. This ablation records that combined effect. The original
 Normal scores retain the prompt preamble.
 [Complete paired replay evidence](artifacts/native-normal-public-prefix-sensitivity-verified-2026-12-08.json)
 
+A follow-up separated the candidate and checker globals for all 23
+changed Astra replies. Both arms executed the same candidate code
+without a candidate-side preamble. The only change was whether the
+checker received the original preamble in its own globals. Restoring
+those imports recovered exactly the **13 passes** whose first lost
+verdicts had a test-phase `NameError` without a candidate traceback
+frame. Nine other previously passing replies still raised a
+candidate-side `NameError`. The remaining reply had already failed
+with the original preamble.
+
+This local diagnostic separates missing checker dependencies from
+missing candidate dependencies on the affected answers. Linux
+executed the 46 judgments, Windows verified both arms, and no new
+model calls were made.
+[Checker-only import verification](artifacts/native-normal-checker-only-preamble-2026-12-08.json)
+
 ## Installed-wheel response audit
 
 Linux and Windows independently installed the same wheel built from the
