@@ -1666,3 +1666,26 @@ concrete reference for artifact-based contracts where the submitted
 artifact is itself the answer. All 286 task cards remain pending
 independent review.
 [Result-channel verification](artifacts/protected-result-boundary-inventory-2026-12-08.json)
+
+### Current Task 2 value controls
+
+The full Protected roster selects the Bell-amplitude value contract for
+Task 2 in both suites. It asks for four finite real/imaginary pairs for
+Phi+ and permits global phase. The frozen evaluator checks the submitted
+data using a host-side norm and amplitude calculation. Its evidence
+records the answer as a submitted value.
+
+Linux ran five authored answers per suite through the exact registered
+judge and pinned image. Both global-phase variants passed. The relative
+phase change and unnormalized state failed. The three-pair answer received
+a candidate error for its shape. Windows independently calculated the
+expected outcomes and verified all ten execution receipts and judge
+bindings. This focused control run made zero provider requests.
+
+The six expected integrity failures in the earlier Linux regression
+belong to the separately named `qhe2-bell-statevector-v1` object recipe.
+Its test records retain those failures. The current value controls
+establish observed answer correctness for this explicit Task 2 contract.
+They leave independent review and the remaining result-channel work open.
+[Current Task 2 qualification](artifacts/protected-task2-value-boundary-2026-12-08.json) ·
+[Earlier object recipe](task2-statevector-revision.md)
