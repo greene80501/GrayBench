@@ -57,11 +57,14 @@ MIXED_CASES = (
     (1, "qhe1-trusted-bell-counts-graph-v1"),
     (26, "qhe26-bell-wire-dag-graph-v1"),
     (27, "qhe27-hadamard-append-dag-graph-v1"),
+    (31, "qhe31-trusted-seeded-bell-counts-graph-v1"),
     (40, "qhe40-trusted-vector-counts-graph-v1"),
     (45, "qhe45-seeded-clifford-tableau-graph-v1"),
+    (47, "qhe47-trusted-coin-flips-graph-v1"),
     (50, "qhe50-remove-position-graph-v1"),
     (51, "qhe51-teleportation-channel-graph-v1"),
     (55, "qhe55-reversible-or-graph-v1"),
+    (63, "qhe63-explicit-bases-v2"),
     (74, "qhe74-split-barriers-graph-v1"),
     (75, "qhe75-trusted-shot-bools-graph-v1"),
     (76, "qhe76-hxh-wire-rewrite-graph-v1"),
@@ -248,11 +251,20 @@ def test_required_return_condition_grades_the_candidate_call(
 
 
 @pytest.mark.parametrize("suite", ("normal", "hard"))
-def test_task128_default_condition_requires_a_return(suite):
+@pytest.mark.parametrize(
+    "number,recipe",
+    (
+        (31, "qhe31-trusted-seeded-bell-counts-graph-v1"),
+        (47, "qhe47-trusted-coin-flips-graph-v1"),
+        (63, "qhe63-explicit-bases-v2"),
+        (128, "qhe128-parity-preparation-graph-v1"),
+    ),
+)
+def test_default_condition_requires_a_return(suite, number, recipe):
     path = Path(__file__).parents[1] / "examples/qhe-protected-development-conditions.json"
     conditions = TASK_CONDITIONS.validate_json(path.read_bytes())
-    condition = conditions[f"{suite}/qiskitHumanEval/128"]
-    assert condition.recipe == "qhe128-parity-preparation-graph-v1"
+    condition = conditions[f"{suite}/qiskitHumanEval/{number}"]
+    assert condition.recipe == recipe
     assert condition.graph_call_exception_policy == "return-required-v1"
 
 

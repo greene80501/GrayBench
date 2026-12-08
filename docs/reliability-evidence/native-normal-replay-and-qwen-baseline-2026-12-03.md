@@ -164,6 +164,22 @@ python -IB docs/reliability-evidence/audit_qwen_normal_contracts.py "$AUDIT" "$S
 [Initial rules](artifacts/qwen-normal-contract-audit-2026-12-03/initial-checks.json) ·
 [Follow-up rules](artifacts/qwen-normal-contract-audit-2026-12-03/follow-up-checks.json)
 
+## Protected Hard exception and extraction audit
+
+At a checkpoint with 137 recorded judgments, the local Qwen run had
+three unresolved calls. Isolated execution of the saved programs
+reproduced `AttributeError` on Tasks 31 and 47 and `QiskitError` on
+Task 63. Each contract requires a return for its valid inputs. The
+revised conditions recorded candidate errors using the same saved
+answers, extracted code, and public prompts. For the batched Task 63
+calls, argument validation remains part of the transport checks.
+
+The audit also repeated compilation for 54 recorded startup syntax
+errors. All 54 failed compilation under both the frozen extractor and
+version 7. The diagnostic made zero model requests. These checks leave
+the original ledger and judgments intact.
+[Exception and extraction receipts](artifacts/qwen-protected-hard-judge-diagnostic-2026-12-07.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline

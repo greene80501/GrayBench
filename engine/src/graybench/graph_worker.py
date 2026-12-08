@@ -36,8 +36,7 @@ def _read_request(line):
         raise SystemExit(125) from None
 
 
-def execute_positional_batch(entry_point, args, kwargs):
-    """Validate every case before invoking the candidate's ordinary function."""
+def _positional_batch_cases(args, kwargs):
     if type(args) is not tuple or len(args) != 1 or type(kwargs) is not dict or kwargs:
         raise WireError("Invalid positional batch argument roots")
     cases = args[0]
@@ -47,7 +46,12 @@ def execute_positional_batch(entry_point, args, kwargs):
         or any(type(case) is not tuple for case in cases)
     ):
         raise WireError("Invalid positional batch cases")
-    return tuple(entry_point(*case) for case in cases)
+    return cases
+
+
+def execute_positional_batch(entry_point, args, kwargs):
+    """Validate every case before invoking the candidate's ordinary function."""
+    return tuple(entry_point(*case) for case in _positional_batch_cases(args, kwargs))
 
 
 def main():
@@ -130,12 +134,14 @@ def main():
                 validate_root_shapes(expanded)
                 roots = arena.commit(prepared)
                 validate_arguments(roots)
+                # Keep invalid transport input outside candidate exception handling.
+                cases = _positional_batch_cases(roots["args"], roots["kwargs"]) if batch else ()
                 phase = "execution"
                 result, raised, raised_args = None, None, None
                 try:
                     entry_point = namespace[request["entry_point"]]
                     result = (
-                        execute_positional_batch(entry_point, roots["args"], roots["kwargs"])
+                        tuple(entry_point(*case) for case in cases)
                         if batch
                         else entry_point(*roots["args"], **roots["kwargs"])
                     )
