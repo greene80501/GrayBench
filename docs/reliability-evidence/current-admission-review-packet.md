@@ -1748,6 +1748,16 @@ The current packet has zero signed independent assessments. Keep its
 private calls and oracle payloads in the private review handoff.
 [Packet verification and control registration](artifacts/protected-review-packet-1d73640-2026-12-08.json)
 
+The current private review archive packages the frozen engine, setups,
+and all 286 offline review cards. It includes focused Normal and Hard
+targets for the Bell-state value contract (Task 2) and the QPY artifact
+contract (Task 82), plus separate full targets for the 24 value cards
+and 262 recipe cards. Linux and Windows independently unpacked and
+verified all 502 files and rebuilt the four targets byte for byte.
+The archive is unsigned. The fresh reference supplement will bind both
+sealed control runs to the same packet.
+[Portable current-engine handoff verification](artifacts/portable-protected-review-1d73640-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet

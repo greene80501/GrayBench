@@ -836,8 +836,13 @@ Linux and Windows built identical replay plans.
 The two raw conditions repeat the earlier experiment on the current
 worker. The third tests whether ordinary GrayBench ingestion of the
 same bytes changes any verdicts. All three use the pinned Qiskit 2.4.2
-image and shared globals. The 627 planned judgments include 30 reference
-controls and use zero new model calls.
+image and shared globals. Linux completed all 627 judgments and Windows
+independently reproduced the verdict receipt. All 30 reference
+executions passed. Every arm matched the published labels for all 199
+saved programs, with 119 passes, 15 assertion failures, and 65 candidate
+errors. The verdict, execution phase, and exception type matched for
+every paired case across the three conditions. The replay made zero new
+model calls.
 [Frozen current-engine registration](artifacts/qtestbench-current-native-registration-2026-12-08.json)
 
 The assembly audit found 198 complete archived modules with unchanged
@@ -860,10 +865,12 @@ The checker-only condition passed all ten references and matched the
 published labels on all 18 selected answers. Both labeled passes passed.
 Eight labeled nonpasses failed an assertion and eight raised candidate
 errors during the test. Linux executed the 28 judgments and Windows
-reproduced the verified receipt byte for byte. This establishes agreement
-with the archived labels for the selected cases. The paired comparison
-with the current Native pipeline uses the separately verified main replay.
+reproduced the verified receipt byte for byte. All 18 selected answers
+and all ten references also kept the same outcome class as the current
+Native pipeline. This result covers the ten archived tasks and the frozen
+selection of 18 programs.
 [Completed checker-only replay](artifacts/qtestbench-checker-only-preamble-verified-2026-12-08.json)
+· [Verified current Native replay and paired checks](artifacts/qtestbench-current-native-verified-2026-12-08.json)
 
 The [frozen replay runner](replay_qtestbench_current_native.py) takes a
 study directory containing `registration.json`, `private-answers.json`,
