@@ -1515,6 +1515,20 @@ phase report from the sealed ledger. The ledger contains zero provider
 attempts and zero generations.
 [Protected Normal reference receipt](artifacts/protected-normal-current-reference-qualification-fff1c33-2026-12-08.json)
 
+### Portable Protected Normal review evidence
+
+The private reviewer archive combines the current unsigned admission
+packet with the sealed Protected Normal reference ledger, frozen setup,
+authored controls, and recorded outcomes. The archive includes commands
+for verifying the sealed ledger against its manifest and rebuilding the
+286-case reference plan byte for byte.
+
+Windows and Linux verified the same 11 file identities and ledger chain.
+These checks executed zero candidate programs and made zero provider
+requests. The archive is intended for controlled review because it
+contains the reference controls and private judge material.
+[Portable archive verification](artifacts/protected-normal-portable-review-fff1c33-2026-12-08.json)
+
 ### Windows regression for the current engine
 
 The exact `fff1c33` archive passed **4,081 tests** and skipped **441** on
