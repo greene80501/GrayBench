@@ -143,3 +143,24 @@ with the model dispatch gate closed. All four ledgers were empty of
 generation attempts at registration. A separate verifier is queued to
 replay the sealed ledgers after execution.
 [Standard-image Native registration](artifacts/current-native-standard-1144-control-registration-2026-12-08.json)
+
+## Verified standard-image results on the current engine
+
+Linux completed all four opening-control ledgers. Each Native condition
+recorded 143 passes for the authored correct answers and 143 failures for
+the authored wrong answers. The shared-globals and separate-globals
+conditions agreed on every paired control in both suites.
+
+| Native condition | Normal | Hard |
+| --- | ---: | ---: |
+| Shared globals | 286/286 expected verdicts | 286/286 expected verdicts |
+| Separate globals | 286/286 expected verdicts | 286/286 expected verdicts |
+
+Windows independently verified the four sealed bundles. It paired each
+stored outcome with its case ID using the frozen sentinel order and
+compared every verdict to the executed report and preregistered
+expectation. The ledgers contained zero generation attempts and zero model
+judgments. These authored outcomes establish the observed calibration on
+the current evaluator. Release admission and independent task review
+remain open.
+[Verified Native control receipt](artifacts/current-native-standard-1144-controls-verified-2026-12-08.json)
