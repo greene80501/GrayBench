@@ -166,6 +166,13 @@ checkpoint.
 [Fixture failure attribution](artifacts/linux-regression-repository-fixture-recovery-2026-12-08.json) ·
 [Complete Linux regression](artifacts/linux-regression-complete-4e6a252-2026-12-08.json)
 
+The focused regression at `2805a3f` used the complete archived checkout
+and the same 199 test cases on both platforms. It covers the later
+batch, response audit, reference scan, fixture verification, and
+saved-answer changes. Linux passed 198 cases and skipped one. Windows
+passed 173 and skipped 26. Both executed the same verified engine source.
+[Current engine qualification](artifacts/engine-delta-qualification-2805a3f-2026-12-08.json)
+
 ### All September archive verdicts
 
 Linux executed the complete set of **1,001** eligible saved answers.
