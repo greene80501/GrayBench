@@ -1228,7 +1228,7 @@ findings. Independent assessment remains open.
 
 ## Current Protected preflight
 
-The current engine completed the frozen offline Protected Normal and Hard
+The December 2 engine completed the frozen offline Protected Normal and Hard
 plans with `unique_entrypoint_fence_v6`. Each suite matched 143 passing and
 143 failing authored controls, one of each for every offline task. Across
 both suites, 524 controls used recipe judges and 48 used fresh value calls.

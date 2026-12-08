@@ -19,12 +19,13 @@ In the checked-in Protected plans, the public prompt differs from Native for
 own. Within a paired comparison, GrayBench checks that both models receive the
 same task text. [Paired request audit](docs/reliability-evidence/paired-comparisons.md#auditing-the-prepared-requests)
 
-Both tracks matched a passing and a failing authored control for every offline
-Normal and Hard task. Linux executed the preflight and both Linux and Windows
-verified the sealed results. The Protected handoff adds targeted control
-evidence for all 286 offline task cards. Independent review and validation on
-an independently authored holdout remain open.
-[Current qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
+In the December 2 qualification, both tracks matched a passing and a failing
+authored control for every offline Normal and Hard task. Linux executed the
+preflight, and Linux and Windows verified the sealed results. Later judge
+changes have targeted control receipts in the Protected review handoff.
+Independent review and validation on an independently authored holdout
+remain open.
+[December 2 qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
 [Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
@@ -84,6 +85,11 @@ GrayBench retains the original response and the extraction outcome for both
 tracks. The Protected examples use version 6 extraction, which preserves
 literal backticks in valid Python and rejects competing fenced definitions.
 [Version 6 verification](docs/reliability-evidence/current-admission-review-packet.md#checks-for-parser-v6)
+
+The current installed CLI reproduced all four plans from the pinned cache on
+Linux and Windows, with matching task and request identities. Planning sent zero
+model requests.
+[Installed planning verification](docs/reliability-evidence/artifacts/installed-readme-plan-verification-dfa041f-2026-12-07.json)
 
 ## Run and verify
 
