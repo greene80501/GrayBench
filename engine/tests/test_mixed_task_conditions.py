@@ -147,6 +147,44 @@ def test_mixed_setup_freezes_and_reconstructs_two_distinct_conditions(model, fix
     assert set(planned.families) == set(routes)
 
 
+def test_checked_in_qpy_header_recipe_keeps_the_public_request(model, fixture):
+    cache, tasks, _ = fixture
+    suite = tasks[0].public.suite
+    source = next(
+        task for task in load_suite(suite, cache) if task.public.task_id == "qiskitHumanEval/82"
+    )
+    key = task_key(source)
+    route_file = (
+        Path(__file__).resolve().parents[1] / "examples/qhe-protected-development-conditions.json"
+    )
+    condition = TASK_CONDITIONS.validate_json(route_file.read_bytes())[key]
+    assert condition == RecipeCondition(recipe="task82-file-semantic-v3")
+    parser = "sha256:" + "b" * 64
+    previous = build_setup(
+        "qpy controls",
+        model,
+        (source,),
+        IMAGE,
+        parser_image=parser,
+        task_conditions={key: RecipeCondition(recipe="task82-file-semantic-v2")},
+    )
+    updated = build_setup(
+        "qpy controls",
+        model,
+        (source,),
+        IMAGE,
+        parser_image=parser,
+        task_conditions={key: condition},
+    )
+    (selected,) = updated.tasks(cache)
+    _, manifest = updated.judge().configuration(selected)
+    assert selected.public == source.public
+    assert updated.protocol.request_digests == previous.protocol.request_digests
+    assert updated.protocol.judge_digest != previous.protocol.judge_digest
+    assert manifest["parser_image"] == parser
+    assert manifest["artifact_header_policy"] == "qpy-required-file-header-v1"
+
+
 def test_changed_or_implicit_route_fails_before_judgment(model, fixture, ledger):
     cache, source, routes = fixture
     value_key, graph_key = tuple(routes)

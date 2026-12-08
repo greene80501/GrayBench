@@ -180,8 +180,9 @@ bytes. Files with a complete header proceed to the isolated parser.
 Ambiguous parse failures, including unsupported future versions, remain
 unscored. V3 uses the same prompt, artifact path, and Bell-state oracle.
 Campaigns can select it explicitly with `--evaluation-recipe task82-file-semantic-v3`
-or set the recipe in a mixed task condition. V1 and v2 retain their
-versioned scoring rules. V3 remains a development recipe.
+or set the recipe in a mixed task condition. The checked-in Protected
+development roster selects V3 for both Task 82 variants. Frozen V1 and
+V2 campaigns retain their versioned scoring rules.
 
 The focused Linux run passed 80 tests with the Python 3.12.14 evaluator
 and distinct pinned parser image. It exercised the historical recipes,
@@ -190,3 +191,11 @@ and campaign reconstruction. A separate run passed both pinned Normal
 and Hard V3 control groups. Each group includes the canonical solution,
 an equivalent Bell circuit, a wrong phase, a wrong output path, and a
 non-QPY file. These checks used zero model requests.
+
+Linux and Windows froze byte-identical development setups for both
+143-task suites. Switching the two Task 82 conditions from V2 to V3
+preserved all 286 public request digests. The judge digests changed.
+The setup-bound control run retained the five prior probes per suite and
+added the magic-only file and the missing symbolic-encoding byte. All
+14 controls matched their expected outcomes. Windows independently
+verified the Linux judgments and the requirements map. [Roster and control receipt](artifacts/protected-qpy-v3-roster-verification-2026-12-08.json)
