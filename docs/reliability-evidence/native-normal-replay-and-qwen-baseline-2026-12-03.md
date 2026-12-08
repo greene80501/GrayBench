@@ -438,6 +438,14 @@ start when those controls pass. Both registration and comparison ran
 with zero model requests.
 [Qualification receipt](artifacts/protected-required-return-five-families-2026-12-08.json)
 
+In a focused replay at `2274dff`, all five previously unsupported Qwen
+Normal answers received **candidate error** under the return-required
+condition. Linux ran the saved answers, and Windows verified each result
+against the sealed generation and registered judge. This check made zero
+model requests. The separate 143-answer replay supplies the full-suite
+result once its evidence is complete.
+[Five-answer replay receipt](artifacts/qwen-protected-normal-five-return-replay-2026-12-08.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
