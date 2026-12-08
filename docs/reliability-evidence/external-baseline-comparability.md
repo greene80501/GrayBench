@@ -424,6 +424,56 @@ selection, 60.84% for self-test feedback followed by MaxPass soft, and
 docstrings that describe expected behavior from the tests. Those
 experiments use another prompt condition. [Results and experimental details](https://arxiv.org/html/2602.06098v1#S6)
 
+### Leona Nala agent with DeepSeek V4 Pro
+
+Leona reports two 151-task Qiskit HumanEval runs through Nala's production
+planning, generation, execution, and review workflow. A pass requires the
+system to deliver code that passes the task test. The company also reports
+the 106 tasks on which its sandbox accepted the reference solution.
+
+| Nala run | Full suite | Reference-supported subset |
+| --- | ---: | ---: |
+| September 23, 2026 | 68/151 (45.03%) | 64/106 (60.38%) |
+| September 25, 2026, after review changes | 85/151 (56.29%) | 75/106 (70.75%) |
+
+Linux and Windows verified that the upstream commit Leona names matches
+GrayBench's pinned prompts, entry points, reference answers, and tests on
+all 151 tasks in each available suite. Leona publishes the scores above for
+Qiskit HumanEval. Its sandbox rejected 45 reference answers, and the
+product's delivery checks and internal review are part of the measured
+condition. Leona reports one trial at each revision. The sandbox and
+workflow differences limit comparisons to GrayBench's one-answer protocol.
+[Leona's benchmark and controls](https://leonaqt.com/benchmarks) · [Pinned upstream data](https://github.com/qiskit-community/qiskit-human-eval/tree/c98ba538239fcfd554aa89627ee8026f4b5de450/dataset)
+
+### IBM Mellea validation and repair
+
+Mellea reports **84/302 (27.81%)** for a migration-lint repair condition
+scored afterward with functional tests, and **152/302 (50.33%)** with
+functional tests in the repair loop. Each total pools 151 Normal tasks
+under each of two strategies, with a ten-attempt budget and the same
+Mistral Small 3.2 24B Qiskit GGUF model label. We verified 152 saved
+success flags in the second export. Of those, 120 passed on the first
+attempt and 32 passed after repair. The checkpoint suffix in both exports
+is `:latest`.
+[Functional validation report](https://mellea.ai/blogs/qiskit-ivr-functional-validation/) · [Pinned result exports](https://github.com/ajbozarth/toolbox/tree/6889c1517c7cb1ebb1b8dafe6c34d8287648e45e/mellea/qiskit_code_validation/benchmarking)
+
+The paired exports have identical prompt text on 129/151 tasks and
+identical stored test text on 50/151 within each strategy. Differences
+include assertion messages and other checker changes. The paired Native
+replay plan freezes the 122 offline tasks whose prompts and entry points
+match GrayBench in both exports, with two saved answers per phase and task.
+The plan grades retained answers under a common evaluator to compare the
+exports. The original study used different validation and repair workflows.
+[Alignment and frozen replay receipt](artifacts/mellea-leona-public-comparison-2026-12-07.json)
+
+Mellea's October experiment uses **GPT-OSS-120B on 151 Hard tasks**.
+The first answer passed both the functional tests and LintQ on
+**24/151 (15.89%)**. Up to two repairs raised the joint pass rate to
+**70/151 (46.36%)**. The article's failure breakdown implies test-only
+counts of **38/151 (25.17%)** and **74/151 (49.01%)**, respectively.
+Those counts retain the article's runtime and generation conditions.
+[Mellea Hard results and setup](https://mellea.ai/blogs/qiskit-ivr-lintq/#results)
+
 ### Adaptive Minds leaderboard entries
 
 SOTA2 labels three entries as strict accuracy on 151 Qiskit HumanEval
