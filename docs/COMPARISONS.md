@@ -87,6 +87,12 @@ The original batch remains unscored under its frozen setup.
 | Claude Haiku 4.5, published zero-shot Normal and GrayBench offline Normal | 75/151 (49.7%) / — | 56/143 (39.16%) with the unique-entry-point rule / — | [Parser and roster audit](reliability-evidence/published-qhe-replication-2026-12-01.md#gemma-haiku-and-gpt-oss) |
 | GPT-OSS 20B, public IBM table and GrayBench offline runs | 27.15% / 15.89% | 57/143 (39.86%) / 37/143 (25.87%), fresh local generations | [Prompt and runtime differences](reliability-evidence/published-qhe-replication-2026-12-01.md#gemma-haiku-and-gpt-oss) |
 
+In a separate check of the published Gemini 3.6 Flash Hard answers,
+masking IBM Runtime reproduced the published import errors on **43 saved
+answers** that passed with the dependency available. The replay held the
+answer bytes, extractor and pinned Native tests fixed.
+[Paired dependency replay](reliability-evidence/published-baseline-audit.md#changing-only-ibm-runtime-availability)
+
 The [published baseline registry](reliability-evidence/external-baseline-comparability.md)
 records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have

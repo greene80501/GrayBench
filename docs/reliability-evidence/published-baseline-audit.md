@@ -418,6 +418,41 @@ modules, four fake backend import failures and five missing QASM importers.
 Both scores on that subset use the same 610 answers (284 paper passes and
 328 GrayBench passes).
 
+### Changing only IBM Runtime availability
+
+We replayed all 38 saved answers with a published missing-IBM-Runtime
+error and all five with a published fake-backend import error. Both arms
+used the exact saved replies, pinned Native Hard tests and original
+extraction policy. The second image hid `qiskit_ibm_runtime` from Python
+while retaining the original image layers, installed distribution
+versions and runtime configuration. Qiskit 2.4.2, Aer 0.17.0 and the
+OpenQASM 3 importer remained available in both arms.
+
+| Frozen group | Cases | Passed with IBM Runtime | Passed after masking IBM Runtime | Error after masking |
+| --- | ---: | ---: | ---: | --- |
+| Published missing IBM Runtime | 38 | 38 | 0 | 38 identical missing-module errors |
+| Published fake-backend import error | 5 | 5 | 0 | 5 identical missing symbols and import modules |
+| Canonical references on affected tasks | 13 | 13 | 0 | 13 missing-module errors |
+| Agreed pass and fail controls on other tasks | 8 | 4 | 4 | The same four passes and four failures |
+
+For the 38 missing-module cases, 21 errors occurred in candidate code and
+17 in the tests. The masked runtime also reproduced the archived missing
+fake-backend symbols in `qiskit.providers.fake_provider` for all five saved
+programs that used that fallback. Of the 43 published logs reproduced,
+39 came from tasks with matching prompts, entry points and checker
+syntax after normalizing assertion messages.
+
+Linux executed all 128 paired judgments. Windows rebuilt the plan from
+the archived inputs, verified the verdict roster and answer bindings,
+and reproduced the result counts. The replay holds the judge and answers
+fixed to measure the effect of this dependency. It made zero new model
+requests.
+[Verified report](artifacts/quantum-leap-ibm-runtime-replay-2026-12-08.json) ·
+[Frozen plan](artifacts/quantum-leap-ibm-runtime-plan-2026-12-08.json) ·
+[Per-arm receipts](artifacts/quantum-leap-ibm-runtime-verdicts-2026-12-08.jsonl) ·
+[Replay runner](replay_quantum_leap_ibm_runtime.py) ·
+[Image change](artifacts/quantum-leap-ibm-runtime-mask.Dockerfile)
+
 ### Changing only the test bytes
 
 A paired replay held the saved answer, extraction policy, GrayBench
