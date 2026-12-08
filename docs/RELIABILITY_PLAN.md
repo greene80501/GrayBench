@@ -295,6 +295,14 @@ evidence. Release admission and independent verification remain open.
 | Reproduce reported results | Linux executed and Windows verified sealed results and full replays. The Astra Protected Normal and Qwen Protected Normal and Hard receipts bind their private review archives and independently verified scores. [Astra Normal](reliability-evidence/artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json) · [Qwen Normal](reliability-evidence/artifacts/qwen-protected-normal-full-replay-2274dff-2026-12-08.json) · [Qwen Hard](reliability-evidence/artifacts/qwen-protected-hard-saved-replay-2026-12-07.json) | Obtain independent reproduction and signed admission evidence. |
 | Publish a preregistered campaign | Development reports retain missing results, held scores, exact denominators, and distinct Native and Protected tracks. [Development comparison index](COMPARISONS.md) | Run and review a fresh campaign under the admitted protocol and holdout. |
 
+
+The current engine snapshot (`1d73640`) completed its Windows Python
+3.12.14 regression with 4,150 passes, 451 skips, and zero failures or
+errors. The separate fixture smoke test passed all 22 cases.
+The receipt binds the source archive, engine tree, test log and JUnit
+report. The Linux regression and the new full Protected control receipt
+are tracked independently. [Windows exact-source regression receipt](reliability-evidence/artifacts/windows-exact-regression-1d73640-2026-12-08.json)
+
 ## Sources and evidence register
 
 Live sources were consulted on September 13, 2026. Moving pages must be archived with dates/revisions during implementation; current documentation is not proof of historical server behavior. Research findings support the design choices; numerical release thresholds and schedules in this plan are proposed engineering judgments.

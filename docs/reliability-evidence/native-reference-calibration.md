@@ -88,3 +88,25 @@ not a sound blanket exception-attribution policy. The companion
 ambiguity across both offline suites. A later
 [explicit development scoring condition](native-exception-policy.md) has its
 own source-bound calibration and control chains.
+
+## Twenty offline rounds per suite
+
+The frozen repeatability plan executed every offline canonical solution
+20 times in fresh containers on Linux. It alternated the suite order by
+round. Windows reloaded the pinned dataset, rebuilt both cohorts, and
+verified all 40 evidence chains against the reference code, exact judge
+manifests, and per-task verdicts.
+
+| Suite | Offline tasks | Repeats per task | Canonical passes |
+| --- | ---: | ---: | ---: |
+| Native Normal | 143 | 20 | 2,860/2,860 |
+| Native Hard | 143 | 20 | 2,860/2,860 |
+
+The source checkpoint was `4e6a252`, before the Native startup timing
+change. The runtime image pins Python 3.12.14 and Qiskit 2.4.2.
+Both suites used the v7 extraction rule, shared globals, and the
+test-exception-as-failure policy. The run made zero model requests.
+Twenty observations per task give limited coverage of rare failures.
+The targeted Task 66 diagnostic observed a false rejection in each
+suite and its evidence still applies. [Repeatability receipt](artifacts/native-20-round-reference-repeatability-4e6a252-2026-12-08.json) ·
+[Task 66: 600 trial results](task66-sampling-diagnostic.md#fresh-container-native-replay-on-november-29-2026)
