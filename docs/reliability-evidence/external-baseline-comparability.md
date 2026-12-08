@@ -521,6 +521,50 @@ The plan grades retained answers under a common evaluator to compare the
 exports. The original study used different validation and repair workflows.
 [Alignment and frozen replay receipt](artifacts/mellea-leona-public-comparison-2026-12-07.json)
 
+The public baseline export marks **302/302** answers as successful under the
+migration linter. The article's **84/302** counts functional passes
+when the baseline answers were graded afterward. The archived baseline flags
+therefore cannot verify that count. In the functional export, success means
+both validators passed. Its flags give **65/122** for each strategy on the
+matched cohort. The stored functional checkers for five tasks fail Python
+syntax checks in both strategies, and all ten corresponding flags are false.
+The checker text in the archive does not establish which bytes ran in the
+original study.
+[Author report](https://mellea.ai/blogs/qiskit-ivr-functional-validation/) · [Pinned result exports](https://github.com/ajbozarth/toolbox/tree/6889c1517c7cb1ebb1b8dafe6c34d8287648e45e/mellea/qiskit_code_validation/benchmarking)
+
+The frozen Native replay ran all 488 retained answers on Linux. Windows
+independently verified the answer hashes, plans, and recorded judgments.
+The same 122 reference answers passed before and after the replay.
+
+| Frozen Native outcome | Migration-lint archive | Functional-feedback archive |
+| --- | ---: | ---: |
+| Passed pinned tests | 44 | 70 |
+| Failed assertions | 14 | 10 |
+| Rejected at extraction | 162 | 154 |
+| Candidate errors before checks | 2 | 2 |
+| Candidate errors during checks | 16 | 7 |
+| Held test-phase exceptions | 6 | 1 |
+| Total retained answers | 244 | 244 |
+
+The frozen exception policy withheld both pass fractions because seven
+test-phase exceptions remained unattributed. The parser rejected 154 baseline
+answers and 119 functional answers for ambiguous code fences. Mellea's
+published analysis uses the first fenced block when the answer begins with
+one. Applying that rule to the same saved text yielded compilable Python for
+130 and 83 of those rejections, respectively. This compile-only check
+establishes a parsing difference. It leaves the original replay judgments and
+published scores intact, and provides no pass counts for the re-extracted
+code. The generation and repair conditions also differ from GrayBench's
+one-answer runs. The replay and parser audit made zero provider requests.
+[Paired replay receipt](artifacts/mellea-native-replay-and-published-metric-alignment-2026-12-08.json) · [Mellea's archived parser](https://github.com/ajbozarth/toolbox/blob/6889c1517c7cb1ebb1b8dafe6c34d8287648e45e/mellea/qiskit_code_validation/benchmarking/check_analysis.py#L30)
+
+A separate follow-up freezes the author's extraction rule across all 488
+answers and reuses the exact Native judge and task roster. Windows verified
+all derived answer bytes against the original archive and the published
+rule. The registered comparison measures how applying that rule before
+the frozen evaluator affects the verdicts.
+[Follow-up plan digests](artifacts/mellea-native-replay-and-published-metric-alignment-2026-12-08.json)
+
 Mellea's October experiment uses **GPT-OSS-120B on 151 Hard tasks**.
 The first answer passed both the functional tests and LintQ on
 **24/151 (15.89%)**. Up to two repairs raised the joint pass rate to
