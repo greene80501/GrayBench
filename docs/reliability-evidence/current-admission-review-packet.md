@@ -1403,3 +1403,17 @@ Windows reported 4,065 passes and 435 skips without Docker integration.
 Both suites finished with zero unexpected failures or errors. The
 verifier matched the sources, parsed the original JUnit files, and checked
 the log hashes. [Cross-platform receipt](artifacts/task128-head-repository-regression-2026-12-07.json)
+
+### Task 131 review update
+
+The revised Protected plans retain all 286 public task contracts and
+update the exception policy for Task 131 in both suites. Linux exercised
+eight Task 131 controls. Four correct implementations passed, two
+incorrect answers failed, and two unexpected exceptions received
+candidate-error verdicts. The correct controls include a `ValueError`
+subclass raised for an unknown backend.
+
+Linux and Windows independently verified the same 13-file private
+review packet. The packet binds the unchanged public task text, revised
+judge, and new control log. It remains unsigned development evidence.
+[Task 131 review receipt](artifacts/protected-task131-review-transition-2026-12-07.json)
