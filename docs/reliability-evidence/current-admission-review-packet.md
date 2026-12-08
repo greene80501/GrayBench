@@ -1531,6 +1531,21 @@ Its 286-control check is queued behind the active local sandbox jobs. The
 previous ledger and phase report remain tied to the infrastructure failure.
 [Hard reference hold and recovery plans](artifacts/protected-hard-reference-hold-and-recovery-fff1c33-2026-12-08.json)
 
+The recovery also matched **285/286** controls. Windows verified
+the new ledger and its frozen plan. Task 62 recorded its first 1,241
+case receipts and stopped at case 1,242, compared with case 1,098 in the
+original held run. Both failures occurred before readiness and before
+the host started the input writer. The second run captured 755,024 bytes
+against its 3 MiB limit.
+
+For each affected container, the Docker daemon reported that removal
+was already in progress when the host cancelled the explicit removal
+request. The runner recorded cleanup as unverified, so its per-case
+startup recheck stayed closed. Both ledgers preserve the infrastructure
+outcomes and contain zero model attempts. The exact cause of startup
+delay remains open.
+[Repeated Task 62 hold](artifacts/protected-hard-repeated-task62-startup-hold-2026-12-08.json)
+
 ### Portable Protected Normal review evidence
 
 The private reviewer archive combines the current unsigned admission

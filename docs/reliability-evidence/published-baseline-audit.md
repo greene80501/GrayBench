@@ -247,6 +247,44 @@ unreleased request records.
 | Windows-verified verdict log | `59f448f30d50ddd2ca897660002af9e5f9c15709d987bd5853fa9b5a0c954d52` |
 | Timeout and image-dependency check | `7a76f2e3a01a8c64f51ca3743063e2cf38e3ee5814b94e107a4c9e7d9b512572` |
 
+### All released runs and checker alignment
+
+Linux and Windows recomputed the seven Standard run totals directly
+from the pinned per-task records. The timestamp is the value retained
+in the result filename.
+
+| Reported model | Timestamp | Context | Published pass |
+| --- | --- | --- | ---: |
+| Claude Opus 4.6 | 20260210_110315 | No retrieval | 96/151 (63.58%) |
+| Gemini 3 Flash Preview | 20260209_234106 | No retrieval | 94/151 (62.25%) |
+| Gemini 3 Flash Preview | 20260210_094345 | No retrieval | 94/151 (62.25%) |
+| Gemini 3 Flash Preview | 20260210_144039 | Static documentation | 94/151 (62.25%) |
+| Claude Opus 4.6 | 20260210_184650 | Context7 | 107/151 (70.86%) |
+| Gemini 3 Flash Preview | 20260210_163102 | Context7 | 107/151 (70.86%) |
+| Gemini 3 Flash Preview | 20260210_204214 | Context7 | 103/151 (68.21%) |
+
+The two no-retrieval Gemini runs share 92 passes. Each passes two tasks
+the other fails. Taking a pass from any of the three Context7 runs
+covers 120/151 tasks (79.47%). The pinned directory has no Hard run
+records. [Published result directory](https://github.com/JDerekLomas/quantuminspire/tree/08396a50516dc9ed0d4a329a061a7d717c1d36e4/benchmark_results) ·
+[Experiment and raw data](https://quantuminspire.vercel.app/blog/quantum-code-benchmark#raw-data)
+
+Across the 143 shared offline Normal IDs, 127 have exactly matching
+task text and entry points. Of those, 11 have byte-identical checkers,
+108 differ only in assertion messages in the parsed tests, and eight
+have other checker changes. Among the 108 message changes, 32 change
+only literal or omitted messages. The other 76 include at least one
+changed Python expression in a message. In Hard, 133 offline IDs have
+matching task text and entry points. Their checker counts are 11
+byte-identical, 111 with only message changes, and 11 with other
+changes.
+
+The first Gemini baseline recorded 86/127 passes and the Opus
+baseline recorded 87/127 on the prompt-and-entry-point-matched
+Normal roster. These are recalculated published labels. The isolated
+GrayBench replay above covers the 11 exact checker matches.
+[Cross-platform alignment and published-run receipt](artifacts/vibecoding-published-task-alignment-2026-12-08.json)
+
 ## Quantum Leap Hard dependency check
 
 On the 11 offline Hard tasks with matching prompt text after whitespace

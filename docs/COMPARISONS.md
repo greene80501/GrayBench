@@ -93,6 +93,13 @@ cover retrieval, test-feedback repair, open-weight answer selection, and
 vision-language fine-tuning. The records retain each study's generation
 budget, task population, and unresolved run details.
 
+Linux and Windows also recomputed seven TU Delft Quantum Vibecoding
+Standard runs from the published records. The Normal replay covers
+the 11 exact prompt, entry point, and checker matches. An expanded
+alignment identified 127 prompt-and-entry-point matches and recorded
+their checker differences.
+[Study run totals and alignment](reliability-evidence/published-baseline-audit.md#all-released-runs-and-checker-alignment)
+
 ## Current IBM model table
 
 | Model | QHE normal (%) | QHE hard (%) |
