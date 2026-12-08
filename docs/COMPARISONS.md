@@ -112,6 +112,29 @@ It does not invoke each QHE task's unit test or compute the paper's pass@1 table
 That inspected script cannot by itself reproduce the paper's percentages; this
 does not establish that the authors did not use another script for those figures.
 
+## SC25 poster on Qiskit instruction tuning
+
+Chen, Zhang, and Guan report these pass@1 results in Table 1 of their
+SC25 poster summary. Their poster describes a 151-task Qiskit HumanEval
+benchmark. The illustrated Qwen prompts share imports, a function header,
+and a docstring. [Proceedings entry](https://sc25.supercomputing.org/proceedings/posters/poster_pages/post260.html) ·
+[Table 1 and example](https://sc25.supercomputing.org/proceedings/posters/poster_files/post260s2-file3.pdf#page=2) ·
+[Dataset description](https://sc25.supercomputing.org/proceedings/posters/poster_files/post260s2-file2.pdf)
+
+| Model as reported | Qiskit HumanEval pass@1 |
+| --- | ---: |
+| Qwen2.5-Math-7B | 15% |
+| qiskit-Qwen2.5-Math-7B | 23% |
+| AutoCoder_QW_7B | 11% |
+| qiskit-AutoCoder_QW_7B | 18% |
+
+The source gives one Qiskit HumanEval column. The suite label, dataset
+revision, exact evaluated task IDs, decoding settings, test runtime, and
+per-task outcomes remain unresolved. Both base checkpoints have public
+releases. The poster leaves the exact revisions and the study-specific
+fine-tuned weights unresolved. [Qwen base checkpoint](https://huggingface.co/Qwen/Qwen2.5-Math-7B) ·
+[AutoCoder base checkpoint](https://huggingface.co/Bin12345/AutoCoder_QW_7B)
+
 ## Historical GrayBench Kimi run
 
 The repository's `kimiK25/e86b3315_*` export reports 58/151 passes (38.41%) on the hard suite. Its 34 empty completions all have `finish_reason="length"`. Its configuration records a 4,096-token cap and nominal temperature 0/top-p 1, whereas the adapter's Kimi K2.5 request uses temperature 1/top-p .95. This discrepancy prevents the stored run configuration alone from reproducing the generation settings. The old runner also retried empty completions and retained only the final attempt's accounting.
