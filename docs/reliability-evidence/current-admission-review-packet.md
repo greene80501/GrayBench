@@ -1655,6 +1655,21 @@ the packet has zero signed approvals. Building and checking it made zero model
 requests and executed zero candidates.
 [Packet verification and registered run bindings](artifacts/protected-review-packet-2496e16-2026-12-08.json)
 
+### Completed Protected Hard controls at the cleanup checkpoint
+
+Linux matched **286/286** expected outcomes at `2496e16`. All 143
+canonical controls passed and all 143 incorrect controls failed.
+Windows rebuilt the frozen Hard plan and independently verified the
+sealed ledger and all checkpointed receipts. The Task 62 positive
+control included **1,364 returned cases**. The recorded cleanup for
+each confirmed removal or absence of its worker container.
+
+The Hard receipt matches the setup and sentinel plan bound to the
+current review packet. The earlier held Hard runs remain historical
+evidence. This run made zero model requests and supplies control
+qualification for Hard at this checkpoint.
+[Verified Protected Hard controls](artifacts/protected-hard-host-managed-reference-verified-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet
