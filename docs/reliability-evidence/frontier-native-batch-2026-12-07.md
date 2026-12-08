@@ -169,6 +169,26 @@ The 115-task subset is determined by Gemini's finish reason. The reported
 scores use the full roster. This diagnostic made zero model requests.
 [Matched outcomes and token usage ranges](artifacts/frontier-native-hard-token-cap-diagnostic-2026-12-07.json)
 
+#### Sensitivity to the 28 empty answers at the cap
+
+The saved verdicts put Carbon at 97 passes, Astra at 101, and Fable at 111.
+Holding every other verdict fixed, Carbon would need five of its 28 empty
+answers to pass to exceed Astra, and 15 to exceed Fable. The resulting
+arithmetic range is 97–125 passes out of 143 (67.83–87.41%). The upper end
+assumes all 28 would pass. The two archived views agree on all three
+observed totals. This calculation made zero new model requests.
+[Finish-reason counts](artifacts/frontier-native-hard-token-cap-diagnostic-2026-12-07.json) ·
+[Paired verdicts](artifacts/frontier-native-paired-sensitivity-2026-12-07.json)
+
+A December 2026 Qiskit-to-CUDA-Q translation study observed a similar
+output-budget failure mode. In its 2,048-token condition, 186 of 188 empty
+turns used the full token allowance. Its conclusion about the effect of a
+stopping rule changed when the authors raised the limit and tracked
+truncation. Carbon's score remains the full-roster result for its registered
+budget. Measuring the effect of the budget on GrayBench would require a
+separately registered run on the same roster, with the cap as the changed
+generation setting. [Appel, Section 5.2](https://arxiv.org/html/2612.04403v1#S5.SS2)
+
 ## Matched-task score differences
 
 This exploratory analysis compares the same 143 public task families per
