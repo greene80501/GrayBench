@@ -128,6 +128,21 @@ candidate executions. The original benchmark reports retain their
 frozen extraction condition.
 [Uniform parser evidence](artifacts/frontier-native-uniform-parser-sensitivity-2026-12-08.json)
 
+## Native Normal public-prefix sensitivity
+
+The original Normal prompt provides an import preamble. The Native
+evaluator executes that exact public preamble before a standalone
+definition. All 286 saved Normal answers from Astra and Fable used
+this path. GrayBench registered a paired replay of those answers.
+Both arms preserve the original response, extracted function,
+entry point, pinned checker, and evaluator image. One arm executes
+the original public preamble and the other omits that execution.
+
+This experiment measures runtime dependence on the supplied preamble.
+It preserves the original saved generations and grades both arms as a
+separate diagnostic. No provider requests are needed.
+[Paired replay registration](artifacts/native-normal-public-prefix-sensitivity-registration-2026-12-08.json)
+
 ## Installed-wheel response audit
 
 Linux and Windows independently installed the same wheel built from the
