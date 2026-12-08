@@ -404,8 +404,8 @@ kept its original outcome.
 
 The five remaining unsupported judgments came from Tasks 9, 33, 48, 77,
 and 81. During grading, each answer raised an exception that the frozen
-graph protocol could not represent. The score remains withheld. The replay
-made zero model requests and preserves the sealed source separately.
+graph protocol could not represent. That checkpoint withheld the score.
+The replay made zero model requests and preserves the sealed source separately.
 [Protected Normal replay receipt](artifacts/qwen-protected-normal-complete-replay-fff1c33-2026-12-08.json)
 
 ### Exception grading for the five held task families
@@ -433,18 +433,31 @@ identified exactly ten changed judge manifests. The Qwen replay plan
 also matched the path, body, and public headers for all 143 archived
 requests. The adapter code digest changed and remains recorded on both
 sides. Linux rebuilt the Windows replay plan byte for byte and
-registered 286 new reference controls for that judge. The replay will
-start when those controls pass. Both registration and comparison ran
-with zero model requests.
+registered 286 new reference controls for that judge. Both registration
+and comparison ran with zero model requests.
 [Qualification receipt](artifacts/protected-required-return-five-families-2026-12-08.json)
 
 In a focused replay at `2274dff`, all five previously unsupported Qwen
 Normal answers received **candidate error** under the return-required
 condition. Linux ran the saved answers, and Windows verified each result
 against the sealed generation and registered judge. This check made zero
-model requests. The separate 143-answer replay supplies the full-suite
-result once its evidence is complete.
+model requests.
 [Five-answer replay receipt](artifacts/qwen-protected-normal-five-return-replay-2026-12-08.json)
+
+### Complete Qwen Protected Normal score
+
+Linux matched **286/286 reference controls** at `2274dff` before grading
+all 143 archived answers. **44 passed (30.77%)**, 28 failed a test, and 71
+received candidate errors. Windows reverified the sealed archive, frozen
+plan, reference ledger, and replay verdicts. Comparing the exact same
+143 archived answers with the `fff1c33` replay, only the five unsupported
+judgments changed. They became candidate errors. The other 138 outcomes,
+including all 44 passes, were identical.
+
+This is a development score for the Protected Normal contract, based on
+saved answers and zero new model requests. The original sealed collection
+and the earlier held replay remain available as separate evidence.
+[Complete Protected Normal replay receipt](artifacts/qwen-protected-normal-full-replay-2274dff-2026-12-08.json)
 
 ## Evidence receipt
 

@@ -1619,6 +1619,13 @@ integration was outside this run. The run made zero model requests.
 
 ### Protected packet for the five required-return updates
 
+The complete saved-answer replay on the revised Protected Normal judge
+matched all 286 opening controls and judged 143 archived Qwen answers.
+It resolved the five previously unsupported exception judgments as candidate
+errors and left the other 138 verdicts unchanged. Linux executed the replay
+and Windows checked the sealed source bindings and verdicts.
+[Full Qwen Normal replay receipt](artifacts/qwen-protected-normal-full-replay-2274dff-2026-12-08.json)
+
 The private packet at 2274dff binds all 286 offline Normal and Hard
 task contracts and retains the 16 external-service exclusions. It
 records the updated candidate exception policy for Tasks 9, 33, 48,

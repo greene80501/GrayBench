@@ -25,10 +25,12 @@ The full Qwen **Protected Hard** saved-answer replay passed **22/143
 verified the Linux replay, which made zero model calls.
 [Protected Hard replay](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#verified-qwen-protected-hard-replay)
 
-Qwen's **Protected Normal** replay recorded 44 passes among all 143
-saved answers. The score remains withheld because five judgments were
-unsupported. Windows independently verified the Linux replay.
-[Protected Normal replay](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#verified-qwen-protected-normal-replay)
+The full Qwen **Protected Normal** saved-answer replay passed **44/143
+(30.77%)**. The revised return-required judge scored all 143 answers,
+with 28 test failures and 71 candidate errors. Linux matched all 286
+reference controls and Windows verified the replay. The replay used zero
+new model calls.
+[Protected Normal replay](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#complete-qwen-protected-normal-score)
 
 ## Protected frontier pilots and registration
 
