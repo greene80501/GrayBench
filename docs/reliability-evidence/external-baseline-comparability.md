@@ -597,11 +597,23 @@ and verdicts are absent from the inspected release.
 
 SOTA2 labels three entries as strict accuracy on 151 Qiskit HumanEval
 Hard tasks. It gives 10.6% for Qwen2.5-7B-Instruct, 15.0% for the Adaptive
-Minds router, and 15.2% for the quantum specialist. The linked Adaptive
-Minds preprint and pinned author evaluation guide describe routing
-evaluation. The corresponding QHE runner, per-task outcomes, and exact
-strict-accuracy definition remain unverified.
-[Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Linked preprint](https://arxiv.org/html/2510.15416v1) · [Pinned author evaluation guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/evals/README.md)
+Minds router, and 15.2% for the quantum specialist. The authors' pinned training guide identifies the base as
+`Qwen/Qwen2.5-7B-Instruct` and the specialist as the published
+`qwen25_quantum_v1_grpo` adapter. It records 10.6% for the base and a
+4.6-point specialist gain on 151 Hard tasks. The original base revision,
+QHE scorer, per-task outcomes, and generation settings remain unverified.
+[Leaderboard entries](https://www.sota2.com/research/sota/quantum-code-generation-on-qiskit-humaneval-hard) · [Pinned author training guide](https://github.com/qpiai/adaptive-minds/blob/2199c0c2d485f079e13ca79409d76c929c81d5f1/training/README.md#paper-table-2--benchmark-mapping) · [Linked preprint](https://arxiv.org/html/2510.15416v1)
+
+GrayBench registered a six-task paired Native Hard pilot from the current
+143 offline tasks before generating either arm. The download verification
+matched all 17 pinned files, including the full base weights and the
+published adapter. Both arms use unquantized BF16 weights, the pinned
+base chat template, greedy decoding, and the model card example's
+512-token cap. Linux matched all 12 opening controls and Windows checked
+the task and verdict bindings. The pilot compares the adapter effect under
+this frozen GrayBench condition. The published strict-accuracy rows use a
+different population and an unresolved scorer.
+[Adapter snapshot](https://huggingface.co/pavan01729/adaptive-minds-loras/tree/9fd248f7d6afe30bce9fccbc915f8f582686b268/qwen2.5-7b/qwen25_quantum_v1_grpo) · [Matched pilot registration](artifacts/adaptive-minds-hard-paired-pilot-registration-2026-12-08.json)
 
 ### Quantum API Drift version-fidelity results
 
