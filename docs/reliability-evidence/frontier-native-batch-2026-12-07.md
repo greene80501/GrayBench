@@ -128,6 +128,28 @@ candidate executions. The original benchmark reports retain their
 frozen extraction condition.
 [Uniform parser evidence](artifacts/frontier-native-uniform-parser-sensitivity-2026-12-08.json)
 
+## Normal and Hard score gaps on matched task families
+
+Both suites share 143 offline task families. On 141 of them, the public
+requirement lines and the AST of the `check` function match. The two
+exceptions are Task 9, which moves checker imports, and Task 41, which
+changes conflicting Pauli wording. The gaps remain on the 141 matched
+families.
+
+| Model | Normal passes, all 143 | Hard passes, all 143 | Normal passes, matched 141 | Hard passes, matched 141 |
+| --- | ---: | ---: | ---: | ---: |
+| Astra | 122 | 101 | 120 | 101 |
+| Fable | 131 | 111 | 129 | 110 |
+
+On the matched subset, each model still has 19 more Normal passes.
+The full checker modules still differ for 142 of 143 families after
+excluding Hard's explicit checker call. They align after removing
+imports for a static comparison. Import scope can affect execution.
+This analysis preserves that distinction and does not isolate the
+effects of generation scaffolding and runtime imports. Linux and
+Windows reproduced the same counts with zero model calls.
+[Matched families and source evidence](artifacts/frontier-native-normal-hard-source-gap-2026-12-08.json) · [Original source-pair audit](artifacts/qhe-pair-audit-2026-10-07/README.md)
+
 ## Native Normal public-prefix sensitivity
 
 The original Normal prompt provides an import preamble. The Native
