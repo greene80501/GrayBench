@@ -128,6 +128,18 @@ one slot only the archived program compiled. These are static comparisons
 of saved answers. Sandbox verdicts under either public revision remain
 unverified.
 
+The frozen sandbox replay uses one pinned Native evaluator for both checker
+revisions. Each checker receives either the extracted program archived in
+February or the program assembled by chat v7 from the same saved reply.
+This holds code fixed when comparing checkers and holds the checker fixed
+when comparing extraction. The cross-revision comparison covers the 133
+exact prompt and entry-point matches. The 10 changed prompts run only
+against the earlier public revision. An opening and closing positive and
+negative control qualify each checker. The full replay is queued behind a
+five-task pilot and requires all pilot controls to match. The registration
+contains zero new model requests and zero sandbox verdicts.
+[Frozen replay registration](artifacts/february-qwen-native-replay-registration-2026-12-08.json)
+
 ## Protected Qwen pilot after the judge fixes
 
 The same pinned Q4_K_M model returned seven answers per suite using the local
