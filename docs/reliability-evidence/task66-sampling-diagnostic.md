@@ -129,6 +129,20 @@ cd engine
 uv run --locked --extra dataset python ../docs/reliability-evidence/audit_native_sampling_signals.py CACHE sampling-signals.json
 ```
 
+The registered repeatability screen schedules 20 fresh-container executions
+of every canonical answer in each offline suite. It covers all 286 task
+variants and 5,720 planned judgments. It freezes the original checkers and
+sampler defaults, the shared-globals Native condition, and the evaluator
+image. Normal and Hard alternate first position across rounds.
+
+Windows verified all 286 task, checker, and reference bindings before the
+run. Linux will execute the registered plan after the full regression.
+The completion verifier will check every round's evidence chain and report
+per-task outcomes and any missing judgments. The screen makes zero model
+requests and measures repeatability of canonical answers under the pinned
+condition.
+[Frozen repeatability registration](artifacts/native-full-repeatability-registration-2026-12-08.json)
+
 ## Consequence for the strengthened contract
 
 Keep upstream replication unchanged, including these limits and its known
