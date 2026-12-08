@@ -124,6 +124,12 @@ the supported separate-globals setting agreed on all 715 outcomes.
 All five differences from the paper came from Task 125.
 [Full-roster replay](reliability-evidence/published-baseline-audit.md#completed-full-roster-replay)
 
+In the same release, all 75 archived Hard answers for Task 125 were
+recorded as nonpasses. Forty-six answers across 12 models showed the
+same missing-function error. All 46 defined the requested function and
+passed the single-task sandbox replay with the released checker.
+[Cross-model Task 125 audit](reliability-evidence/published-baseline-audit.md#task-125-across-the-released-model-roster)
+
 The [published baseline registry](reliability-evidence/external-baseline-comparability.md)
 records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have

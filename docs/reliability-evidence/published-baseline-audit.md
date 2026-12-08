@@ -579,6 +579,27 @@ supported namespace setting leaves the remaining discrepancy in place.
 The historical scorer remains unresolved. The replay used zero model
 requests. [Full separate-globals replay](artifacts/quantum-leap-hard-separate-globals-verified-2026-12-08.json)
 
+#### Task 125 across the released model roster
+
+The pinned Hard archive contains five Task 125 answers per model for
+15 models. Its published labels mark all 75 as nonpasses. Forty-six
+answers across 12 models show the same missing \`circ_to_gate\` name error.
+Each of those archived code samples has a top-level definition of
+\`circ_to_gate\`. In the corresponding Normal archive, 53 of 75 answers
+for the same task ID have passing labels.
+[Released Hard records](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEvalHard.json) ·
+[Released Normal records](https://github.com/QSCSoftwareEcosystem/quantum-leaderboard/blob/1c4a349094524b15e99171fa57c10a05d09e3f71/leaderboard/problem_content/QiskitHumanEval.json)
+
+Linux replayed the 75 Hard answers with the released test bytes,
+the dependency-masked image and the same extraction policy as the
+full Gemini replay. The opening reference passed and the wrong-return
+control failed. All 46 name-error answers passed the replay. The other
+29 produced 25 candidate errors and four test failures. Windows
+independently verified every record. The original scoring environment
+remains unresolved. This is a single-task audit with zero model calls.
+[Cross-model receipt](artifacts/quantum-leap-hard-task125-all-models-2026-12-08.json) ·
+[Replay and verification script](audit_quantum_leap_task125_all_models.py)
+
 For offline verification, put the released result flags and Hard answer
 archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.
 Add the retained Native replay as `comparison-judgments.jsonl`. The script
