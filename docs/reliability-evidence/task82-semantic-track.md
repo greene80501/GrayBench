@@ -165,3 +165,28 @@ The [recipe review procedure](signed-admission-reviews.md#bind-isolated-verdicts
 uses the resulting `task82-controls.jsonl` logs and the matching frozen
 plans. The qualification receipt has SHA-256
 `75a84bc852df763781aefc54fe131e9c2004df901c3095010bb0794f97e4badd`.
+
+## Required QPY file header
+
+`task82-file-semantic-v3` extends the prefix check to the required file
+header. The published format requires at least 18 bytes, including the
+six magic bytes. Documented versions 10 through 17 require a nineteenth
+byte for the symbolic encoding. A captured file shorter than the
+applicable minimum fails before parsing, with the captured bytes and
+reason retained. [QPY file format](https://quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/qpy#qpy-format)
+
+The offline verifier recalculates the header decision from those exact
+bytes. Files with a complete header proceed to the isolated parser.
+Ambiguous parse failures, including unsupported future versions, remain
+unscored. V3 uses the same prompt, artifact path, and Bell-state oracle.
+Campaigns can select it explicitly with `--evaluation-recipe task82-file-semantic-v3`
+or set the recipe in a mixed task condition. V1 and v2 retain their
+versioned scoring rules. V3 remains a development recipe.
+
+The focused Linux run passed 80 tests with the Python 3.12.14 evaluator
+and distinct pinned parser image. It exercised the historical recipes,
+V3 header rejections, an unknown format version that reached the parser,
+and campaign reconstruction. A separate run passed both pinned Normal
+and Hard V3 control groups. Each group includes the canonical solution,
+an equivalent Bell circuit, a wrong phase, a wrong output path, and a
+non-QPY file. These checks used zero model requests.

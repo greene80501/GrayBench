@@ -16,6 +16,7 @@ from graybench.evaluation_recipes import (
     recipe_output_limit,
 )
 from graybench.evaluation_recipes import revised_tasks as revise_recipe_tasks
+from graybench.file_evidence import FILE_RECIPES
 from graybench.graph_rpc import GraphCallReturnPolicy
 from graybench.identity import identity
 from graybench.judge import Judgment
@@ -26,7 +27,6 @@ from graybench.protected_value_contract import SHARED_CASE_WORKER, CaseExecution
 from graybench.protected_value_runner import ValueRunner
 
 MIXED_RECIPE = "mixed-explicit-v1"
-FILE_RECIPES = frozenset({"task82-file-semantic-v1", "task82-file-semantic-v2"})
 # The trusted checks in these recipes require a returned value from every candidate call.
 EXPLICIT_RETURN_RECIPES = frozenset(
     {
