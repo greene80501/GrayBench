@@ -1102,6 +1102,9 @@ def main():
     )
     native_reference.add_argument("--task", action="append", default=[])
     native_reference.add_argument("--include-external", action="store_true")
+    native_reference.add_argument(
+        "--resume-from", type=Path, help="Continue an interrupted scan into a new evidence file"
+    )
     inspect_scan = commands.add_parser(
         "reference-inspect", help="Verify reference evidence and identify incomplete invocations"
     )
@@ -1857,7 +1860,7 @@ def main():
             "comparison": report["comparison"],
         }
     elif args.command == "reference-inspect":
-        result = inspect_reference_scan(args.path)
+        result = inspect_reference_scan(args.path, allow_resume=True)
     elif args.command == "oracle-review-inspect":
         result = inspect_oracle_review(args.path, args.cache)
     elif args.command == "reference-scan":
@@ -1893,6 +1896,7 @@ def main():
             task_keys=tuple(args.task),
             include_external=args.include_external,
             docker=args.docker,
+            resume_from=args.resume_from,
         )
     elif args.command == "campaign-observe":
         if not args.ledger.is_file():

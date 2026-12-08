@@ -779,6 +779,16 @@ uv run graybench native-reference-scan CACHE HARD.jsonl --suite hard --image sha
 uv run graybench reference-inspect NORMAL.jsonl
 ```
 
+After an interruption, use `--resume-from` with the same source, suite,
+task selection, evaluator image, and policies. Choose a new output file.
+GrayBench verifies the original log and copies its evidence into the
+continuation, then starts at the first unfinished task.
+
+```sh
+uv run graybench native-reference-scan CACHE CONTINUED.jsonl --suite normal --image sha256:IMAGE_ID --extraction exact_prompt_suffix_v1 --resume-from NORMAL.jsonl
+uv run graybench reference-inspect CONTINUED.jsonl
+```
+
 One canonical pass establishes only that the pinned test can execute that
 reference once in the specified image. It does not establish test stability,
 oracle adequacy, or publication eligibility. See the
