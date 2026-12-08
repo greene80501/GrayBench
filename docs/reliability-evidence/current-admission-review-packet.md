@@ -1568,3 +1568,19 @@ integrity checks. This regression records the tested coverage at
 its own full qualification run. No model provider requests were made.
 [Cross-platform receipt](artifacts/fff1c33-exact-cross-platform-regression-2026-12-08.json) ·
 [Windows skip reasons](artifacts/windows-exact-source-regression-fff1c33-2026-12-08.json)
+
+### Protected packet for the five required-return updates
+
+The private packet at 2274dff binds all 286 offline Normal and Hard
+task contracts and retains the 16 external-service exclusions. It
+records the updated candidate exception policy for Tasks 9, 33, 48,
+77, and 81 in both suites. Linux and Windows independently built and
+verified 12 identical files, including the private calls and judge
+manifests for those ten conditions.
+
+The archive contains both frozen plans, the packet, and verification
+instructions. It has zero signed approvals. The packet retains
+historical controls with their original provenance, and the current
+reference run is registered separately. The packet build made zero
+provider requests and executed zero candidates.
+[Packet and archive verification](artifacts/protected-review-packet-2274dff-2026-12-08.json)

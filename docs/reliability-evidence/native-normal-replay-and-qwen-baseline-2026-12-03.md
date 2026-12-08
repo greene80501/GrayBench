@@ -401,6 +401,15 @@ task-and-suite combinations. Those runs checked a passing answer,
 a candidate exception under each policy, and an unsupported return.
 The Windows task-condition regression recorded 120 passes and 86 skips
 without Docker integration.
+
+The two-suite plan comparison matched all 286 prepared requests and
+identified exactly ten changed judge manifests. The Qwen replay plan
+also matched the path, body, and public headers for all 143 archived
+requests. The adapter code digest changed and remains recorded on both
+sides. Linux rebuilt the Windows replay plan byte for byte and
+registered 286 new reference controls for that judge. The replay will
+start when those controls pass. Both registration and comparison ran
+with zero model requests.
 [Qualification receipt](artifacts/protected-required-return-five-families-2026-12-08.json)
 
 ## Evidence receipt
