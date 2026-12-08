@@ -214,8 +214,15 @@ The replay made zero model requests.
 
 This development result uses the Protected Hard task contracts. The
 Native Hard result for the same quantized checkpoint is 35/143 (24.48%)
-under the pinned upstream tests. The original Protected run retains its
-recorded verdicts and closing checks.
+under the pinned upstream tests.
+
+Linux and Windows verified that the sealed original ledger preserves all
+143 answer and judgment pairs from the replay checkpoint. The original
+run remains unscored. It recorded three unsupported judgments and one
+closing infrastructure error among 286 controls. The expected-pass BB84
+control on Hard Task 62 stopped at its 1,361st case receipt when worker
+capture was incomplete. The original ledger retains that failure and the
+replay retains its own result and judge version.
 [Full Protected Hard replay receipt](artifacts/qwen-protected-hard-saved-replay-2026-12-07.json)
 
 The private review archive includes the 143-answer SQLite checkpoint,
