@@ -78,6 +78,11 @@ The [Marqov and Polystacks audit](reliability-evidence/external-baseline-compara
 adds 16 published model rows, archived unit-test results, and an isolated
 reproduction of the runner's uncalled test function.
 
+GrayBench reproduced all **199 published QTestBench solution labels**
+across ten matched Native Normal tasks. The two checker versions agreed
+on every outcome, including 119 passes.
+[QTestBench replay](reliability-evidence/external-baseline-comparability.md#qtestbench-test-quality-and-released-solutions)
+
 [Additional primary-study and leaderboard results](reliability-evidence/external-baseline-comparability.md#additional-evaluations-of-qiskit-humaneval)
 cover retrieval, test-feedback repair, open-weight answer selection, and
 vision-language fine-tuning. The records retain each study's generation

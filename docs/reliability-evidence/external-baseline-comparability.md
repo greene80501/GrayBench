@@ -619,9 +619,19 @@ the original provider response format. Their exact provider request
 bytes and effective decoding remain unresolved.
 [Solution generator](https://github.com/eBrain4Everyone/QTestBench/blob/7b7063fa509dae1108180b69d8c29fe9d000ec4f/Qiskit_HumanEval_Framework/generate_llm_solutions_qiskit_he.py)
 
-The frozen development replay runs the exact saved modules under both
-checker versions in the same GrayBench Native image, after a reference
-check for each task and checker. The receipt binds all ten task records,
-the five source reports, and the replay plan. A GrayBench verdict
-comparison is pending.
-[Archive and replay-plan receipt](artifacts/qtestbench-public-overlap-2026-12-07.json)
+The completed replay ran the exact saved modules under both checker
+versions in the same GrayBench Native image. All 20 reference executions
+passed. Both checkers returned identical verdicts on all 199 present
+solutions and agreed with every published label. The 119 labeled correct
+passed. Of the 80 labeled wrong, 15 failed an assertion and 65 produced
+candidate errors. Sixty-four of those errors were recorded in the test
+phase and one during candidate initialization. The one missing archive
+slot remains a separate missing record.
+
+Linux executed both checker arms. Windows verified the event chain and
+matched each verdict to its frozen source module and archived label.
+The replay used zero model calls. Its scope is the ten archived Normal
+tasks and the released processed code, with the paper's generation
+conditions preserved as recorded.
+[Archive and replay-plan receipt](artifacts/qtestbench-public-overlap-2026-12-07.json) ·
+[Completed replay verification](artifacts/qtestbench-native-replay-verified-2026-12-08.json)
