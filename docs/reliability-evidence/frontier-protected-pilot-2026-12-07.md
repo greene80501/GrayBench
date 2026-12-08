@@ -81,6 +81,25 @@ This is a development replay on the revised Protected condition. The
 original run's closing controls remain pending in its sealed record.
 [Complete Astra replay receipt](artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json)
 
+### Astra Native and Protected Normal verdicts
+
+Across the same 143 task IDs, Astra passed 119 on both tracks, 19 on
+Protected only, and three on Native only. Two failed to pass either track.
+All 19 Native failures in the Protected-only group occurred during native
+testing. The three Native-only passes failed a Protected check for
+instruction count, return type, or device-node coverage.
+
+Both batches requested the same model and generation settings. Their
+provider-reported metadata agreed, and the request bodies outside the task
+text matched. The task text differed on 141 IDs, and the answer bytes
+differed on all 143. Both answers passed each of the two unchanged prompts.
+The prompt, generated answer, and judge vary together across the two tracks,
+so their individual effects on the score difference remain unresolved.
+
+Linux and Windows reproduced this audit from the sealed ledgers and replay
+evidence with zero model requests and zero candidate executions.
+[Per-task cross-track audit](artifacts/frontier-astra-normal-cross-track-audit-2026-12-07.json)
+
 ## Matched Normal replay preflight
 
 The saved-answer setups for Astra and Gemini Carbon use the same 143
