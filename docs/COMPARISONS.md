@@ -76,6 +76,10 @@ Task 131 condition and Windows independently verified the verdict report.
 The original batch remains unscored under its frozen setup.
 [Complete Protected Normal replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#completed-astra-normal-replay)
 
+Replaying both fixed answer sets on the opposite judge confirmed that each
+passed more often on its original track. The Protected judge held four
+Native-origin responses as unsupported. [Cross-track diagnostic](reliability-evidence/frontier-protected-pilot-2026-12-07.md#verified-cross-track-results)
+
 ## Reproductions and published references
 
 | Model and comparison population | Published Normal / Hard | GrayBench Normal / Hard | Evidence |

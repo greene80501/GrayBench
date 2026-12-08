@@ -1728,6 +1728,26 @@ also carries evidence for the other 282 offline cards. Its verification
 confirms the handoff and the exact evidence. Admission still requires
 independent judgments and the complete set of signatures.
 
+### Review packet for the current engine source
+
+The packet at `1d73640` binds 143 Normal and 143 Hard offline tasks to
+the current engine source. Linux and Windows independently rebuilt the
+same setups and per-task bindings. The public tasks, task conditions,
+runtime images, and prepared request fields match the earlier packet.
+The request hashes include the bound adapter code digest, which changes
+with the engine source.
+
+All 262 recipe judge identities changed. The 24 value judge identities
+matched their earlier bindings. The previous 572 reference outcomes
+remain attached to their original checkout. The same 286 authored
+controls per suite are queued against the current setups after the
+exact Linux regression. They use no model requests.
+
+Windows verified the bundle and rebuilt all 12 packet files byte for byte.
+The current packet has zero signed independent assessments. Keep its
+private calls and oracle payloads in the private review handoff.
+[Packet verification and control registration](artifacts/protected-review-packet-1d73640-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet

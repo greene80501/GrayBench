@@ -139,6 +139,32 @@ take the receiving track, setup, cache, output verdict tape, Native
 export, and Protected export. The `verify` command also takes a receipt
 output path. Keep the answer exports and full verdict tapes private.
 
+#### Verified cross-track results
+
+Linux executed both cross-track arms and Windows independently reproduced
+both 143-task verdict receipts byte for byte. The replay used zero new
+model calls.
+
+| Saved answer source | Native judge | Protected judge |
+| --- | --- | --- |
+| Native prompt | 122 pass, 21 fail | 75 pass, 21 fail, 43 candidate errors, 4 unsupported |
+| Protected prompt | 88 pass, 47 fail, 8 candidate errors | 138 pass, 4 fail, 1 candidate error |
+
+The four unsupported outcomes hold the upper-right cell unscored.
+Tasks 119 and 35 reached types outside the Protected graph transport's
+supported set, `CDKMRippleCarryAdder` and `LocalRuntimeJob` respectively.
+Tasks 17 and 148 reached unsupported exception metadata or classes.
+The four outcomes remain separate from candidate errors and test failures.
+
+On each fixed-answer arm, both judges recorded an extracted-code hash on
+130 tasks. The hashes agreed on all 130 for Native-origin answers and
+129 for Protected-origin answers. Each answer set passed more often on
+its own judge. The evidence shows substantial dependence on the receiving
+contract and judge even where extraction agrees. Prompt wording, sampling
+variability, and individual judge rules remain entangled in the original
+16-pass difference.
+[Verified compatibility results](artifacts/frontier-astra-normal-cross-track-results-2026-12-08.json)
+
 ## Matched Normal replay preflight
 
 The saved-answer setups for Astra and Gemini Carbon use the same 143
