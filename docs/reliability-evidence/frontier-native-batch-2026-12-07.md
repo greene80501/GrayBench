@@ -103,6 +103,31 @@ passed 122 tasks, Fable alone passed nine, and neither passed 12.
 The Normal task-to-prompt digest map has SHA-256
 `3cb935a9279fe12dcf8c840ff567354972338c5a61d0a60423c49d41b6c16b28`.
 
+## Uniform parser sensitivity across both frontier models
+
+Linux and Windows applied the published Quantum Assistant fence selector
+to all 572 archived Astra and Fable responses, then applied the same
+GrayBench validation and Native assembly used for the original runs.
+The two selection rules differed by one final newline on 569 responses.
+All 569 compiled to identical Python code objects with the same public
+prefix. The three material selection changes were the previously
+documented Fable Hard responses on Tasks 2, 42, and 95. Their selected
+code matched the saved block judgments.
+
+| Saved run | Frozen GrayBench extraction | Published fence selection with GrayBench assembly |
+| --- | ---: | ---: |
+| Astra Normal | 122/143 | 122/143 |
+| Astra Hard | 101/143 | 101/143 |
+| Fable Normal | 131/143 | 131/143 |
+| Fable Hard | 111/143 | 113/143 |
+
+This comparison isolates the fence rule. It uses the same saved responses,
+test bytes, and grading judgments, including the three saved block
+judgments for the changed selections. It made zero provider requests or
+candidate executions. The original benchmark reports retain their
+frozen extraction condition.
+[Uniform parser evidence](artifacts/frontier-native-uniform-parser-sensitivity-2026-12-08.json)
+
 ## Installed-wheel response audit
 
 Linux and Windows independently installed the same wheel built from the
