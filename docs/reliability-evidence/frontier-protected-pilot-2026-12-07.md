@@ -179,3 +179,20 @@ dataset and obtained the same 143 public-task identities and judge
 digest. A replay comparison requires complete, scorable evidence for
 both models.
 [Matched replay preflight](artifacts/frontier-protected-normal-matched-replay-preflight-2026-12-07.json)
+
+## Matched Astra and Fable Hard registration
+
+The current Protected evaluator has registered full Hard runs for GPT-6.2
+Astra and Claude Fable 5.2 and a full Normal run for Fable. Each run has
+143 tasks and freezes three batches of 48, 48, and 47 requests. The Hard
+pair shares its public task contracts, extractor, evaluator image, parser
+image, and judge. The pair comparison was committed in both ledgers before
+dispatch.
+
+All 429 prepared requests match the earlier frozen requests. The updated
+adapter source digest changes their provenance identities. The paths,
+bodies, declared headers, and all other request fields agree. Windows
+independently rebuilt the 429 request digests from the pinned dataset.
+Each run requires 286 opening and 286 closing controls before a score
+can be recorded. Registration made zero provider requests.
+[Registration receipt](artifacts/openai-anthropic-protected-registration-2026-12-08.json)

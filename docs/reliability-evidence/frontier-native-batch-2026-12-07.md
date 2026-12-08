@@ -217,6 +217,31 @@ verified against the archived result plans. No model calls or candidate
 executions were needed for this audit.
 [Installed wheel and batch audit receipt](artifacts/installed-wheel-frontier-response-audit-df39cd5-2026-12-08.json)
 
+### Repeatability on saved frontier answers
+
+The frozen test reused 105 archived responses on the 21 offline task
+checkers in each suite flagged by the static sampling inventory. Each
+answer was judged ten times. All 84 opening and closing reference
+controls passed. Linux executed the replay and Windows verified every
+judgment against the frozen inputs. The original model runs retain
+their scores.
+
+Astra Normal, Astra Hard, and Fable Hard agreed with their archived
+verdicts on every replayed answer. Two Fable Normal answers varied.
+Task 66 passed nine times and failed once. Task 110 passed nine times
+and reached the execution timeout once. Both changes occurred in the
+same round. If all untested outcomes are held fixed, that round would
+have 129 passes instead of 131 across the 143-task Normal suite.
+The observed range covers these repeated judgments under the pinned
+runtime. It does not estimate suite-wide sampling uncertainty.
+
+The preregistered archive also retains the earlier Carbon Hard
+saved-answer condition. All 1,050 judgments used saved responses and
+the experiment made zero provider requests.
+[Preregistered plan](artifacts/native-frontier-checker-repeatability-registration-2026-12-08.json) ·
+[Verified replay receipt](artifacts/native-frontier-checker-repeatability-result-2026-12-08.json) ·
+[Replay and verifier](repeat_native_frontier_sampling.py)
+
 ## Gemini 4 Carbon Normal pilot
 
 The six-task pilot passed all 12 opening controls. Its closing controls
