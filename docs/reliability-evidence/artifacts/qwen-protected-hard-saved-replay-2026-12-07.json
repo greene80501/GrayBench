@@ -4,6 +4,43 @@
   "execution_host": "Linux",
   "extraction": "unique_entrypoint_fence_v6",
   "model_label": "graybench-qwen25-14b-qiskit:q4_k_m-6448d4f",
+  "original_bundle_verification": {
+    "altered_summary_control": {
+      "reason": "Saved summaries.jsonl projection differs from the ledger",
+      "state": "rejected"
+    },
+    "analysis_checkout": {
+      "commit": "253e962025914e097e27e86393c293ea9a6246b7",
+      "dependencies_match_commit": true,
+      "dependency_sha256": {
+        "pyproject.toml": "d634a4799bde196447f61a18ef5365e3032d756c9f1a722e7a3d17b10caf0e96",
+        "uv.lock": "7b93b1042cfa5a87458d9cc629adb0a9c7f5ec52da1313d056251325844d2bb2"
+      },
+      "format": "graybench-engine-checkout-v1",
+      "source_digest": "2ba49c27252e01cdf82353b146a6173ff6ae8314a9009edbae5af73f3f6c8695",
+      "source_matches_commit": true
+    },
+    "candidate_executions": 0,
+    "chain_head": "6a86349bf123bea3af2d7abe8f17897103b806f84c7f2eb1ebe36ce16eba7a74",
+    "manifest_sha256": "9817b9b2176c308b6d086301e9a2bc72a8d0a607cef321619cc689ceb5488fc1",
+    "matched_linux_and_windows_report_sha256": "e6e5fc8ed23167b86c1cc5d20da642b59dd31d5fd4390967b24fbf807db8e416",
+    "original_summary_score": null,
+    "private_archive": {
+      "bytes": 34285150,
+      "entries": 9,
+      "private_file": "qwen-protected-hard-original-bundle-2026-12-07.zip",
+      "sha256": "9dd3659b1daaf6a39a69944668784a955e0a29f900e75383f57b8c36ada88d64",
+      "source_archive_sha256": "1ebe156cfe8a7a6647276511e497a533c6480cf186a396f05f766bd1d1ebf848",
+      "state": "verified_archive_members"
+    },
+    "provider_requests": 0,
+    "state": "exact_bundle_verified",
+    "verification_hosts": [
+      "Linux",
+      "Windows"
+    ],
+    "verified_judgments": 143
+  },
   "original_ledger_reconciliation": {
     "answer_and_judgment_pairs": 143,
     "answer_and_original_verdict_map_sha256": "04ff5b1aaa1929aa3d243b0371a2b3a57877abcfd9e6f92781d9bb751afe3b4a",

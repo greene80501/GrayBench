@@ -233,6 +233,13 @@ the frozen replay plan, verdicts, and verification instructions. A fresh
 Windows extraction reproduced the verdict report. The public receipt
 records the archive and manifest hashes.
 
+The sealed original bundle also passed the standard bundle verifier on
+Linux and Windows with the recorded historical engine. The verifier
+reconstructed all 143 judgments and the unscored summary. It rejected a
+separate control file with an edited score. The private original-run
+archive preserves the historical engine with the exact bundle and
+verification evidence.
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
