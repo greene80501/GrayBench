@@ -519,3 +519,47 @@ execution checks measure SDK compatibility on this derivative condition.
 | GLM-4.7 Flash | 23.33% | 20.67% | 24.67% |
 | Llama 3.3 | 35.33% | 4.00% | 12.67% |
 | Llama 4 Scout | 13.33% | 2.00% | 6.67% |
+
+### QTestBench test quality and released solutions
+
+Terki et al. evaluate generated tests on ten Qiskit HumanEval tasks. In
+the synthetic-negative condition, Gemini 3 Pro leads the five test
+generators with a test-quality score of 0.34. The metric combines
+executability, acceptance of oracle-correct solutions, and rejection of
+oracle-wrong solutions. The paper's headline results measure test
+quality. Its public archive separately includes generated solutions
+and the authors' checker labels for those solutions.
+[Study, Sections III-F and IV-B](https://arxiv.org/html/2610.13811v1#S4.SS2) ·
+[Pinned public archive](https://github.com/eBrain4Everyone/QTestBench/tree/7b7063fa509dae1108180b69d8c29fe9d000ec4f/Qiskit_HumanEval_Framework/Framework_Qiskit_Human_Eval/full)
+
+All ten archived task prompts, entry points, and assembled references
+match GrayBench's pinned Native Normal records. All ten checker files
+differ in bytes. Their Python syntax trees match after ignoring
+assertion messages. Linux and Windows verified the released Git blob
+identities and reproduced the same archive audit. The archives contain
+199 source files and one missing Gemini 3 Pro slot on Task 34. The five
+June 23 reports agree on all 199 labels and record 119 correct and 80
+wrong solutions.
+
+| Candidate generator | Correct among archived non-RAG slots | Correct among archived slots labeled RAG |
+| --- | ---: | ---: |
+| Claude Opus 4.6 | 21/30 | 6/10 |
+| DeepSeek V3.2 | 13/30 | 4/10 |
+| Gemini 3 Pro | 21/29 | 8/10 |
+| GPT-5.4 | 21/30 | 8/10 |
+| Qwen3-Coder | 13/30 | 4/10 |
+
+These are counts of the authors' labels on the saved solution files.
+The inspected solution generator adds code-only and completion
+instructions. Its RAG flag adds stable-API guidance to the prompt.
+The released files contain processed Python, so they cannot establish
+the original provider response format. Their exact provider request
+bytes and effective decoding remain unresolved.
+[Solution generator](https://github.com/eBrain4Everyone/QTestBench/blob/7b7063fa509dae1108180b69d8c29fe9d000ec4f/Qiskit_HumanEval_Framework/generate_llm_solutions_qiskit_he.py)
+
+The frozen development replay runs the exact saved modules under both
+checker versions in the same GrayBench Native image, after a reference
+check for each task and checker. The receipt binds all ten task records,
+the five source reports, and the replay plan. A GrayBench verdict
+comparison is pending.
+[Archive and replay-plan receipt](artifacts/qtestbench-public-overlap-2026-12-07.json)
