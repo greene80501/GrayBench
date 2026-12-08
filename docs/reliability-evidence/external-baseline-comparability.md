@@ -659,6 +659,14 @@ grader, and Windows checked the result chain independently. The grader
 and completion notification are registered to run after generation exits.
 [Full paired registration](artifacts/adaptive-minds-full-hard-paired-registration-2026-12-08.json) · [Exact generator](generate_adaptive_minds_full.py) · [Grader](grade_adaptive_minds_full.py) · [Grading handoff](artifacts/adaptive-minds-full-hard-grading-handoff-2026-12-08.json)
 
+While generation was active, the queued Windows verifier was bound to a
+separate export of the exact engine revision and a copy of the pinned
+Hard dataset. That snapshot reproduced the 143-task preflight and
+verified the two existing sandbox smoke judgments even when the earlier
+worktree and cache paths were unavailable. The original registration,
+generator, grader, and running processes were preserved.
+[Frozen verifier receipt](artifacts/adaptive-minds-full-hard-frozen-verifier-2026-12-08.json)
+
 ### Quantum API Drift version-fidelity results
 
 Rasyidi and Faiz use 50 Qiskit HumanEval tasks, three samples per prompt,
