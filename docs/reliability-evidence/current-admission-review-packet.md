@@ -1392,3 +1392,14 @@ bundle verification report. The earlier receipts remain bound to their
 recorded source and judge identities. Independent task assessment and
 holdout qualification remain pending.
 [Task 128 review transition receipt](artifacts/protected-task128-review-transition-2026-12-07.json)
+
+### Complete repository regression before Task 131
+
+Linux and Windows ran the complete test collection on Python 3.12.14 from
+the same 1,787-file Git snapshot at `bd79f1a`. Five fixture checks passed
+on each host before the full runs. Linux reported 4,475 passes, 19 skips,
+and six expected failures with the pinned sandbox and parser images.
+Windows reported 4,065 passes and 435 skips without Docker integration.
+Both suites finished with zero unexpected failures or errors. The
+verifier matched the sources, parsed the original JUnit files, and checked
+the log hashes. [Cross-platform receipt](artifacts/task128-head-repository-regression-2026-12-07.json)
