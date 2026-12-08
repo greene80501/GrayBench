@@ -21,12 +21,13 @@ same task text. [Paired request audit](docs/reliability-evidence/paired-comparis
 
 In the December 2 qualification, both tracks matched a passing and a failing
 authored control for every offline Normal and Hard task. Linux executed the
-preflight, and Linux and Windows verified the sealed results. Later judge
-changes have targeted control receipts in the Protected review handoff.
+preflight, and Linux and Windows verified the sealed results. The current
+Protected review handoff binds all 286 offline task contracts and records
+the completed Task 62 sandbox calibration for each suite.
 Independent review and validation on an independently authored holdout
 remain open.
 [December 2 qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
-[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#complete-targeted-control-handoff) ·
+[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#task-62-output-limit-review-target) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
 [Development results and published comparisons](docs/COMPARISONS.md)
@@ -67,8 +68,10 @@ uv run --locked --extra dataset --extra qiskit python -m graybench.cli native-pl
 Both chat plans send the original task text. The v7 extractor accepts
 standalone Python or a fenced answer with an unambiguous definition of the
 requested function. For Normal, it also accepts an indented body after
-the pinned function stub. The plans freeze extraction and count pinned-test
-exceptions as failures. Report the extraction rule with the score.
+the pinned function stub. Exceptions from the pinned test count as failures
+under the selected policy. Exceptions with candidate code in the traceback
+are recorded as candidate errors, even during the test phase. Report the
+extraction and exception policies with the score.
 [Native answer formats](docs/reliability-evidence/native-answer-format-conditions.md) ·
 [Saved-answer replay and local Qwen comparison](docs/reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md) ·
 [Native chat v7 preflight](docs/reliability-evidence/ollama-generation-conformance-2026-09-27.md#offline-roster-reference-check)
@@ -86,10 +89,11 @@ tracks. The Protected examples use version 6 extraction, which preserves
 literal backticks in valid Python and rejects competing fenced definitions.
 [Version 6 verification](docs/reliability-evidence/current-admission-review-packet.md#checks-for-parser-v6)
 
-The current installed CLI reproduced all four plans from the pinned cache on
-Linux and Windows, with matching task and request identities. Planning sent zero
-model requests.
-[Installed planning verification](docs/reliability-evidence/artifacts/installed-readme-plan-verification-dfa041f-2026-12-07.json)
+Linux and Windows reproduced all four plans from the current installed
+package and pinned dataset cache. The 572 prepared requests matched across
+hosts, and both Protected plans set a 3 MiB output limit for Task 62.
+Planning sent zero model requests.
+[Installed planning verification](docs/reliability-evidence/artifacts/installed-readme-plan-verification-fff1c33-2026-12-08.json)
 
 ## Run and verify
 
