@@ -141,3 +141,41 @@ on those tasks passed. A separate reference-scan invocation passed a pinned
 task in each suite. Windows verified the exact staged engine source and
 passed the focused compatibility regression.
 [Production CLI and sandbox verification](artifacts/native-namespace-cli-qualification-2026-12-08.json)
+
+### All September archive verdicts
+
+Linux executed the complete set of **1,001** eligible saved answers.
+Windows verified the frozen plans and judgments after correcting the field
+used to read the reference chain digest. It checked the saved evidence
+without rerunning candidate code.
+All 574 reference executions across the three opening and closing control
+groups passed.
+
+| Model and source run | Suite | Prompt policy | Saved answers | Archived passes | Replay passes | Held replay verdicts |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| GPT-4o mini `46b1a390` | Normal | Official prompt | 143 | 40 | 41 | 2 |
+| GPT-4o mini `2bd71a69` | Normal | Environment instruction | 143 | 42 | 42 | 0 |
+| o3 `7e3bfe21` | Normal | Official prompt | 143 | 69 | 79 | 5 |
+| Gemini 3.6 Flash `897c688f` | Normal | Official prompt | 142 | 109 | 106 | 5 |
+| Gemini 3.6 Flash `cc783a0c` | Normal | Single-task recovery | 1 | 1 | 1 | 0 |
+| GPT-4o mini `169b51cc` | Hard | Official prompt | 143 | 14 | 19 | 4 |
+| GPT-4o mini `d5a1e4aa` | Hard | Environment instruction | 143 | 19 | 19 | 0 |
+| Gemini 3.6 Flash `d0c71f39` | Hard | Official prompt | 143 | 87 | 83 | 7 |
+
+The replay retains 23 held test-phase verdicts. The original Gemini Normal
+run also retains its API error and invalid status. The single-task
+recovery remains a separate record. These counts represent each
+archived evaluation condition, including differences in prompt policy,
+available dependencies, and execution scope.
+
+### Full Hard namespace comparison
+
+Windows independently verified the paired comparisons for all 429 saved
+Hard answers. The same 143 positive references passed before and after
+the separate-globals replay. Separating the checker globals restored the
+four Gemini passes, bringing its recorded pass count to 87. Four
+additional Gemini outcomes and two GPT-4o mini outcomes moved from
+candidate error to test failure. Both GPT-4o mini pass totals stayed at
+19. The diagnostic still records seven held Gemini judgments and four
+held official-prompt GPT-4o mini judgments.
+[Full archive verification and namespace transitions](artifacts/september-v2-full-native-replay-2026-12-08.json)

@@ -173,6 +173,15 @@ releases. The poster leaves the exact revisions and the study-specific
 fine-tuned weights unresolved. [Qwen base checkpoint](https://huggingface.co/Qwen/Qwen2.5-Math-7B) ·
 [AutoCoder base checkpoint](https://huggingface.co/Bin12345/AutoCoder_QW_7B)
 
+## Historical September archive replay
+
+Linux regraded 1,001 saved answers from the original GrayBench runs.
+Windows verified the frozen evidence. The comparison lists eight archive
+conditions across Normal and Hard, shows the original and replay pass
+counts, and marks held verdicts. A paired Hard replay measures the effect
+of separating candidate and checker globals.
+[September results and namespace audit](reliability-evidence/v2-pilot-rejudging.md#all-september-archive-verdicts)
+
 ## Historical GrayBench Kimi run
 
 The repository's `kimiK25/e86b3315_*` export reports 58/151 passes (38.41%) on the hard suite. Its 34 empty completions all have `finish_reason="length"`. Its configuration records a 4,096-token cap and nominal temperature 0/top-p 1, whereas the adapter's Kimi K2.5 request uses temperature 1/top-p .95. This discrepancy prevents the stored run configuration alone from reproducing the generation settings. The old runner also retried empty completions and retained only the final attempt's accounting.
