@@ -55,6 +55,7 @@ EXPLICIT_RETURN_RECIPES = frozenset(
         "qhe120-diagonal-graph-v2",
         "qhe121-conditional-correction-graph-v1",
         "qhe125-gate-action-graph-v1",
+        "qhe128-parity-preparation-graph-v1",
         "qhe135-readout-probabilities-graph-v1",
         "qhe147-controlled-y-graph-v1",
     }

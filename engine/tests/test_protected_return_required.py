@@ -10,7 +10,12 @@ from pydantic import ValidationError
 from graybench.campaign_setup import CampaignSetup, build_setup
 from graybench.datasets import load_suite
 from graybench.evaluation_recipes import recipe_judge
-from graybench.mixed_task_conditions import MixedTaskJudge, RecipeCondition, task_key
+from graybench.mixed_task_conditions import (
+    TASK_CONDITIONS,
+    MixedTaskJudge,
+    RecipeCondition,
+    task_key,
+)
 
 CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
 RUNTIME_IMAGE = os.environ.get("GRAYBENCH_TEST_IMAGE")
@@ -73,6 +78,7 @@ MIXED_CASES = (
     (120, "qhe120-diagonal-graph-v2"),
     (121, "qhe121-conditional-correction-graph-v1"),
     (125, "qhe125-gate-action-graph-v1"),
+    (128, "qhe128-parity-preparation-graph-v1"),
     (135, "qhe135-readout-probabilities-graph-v1"),
     (147, "qhe147-controlled-y-graph-v1"),
 )
@@ -143,6 +149,19 @@ return qc""",
         """from qiskit.circuit.library import UnitaryGate
 from qiskit.quantum_info import Operator
 return UnitaryGate(Operator(circ).data)""",
+    ),
+    128: (
+        "",
+        """from qiskit import QuantumCircuit
+from qiskit.circuit.classical import expr
+circuit = QuantumCircuit(4, 4)
+circuit.h(range(3))
+circuit.measure(range(3), range(3))
+left, middle, right = circuit.clbits[:3]
+with circuit.if_test(expr.bit_xor(expr.bit_xor(left, middle), right)):
+    circuit.x(3)
+circuit.measure(3, 3)
+return circuit""",
     ),
 }
 RANKING_CASES = (
@@ -226,6 +245,15 @@ def test_required_return_condition_grades_the_candidate_call(
     assert revised_judge.evaluate(task, header + "    return object()\n").outcome == "unsupported"
     answer = task.canonical_solution if correct is None else header + indent(correct, "    ") + "\n"
     assert revised_judge.evaluate(task, answer).outcome == "pass"
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+def test_task128_default_condition_requires_a_return(suite):
+    path = Path(__file__).parents[1] / "examples/qhe-protected-development-conditions.json"
+    conditions = TASK_CONDITIONS.validate_json(path.read_bytes())
+    condition = conditions[f"{suite}/qiskitHumanEval/128"]
+    assert condition.recipe == "qhe128-parity-preparation-graph-v1"
+    assert condition.graph_call_exception_policy == "return-required-v1"
 
 
 def test_mixed_return_policy_refuses_unreviewed_recipes():
