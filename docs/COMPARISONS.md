@@ -20,6 +20,11 @@ The pinned Qwen checkpoint also passed 1/7 tasks in each Protected pilot.
 Those pilots use the Protected public contracts and their own evaluator.
 [Protected pilot controls](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#protected-qwen-pilot-after-the-judge-fixes)
 
+The full Qwen **Protected Hard** saved-answer replay passed **22/143
+(15.38%)** using the revised Protected judge. Windows independently
+verified the Linux replay, which made zero model calls.
+[Protected Hard replay](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#verified-qwen-protected-hard-replay)
+
 ## Protected frontier pilots and registration
 
 | Model | Protected Normal pilot | Protected Hard pilot |

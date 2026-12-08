@@ -203,6 +203,21 @@ replay binds those exact answers to the revised judgments without new
 generation. The original run retains its own ledger and closing controls.
 [Full compilation audit and replay checkpoint](artifacts/qwen-protected-hard-complete-extraction-2026-12-07.json)
 
+### Verified Qwen Protected Hard replay
+
+The revised Protected Hard judge passed **22/143 (15.38%)** of the
+saved answers. It recorded 13 test failures and 108 candidate errors.
+All 140 original definitive verdicts repeated. The three previously
+unsupported calls received candidate-error verdicts. Linux executed the
+143 saved answers and Windows independently verified the complete result.
+The replay made zero model requests.
+
+This development result uses the Protected Hard task contracts. The
+Native Hard result for the same quantized checkpoint is 35/143 (24.48%)
+under the pinned upstream tests. The original Protected run retains its
+recorded verdicts and closing checks.
+[Full Protected Hard replay receipt](artifacts/qwen-protected-hard-saved-replay-2026-12-07.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline

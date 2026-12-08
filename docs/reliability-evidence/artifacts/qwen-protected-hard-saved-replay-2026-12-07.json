@@ -1,0 +1,63 @@
+{
+  "engine_source_digest": "dfa041f136e6f841500fb2fdda841a1df03b46ff76d8d841d3a27a74845431b4",
+  "evaluator_image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+  "execution_host": "Linux",
+  "extraction": "unique_entrypoint_fence_v6",
+  "model_label": "graybench-qwen25-14b-qiskit:q4_k_m-6448d4f",
+  "provider_requests": 0,
+  "report": {
+    "evidence_chain_head": "4f2de5af66b542c47be2d07930c61cdf23ad9ca0630a138262144aaae09c788e",
+    "evidence_complete": true,
+    "evidence_sha256": "b554af94cb1867b76b37286a174f01fdbd836e5176552882f75e16948e69b57e",
+    "judged_samples": 143,
+    "outcome_counts": {
+      "candidate_error": 108,
+      "fail": 13,
+      "pass": 22
+    },
+    "pending_sample": null,
+    "plan_digest": "ef372eaa935955f6a92464c3bfe51e6da34466f62f8f4831702b3a10c7aaaeda",
+    "planned_samples": 143,
+    "publication_eligible": false,
+    "returned_samples": 143,
+    "saved_answer_pass_fraction": 0.15384615384615385,
+    "verdict_transitions": {
+      "candidate_error -> candidate_error": 105,
+      "fail -> fail": 13,
+      "pass -> pass": 22,
+      "unsupported -> candidate_error": 3
+    }
+  },
+  "schema": "graybench_verified_protected_qwen_saved_answer_replay_v1",
+  "scope": "development_saved_answer_replay",
+  "source_checkpoint": {
+    "frozen_answer_map_sha256": "04ff5b1aaa1929aa3d243b0371a2b3a57877abcfd9e6f92781d9bb751afe3b4a",
+    "plan_digest": "ef372eaa935955f6a92464c3bfe51e6da34466f62f8f4831702b3a10c7aaaeda",
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "snapshot_controls": {
+      "after": "unresolved",
+      "before": "passed",
+      "controlled_tasks": 143,
+      "controls": 286,
+      "method": "campaign-reference-sentinel-v4",
+      "plan_digest": "aad7babefb0a12e008d4c4cc0a75a0e71e389522555863798f2bd6f3c922fdfa",
+      "progress": {
+        "after": 41,
+        "before": 286
+      },
+      "reports": {
+        "before": "e86f047e289cccbaabf8214c7a0a65ca4505d1b7f5ded0b556b06b3741fc677b"
+      }
+    },
+    "source_archive_sha256": "193899c7ed17fba6c605c601904c5da3081300875822e719ea8a8991c9da5ebf",
+    "source_chain_checkpoint": "c8f8a11c27f0dd60af1fb0d9df01f2df58824e84e3596f9a4caee9d29c09ee06",
+    "source_run_id": "38655d7c7a2345039dfdca45a92c063d"
+  },
+  "suite": "hard",
+  "track": "protected",
+  "verification_hosts": [
+    "Linux",
+    "Windows"
+  ]
+}
