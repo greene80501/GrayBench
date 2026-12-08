@@ -80,6 +80,32 @@ conditional roster-only range. The Hard result is inside it. A
 matched reproduction requires IBM's evaluation configuration or per-task
 answers and verdicts.
 
+### Same Qwen answers under both judges
+
+Tasks 0 and 82 have identical public records across the current Native and
+Protected tracks in both suites. For these four tasks, the replay matched
+the archived request path, body and public headers, including the original
+system prompt. Both judges received the same saved Qwen answer and used
+the same extraction rule. This diagnostic used zero new model requests.
+
+| Task | Native | Protected |
+| --- | --- | --- |
+| Normal 0 | Pass | Candidate error |
+| Normal 82 | Pass | Pass |
+| Hard 0 | Pass | Pass |
+| Hard 82 | Pass | Pass |
+
+Normal Task 0 illustrates the effect of test coverage. The Native checker
+called the answer with three qubits and passed it. Protected called the
+same program with zero qubits, then one qubit. The one-qubit call raised
+Qiskit's `CircuitError` for duplicate bit arguments. Protected Task 82
+checked the submitted QPY file using the separate parser.
+
+Linux executed all eight judgments. Windows verified their manifests,
+answer and code bindings, and verdict evidence. The observations cover
+these four archived answers.
+[Matched-request replay receipt](artifacts/qwen-dual-track-shared-prompts-2026-12-08.json)
+
 ### Comparison with the February GrayBench Hard runs
 
 The public February snapshot lists two Qiskit Qwen 2.5 runs at 39/151
