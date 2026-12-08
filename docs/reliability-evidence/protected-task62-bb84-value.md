@@ -148,3 +148,12 @@ The phase-and-roundoff control is frozen for an isolated comparison of the
 old Normal limit and both new limits. That sandbox qualification is pending.
 The earlier measured reference uses the original limit and engine.
 [Resource preflight receipt](artifacts/task62-output-limit-preflight-2026-12-07.json)
+
+Linux and Windows each built and installed the Python 3.12 wheel from
+the same committed source archive. All 209 package files had identical contents.
+Both installs rebuilt the legacy and expanded plans and agreed on all
+1,716 prepared request digests across the six built-in adapters. The
+only judge manifest change in either roster was Task 62's output limit.
+This check used local request preparation and made zero provider calls
+or candidate executions.
+[Installed package verification](artifacts/task62-installed-budget-verification-2026-12-07.json)
