@@ -117,7 +117,12 @@ from graybench.ledger_bundle import (
 from graybench.mixed_task_conditions import TASK_CONDITIONS
 from graybench.model_discovery import observe_run
 from graybench.native_campaign import NativeCampaignSetup, build_native_setup
-from graybench.native_cohort import NATIVE_EXCEPTION_POLICIES, freeze_native_cohort, task_key
+from graybench.native_cohort import (
+    NATIVE_EXCEPTION_POLICIES,
+    NATIVE_NAMESPACE_POLICIES,
+    freeze_native_cohort,
+    task_key,
+)
 from graybench.oracle_review import inspect_oracle_review
 from graybench.prompt_study import (
     DEFAULT_METHOD as PROMPT_STUDY_DEFAULT_METHOD,
@@ -1090,6 +1095,11 @@ def main():
         choices=NATIVE_EXCEPTION_POLICIES,
         default="conservative_unattributed_v1",
     )
+    native_reference.add_argument(
+        "--namespace-policy",
+        choices=NATIVE_NAMESPACE_POLICIES,
+        default="shared_globals_v1",
+    )
     native_reference.add_argument("--task", action="append", default=[])
     native_reference.add_argument("--include-external", action="store_true")
     inspect_scan = commands.add_parser(
@@ -1382,6 +1392,11 @@ def main():
         "--exception-policy",
         choices=NATIVE_EXCEPTION_POLICIES,
         default="conservative_unattributed_v1",
+    )
+    native_plan.add_argument(
+        "--namespace-policy",
+        choices=NATIVE_NAMESPACE_POLICIES,
+        default="shared_globals_v1",
     )
     native_plan.add_argument("--repeats", type=int, default=1)
     native_plan.add_argument("--system-prompt", type=Path)
@@ -1874,6 +1889,7 @@ def main():
             image=args.image,
             extraction=args.extraction,
             exception_policy=args.exception_policy,
+            namespace_policy=args.namespace_policy,
             task_keys=tuple(args.task),
             include_external=args.include_external,
             docker=args.docker,
@@ -2222,6 +2238,7 @@ def main():
             image=args.image,
             extraction=args.extraction,
             exception_policy=args.exception_policy,
+            namespace_policy=args.namespace_policy,
             label=args.label,
             excluded=excluded,
         )
@@ -2250,6 +2267,7 @@ def main():
             "population": cohort.population,
             "extraction_policy": cohort.extraction,
             "exception_policy": cohort.exception_policy,
+            "namespace_policy": cohort.namespace_policy,
             "planned_samples": len(tasks) * args.repeats,
             "publication_eligible": False,
             "output": str(args.output),
@@ -2267,6 +2285,7 @@ def main():
                 "population": setup.cohort.population,
                 "extraction_policy": setup.cohort.extraction,
                 "exception_policy": setup.cohort.exception_policy,
+                "namespace_policy": setup.cohort.namespace_policy,
                 "publication_eligible": False,
             }
         finally:

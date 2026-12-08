@@ -8,7 +8,7 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
-from graybench.contracts import ExtractionPolicy, NativeExceptionPolicy
+from graybench.contracts import ExtractionPolicy, NativeExceptionPolicy, NativeNamespacePolicy
 from graybench.datasets import EXTERNAL_IDS, load_suite
 from graybench.fs_paths import readable_path
 from graybench.identity import canonical, identity
@@ -48,6 +48,7 @@ def run_native_reference_scan(
     image: str,
     extraction: ExtractionPolicy,
     exception_policy: NativeExceptionPolicy = "conservative_unattributed_v1",
+    namespace_policy: NativeNamespacePolicy = "shared_globals_v1",
     task_keys: tuple[str, ...] = (),
     include_external: bool = False,
     docker: str = "docker",
@@ -93,6 +94,7 @@ def run_native_reference_scan(
         image=image,
         extraction=extraction,
         exception_policy=exception_policy,
+        namespace_policy=namespace_policy,
         label="native reference calibration",
         excluded=excluded,
     )
@@ -112,6 +114,7 @@ def run_native_reference_scan(
         **result,
         "cohort_digest": cohort.digest,
         "exception_policy": cohort.exception_policy,
+        "namespace_policy": cohort.namespace_policy,
     }
 
 

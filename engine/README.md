@@ -750,6 +750,18 @@ adequacy and stability before either condition can support publication. The
 [policy record](../docs/reliability-evidence/native-exception-policy.md)
 defines both outcomes and their limits.
 
+Native evaluation also freezes how the candidate and checker names are bound.
+The default `shared_globals_v1` executes both pieces of code in the same
+namespace. Add `--namespace-policy separate_globals_v1` to `native-plan` or
+`native-reference-scan` to give the checker its own globals. Both pieces run
+in one Python process and exchange the actual candidate function and Qiskit
+objects. The checker receives the public Normal preamble and the pinned
+test bytes. Separate globals prevent ordinary checker imports from replacing
+candidate imports. The Protected track provides process-level isolation.
+The namespace policy is part of the cohort, protocol, and judge identity.
+Use one namespace policy per comparison.
+[Namespace comparison evidence](../docs/reliability-evidence/v2-pilot-rejudging.md#completed-hard-replay-and-a-sampler-name-collision)
+
 `native-reference-scan` runs pinned canonical answers through the same native
 judge without making model requests or scores. It writes a new append-only,
 source-bound evidence file; an existing path is never overwritten. By default

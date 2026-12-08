@@ -161,13 +161,17 @@ class NativeJudge:
         }
         if self.cohort.exception_policy != "conservative_unattributed_v1":
             manifest["exception_policy"] = self.cohort.exception_policy
+        if self.cohort.namespace_policy != "shared_globals_v1":
+            manifest["namespace_policy"] = self.cohort.namespace_policy
         return {}, manifest
 
     def evaluate(self, task: JudgeTask, completion: str) -> Judgment:
         _, manifest = self.configuration(task)
         digest = identity(manifest)
         validate_native_cohort(self.cohort, self.tasks, cache=self.cache)
-        payload = native_payload(task, completion, self.cohort.extraction)
+        payload = native_payload(
+            task, completion, self.cohort.extraction, namespace_policy=self.cohort.namespace_policy
+        )
         if self.cohort.exception_policy != "conservative_unattributed_v1":
             payload["exception_policy"] = self.cohort.exception_policy
         evidence = {

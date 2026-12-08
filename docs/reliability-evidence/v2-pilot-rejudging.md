@@ -124,3 +124,20 @@ A registered follow-up covers all 429 saved Hard answers, with opening
 and closing reference checks on 143 tasks per phase. The diagnostic and
 replays made zero provider requests.
 [Hard replay and paired namespace evidence](artifacts/september-v2-hard-replay-and-namespace-audit-2026-12-08.json)
+
+### Versioned Native namespace option
+
+The Native planner and reference scan accept
+`--namespace-policy separate_globals_v1`. The Native worker uses separate
+candidate and checker globals inside the same interpreter. The checker
+gets the pinned Normal public preamble even when the candidate is assembled
+as a literal suffix. Plans and ledger summaries expose the selected
+condition.
+
+The production CLI prepared identical requests for both namespace conditions.
+In Linux, the four historical Gemini answers passed with separate globals
+and raised candidate errors with shared globals. All eight reference trials
+on those tasks passed. A separate reference-scan invocation passed a pinned
+task in each suite. Windows verified the exact staged engine source and
+passed the focused compatibility regression.
+[Production CLI and sandbox verification](artifacts/native-namespace-cli-qualification-2026-12-08.json)
