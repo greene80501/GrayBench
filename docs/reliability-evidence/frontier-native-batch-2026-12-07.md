@@ -156,3 +156,24 @@ these tasks, and both passed 11. [Google's usage fields](https://aistudio.google
 The 115-task subset is determined by Gemini's finish reason. The reported
 scores use the full roster. This diagnostic made zero model requests.
 [Matched outcomes and token usage ranges](artifacts/frontier-native-hard-token-cap-diagnostic-2026-12-07.json)
+
+## Matched-task score differences
+
+This exploratory analysis compares the same 143 public task families per
+suite. The archived requests match on prompt text and the verdicts share
+a Native evaluator. Each model contributed one saved answer per task.
+The intervals resample task families in pairs. They describe variability
+across these families conditional on the saved answers. The intervals
+are unadjusted for multiple comparisons.
+
+| Suite | First model | Second model | First-only / second-only passes | Difference in percentage points | 95% bootstrap interval |
+| --- | --- | --- | ---: | ---: | ---: |
+| Normal | Claude Fable 5.2 | GPT-6.2 Astra | 9 / 0 | +6.29 | [+2.80, +10.49] |
+| Hard | Claude Fable 5.2 | GPT-6.2 Astra | 17 / 7 | +6.99 | [+0.70, +13.29] |
+| Hard | Claude Fable 5.2 | Gemini 4 Carbon | 21 / 7 | +9.79 | [+2.80, +16.78] |
+| Hard | GPT-6.2 Astra | Gemini 4 Carbon | 14 / 10 | +2.80 | [-3.50, +9.79] |
+
+Both Gemini Hard rows use the saved-answer replay, with all 143 tasks
+included. Linux reproduced the four Windows estimates from the paired
+task rows. The calculation used zero API calls.
+[Paired task rows and calculation receipt](artifacts/frontier-native-paired-sensitivity-2026-12-07.json)
