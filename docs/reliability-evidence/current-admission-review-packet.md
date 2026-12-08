@@ -1779,6 +1779,14 @@ execution results remain tied to their own frozen checkpoints. The handoff
 is unsigned and records zero independent approvals and zero provider
 requests. [V3 handoff and extraction verification receipt](artifacts/protected-qpy-v3-review-handoff-2026-12-08.json)
 
+### Full Windows regression at the V3 engine checkpoint
+
+Windows tested the complete `a1aa2f3` checkout with Python 3.12.14. The suite
+passed 4,165 tests and skipped 464, with zero failures. The receipt records
+the skip reasons. Windows verified the Ollama raw request and both QPY roster
+bindings. The container-based checks are part of the separate Linux run.
+[Exact Windows regression receipt](artifacts/windows-exact-regression-a1aa2f3-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet
