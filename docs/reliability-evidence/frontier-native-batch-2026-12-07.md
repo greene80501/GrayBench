@@ -165,6 +165,25 @@ It preserves the original saved generations and grades both arms as a
 separate diagnostic. No provider requests are needed.
 [Paired replay registration](artifacts/native-normal-public-prefix-sensitivity-registration-2026-12-08.json)
 
+Linux executed all **572 judgments** and matched the four preflight
+controls. Windows independently checked the sealed response bindings
+and both verdicts for each answer. With the original preamble, all
+286 verdicts reproduced the archived outcomes.
+
+| Model | Original Normal preamble | Preamble omitted |
+| --- | ---: | ---: |
+| Astra | 122/143 | 100/143 |
+| Fable | 131/143 | 131/143 |
+
+All 22 Astra passes lost under omission raised `NameError`. Eight
+occurred while loading the candidate, one had a candidate traceback
+frame during the test, and 13 occurred during the test without a
+candidate frame. The Native worker shares globals between candidate
+and checker in this condition, so removing the preamble removes bindings
+from both. This ablation records that combined effect. The original
+Normal scores retain the prompt preamble.
+[Complete paired replay evidence](artifacts/native-normal-public-prefix-sensitivity-verified-2026-12-08.json)
+
 ## Installed-wheel response audit
 
 Linux and Windows independently installed the same wheel built from the
