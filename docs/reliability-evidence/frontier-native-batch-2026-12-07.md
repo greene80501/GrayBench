@@ -254,6 +254,11 @@ and remains unsealed. The replay is development evidence under the frozen
 evaluator and carries a separate evidence record.
 [Recovery and replay receipt](artifacts/frontier-native-carbon-hard-retrieved-replay-2026-12-07.json)
 
+The new Gemini terminal-count check was also replayed on the exact retained
+body identified in the receipt. Gemini reported 143 requests and 143
+successful completions. The check matched those counts to all 143 inline
+response rows using only the saved body.
+
 Future inline campaigns can freeze smaller shards with
 `--max-items-per-job` and a larger capture ceiling with
 `--max-response-bytes`, up to 64 MiB. Both settings belong to the batch

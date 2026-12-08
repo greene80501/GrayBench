@@ -54,11 +54,14 @@ from test_batch_results import finish_gemini, gemini_row, planned
 
 from graybench import cli
 from graybench.batch_journal import BatchJournal
-from graybench.batch_plan import batch_payload
-from graybench.contracts import ModelSpec
+from graybench.batch_plan import batch_payload, build_batch_roster
+from graybench.campaign_setup import build_setup
+from graybench.contracts import BATCH_MODEL_METADATA, ModelSpec
+from graybench.datasets import load_suite
 from graybench.identity import canonical
 from graybench.ledger import Ledger, StateError
 from graybench.ledger_bundle import export_ledger_bundle
+from graybench.providers import adapter
 from graybench.transport import Transport
 
 CACHE = os.environ.get("GRAYBENCH_TEST_CACHE")
@@ -103,6 +106,71 @@ def test_batch_cli_replays_an_unguarded_archive_without_provider_access(
     )
     with closing(Ledger(ledger.path, readonly=True)) as reopened:
         assert reopened.verify()["chain_head"] == expected["chain_head"]
+
+
+@pytest.mark.skipif(not CACHE, reason="Pinned dataset required")
+def test_batch_cli_create_keeps_a_legacy_gemini_registration(tmp_path, run_cli):
+    from test_batch_plan import batch_contract
+
+    cache = Path(CACHE)
+    provider, origin, route = ROUTES[1]
+    model = ModelSpec(
+        adapter=provider,
+        model="test-model",
+        base_url=origin,
+        credential_env=ENV,
+        credential_scope_id="gemini/cli-fixture",
+        settings=fixture_settings(provider),
+    )
+    (task,) = load_suite("hard", cache)[:1]
+    setup = build_setup(
+        "legacy-gemini-counts", model, (task,), "sha256:" + "a" * 64, protocol_version="3.3"
+    )
+    setup_file = tmp_path / "setup.json"
+    setup_file.write_bytes(canonical(setup.model_dump(mode="json")))
+    (key,) = setup.protocol.task_keys
+    controls = tmp_path / "controls.json"
+    incorrect = f"def {task.public.entry_point}(*args, **kwargs):\n    return None\n"
+    controls.write_bytes(
+        canonical(
+            [
+                {
+                    "case_id": "correct",
+                    "task_key": key,
+                    "completion": task.canonical_solution,
+                    "expected": "pass",
+                },
+                {
+                    "case_id": "incorrect",
+                    "task_key": key,
+                    "completion": incorrect,
+                    "expected": "fail",
+                },
+            ]
+        )
+    )
+    plan = tmp_path / "controls-plan.json"
+    run_cli("sentinel-plan", setup_file, cache, controls, plan, "--checkpointed")
+    protocol = batch_contract(setup.protocol, route, model_metadata_policy=BATCH_MODEL_METADATA)
+    requests = {key: adapter(provider).prepare(model, task.public, setup.protocol.system_prompt)}
+    roster = build_batch_roster(protocol, requests, run_id=RUN_ID)
+    path = tmp_path / "legacy.sqlite"
+    with closing(Ledger(path)) as ledger:
+        journal = BatchJournal(ledger)
+        journal.register(
+            protocol, roster, requests, control_context=cli._creation_context(setup, plan)
+        )
+        original_digest = journal._registration(RUN_ID).digest
+        original = ledger.verify()
+
+    result = run_cli(
+        "batch", "create", setup_file, cache, path, "--run-id", RUN_ID, "--sentinel-plan", plan
+    )
+    assert result["registration_digest"] == original_digest
+    with closing(Ledger(path, readonly=True)) as ledger:
+        assert ledger.verify() == original
+        registration = BatchJournal(ledger)._registration(RUN_ID)
+        assert registration.protocol.generation.gemini_terminal_count_policy is None
 
 
 @contextmanager
@@ -238,6 +306,9 @@ def test_batch_cli_socket_to_sandbox_with_offline_replay(
     with closing(Ledger(ledger_path, readonly=True)) as ledger:
         assert ledger.verify()["events"] == 1
         registration = BatchJournal(ledger)._registration(RUN_ID)
+        assert registration.protocol.generation.gemini_terminal_count_policy == (
+            "gemini-batch-counts-v1" if gemini else None
+        )
         (shard,) = registration.roster.shards
         expected = batch_payload(
             registration.protocol,

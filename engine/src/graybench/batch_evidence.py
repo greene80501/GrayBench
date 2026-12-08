@@ -268,6 +268,7 @@ class BatchPollObservation(Contract):
     output_file_id: str | None = None
     error_file_id: str | None = None
     result_path: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    counts_disagree: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 def terminal_poll_groups(polls):
@@ -465,7 +466,7 @@ def inspect_batch_poll(
         returned_id, document = _bound_batch_document(registration, index, claim, acceptance)
         if returned_id != job_id:
             raise ValueError("Batch poll returned a different job")
-        return _observe_batch_status(registration, document)
+        return _observe_batch_status(registration, index, document)
     except ValueError:
         return BatchPollObservation(kind="invalid_receipt", http_status=status)
 
@@ -480,6 +481,34 @@ def gemini_inline_rows(document: dict) -> list[dict]:
     if type(rows) is not list or not all(type(row) is dict for row in rows):
         raise ValueError("Gemini success lacks inline results")
     return rows
+
+
+def _gemini_counts_disagree(document, rows, planned):
+    metadata = document["metadata"]
+    if "batchStats" not in metadata:
+        return False
+    stats = metadata["batchStats"]
+    if type(stats) is not dict:
+        raise ValueError("Gemini batch statistics must be an object")
+    expected = {
+        "requestCount": planned,
+        "successfulRequestCount": sum(
+            row.get("error") is None and type(row.get("response")) is dict for row in rows
+        ),
+        "failedRequestCount": sum(
+            type(row.get("error")) is dict and row.get("response") is None for row in rows
+        ),
+        "pendingRequestCount": 0,
+    }
+    observed = {}
+    for field in expected:
+        value = stats.get(field, 0)
+        if type(value) is str and re.fullmatch(r"[0-9]{1,19}", value):
+            value = int(value)
+        if type(value) is not int or not 0 <= value < 2**63:
+            raise ValueError("Invalid Gemini batch statistic: " + field)
+        observed[field] = value
+    return observed != expected
 
 
 def result_file_paths(observation: BatchPollObservation) -> dict[str, str]:
@@ -574,7 +603,9 @@ def _anthropic_batch_state(registration, document, counts):
     )
 
 
-def _observe_batch_status(registration: BatchRegistration, document: dict) -> BatchPollObservation:
+def _observe_batch_status(
+    registration: BatchRegistration, index: int, document: dict
+) -> BatchPollObservation:
     route = registration.protocol.generation.route
     if route == ANTHROPIC_BATCH_ROUTE:
         return _anthropic_batch_state(registration, document, _anthropic_batch_counts(document))
@@ -592,17 +623,22 @@ def _observe_batch_status(registration: BatchRegistration, document: dict) -> Ba
         terminal = state in terminal_states
         if document.get("done", False) is not terminal:
             raise ValueError("Gemini operation does not agree with its batch state")
-        result_digest = (
-            identity(sorted(identity(row) for row in gemini_inline_rows(document)))
-            if state == "BATCH_STATE_SUCCEEDED"
-            else None
-        )
+        result_digest = None
+        counts_disagree = False
+        if state == "BATCH_STATE_SUCCEEDED":
+            rows = gemini_inline_rows(document)
+            result_digest = identity(sorted(identity(row) for row in rows))
+            if registration.protocol.generation.gemini_terminal_count_policy is not None:
+                counts_disagree = _gemini_counts_disagree(
+                    document, rows, len(registration.shard(index).items)
+                )
         return BatchPollObservation(
             kind="observed",
             http_status=200,
             provider_state=state,
             terminal=terminal,
             result_digest=result_digest,
+            counts_disagree=counts_disagree,
         )
 
     state = document.get("status")

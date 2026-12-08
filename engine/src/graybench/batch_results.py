@@ -246,8 +246,10 @@ def reconcile_batch(
 
     if anthropic:
         counts_disagree = bool(files) and not anthropic_outcomes_match(document, outcomes)
+    elif gemini:
+        counts_disagree = observation.counts_disagree
     else:
-        counts_disagree = not gemini and _counts_disagree(document, slots)
+        counts_disagree = _counts_disagree(document, slots)
     return BatchResults(
         roster_digest=registration.roster.digest,
         shard_index=index,

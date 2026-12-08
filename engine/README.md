@@ -229,6 +229,14 @@ the uploaded input and verifies that the provider job reports that endpoint.
 The collected answers use the same phase handling as direct Responses calls.
 [OpenAI Batch input and result formats](https://developers.openai.com/api/docs/guides/batch)
 
+New Gemini inline registrations freeze a terminal-count policy. When Gemini
+reports batch totals, GrayBench checks them against the registered shard
+and the returned response and error rows. A contradiction holds collection
+with the original receipts intact. When the provider omits the statistics,
+the original checks on the keyed response roster still apply. Historical
+registrations replay their frozen policy.
+[Gemini Batch statistics](https://aistudio.google.com/api-reference/batch-api#Resource:GenerateContentBatch)
+
 Claude Message Batches use a workspace-scoped Anthropic API key. GrayBench
 submits the frozen Messages inputs directly and matches the downloaded JSONL
 to the full planned `custom_id` roster. After an uncertain submission, recovery

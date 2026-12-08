@@ -67,6 +67,7 @@ from graybench.comparison import ComparisonPlan, compare_runs, frozen_public_tas
 from graybench.contracts import (
     BATCH_ADAPTERS,
     BATCH_MODEL_METADATA,
+    GEMINI_BATCH_COUNTS,
     OPENAI_BATCH_PATHS,
     BatchGenerationCondition,
     BatchProtocol,
@@ -367,7 +368,10 @@ def _create_batch(args):
     protocol = BatchProtocol(
         evaluation=setup.protocol,
         generation=BatchGenerationCondition(
-            route=route, model_metadata_policy=BATCH_MODEL_METADATA, **limits
+            route=route,
+            model_metadata_policy=BATCH_MODEL_METADATA,
+            gemini_terminal_count_policy=GEMINI_BATCH_COUNTS if model.adapter == "gemini" else None,
+            **limits,
         ),
     )
     provider = adapter(model.adapter)
@@ -377,9 +381,21 @@ def _create_batch(args):
     }
     context = _creation_context(setup, args.sentinel_plan)
     run_id = uuid4().hex if args.run_id is None else args.run_id
-    roster = build_batch_roster(protocol, requests, run_id=run_id)
     with closing(Ledger(args.ledger)) as ledger:
         journal = BatchJournal(ledger)
+        if (
+            model.adapter == "gemini"
+            and args.run_id is not None
+            and ledger.db.execute(
+                "SELECT 1 FROM batch_registrations WHERE run_id=?", (run_id,)
+            ).fetchone()
+        ):
+            prior = journal._registration(run_id).protocol.generation
+            generation = protocol.generation.model_copy(
+                update={"gemini_terminal_count_policy": prior.gemini_terminal_count_policy}
+            )
+            protocol = protocol.model_copy(update={"generation": generation})
+        roster = build_batch_roster(protocol, requests, run_id=run_id)
         journal.register(
             protocol, roster, requests, control_context=context, peer_run_id=args.peer_run_id
         )

@@ -622,6 +622,7 @@ BATCH_ADAPTERS = {
 DEFAULT_BATCH_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_BATCH_RECEIPT_BYTES = 64 * 1024 * 1024
 BATCH_MODEL_METADATA = "batch-model-metadata-v1"
+GEMINI_BATCH_COUNTS = "gemini-batch-counts-v1"
 
 
 class BatchGenerationCondition(Contract):
@@ -639,11 +640,16 @@ class BatchGenerationCondition(Contract):
     model_metadata_policy: Literal["batch-model-metadata-v1"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    gemini_terminal_count_policy: Literal["gemini-batch-counts-v1"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def provider_input_limit(self) -> "BatchGenerationCondition":
         if self.route == "gemini-inline-v1" and self.max_input_bytes >= 20_000_000:
             raise ValueError("Gemini inline input must be smaller than 20 MB")
+        if self.gemini_terminal_count_policy is not None and self.route != "gemini-inline-v1":
+            raise ValueError("Gemini batch counts require the Gemini inline route")
         return self
 
 
