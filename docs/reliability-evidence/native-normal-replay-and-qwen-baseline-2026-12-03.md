@@ -106,7 +106,7 @@ suite's saved answers enter the analysis. The registration records the two
 source bundles, the image digests and the complete schedule before execution.
 [Full SDK replay registration](artifacts/qwen-full-sdk-replay-registration-2026-12-08.json)
 
-#### Normal reference gate
+#### Normal and Hard reference gates
 
 Qiskit 2.4.2 matched all 286 Normal controls. Qiskit 2.0.0 matched 285.
 The pinned Task 104 canonical solution returned 194 under Qiskit 2.0.0, and
@@ -116,6 +116,14 @@ under Qiskit 2.4.2. Windows verified the two sealed evidence sets. The
 registered gate held the Normal saved-answer comparison before grading. This
 shows an SDK-dependent checker result for Task 104. IBM's evaluation SDK
 remains unresolved. [Normal SDK control receipt](artifacts/qwen-sdk-normal-reference-hold-2026-12-08.json)
+
+Hard had the same control outcome. The canonical Task 104 program passed
+on 2.4.2 and returned 194 on 2.0.0 against the same range. Windows verified
+all 1,144 control observations. Both registered full-suite comparisons
+remain held. A separate runtime diagnostic freezes the 142 tasks per suite
+whose passing and failing controls matched under both images. Its selection
+uses the control outcomes and freezes the saved-answer hashes before replay.
+[Full reference receipt and conditional replay plan](artifacts/qwen-native-full-sdk-control-hold-2026-12-08.json)
 
 ### Same Qwen answers under both judges
 
