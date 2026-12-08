@@ -1907,3 +1907,21 @@ identical unsigned notes linking two requirements to the known finding
 in each suite. The historical Native test continues to measure acceptance
 by the pinned upstream checker. Independent assessment remains pending.
 [Cross-track replay and review packet receipt](artifacts/task9-native-protected-known-finding-2026-12-08.json)
+
+### Consolidated private reviewer handoff
+
+The December 8 handoff combines the current review archive, full reference
+supplement, and the Task 63, Task 9 and eight-family recipe supplements.
+The worklist links all 286 offline cards to 572 verified reference
+checkpoints. Twenty cards have unsigned draft notes covering 96 distinct
+task requirements. Six of the 106 cards with known findings have explicit
+draft links to controls for those findings. Independent assessments remain
+open for all 286 cards.
+
+Linux and Windows verified the component manifests and independently
+reconstructed the same worklist from the sealed evidence. The verifier
+rejected a worklist with an invented assessment even after its manifest
+hash had been recomputed. It verifies the saved evidence locally and
+makes zero model requests.
+[Consolidated handoff receipt](artifacts/consolidated-protected-review-handoff-2026-12-08.json) ·
+[Portable verifier](verify_consolidated_protected_review.py)
