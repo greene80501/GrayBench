@@ -1758,6 +1758,22 @@ The archive is unsigned. The fresh reference supplement will bind both
 sealed control runs to the same packet.
 [Portable current-engine handoff verification](artifacts/portable-protected-review-1d73640-2026-12-08.json)
 
+### V3 QPY review handoff
+
+The packet for `05ebc74` covers all 286 offline task cards and records 16
+service exclusions. It includes separate review targets for the 262 recipe
+cards and 24 structured-value cards, plus smaller Task 2 and Task 82 targets.
+Both Task 82 cards use the V3 QPY file rule. Fourteen fresh controls bind to
+those cards and supply evidence for six public requirements. Linux verified
+the packet, and Windows rebuilt all 13 packet files byte for byte.
+
+We also compared V6 and V7 extraction on the 572 planned reference inputs
+from `1d73640`. The extracted code, public prefix and error were identical
+for every input. The receipt records the exact control rosters. Full-suite
+execution results remain tied to their own frozen checkpoints. The handoff
+is unsigned and records zero independent approvals and zero provider
+requests. [V3 handoff and extraction verification receipt](artifacts/protected-qpy-v3-review-handoff-2026-12-08.json)
+
 ### What crosses the Protected judge boundary
 
 Linux and Windows matched every scheduled task in the `2496e16` packet
