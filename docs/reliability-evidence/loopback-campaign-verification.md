@@ -66,3 +66,16 @@ required. Docker remains a separate qualification requirement.
 
 The [source-bound regression bundle](artifacts/loopback-campaign-2026-10-07/README.md)
 records the full-suite result and all 30 declared case verdicts.
+
+## Python 3.12 consolidated verification
+
+Linux and Windows passed the same 94 test cases at the same source digest.
+The current set includes 38 loopback campaign cases, 17 adapter provenance
+cases, 20 hosted metadata discovery cases, and 19 model discovery cases.
+The loopback cases cover both suites and check that reopening an uncertain
+delivery does not generate another answer. The two compatible-endpoint
+cases verify stable metadata and rejection of a reported template change.
+The run used the pinned dataset cache and made zero external provider
+requests.
+
+[Current source, exact test-set hash, and both log hashes](artifacts/current-adapter-loopback-2026-12-07.json)

@@ -1,23 +1,31 @@
-# Frontier Protected pilot
+# Frontier Protected pilots
 
 GrayBench graded one batch answer per model on six Qiskit HumanEval Normal
-tasks using the Protected evaluator. The task IDs were 0, 1, 2, 20, 66, and
-104. Each submitted request matched the corresponding request in its
-model's registered 143-task run. The registration used the prompts in the
-Protected task contracts with no additional system prompt or tools.
+tasks and six Hard tasks using the Protected evaluator. Both suites used
+task IDs 0, 1, 2, 20, 66, and 104. Each of the 36 submitted requests matched
+the corresponding request in its model's registered 143-task run.
+The prompts came from the public Protected task contracts. The requests
+used no added system prompt or tools.
 
-| Model | Passed | Other judgments | Estimated batch usage |
-| --- | ---: | --- | ---: |
-| GPT-6.2 Astra | 6/6 | 0 | $0.12 |
-| Claude Fable 5.2 | 5/6 | 1 test failure | $0.49 |
-| Gemini 4 Carbon | 4/6 | 2 candidate-format errors | $0.92 |
+| Model | Normal | Hard | Estimated Normal batch cost | Estimated Hard batch cost |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-6.2 Astra | 6/6 | 6/6 | $0.12 | $0.17 |
+| Claude Fable 5.2 | 5/6 | 5/6 | $0.49 | $0.76 |
+| Gemini 4 Carbon | 4/6 | 4/6 | $0.92 | $0.98 |
 
-Each model passed all 12 opening and all 12 closing controls. Provider
-metadata matched before and after each batch. Windows independently
-reproduced every sealed Linux report. These scores describe the six selected
-tasks and are development evidence. The two Gemini candidate-format errors
-were responses that reached the 32,768-token output cap. The usage estimate
-includes reasoning tokens and uses documented batch rates.
+For each model and suite, all 12 opening and all 12 closing controls
+passed. Provider metadata matched before and after each batch. Windows
+independently reproduced all six sealed Linux reports. The scores cover
+the six selected tasks per suite and are development evidence. The cost
+estimates use the providers' batch rates and include reasoning tokens.
+
+Fable had one test failure on Task 104 in each suite. Gemini hit its
+32,768-token output cap with an empty final answer on Tasks 1 and 104 in
+each suite. Those four Gemini answers count as candidate-format errors.
+The six requests that make up each pilot retain the settings frozen for
+the full run.
+
+## Normal verification
 
 The collection script initially stopped before closing controls because it
 checked the wrong field in the successful grading result. The original
@@ -26,8 +34,15 @@ closing controls against the same ledgers and created new sealed bundles
 with the same registrations, provider metadata, and recorded judgments.
 The continuation and independent verification made zero provider requests.
 
-The corresponding six-task Hard registrations passed all 36 opening
-controls before submission. Each of their 18 frozen requests also matched
-its full-cohort request. The receipt captures their pre-submission state.
+[Normal pilot controls, outcomes, usage, and bundle digests](artifacts/frontier-protected-normal-pilot-2026-12-07.json)
 
-[Per-model controls, outcomes, usage, and bundle digests](artifacts/frontier-protected-normal-pilot-2026-12-07.json)
+## Hard verification
+
+The Hard pilot started after the independently verified Normal pilot.
+Each Hard model also passed its own opening controls before dispatch. The
+Hard cycle collected one batch per model, recorded all six verdicts, then
+ran all closing controls and sealed each ledger. Windows verified each
+bundle's file hashes and reproduced the Linux report without making
+provider requests.
+
+[Hard pilot controls, outcomes, usage, and bundle digests](artifacts/frontier-protected-hard-pilot-2026-12-07.json)
