@@ -36,6 +36,19 @@ def test_volatile_load_state_does_not_change_model_identity(model):
     assert first["digest"] != discovery_identity(model, observations(digest="b" * 64))["digest"]
 
 
+def test_ollama_completion_observes_the_server_model_and_template(model):
+    completion_spec = model.model_copy(update={"adapter": "ollama-completion"})
+    completion = adapter("ollama-completion")
+    assert completion.discovery_requests(completion_spec) == Ollama().discovery_requests(model)
+    observed = discovery_identity(completion_spec, observations())
+    assert observed["status"] == "observed"
+    assert observed == discovery_identity(model, observations())
+    assert (
+        observed["digest"]
+        != discovery_identity(completion_spec, observations(digest="b" * 64))["digest"]
+    )
+
+
 def test_ollama_reordered_parameter_keys_preserve_fingerprint(model):
     records = observations()
     show = records[2].value

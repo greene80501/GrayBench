@@ -196,7 +196,7 @@ def discovery_identity(spec, observations, *, legacy_ollama_fingerprint=False):
         }
     if spec.adapter in HOSTED_MODEL_ADAPTERS:
         return hosted_identity(spec, observations)
-    if spec.adapter != "ollama":
+    if spec.adapter not in {"ollama", "ollama-completion"}:
         return {
             "status": "unavailable",
             "reason": "provider-specific identity extraction not implemented",

@@ -271,6 +271,56 @@ def test_ollama_keeps_thinking_out_of_answer():
     assert generation.effective_settings == {}
 
 
+def test_ollama_completion_uses_exact_prompt_bytes_and_supported_controls(model, task):
+    completion = adapter("ollama-completion")
+    spec = model.model_copy(
+        update={
+            "adapter": completion.name,
+            "settings": (
+                Setting(name="num_predict", value=128, support="documented", evidence="fixture"),
+                Setting(name="think", value=False, support="documented", evidence="fixture"),
+            ),
+        }
+    )
+    public = task.model_copy(update={"prompt": task.prompt + "\n  "})
+    request = completion.prepare(spec, public, None)
+    assert request.path == "/api/generate"
+    assert request.body == {
+        "model": spec.model,
+        "prompt": public.prompt,
+        "raw": True,
+        "stream": False,
+        "think": False,
+        "options": {"num_predict": 128},
+    }
+    with pytest.raises(CapabilityError, match="system prompt"):
+        completion.prepare(spec, public, "Add an instruction")
+
+
+def test_ollama_completion_preserves_response_without_thinking():
+    provider = adapter("ollama-completion")
+    response = {
+        "model": "fixture",
+        "done": True,
+        "done_reason": "length",
+        "response": "    return 1\n",
+        "thinking": "reasoning",
+        "prompt_eval_count": 35,
+        "eval_count": 10,
+    }
+    result = provider.parse(response)
+    assert result.text == "    return 1\n"
+    assert result.returned_model == "fixture"
+    assert result.finish_reason == "length"
+    assert result.usage["prompt_eval_count"] == 35
+    assert result.usage["eval_count"] == 10
+    assert result.metadata["thinking"] == "reasoning"
+    assert provider.parse({**response, "response": ""}).text == ""
+    for update in ({"done": False}, {"response": None}):
+        with pytest.raises(ResponseError):
+            provider.parse({**response, **update})
+
+
 def test_transport_does_not_retry_timeout(model, task):
     calls = []
 

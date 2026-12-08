@@ -540,7 +540,7 @@ development score is shown.
 
 ## Campaigns and provenance
 
-Adapters cover Ollama, OpenAI Chat Completions, OpenAI Responses, Gemini,
+Adapters cover Ollama chat and raw completion, OpenAI Chat Completions, OpenAI Responses, Gemini,
 Claude Messages and compatible Chat Completions endpoints. The compatible
 route requires an explicit base URL, exact model ID and endpoint-specific
 evidence for requested settings. It can
@@ -551,6 +551,21 @@ Additional native adapters use the `graybench.adapters` entry-point group.
 An external adapter can freeze its per-model metadata request and provider-reported
 revision using `metadata_identity`. See the
 [external adapter metadata contract](../docs/reliability-evidence/external-adapter-model-metadata.md).
+
+Use `"adapter": "ollama-completion"` for a local text continuation. It
+sends the exact public task text as `prompt` to `/api/generate` with
+`raw: true` and `stream: false`. The model specification supplies any
+explicit decoding controls. This route accepts no separate system prompt.
+GrayBench saves the response text as returned, with a separate record for
+reasoning, finish reason, and usage. It observes the server and model
+through the same Ollama metadata endpoints used for chat.
+[Ollama generate API](https://docs.ollama.com/api/generate)
+
+For a Native Normal literal continuation, select this adapter with
+`--extraction exact_prompt_suffix_v1`. The extraction rule appends the
+returned text to the public prefix. The report freezes the adapter and
+extraction as distinct protocol settings. Ollama chat uses `"adapter": "ollama"`.
+[Raw completion qualification](../docs/reliability-evidence/artifacts/ollama-raw-completion-qualification-2026-12-08.json)
 
 OpenAI Responses uses assistant messages marked `final_answer` when present
 and falls back to unphased assistant messages. A response containing only
