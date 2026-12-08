@@ -100,6 +100,34 @@ digest are unknown. The comparison aligns IDs and verdicts. It cannot
 isolate the effects of changed prompts, checker behavior, or generation.
 [Matched-ID verification receipt](artifacts/historical-qwen-hard-shared-ids-2026-12-07.json)
 
+#### Saved February replies and the earlier public dataset
+
+The original SQLite database matches the SHA-256 published for the
+February snapshot. It retains 302 raw replies and 302 extracted programs
+across the two Hard runs. The runs gave the same verdict on all 151 IDs
+even though only 60 reply pairs and 89 extracted program pairs were byte
+identical. The audit opened the database read-only and left its hash
+unchanged.
+
+The archived entry points match all 151 records in the public Hard revision
+available before both runs. The database lacks a dataset pin, so that
+revision is a plausible historical source. Compared with today's pinned
+revision, 133 of the 143 offline IDs have exactly the same prompt and entry
+point. Only 11 also have byte-identical tests. The test ASTs for 122 of
+those 133 match after removing assertion messages. This structural check
+leaves the behavior of assertion messages unverified. Task 104 changed its
+entry point from `backend_with_lowest_complexity` to
+`backend_with_highest_complexity`.
+[Public Hard revision history](https://huggingface.co/datasets/Qiskit/qiskit_humaneval_hard/commits/main) ·
+[Archive and revision receipt](artifacts/february-qwen-archive-and-dataset-2026-12-08.json)
+
+Across 284 reply slots with a matching entry point, today's chat v7
+extractor produced the same program AST as the archived extractor in
+279 slots. Two ASTs changed. In two slots neither program compiled. In
+one slot only the archived program compiled. These are static comparisons
+of saved answers. Sandbox verdicts under either public revision remain
+unverified.
+
 ## Protected Qwen pilot after the judge fixes
 
 The same pinned Q4_K_M model returned seven answers per suite using the local
