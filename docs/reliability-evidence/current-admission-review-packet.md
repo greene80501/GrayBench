@@ -1480,3 +1480,22 @@ controls. The archived controls and prior signed-review targets retain
 their original source identities. Task 62's sandbox qualification
 remains pending.
 [Current unsigned review receipt](artifacts/task62-current-unsigned-review-packet-2026-12-07.json)
+
+### Reference checks for the current judge
+
+The current plans register 572 authored controls, with one expected
+pass and one expected fail for every offline task in Normal and Hard.
+Both reference ledgers start with zero model attempts. The reference
+run waits for the Task 62 calibration to complete under the exact
+new judge identities.
+
+The legacy Task 62 sandbox reproduced the output-cap failure with an
+authored reference. It reached 1 MiB after 770 case receipts and returned
+zero case verdicts. The expanded-budget calibration is still pending.
+
+The queued Qwen Normal replay matches the current Normal reference
+judge, preserves the previous replay plan's 143 request envelopes, and
+matches the path, body, and public headers of all 105 retained attempts.
+It will verify the full archive and run only after the Normal reference
+checks pass.
+[Current reference and replay registration](artifacts/fff1c33-protected-reference-and-qwen-replay-registration-2026-12-08.json)
