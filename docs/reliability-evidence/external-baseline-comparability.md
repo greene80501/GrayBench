@@ -558,12 +558,25 @@ code. The generation and repair conditions also differ from GrayBench's
 one-answer runs. The replay and parser audit made zero provider requests.
 [Paired replay receipt](artifacts/mellea-native-replay-and-published-metric-alignment-2026-12-08.json) · [Mellea's archived parser](https://github.com/ajbozarth/toolbox/blob/6889c1517c7cb1ebb1b8dafe6c34d8287648e45e/mellea/qiskit_code_validation/benchmarking/check_analysis.py#L30)
 
-A separate follow-up freezes the author's extraction rule across all 488
-answers and reuses the exact Native judge and task roster. Windows verified
-all derived answer bytes against the original archive and the published
-rule. The registered comparison measures how applying that rule before
-the frozen evaluator affects the verdicts.
-[Follow-up plan digests](artifacts/mellea-native-replay-and-published-metric-alignment-2026-12-08.json)
+The follow-up applied Mellea's first-fence extraction uniformly to all
+488 saved answers before passing them to the same Native judge. Windows
+independently verified the derived bytes and Linux's sealed verdicts. All
+122 positive references passed before and after the follow-up.
+
+| Archive | Passes with frozen Native extraction | Passes after Mellea extraction | Held verdicts after Mellea extraction |
+| --- | ---: | ---: | ---: |
+| Migration-lint baseline | 44 | 90 | 10 |
+| Functional feedback | 70 | 133 | 2 |
+
+Every changed verdict came from an answer whose bytes changed under
+Mellea's rule. All 120 byte-identical answers kept their verdicts. On
+the functional archive, the source and replay both passed 114 answers.
+The replay passed 19 additional answers whose source flags were false
+and recorded candidate errors for 16 whose source flags were true. Two
+more judgments remained held. The similar pass totals conceal different
+judgments on individual answers. Both pass fractions remain withheld
+under the frozen exception policy. The replay made zero provider requests.
+[Verified first-fence replay](artifacts/mellea-first-fence-native-verdicts-2026-12-08.json)
 
 Mellea's October experiment uses **GPT-OSS-120B on 151 Hard tasks**.
 The first answer passed both the functional tests and LintQ on

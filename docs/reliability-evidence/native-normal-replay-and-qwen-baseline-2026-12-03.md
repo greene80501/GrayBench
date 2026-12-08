@@ -125,8 +125,7 @@ Across 284 reply slots with a matching entry point, today's chat v7
 extractor produced the same program AST as the archived extractor in
 279 slots. Two ASTs changed. In two slots neither program compiled. In
 one slot only the archived program compiled. These are static comparisons
-of saved answers. Sandbox verdicts under either public revision remain
-unverified.
+of saved answers. The paired replay evaluates their effect on verdicts.
 
 The frozen sandbox replay uses one pinned Native evaluator for both checker
 revisions. Each checker receives either the extracted program archived in
@@ -156,8 +155,34 @@ execution stage and was recorded as a candidate error under both rules.
 With the candidate program held fixed, the current checker changed both
 Task 9 answers from pass to fail. Both February runs had produced the
 same program, and it lacked the barrier required by the current checker.
-The pilot used a deliberately selected subset. The full replay is
-in progress. [Independently verified paired pilot](artifacts/february-qwen-verified-paired-pilot-2026-12-08.json)
+The pilot used a deliberately selected subset.
+[Independently verified paired pilot](artifacts/february-qwen-verified-paired-pilot-2026-12-08.json)
+
+#### Full paired sandbox replay
+
+Linux executed the four frozen conditions on the saved answers, and Windows
+independently verified **1,100 candidate judgments**. For each extraction
+rule, the cross-revision comparison included 266 saved answer slots from
+133 exact prompt and entry-point matches. Both extraction rules produced
+identical verdict categories within each checker revision. One answer per
+revision reached a different execution stage and remained a candidate error.
+
+Changing the checker with the Python program held fixed changed four
+verdicts under each extraction rule. Both Task 9 answers changed from
+pass to fail because the new checker requires a barrier. Both Task 71
+answers changed from fail to pass after the required circuit width changed
+from three qubits to two. The four changes cancel in the aggregate.
+
+The historical Task 104 positive control failed at the opening gate.
+The earlier checker requires a complexity of 194. In the pinned
+Qiskit 2.4.2 image, the unchanged public reference returned 189 in three
+successive executions. A diagnostic that substituted only Qiskit 2.3.0
+returned 187 in three executions, with Python, NumPy, and Qiskit IBM Runtime
+held fixed. The original February run records Qiskit 2.3.0, but its full
+dependency set is unresolved. Both diagnostic conditions therefore leave
+Task 104 and the full historical replay score held. No provider requests
+were made.
+[Full replay and Task 104 diagnostic](artifacts/february-qwen-full-paired-replay-2026-12-08.json) · [Qiskit 2.3.0 wheel](https://pypi.org/project/qiskit/2.3.0/#files)
 
 ## Protected Qwen pilot after the judge fixes
 
