@@ -1417,3 +1417,17 @@ Linux and Windows independently verified the same 13-file private
 review packet. The packet binds the unchanged public task text, revised
 judge, and new control log. It remains unsigned development evidence.
 [Task 131 review receipt](artifacts/protected-task131-review-transition-2026-12-07.json)
+
+### Required-return review update
+
+The latest private review packet preserves all 286 public task contracts
+and binds the revised conditions for Tasks 31, 47, and 63 in both suites.
+It includes fresh controls for those six cards and both Task 131 cards.
+Linux reproduced all 26 expected verdicts. Ten valid answers passed,
+eight incorrect answers failed the checks, and eight unexpected exceptions
+received candidate-error verdicts. Windows independently rebuilt and
+verified the same 13 packet files.
+
+The packet remains available for independent review. Its hash and the
+targeted control summary are public.
+[Required-return review receipt](artifacts/protected-required-return-review-packet-2026-12-07.json)

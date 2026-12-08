@@ -218,6 +218,11 @@ under the pinned upstream tests. The original Protected run retains its
 recorded verdicts and closing checks.
 [Full Protected Hard replay receipt](artifacts/qwen-protected-hard-saved-replay-2026-12-07.json)
 
+The private review archive includes the 143-answer SQLite checkpoint,
+the frozen replay plan, verdicts, and verification instructions. A fresh
+Windows extraction reproduced the verdict report. The public receipt
+records the archive and manifest hashes.
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline

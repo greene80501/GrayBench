@@ -4,6 +4,20 @@
   "execution_host": "Linux",
   "extraction": "unique_entrypoint_fence_v6",
   "model_label": "graybench-qwen25-14b-qiskit:q4_k_m-6448d4f",
+  "private_review_archive": {
+    "bytes": 18257694,
+    "candidate_executions": 0,
+    "engine_source_digest": "dfa041f136e6f841500fb2fdda841a1df03b46ff76d8d841d3a27a74845431b4",
+    "file": "qwen-protected-hard-replay-review-2026-12-07.zip",
+    "judged_samples": 143,
+    "manifest_sha256": "5495e7cb416ac2833336cda80d4b54ea78e1b46f7e146f4604917ddeb518431a",
+    "passes": 22,
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "sha256": "eb61a22ce917db8094fda352d49c6c77fa1e642d8207ab81154f4412822efea2",
+    "state": "verified_from_fresh_extraction",
+    "tested_checkout": "a5e48fb1f64d230ae52e1fedc1da9175e4633c83"
+  },
   "provider_requests": 0,
   "report": {
     "evidence_chain_head": "4f2de5af66b542c47be2d07930c61cdf23ad9ca0630a138262144aaae09c788e",
