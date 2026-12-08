@@ -86,6 +86,21 @@ passed 122 tasks, Fable alone passed nine, and neither passed 12.
 The Normal task-to-prompt digest map has SHA-256
 `3cb935a9279fe12dcf8c840ff567354972338c5a61d0a60423c49d41b6c16b28`.
 
+## Gemini 4 Carbon Normal pilot
+
+The six-task pilot passed all 12 opening controls. Its closing controls
+rejected the known-correct answer for Task 66. The full 143-task roster
+passed 286 opening checks, but the pilot failure withheld authorization to
+submit the full batch. The registered full-run ledger has zero batch job
+steps, creation captures, or model answers.
+
+Task 66 checks sampled counts. A correct W state has an ideal rejection
+probability of about 0.78% under the Native assertion's count bounds.
+The failure occurred on a reference answer, so it cannot be attributed to
+Gemini. The original checker and both gate outcomes are retained.
+[Gate receipt](artifacts/frontier-native-carbon-normal-pilot-gate-2026-12-07.json) ·
+[Task 66 probability calculation](task66-sampling-diagnostic.md#exact-conditional-false-rejection-probability)
+
 ## Gemini 4 Carbon Hard saved-answer replay
 
 Google completed the original Hard batch with all 143 answers under

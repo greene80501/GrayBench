@@ -11,7 +11,7 @@ prompt, model revision, decoding settings, extractor, and evaluator.
 | --- | ---: | ---: | --- |
 | GPT‑6.2 Astra | 122/143 (85.31%) | 101/143 (70.63%) | [Frontier batches](reliability-evidence/frontier-native-batch-2026-12-07.md#gpt-62-astra-normal) |
 | Claude Fable 5.2 | 131/143 (91.61%) | 111/143 (77.62%) | [Frontier batches](reliability-evidence/frontier-native-batch-2026-12-07.md#claude-fable-52) |
-| Gemini 4 Carbon | Full run held at preflight | 97/143 (67.83%), saved-answer replay | [Recovery and finish reasons](reliability-evidence/frontier-native-batch-2026-12-07.md#gemini-4-carbon-hard-saved-answer-replay) |
+| Gemini 4 Carbon | [Held after pilot control failure](reliability-evidence/frontier-native-batch-2026-12-07.md#gemini-4-carbon-normal-pilot) | 97/143 (67.83%), saved-answer replay | [Recovery and finish reasons](reliability-evidence/frontier-native-batch-2026-12-07.md#gemini-4-carbon-hard-saved-answer-replay) |
 | GPT‑4o mini, 2024-07-18 | Separate saved-answer investigation | 45/429 (10.49%) | [Hard paired run](#native-hard-paired-development-results) · [Normal archive](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#saved-native-normal-answers) |
 | Gemini 3.8 Flash | Separate saved-answer investigation | 282/429 (65.73%) | [Hard paired run](#native-hard-paired-development-results) · [Normal archive](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#saved-native-normal-answers) |
 | IBM Qwen2.5-Coder-14B-Qiskit Q4_K_M | 59/143 (41.26%) | 35/143 (24.48%) | [Pinned local checkpoint and IBM comparison](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#ibm-qwen25-coder-14b-qiskit-q4_k_m) |
