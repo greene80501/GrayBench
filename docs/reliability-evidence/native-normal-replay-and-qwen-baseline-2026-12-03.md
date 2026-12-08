@@ -35,6 +35,11 @@ responses and 108/135 Gemini responses on the shared saved slots,
 covering 45 tasks. Gemini's 294 unreturned slots leave the full-roster
 paired score unavailable.
 
+The per-slot record identifies the task, replicate, archived outcome, and
+failure stage under each extraction rule for every planned response. It
+also records the matching Linux and Windows verification identifiers.
+[Per-answer replay record](artifacts/native-normal-saved-answer-stages-2026-12-07.json)
+
 ## IBM Qwen2.5-Coder-14B-Qiskit Q4_K_M
 
 Ollama 0.40.19 served the GGUF at release revision
