@@ -1544,12 +1544,26 @@ requests. The archive is intended for controlled review because it
 contains the reference controls and private judge material.
 [Portable archive verification](artifacts/protected-normal-portable-review-fff1c33-2026-12-08.json)
 
-### Windows regression for the current engine
+### Cross-platform regression for the Protected review checkpoint
 
-The exact `fff1c33` archive passed **4,081 tests** and skipped **441** on
-Windows with Python 3.12.14 and OpenSSL 3.5.7. The checkout verified 1,810
-tracked repository files, including 475 engine files, against their
-Git identities. An independent verifier matched the JUnit and log digests
-and the terminal counts. The receipt records the skip reasons. The Linux
-run with the pinned sandbox images is a separate qualification.
-[Windows exact-source receipt](artifacts/windows-exact-source-regression-fff1c33-2026-12-08.json)
+The exact `fff1c33` archive verified all 1,810 tracked repository files,
+including 475 engine files, against Git. Both hosts ran Python 3.12.14,
+passed seven fixture checks each, and collected 4,522 regression cases
+each. Linux used the pinned evaluator and parser images. Windows ran
+without Docker integration.
+
+| Host | Passed | Skipped | Expected failures | Unexpected failures or errors |
+| --- | ---: | ---: | ---: | ---: |
+| Linux | 4,497 | 19 | 6 | 0 |
+| Windows | 4,081 | 441 | 0 | 0 |
+
+A second check matched the log and JUnit digests and paired 4,520 cases by
+exact JUnit identity. Linux passed 418 cases Windows skipped. Windows
+passed two extended-length path checks specific to Windows. Both hosts
+passed two additional NumPy cases whose parameter IDs differ by platform.
+The six expected Linux failures cover unresolved candidate-output
+integrity checks. This regression records the tested coverage at
+`fff1c33`. The newer Native namespace-policy checkpoint `934c9aa` has
+its own full qualification run. No model provider requests were made.
+[Cross-platform receipt](artifacts/fff1c33-exact-cross-platform-regression-2026-12-08.json) ·
+[Windows skip reasons](artifacts/windows-exact-source-regression-fff1c33-2026-12-08.json)
