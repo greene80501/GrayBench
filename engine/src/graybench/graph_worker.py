@@ -12,6 +12,7 @@ from graybench.graph_limits import validate_transport
 from graybench.graph_rpc import (
     MATPLOTLIB_FIGURE,
     QISKIT_COUPLING_MAP,
+    RETURN_OR_VALUE_ERROR,
     RETURN_REQUIRED,
     check_call_return,
     exception_name,
@@ -141,13 +142,22 @@ def main():
                     if request["discard_result"]:
                         result = None
                 except BaseException as exc:
-                    if exception_policy == RETURN_REQUIRED and isinstance(exc, Exception):
+                    if exception_policy == RETURN_OR_VALUE_ERROR and issubclass(
+                        type(exc), ValueError
+                    ):
+                        # The oracle observes only whether ValueError was raised.
+                        raised, raised_args = "ValueError", ()
+                    elif exception_policy in (
+                        RETURN_REQUIRED,
+                        RETURN_OR_VALUE_ERROR,
+                    ) and isinstance(exc, Exception):
                         raise RuntimeError(
                             "Candidate call raised before returning a value"
                         ) from None
-                    phase = "encoding"
-                    raised = exception_name(exc)
-                    raised_args = exc.args
+                    else:
+                        phase = "encoding"
+                        raised = exception_name(exc)
+                        raised_args = exc.args
                 if return_policy is not None and raised is None and not request["discard_result"]:
                     phase = "return_contract"
                     check_call_return(result, return_policy, expected_type=expected_type)

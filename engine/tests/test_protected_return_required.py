@@ -269,6 +269,53 @@ def test_mixed_return_policy_refuses_unreviewed_recipes():
         )
 
 
+@pytest.mark.skipif(not CACHE or not RUNTIME_IMAGE, reason="Pinned image and dataset required")
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+def test_backend_info_preserves_expected_value_error_and_grades_unexpected_exceptions(suite, model):
+    cache = Path(CACHE)
+    source = load_suite(suite, cache)[131]
+    defaults = Path(__file__).parents[1] / "examples/qhe-protected-development-conditions.json"
+    current = TASK_CONDITIONS.validate_json(defaults.read_bytes())[task_key(source)]
+    assert current.recipe == "qhe131-fake-backend-info-graph-v2"
+    old, new = (
+        build_setup(
+            "backend-info-exception-contract",
+            model,
+            (source,),
+            RUNTIME_IMAGE,
+            extraction="raw_or_single_python_fence_v1",
+            task_conditions={task_key(source): condition},
+        )
+        for condition in (RecipeCondition(recipe="qhe131-fake-backend-info-graph-v1"), current)
+    )
+    (old_task,) = old.tasks(cache)
+    (new_task,) = new.tasks(cache)
+    assert old_task.revised == new_task.revised
+    assert old.protocol.request_digests == new.protocol.request_digests
+    assert old.protocol.judge_digest != new.protocol.judge_digest
+
+    header = "" if suite == "normal" else "def backend_info(backend_name):\n"
+    incorrect = header + "    raise AttributeError('candidate lookup error')\n"
+    assert old.judge().evaluate(old_task, incorrect).outcome == "unsupported"
+    judge = new.judge()
+    assert judge.evaluate(new_task, incorrect).outcome == "candidate_error"
+    assert judge.evaluate(new_task, header + "    return object()\n").outcome == "unsupported"
+
+    reference = new_task.revised.canonical_solution
+    assert judge.evaluate(new_task, reference).outcome == "pass"
+    chained_subclass = reference.replace(
+        "    raise ValueError(backend_name)",
+        "    class UnknownBackend(ValueError):\n"
+        "        pass\n"
+        "    raise UnknownBackend(backend_name) from LookupError(backend_name)",
+    )
+    assert chained_subclass != reference
+    assert judge.evaluate(new_task, chained_subclass).outcome == "pass"
+    wrong_exception = reference.replace("raise ValueError(backend_name)", "raise LookupError")
+    assert wrong_exception != reference
+    assert judge.evaluate(new_task, wrong_exception).outcome == "candidate_error"
+
+
 def test_ranking_return_contract_refuses_the_wrong_recipe():
     with pytest.raises(ValidationError, match="does not support the graph return contract"):
         RecipeCondition(

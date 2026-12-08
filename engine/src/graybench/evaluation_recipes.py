@@ -171,6 +171,7 @@ EvaluationRecipe = Literal[
     "qhe115-target-placements-graph-v1",
     "qhe124-cairo-noise-channels-graph-v1",
     "qhe131-fake-backend-info-graph-v1",
+    "qhe131-fake-backend-info-graph-v2",
     "qhe135-readout-probabilities-graph-v1",
     "qhe28-bell-basis-histogram-graph-v1",
     "qhe29-athens-layout-figure-graph-v1",

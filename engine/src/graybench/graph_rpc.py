@@ -5,6 +5,7 @@ from typing import Literal
 from graybench.circuit_wire import WireError, fields
 
 RETURN_REQUIRED = "return-required-v1"
+RETURN_OR_VALUE_ERROR = "return-or-value-error-v1"
 BACKEND_RANKING_NAME = "backend-ranking-name-v1"
 BACKEND_RANKING_COST = "backend-ranking-cost-v1"
 MATPLOTLIB_FIGURE = "matplotlib-figure-v1"
@@ -38,8 +39,12 @@ EXCEPTIONS = {
 
 
 def validate_call_exception_policy(policy, *, protocol, batch_mode):
-    if policy is not None and (policy != RETURN_REQUIRED or protocol != 4 or batch_mode != "none"):
-        raise ValueError("A required return needs graph protocol 4 and individual calls")
+    if policy is not None and (
+        policy not in (RETURN_REQUIRED, RETURN_OR_VALUE_ERROR)
+        or protocol != 4
+        or batch_mode != "none"
+    ):
+        raise ValueError("Invalid graph exception policy or call mode")
 
 
 class GraphReturnContractError(ValueError):

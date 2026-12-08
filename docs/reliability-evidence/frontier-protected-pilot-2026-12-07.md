@@ -46,3 +46,23 @@ bundle's file hashes and reproduced the Linux report without making
 provider requests.
 
 [Hard pilot controls, outcomes, usage, and bundle digests](artifacts/frontier-protected-hard-pilot-2026-12-07.json)
+
+## Astra full Normal batch and Task 131 replay
+
+All 143 answers were captured after the 286 opening controls passed. The
+original Protected run stopped after 127 judgments at Task 131. Its sealed
+report has no suite score.
+
+The saved answer raised an `AttributeError` on the first valid backend name in
+the pinned sandbox. The original graph worker could not encode the exception.
+The revised recipe retains the task's requirement to return backend information
+for valid names and raise `ValueError` for unknown names. It reports unexpected
+candidate exceptions as execution errors. Returned values still use the same
+graph limits and checks.
+
+Replaying the exact Task 131 answer changed the verdict from unsupported to
+candidate error with identical completion, extracted code, and public task
+digests. The replay plan verified the path, request body, and public headers
+for all 143 archived requests. It retains the original ledger and requires
+zero model calls.
+[Task 131 replay receipt](artifacts/frontier-protected-astra-task131-replay-2026-12-07.json)
