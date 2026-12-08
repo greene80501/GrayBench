@@ -1938,3 +1938,24 @@ both known-finding links to the current private value case and keeps the
 base inventory and coverage hashes fixed.
 [Task 2 coverage and outcome details](protected-task2-value-development.md#review-controls-on-the-current-protected-judge) ·
 [Supplement receipt](artifacts/protected-task2-current-value-review-2026-12-08.json)
+
+### Current structured-value replay
+
+The frozen replay covers 234 authored controls across 20 offline value
+cards. Windows independently rebuilt the complete Linux plan with the
+same bytes. The plan binds the earlier and current public records,
+private case rosters, extracted programs, and exact current judge
+identities. All retained results are judged again on the current source.
+
+The first three groups matched all 152 expected outcomes across 14 cards.
+They cover Tasks 136, 137, 138, 140, 142, 143 and 144 in both suites. The
+review supplement also incorporates the 18 independently verified Bell
+controls, for 170 controls and 68 unsigned requirement links on 16 cards.
+Windows reproduced the three sealed group receipts and every note byte.
+The replay and verification used zero model requests.
+
+The registered replay still has 82 controls across Tasks 20, 116 and 139.
+These groups have larger private call rosters and their individual
+outcomes remain attached to the same preregistration. Independent
+assessments remain open.
+[Structured-value replay and review supplement receipt](artifacts/current-value-review-16-cards-2026-12-08.json)
