@@ -1858,3 +1858,14 @@ establish observed answer correctness for this explicit Task 2 contract.
 They leave independent review and the remaining result-channel work open.
 [Current Task 2 qualification](artifacts/protected-task2-value-boundary-2026-12-08.json) ·
 [Earlier object recipe](task2-statevector-revision.md)
+
+### Current Task 63 BB84 review evidence
+
+The Protected Task 63 supplement uses the supplied receiver bases and the
+current Normal and Hard judges. The replay matched all 16 expected
+outcomes, including rejection of the archived constant answer in both
+suites. The target and unsigned notes bind six public requirement links
+and the relevant finding in each suite. Linux and Windows reproduced the
+same notes. Independent assessments are still pending.
+[Task 63 controls and review scope](task63-explicit-bases-revision.md#current-protected-review-supplement) ·
+[Supplement receipt](artifacts/protected-task63-current-review-2026-12-08.json)
