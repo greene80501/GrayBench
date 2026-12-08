@@ -163,6 +163,20 @@ These results use the Protected task contracts and the seven-task pilot
 roster. The earlier full Native scores remain in the table above.
 [Protected pilot verification receipt](artifacts/qwen-protected-requalified-pilots-2026-12-07.json)
 
+### Protected Normal stopped at the Task 62 output limit
+
+The continuation saved 105 of the 143 Qwen replies under the frozen
+Protected Normal setup. Task 62 reached the cumulative 1 MiB candidate
+output capture limit on its 1,206th case and recorded an infrastructure
+error. The response and the interrupted judgment remain in the verified
+ledger, which has an unresolved score.
+
+A new local continuation starts from a byte-verified copy of all 105
+saved answers and queues only the 38 missing generations. It uses the
+same frozen requests and preserves the Task 62 verdict. A replay with
+the revised Task 62 limit will have separate judge evidence.
+[Capture stop and continuation receipt](artifacts/qwen-protected-normal-task62-capture-stop-2026-12-08.json)
+
 ## Legacy CLI extraction comparison
 
 The former Native CLI default used `raw_or_single_python_fence_v1`. A
