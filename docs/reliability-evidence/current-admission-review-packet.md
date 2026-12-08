@@ -1437,6 +1437,10 @@ verified the same 13 packet files.
 
 The packet remains available for independent review. Its hash and the
 targeted control summary are public.
+Linux and Windows also rebuilt the same 24-card signed-review target
+from the current bundle and private oracle roster. With zero supplied
+signatures, the admission verifier rejected the assessment on both hosts.
+The development packet remains available for independent review.
 [Required-return review receipt](artifacts/protected-required-return-review-packet-2026-12-07.json)
 
 ### Prompt rendering on the required-return revision
