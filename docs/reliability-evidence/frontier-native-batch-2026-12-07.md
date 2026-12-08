@@ -103,6 +103,23 @@ passed 122 tasks, Fable alone passed nine, and neither passed 12.
 The Normal task-to-prompt digest map has SHA-256
 `3cb935a9279fe12dcf8c840ff567354972338c5a61d0a60423c49d41b6c16b28`.
 
+## Installed-wheel response audit
+
+Linux and Windows independently installed the same wheel built from the
+complete `df39cd5` source archive. Using Python 3.12.14, both ran
+`response-audit` on the four sealed Astra and Fable Native batches and
+produced matching reports. The verification checked all 572 scheduled
+answers against the previously verified generation and judgment identities.
+
+All 572 responses recorded ordinary stops and nonempty final text.
+Three Fable Hard responses stopped at extraction. The other 569 reached
+the recorded test phase. The Astra records contain a provider-reported
+reasoning-token count for all 286 responses. The Fable records leave
+that count unknown. The original scores and per-answer outcomes were
+verified against the archived result plans. No model calls or candidate
+executions were needed for this audit.
+[Installed wheel and batch audit receipt](artifacts/installed-wheel-frontier-response-audit-df39cd5-2026-12-08.json)
+
 ## Gemini 4 Carbon Normal pilot
 
 The six-task pilot passed all 12 opening controls. Its closing controls

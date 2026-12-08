@@ -896,6 +896,13 @@ hosted replies recorded ordinary stops. The report identified two
 extraction rejections and 101 candidate-loading errors among them.
 [Portable replay evidence](../docs/reliability-evidence/artifacts/response-audit-2026-12-01/portable-replay.json)
 
+A clean installation of the current wheel also reproduced the response
+audit for all 572 saved Astra and Fable responses across both Native
+suites. The report reconciled all verdicts with the prior replay plans
+and identified three Fable Hard extraction rejections among responses
+with nonempty final text.
+[Installed-wheel response audit](../docs/reliability-evidence/artifacts/installed-wheel-frontier-response-audit-df39cd5-2026-12-08.json)
+
 Use `baseline-audit BASELINE.json SETUP.json CACHE AUDIT.json` to check
 published conditions against a frozen plan. It records matching fields,
 differences and unknowns without requiring Docker or an API key. For a baseline
