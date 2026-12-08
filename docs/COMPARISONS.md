@@ -20,6 +20,16 @@ The pinned Qwen checkpoint also passed 1/7 tasks in each Protected pilot.
 Those pilots use the Protected public contracts and their own evaluator.
 [Protected pilot controls](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#protected-qwen-pilot-after-the-judge-fixes)
 
+## Protected frontier registration
+
+Gemini 4 Carbon, GPT-6.2 Astra, and Claude Fable 5.2 have local registrations
+on the same 143 Protected public tasks per suite. The six registrations
+freeze one answer per task, a common evaluator and extractor, and batch
+shards of 48, 48, and 47. The Carbon-Astra comparison is committed before
+dispatch. Windows reproduced all six request rosters and both pair plans.
+The registration record predates opening reference checks and provider
+submission. [Protected registration evidence](reliability-evidence/artifacts/frontier-protected-frozen-registrations-2026-12-07.json)
+
 ## Reproductions and published references
 
 | Model and comparison population | Published Normal / Hard | GrayBench Normal / Hard | Evidence |

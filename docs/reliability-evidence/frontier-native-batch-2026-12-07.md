@@ -67,6 +67,11 @@ matched the frozen setup for all 286 requests.
 [Hard receipt](artifacts/frontier-native-fable-hard-2026-12-07.json) ·
 [Anthropic model documentation](https://platform.claude.com/docs/en/models/fable-5-2/migration-guide)
 
+Fresh sandbox execution repeated all 143 verdicts in each suite. Windows
+independently verified both replays from the sealed answers and frozen
+evaluator. Both replays used zero provider requests.
+[Fresh execution receipt](artifacts/frontier-native-fable-fresh-execution-2026-12-07.json)
+
 Three Hard responses contained two Python blocks defining the required
 entry point. The frozen extractor rejected each as ambiguous. Running the
 two blocks from each response individually yielded one pass and one failure

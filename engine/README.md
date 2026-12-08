@@ -106,9 +106,9 @@ Run from this directory:
 
 ```sh
 uv sync --locked --extra dataset --extra qiskit
-uv run graybench doctor
-uv run --locked --extra dataset --extra qiskit graybench inventory ../data/datasets --download
-uv run graybench --help
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli doctor
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli inventory ../data/datasets --download
+uv run --locked --extra dataset --extra qiskit python -m graybench.cli --help
 ```
 
 `inventory` imports the pinned 151 normal and 151 hard records and emits review
@@ -141,7 +141,7 @@ suite=${GRAYBENCH_SUITE:-normal}
 task_key="$suite/qiskitHumanEval/0"
 
 gb() {
-  uv run --locked --extra dataset --extra qiskit graybench "$@"
+  uv run --locked --extra dataset --extra qiskit python -m graybench.cli "$@"
 }
 
 gb native-plan examples/ollama-qwen3-8b.json "$cache" "$run_dir/setup.json" \
