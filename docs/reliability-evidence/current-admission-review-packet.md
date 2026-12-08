@@ -1624,3 +1624,18 @@ historical controls with their original provenance, and the current
 reference run is registered separately. The packet build made zero
 provider requests and executed zero candidates.
 [Packet and archive verification](artifacts/protected-review-packet-2274dff-2026-12-08.json)
+
+### Protected packet for the host-managed cleanup checkpoint
+
+The private packet at `2496e16` binds the exact Normal and Hard setups and
+sentinel plans for the registered reference qualification. It preserves all
+286 public task contracts, task conditions, and 16 external-service exclusions
+from the `2274dff` packet. The judge identity changed for all 286 offline
+tasks, so the new packet carries its own review target.
+
+Linux and Windows rebuilt all 12 packet files byte for byte and verified
+the same registered setup and sentinel digests. The packet retains historical
+control evidence. The current-run control results are recorded separately, and
+the packet has zero signed approvals. Building and checking it made zero model
+requests and executed zero candidates.
+[Packet verification and registered run bindings](artifacts/protected-review-packet-2496e16-2026-12-08.json)
