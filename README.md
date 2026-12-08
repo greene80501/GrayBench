@@ -21,13 +21,17 @@ same task text. [Paired request audit](docs/reliability-evidence/paired-comparis
 
 In the December 2 qualification, both tracks matched a passing and a failing
 authored control for every offline Normal and Hard task. Linux executed the
-preflight, and Linux and Windows verified the sealed results. The current
-Protected review handoff binds all 286 offline task contracts and records
-the completed Task 62 sandbox calibration for each suite.
+preflight, and Linux and Windows verified the sealed results.
+
+The December 8 Protected review handoff binds all 286 offline task contracts.
+It includes 14 controls for the updated QPY file judge. Windows reproduced
+the 13 packet files from the archive. The Task 62 sandbox calibration has
+its own receipt.
 Independent review and validation on an independently authored holdout
 remain open.
 [December 2 qualification](docs/reliability-evidence/current-admission-review-packet.md#current-protected-preflight) ·
-[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#task-62-output-limit-review-target) ·
+[Protected review handoff](docs/reliability-evidence/current-admission-review-packet.md#v3-qpy-review-handoff) ·
+[Task 62 calibration](docs/reliability-evidence/current-admission-review-packet.md#task-62-output-limit-review-target) ·
 [Reliability plan](docs/RELIABILITY_PLAN.md)
 
 [Development results and published comparisons](docs/COMPARISONS.md)
