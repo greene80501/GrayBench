@@ -1422,8 +1422,15 @@ The complete 4,502-case regression at `2536bbb` reported the same two
 failures on Linux and Windows. Both route tests expected the older Task 131
 recipe. Commit `2ead6da` updated the test fixture to the active recipe.
 On the corrected `b9ade5e` snapshot, all 52 backend-profile tests
-passed on each host. The complete corrected regression remains pending.
-[Regression transition receipt](artifacts/task131-backend-profile-regression-transition-2026-12-07.json)
+passed on each host. The full Windows run finished with **4,077 passes,
+443 skips, and zero failures**. It passed both Normal and Hard route tests
+that failed before the fixture update. A separate local OpenSSL rerun
+passed both timestamp tests that had been skipped for a missing executable.
+The original run counts and skips remain intact. The complete Linux
+requalification is still pending. The later Task 62 budget change has
+separate focused checks.
+[Regression transition receipt](artifacts/task131-backend-profile-regression-transition-2026-12-07.json) ·
+[Completed Windows baseline](artifacts/corrected-b9ade5e-windows-regression-2026-12-07.json)
 
 ### Required-return review update
 
