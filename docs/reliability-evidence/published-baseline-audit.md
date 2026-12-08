@@ -323,6 +323,33 @@ common runtime. At registration it made zero model calls and recorded
 zero sandbox results.
 [Frozen paired plan and source hashes](artifacts/vibecoding-published-task-alignment-2026-12-08.json)
 
+### Completed paired replay
+
+Linux ran both checker revisions on each of the 254 archived answers.
+All 24 opening and closing controls matched. Windows rebuilt the frozen
+plan and verified every result chain and the aggregate from the Linux
+run. Each row uses the same 127 prompt-and-entry-point-matched tasks
+throughout.
+
+| Model | Published labels | Study checker in GrayBench | Pinned checker in GrayBench |
+| --- | ---: | ---: | ---: |
+| Claude Opus 4.6 | 87/127 (68.50%) | 92/127 (72.44%) | 93/127 (73.23%) |
+| Gemini 3 Flash Preview | 86/127 (67.72%) | 90/127 (70.87%) | 91/127 (71.65%) |
+
+Changing the checker flipped the pass status of two answers out of 254.
+Both were Task 71, where the study checker requires a three-qubit circuit
+and the pinned checker requires two qubits. Both archived answers passed
+the two-qubit check. Opus Task 110 changed from a failure to a timeout
+and remained a non-pass. All 22 pairs with byte-identical checkers agreed.
+
+With the study checker held fixed, Opus gained five passes relative to
+the historical labels. Gemini gained five and lost one. Most of the net
+pass-count gap was therefore already present before switching checker
+revisions. The archived records leave the historical execution
+environment unresolved, so the replay cannot assign that gap to a
+single cause. It used zero model requests.
+[Verified paired replay and exact transition counts](artifacts/vibecoding-paired-checker-replay-2026-12-08.json)
+
 ## Quantum Leap Hard dependency check
 
 On the 11 offline Hard tasks with matching prompt text after whitespace

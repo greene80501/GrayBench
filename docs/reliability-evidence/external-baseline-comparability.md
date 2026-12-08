@@ -632,12 +632,11 @@ the paper's 151-task results requires the complete offline run and a
 record of the remaining scorer and population differences.
 [Verified pilot receipt](artifacts/adaptive-minds-hard-paired-pilot-verified-2026-12-08.json)
 
-The full 143-task Hard reference check was released by the verified
-pilot. It grades one canonical and one incorrect answer per task using
-the frozen Native checker. The check requires 143 canonical passes and
-143 rejections of incorrect answers. It runs locally with zero model
-requests.
-[Full Hard control registration](artifacts/adaptive-minds-full-hard-reference-registration-2026-12-08.json)
+The full Native Hard reference run matched **286/286** expectations.
+All 143 canonical answers passed and all 143 incorrect answers failed.
+Windows independently verified the Linux outcome and evidence for each
+task. This check used zero model requests.
+[Full Hard control registration](artifacts/adaptive-minds-full-hard-reference-registration-2026-12-08.json) · [Verified opening controls](artifacts/adaptive-minds-full-hard-reference-verified-2026-12-08.json)
 
 The full plan now binds all 143 rendered prompt token sequences.
 They range from 56 to 207 tokens. The first four completed pilot pairs
@@ -646,10 +645,19 @@ matched those sequences for both arms. The recorded BF16 run placed
 median response times were 466 seconds for the base and 100 seconds
 for the specialist. Applying those medians to the full roster gives an
 early estimate of **22.5 hours of local inference**. This estimate
-depends on answer length and host load. The full reference check also
-has a separate Windows verifier that checks every receipt once the
-Linux run finishes.
+depends on answer length and host load.
 [Prompt binding and runtime observations](artifacts/adaptive-minds-full-hard-input-and-timing-2026-12-08.json)
+
+The full local run started after those controls passed. Each of the 143
+tasks gets a fresh generation in each arm. The run keeps the verified
+pilot weights, rendered prompt tokens, BF16 device map, and greedy
+512-token decoding settings. A recorded generation without a complete
+answer receipt requires inspection before recovery. The full comparison
+also requires 286 closing controls and independent verification of the
+saved judgments. Linux reproduced two pilot verdicts through the full-run
+grader, and Windows checked the result chain independently. The grader
+and completion notification are registered to run after generation exits.
+[Full paired registration](artifacts/adaptive-minds-full-hard-paired-registration-2026-12-08.json) · [Exact generator](generate_adaptive_minds_full.py) · [Grader](grade_adaptive_minds_full.py) · [Grading handoff](artifacts/adaptive-minds-full-hard-grading-handoff-2026-12-08.json)
 
 ### Quantum API Drift version-fidelity results
 

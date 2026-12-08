@@ -102,11 +102,13 @@ vision-language fine-tuning. The records retain each study's generation
 budget, task population, and unresolved run details.
 
 Linux and Windows also recomputed seven TU Delft Quantum Vibecoding
-Standard runs from the published records. The Normal replay covers
-the 11 exact prompt, entry point, and checker matches. An expanded
-alignment identified 127 prompt-and-entry-point matches and recorded
-their checker differences.
-[Study run totals and alignment](reliability-evidence/published-baseline-audit.md#all-released-runs-and-checker-alignment)
+Standard runs from the published records. A paired Normal replay of
+254 archived answers found that switching from the study checker to the
+pinned GrayBench checker added one pass per model, both on Task 71.
+The study checker run in GrayBench already yielded 92/127 passes for
+Claude Opus 4.6 and 90/127 for Gemini 3 Flash Preview, compared with
+87/127 and 86/127 in the published labels on those same tasks.
+[Study totals and alignment](reliability-evidence/published-baseline-audit.md#all-released-runs-and-checker-alignment) · [Completed paired replay](reliability-evidence/published-baseline-audit.md#completed-paired-replay)
 
 ## Current IBM model table
 
