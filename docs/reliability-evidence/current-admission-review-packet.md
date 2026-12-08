@@ -1779,6 +1779,14 @@ execution results remain tied to their own frozen checkpoints. The handoff
 is unsigned and records zero independent approvals and zero provider
 requests. [V3 handoff and extraction verification receipt](artifacts/protected-qpy-v3-review-handoff-2026-12-08.json)
 
+The full V3 reference run matched all 286 controls in each suite. Linux
+executed one passing and one failing control per offline task. The verified
+matrix links each outcome to its task card, public contract, and judge digest.
+The run uses V7 extraction and the V3 QPY rule, with zero provider requests.
+The private supplement contains the sealed ledgers, control rosters, and
+verifier. Fresh extractions on Windows and Linux reproduced the full matrix
+and summary from the saved evidence. [V3 full reference receipt](artifacts/protected-v3-full-reference-packet-2026-12-08.json)
+
 ### Full regression at the V3 engine checkpoint
 
 Both hosts tested the same complete `a1aa2f3` checkout with Python 3.12.14.
