@@ -93,6 +93,12 @@ answers** that passed with the dependency available. The replay held the
 answer bytes, extractor and pinned Native tests fixed.
 [Paired dependency replay](reliability-evidence/published-baseline-audit.md#changing-only-ibm-runtime-availability)
 
+The full saved-answer replay with the released Hard tests and both
+dependency omissions passed **313/715 (43.78%)**, compared with the
+paper's **308/715 (43.08%)** on those same task IDs. All five remaining
+verdict differences came from Task 125.
+[Full-roster replay](reliability-evidence/published-baseline-audit.md#completed-full-roster-replay)
+
 The [published baseline registry](reliability-evidence/external-baseline-comparability.md)
 records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have

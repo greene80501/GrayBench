@@ -518,6 +518,30 @@ uv run --locked --extra dataset python ../docs/reliability-evidence/replay_quant
 uv run --locked --extra dataset python ../docs/reliability-evidence/replay_quantum_leap_hard_environment.py verify INPUTS CACHE IMAGES.json RUN
 ```
 
+#### Completed full-roster replay
+
+Linux produced all 1,430 verdict records. Windows independently replayed
+the frozen plan and reproduced the report.
+
+| Evaluation on the same 715 answers | Passes | Pass fraction | Agreement with published labels |
+| --- | ---: | ---: | ---: |
+| Published labels on the offline roster | 308 | 43.08% | 715/715 |
+| Released tests with the pinned image | 361 | 50.49% | 662/715 |
+| Released tests with the two dependencies masked | 313 | 43.78% | 710/715 |
+
+Masking the dependencies reversed 48 passes. All 308 published passes
+still passed, and every remaining label difference was one of the five
+Task 125 answers. The two arms each timed out on the same Task 140 answer.
+The published paper reports 308/755 (40.8%) on its 151-task roster.
+
+The separate [Task 125 namespace replay](published-qhe-replication-2026-12-01.md#why-task-125-produces-a-missing-function-error)
+reproduced the five published `circ_to_gate` errors by using separate
+checker globals. The full-roster replay uses shared globals throughout.
+Together these tests identify two mechanisms that reproduce the observed
+differences. The historical runner and exact environment remain open
+provenance questions. Both experiments used zero new model calls.
+[Full replay receipt](artifacts/quantum-leap-hard-environment-verified-2026-12-08.json)
+
 For offline verification, put the released result flags and Hard answer
 archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.
 Add the retained Native replay as `comparison-judgments.jsonl`. The script
