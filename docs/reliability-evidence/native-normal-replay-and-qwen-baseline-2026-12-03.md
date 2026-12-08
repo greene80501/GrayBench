@@ -178,6 +178,12 @@ The audit also repeated compilation for 54 recorded startup syntax
 errors. All 54 failed compilation under both the frozen extractor and
 version 7. The diagnostic made zero model requests. These checks leave
 the original ledger and judgments intact.
+
+Linux and Windows independently matched all 286 offline public prompts
+and related task inputs across the judge update. The six conditions
+covering Tasks 31, 47, and 63 in Normal and Hard gained the required-return
+policy. Their trusted test payloads matched field for field outside that
+policy. Forty focused regression tests passed.
 [Exception and extraction receipts](artifacts/qwen-protected-hard-judge-diagnostic-2026-12-07.json)
 
 ## Evidence receipt

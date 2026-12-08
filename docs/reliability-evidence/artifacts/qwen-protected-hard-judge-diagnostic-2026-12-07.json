@@ -639,6 +639,70 @@
       }
     ]
   },
+  "cohort_transition": {
+    "candidate_executions": 0,
+    "current_checkout": "a5e48fb1f64d230ae52e1fedc1da9175e4633c83",
+    "platforms": [
+      "Linux",
+      "Windows"
+    ],
+    "preserved_public_tasks": 286,
+    "preserved_routed_conditions": 280,
+    "previous_checkout": "2536bbb21c25be4be644d456fd6449883dce63eb",
+    "projection_sha256": {
+      "previous": "c844225e8551b86addff7f4eacafff1e40efe4e0d983c74d82625d7eec8f8df6",
+      "revised": "a80e7b364dcdfd283e4c1080ef9a283bfd3e992a700d13f90dc82fc4cc8f93f2"
+    },
+    "provider_requests": 0,
+    "revised_exception_policies": {
+      "hard/qiskitHumanEval/31": {
+        "new_judge_digest": "848ce914505959c7adac05fa6d14ea03fe0aa14eaa17405a1717bad552be20a4",
+        "old_judge_digest": "0c6a14826d6f6b33c8c73be9307ccaa79c33d0290d6159242c29044987cc8cd4",
+        "public_task_digest": "3149850830b6f792df09926dd43e8ae28e421fc68ef8e81ae71976df684bfe98"
+      },
+      "hard/qiskitHumanEval/47": {
+        "new_judge_digest": "8dcf3192dfc92bc85ec97130a62358122a1102423d787ea5ae6cf6cfeec0115d",
+        "old_judge_digest": "164c61b30fc10cc81f7b3a2c3e7300d47c7688d30c8fae81e9aa0035e70f1736",
+        "public_task_digest": "f51f157f094a83a7b990db5a932b365ac24b71248a7e559b01ddeadb9190a336"
+      },
+      "hard/qiskitHumanEval/63": {
+        "new_judge_digest": "79c02ebf1f28afb7c68795bf32bfecd012ae38b3d23b81617eaf83d83bd507f7",
+        "old_judge_digest": "ecdc2c4ba792c4f43af3b826ad5c6e26ef85c27b0f84923179f63ad240049e3e",
+        "public_task_digest": "6971fad3ba6dd1f6671544b7398f5b305ea6423f3641a4202954c8b8a0c3243e"
+      },
+      "normal/qiskitHumanEval/31": {
+        "new_judge_digest": "a386d19abe0534d0a4a6a1e81e9a0f5278be7e9258c1c6f14b12b42e73ef8e96",
+        "old_judge_digest": "50b48d93365d6a23deca8c62e2ecdb45aca06fad1d6c779a8343c99a1190924d",
+        "public_task_digest": "ecd396c9760f6add8790a2c9e2bd61514552c0a064065669e752f10b0cbec532"
+      },
+      "normal/qiskitHumanEval/47": {
+        "new_judge_digest": "76d849eb2545a4c8acf1d1876219d893cdedf31f7f2571821892c94291b11034",
+        "old_judge_digest": "7cdecd65994591fd46ff78160e200aa9931fa69551b6ffbb5fe51148f290762b",
+        "public_task_digest": "b31b4aa94db0a07b5c7a228cadacb94816e7de2b4c4fd8bebe7ba0d45f3e1791"
+      },
+      "normal/qiskitHumanEval/63": {
+        "new_judge_digest": "17c73b7b85bf52638c1b807ba06f50fbbfc79af303f1af6e5dbff73e653bd194",
+        "old_judge_digest": "24bf60e27631c3987d7714fff755343589430001cb2ea53c8755c875641e82c7",
+        "public_task_digest": "7d49b24bdb5da5bdbf12cd1713c42c20702a1d62eb067d55e7143f7ef189fe43"
+      }
+    },
+    "schema": "graybench_protected_return_contract_projection_v1",
+    "source_digests": {
+      "previous": "bf089bba5886b2e71d5aec55cbb7e99de076ff80a920e238fb4c9603899b255f",
+      "revised": "dfa041f136e6f841500fb2fdda841a1df03b46ff76d8d841d3a27a74845431b4"
+    },
+    "state": "verified"
+  },
+  "focused_regression": {
+    "counts": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 40
+    },
+    "host": "Linux",
+    "junit_sha256": "85171861ea80507f0875d0713abf8abb1ec4d5b5e9dc0697eee19387fd1b9c62"
+  },
   "revised_judgment_replay": {
     "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
     "model_requests": 0,
