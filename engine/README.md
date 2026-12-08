@@ -998,6 +998,21 @@ Replace the uppercase placeholders. Add `--docker PATH` when Docker is not on PA
 
 The qualification group supplies the pinned host-side Qiskit test
 dependencies, including the OpenQASM 3 importer.
+
+For an exact-source regression, prepare the complete checkout before
+running pytest. The command verifies every archived file against the
+selected Git commit, including the fixtures under `docs/`.
+Choose a fresh directory for `QUALIFICATION`.
+
+```sh
+python ../docs/reliability-evidence/make_qualification_checkout.py .. COMMIT QUALIFICATION
+cd QUALIFICATION/repo/engine
+uv run --locked --extra qiskit --extra dataset --group qualification python -m pytest
+```
+
+Keep the generated `source.json` with the regression output. It records
+the archive digest, commit, tree identities, and verified file counts.
+
 The reference CLI selects full snapshots for protocol 4; delta reference probes
 currently use the Python API described in the delta document. Output files are
 reserved exclusively and are never overwritten. A pending invocation needs
