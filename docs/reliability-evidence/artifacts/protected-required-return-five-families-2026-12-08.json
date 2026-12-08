@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-08",
+  "engine_archive_sha256": "2c75cf5ecef12c8c5f820e5a2e0bcc990bc1711ecd693fa182f852ed18d7637d",
+  "engine_tree": "8b8f6482d7f7f30f0d529c7e88ccc6c5d25b4eed",
+  "family_numbers": [
+    9,
+    33,
+    48,
+    77,
+    81
+  ],
+  "linux_tests": {
+    "image": "sha256:0d88e239fa099cd2b4977da5c09e2033a2b26e261f15fc205e748d1d36ece7ac",
+    "junit_sha256": "b0230a5f7c54173939b8b3839cc6e215d2945048b6a965716bac1db4b6868623",
+    "log_sha256": "b04a9c7218d332dd3b2c551c4f6150d34da7671d47ac32499492224d351eb6a4",
+    "outcomes": {
+      "passed": 30
+    },
+    "python": "Python 3.12.14",
+    "sandbox_comparisons": 10,
+    "validated_required_return_conditions": 10,
+    "verified_unchanged_requests_and_checker_payloads": 10
+  },
+  "original_qwen_scores_preserved": true,
+  "predecessor_commit": "e89d7c57a753a4cf7735cd602bcc88ca252d5a2e",
+  "provider_requests": 0,
+  "publication_eligible": false,
+  "schema": "graybench_five_protected_required_return_families_v1",
+  "source_digest": "883e3f2b4c05c8bb34fd17a9598ef55f8806649bfab6d6f7e066f3ad9b31a176",
+  "suites": [
+    "normal",
+    "hard"
+  ],
+  "windows_tests": {
+    "junit_sha256": "5b65889c0bb8f16c7c05fcf1bfe82d652db8e62387b0ad803cccbf3ae1766cbb",
+    "outcomes": {
+      "passed": 120,
+      "skipped": 86
+    },
+    "python": "3.12.14"
+  }
+}

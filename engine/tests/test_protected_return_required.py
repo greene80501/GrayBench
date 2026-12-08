@@ -53,7 +53,15 @@ CASES = (
         "if cls is not base and issubclass(cls, base) and operation_name in cls().operation_names]",
     ),
 )
+QHE_REQUIRED_RETURN_RECIPES = (
+    (9, "qhe9-efficient-su2-layers-graph-v1"),
+    (33, "qhe33-trusted-seeded-circuit-batch-graph-v1"),
+    (48, "qhe48-trusted-random-bytes-graph-v1"),
+    (77, "qhe77-distribution-state-graph-v1"),
+    (81, "qhe81-qasm2-bell-conversion-graph-v1"),
+)
 MIXED_CASES = (
+    *QHE_REQUIRED_RETURN_RECIPES,
     (1, "qhe1-trusted-bell-counts-graph-v1"),
     (26, "qhe26-bell-wire-dag-graph-v1"),
     (27, "qhe27-hadamard-append-dag-graph-v1"),
@@ -340,6 +348,18 @@ def test_ranking_return_contract_refuses_the_wrong_recipe():
             image=PLAN_IMAGE,
             graph_call_return_policy="backend-ranking-name-v1",
         )
+
+
+@pytest.mark.parametrize("suite", ("normal", "hard"))
+@pytest.mark.parametrize("number,recipe", QHE_REQUIRED_RETURN_RECIPES)
+def test_development_conditions_require_the_declared_successful_return(suite, number, recipe):
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    conditions = TASK_CONDITIONS.validate_json(
+        (examples / "qhe-protected-development-conditions.json").read_bytes()
+    )
+    condition = conditions[f"{suite}/qiskitHumanEval/{number}"]
+    assert condition.recipe == recipe
+    assert condition.graph_call_exception_policy == "return-required-v1"
 
 
 @pytest.mark.skipif(not CACHE, reason="Pinned dataset required")

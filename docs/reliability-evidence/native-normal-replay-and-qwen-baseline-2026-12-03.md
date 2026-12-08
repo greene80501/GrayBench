@@ -382,6 +382,27 @@ graph protocol could not represent. The score remains withheld. The replay
 made zero model requests and preserves the sealed source separately.
 [Protected Normal replay receipt](artifacts/qwen-protected-normal-complete-replay-fff1c33-2026-12-08.json)
 
+### Exception grading for the five held task families
+
+Tasks 9, 33, 48, 77, and 81 require a value on every input exercised by
+their protected checks. The Normal and Hard development plans now
+use the existing return-required policy for those tasks. An ordinary
+exception during the candidate call is a candidate error. A returned
+value the wire protocol cannot represent remains unsupported.
+
+The five task pairs keep their public contracts and trusted checks.
+Their judge identities record the added policy. The old collection and
+replay retain their original outcomes. A fresh replay requires current
+reference controls for the revised judge and uses the same saved model
+answers.
+
+Linux passed 30 focused checks, including sandbox runs for all ten
+task-and-suite combinations. Those runs checked a passing answer,
+a candidate exception under each policy, and an unsupported return.
+The Windows task-condition regression recorded 120 passes and 86 skips
+without Docker integration.
+[Qualification receipt](artifacts/protected-required-return-five-families-2026-12-08.json)
+
 ## Evidence receipt
 
 Linux and Windows verified the archived replay reports and baseline
