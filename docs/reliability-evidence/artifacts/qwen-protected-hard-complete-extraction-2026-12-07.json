@@ -1633,5 +1633,15 @@
       "v7_compile": "compiles",
       "v7_selection": "single_fence"
     }
+  },
+  "windows_verification": {
+    "candidate_executions": 0,
+    "host": "Windows",
+    "linux_compilation_audit_sha256": "8230150da9a2d72f6e25d544264558648f0f0a0fab9fece9fafe87ee8926a175",
+    "matched_task_records": 143,
+    "provider_requests": 0,
+    "snapshot_sha256": "193899c7ed17fba6c605c601904c5da3081300875822e719ea8a8991c9da5ebf",
+    "source": "2ba49c27252e01cdf82353b146a6173ff6ae8314a9009edbae5af73f3f6c8695",
+    "state": "verified"
   }
 }

@@ -81,6 +81,12 @@ This is a development replay on the revised Protected condition. The
 original run's closing controls remain pending in its sealed record.
 [Complete Astra replay receipt](artifacts/frontier-protected-astra-normal-saved-replay-2026-12-07.json)
 
+In a separate reference run, the revised judge reproduced all 286
+expected outcomes across the 143 Normal tasks. Linux executed the
+known-correct and known-incorrect controls. Windows verified the
+receipts and ledger independently. The judge digest matches both the
+Astra replay and Gemini Carbon's frozen replay setup.
+
 The private review archive contains the original SQLite ledger, frozen
 replay plan, verdicts, and instructions for the pinned engine. A fresh
 extraction reproduced the verified report. The public receipt records the

@@ -55,6 +55,30 @@
       "unsupported -> candidate_error": 1
     }
   },
+  "revised_reference_audit": {
+    "archived_control_plan_digest": "f7da04b5159f1e0e18798608d4729a8713b3b10bad78ff493ae3e17ab3cb2bb0",
+    "checks": 286,
+    "controlled_tasks": 143,
+    "engine_source_digest": "bf089bba5886b2e71d5aec55cbb7e99de076ff80a920e238fb4c9603899b255f",
+    "execution_host": "Linux",
+    "frozen_plan_digest": "a21532f4f30e859be8d844f860011a2ec29bbd917b6faae816511626985c72b4",
+    "judge_digest": "0da0d7534acb4b483d4775eeea602cb378b14f61eac6f322b80972a3f56fc4d2",
+    "ledger_chain_head": "51cc5faa65ee2555a50d9e7424dfb3004015f6ed0c950d4fdf48c3f4d27cc371",
+    "ledger_sha256": "db06c89bf6bac8bcb4e5e389cd8c5227f6657ac0d09ce3a9f5ec8dc03245f6b6",
+    "outcomes": {
+      "fail": 143,
+      "pass": 143
+    },
+    "provider_requests": 0,
+    "publication_eligible": false,
+    "report_digest": "33f419ff3b1ba4a5f2c7d53118486d18f68aa81e0d12fd0ca6b924f7b3dc6935",
+    "scope": "standalone development reference checks on the revised Normal judge",
+    "state": "passed",
+    "verification_hosts": [
+      "Linux",
+      "Windows"
+    ]
+  },
   "schema": "graybench_verified_saved_answer_replay_v1",
   "suite": "normal",
   "track": "protected",

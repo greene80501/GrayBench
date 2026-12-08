@@ -194,7 +194,8 @@ syntax errors, and one was rejected by the extractor. Every answer kept
 the same compilation status. The two extractors selected identical code
 for all 142 answers they accepted for compilation. This audit only
 compiled the selected source in Python 3.12. It made zero model calls
-and executed zero candidates.
+and executed zero candidates. Windows independently reproduced all 143
+per-task records from the immutable checkpoint.
 
 An immutable SQLite backup captured the 143 answers and recorded judgments
 while the original run continued its closing controls. The checkpoint
