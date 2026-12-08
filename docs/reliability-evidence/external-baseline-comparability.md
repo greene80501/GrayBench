@@ -295,6 +295,32 @@ will not tune a judge merely to reproduce a published percentage.
 
 ## Additional evaluations of Qiskit HumanEval
 
+### Campbell et al. StarCoder2 study
+
+Table I reports five Qiskit HumanEval scores. The paper also uses a separate
+author-built suite for Figure 3. [July 2025 paper, Section V](https://arxiv.org/html/2504.14557v2#S5)
+
+| Model or evaluation condition | QHE score |
+| --- | ---: |
+| StarCoder2-7B | 17.9% |
+| Qiskit-adapted StarCoder2-7B | 24.5% |
+| Qiskit-adapted StarCoder2-7B with retrieval | 33.8% |
+| Qiskit-adapted StarCoder2-7B with chain-of-thought prompting | 41.4% |
+| IBM Granite-20B-CODE-QK | 46.5% |
+
+Table I names the 7B model. Section V-A describes a 3B model as the main
+model for evaluation. The Table I rows have no separate Hard scores or
+identified task roster, dataset revision, exact checkpoint digests, or
+per-task verdicts. StarCoder2-7B has public base weights. These figures
+are contextual until the generation and checker settings can be matched.
+[Paper and table](https://arxiv.org/html/2504.14557v2#S5) ·
+[Public StarCoder2-7B checkpoint](https://huggingface.co/bigcode/starcoder2-7b)
+
+The related Chen et al. federated-training study cites Campbell et al.
+and specifies a 50-item quantum test suite. Its figures describe that
+smaller suite.
+[Chen et al., benchmark definition](https://arxiv.org/html/2506.00002v1#S3.SS2)
+
 ### Aalto retrieval study
 
 Doğa Türkseven's Aalto thesis reports 151 tasks for each of the Normal and

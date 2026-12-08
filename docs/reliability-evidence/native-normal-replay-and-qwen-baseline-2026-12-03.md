@@ -80,6 +80,26 @@ conditional roster-only range. The Hard result is inside it. A
 matched reproduction requires IBM's evaluation configuration or per-task
 answers and verdicts.
 
+### Comparison with the February GrayBench Hard runs
+
+The public February snapshot lists two Qiskit Qwen 2.5 runs at 39/151
+(25.83%) each. The task-level export reproduced the reported totals for
+all 16 runs in that snapshot. Filtering the two Qwen runs to the current
+143 offline task IDs gave the same 38 passes in both runs (26.57%).
+One pass per run came from the eight excluded IDs.
+[Historical run snapshot](https://grayarealabs.com/static/data/benchmark-snapshot.json) ·
+[Historical task results](https://grayarealabs.com/static/data/benchmark-tasks.json)
+
+The current Native Hard run passed 35/143 (24.48%), 2.10 percentage points
+below either historical run on those IDs. It shared 25 passes with the
+historical runs, failed 13 tasks they passed, and passed 10 they failed.
+The modern per-task verdicts matched the previously verified sealed ledger.
+The historical export uses an unpinned Ollama model tag, Qiskit 2.3.0,
+and a configured token cap of 64,000. Its task revision and quantization
+digest are unknown. The comparison aligns IDs and verdicts. It cannot
+isolate the effects of changed prompts, checker behavior, or generation.
+[Matched-ID verification receipt](artifacts/historical-qwen-hard-shared-ids-2026-12-07.json)
+
 ## Protected Qwen pilot after the judge fixes
 
 The same pinned Q4_K_M model returned seven answers per suite using the local

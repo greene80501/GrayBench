@@ -69,6 +69,11 @@ records more published models, including results filtered to the offline
 task IDs where per-task labels were available. Shared IDs can still have
 different prompt or test bytes.
 
+The two earlier GrayBench Qwen 2.5 runs each passed 38/143 of the current
+offline Hard task IDs. The current run passed 35/143 and disagreed on 23
+individual verdicts despite the similar totals.
+[February matched-ID comparison](reliability-evidence/native-normal-replay-and-qwen-baseline-2026-12-03.md#comparison-with-the-february-graybench-hard-runs)
+
 The [Marqov and Polystacks audit](reliability-evidence/external-baseline-comparability.md#marqov-and-polystacks)
 adds 16 published model rows, archived unit-test results, and an isolated
 reproduction of the runner's uncalled test function.
