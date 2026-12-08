@@ -319,6 +319,17 @@ model.
 | `gpt-4o-mini-2024-07-18` | 45 | 84 | 298 | 2 | 10.5% |
 | `gemini-3.8-flash` | 282 | 110 | 37 | 0 | 65.7% |
 
+All 429 Gemini responses reported the model as `gemini-3.8-flash`.
+Google's model metadata separately reported `models/gemini-3.8-flash` and
+`version: "3.0"` before and after each of the two batch shards. All 429
+OpenAI responses and all four OpenAI metadata captures reported
+`gpt-4o-mini-2024-07-18`. Linux and Windows independently replayed the
+sealed ledgers with the recorded analysis source, reproduced the
+282/429 and 45/429 verdict totals, and emitted byte-identical evidence.
+These identifiers come from the providers. The archives establish the
+observed labels and version field, with no independent weights attestation.
+[Archived provider identity receipt](reliability-evidence/artifacts/native-hard-paired-provider-model-evidence-2026-12-08.json)
+
 The saved evidence records four extraction failures for GPT-4o mini and ten
 for Gemini. GPT-4o mini recorded 211 import errors during candidate execution.
 Of those, 122 tried to import `Aer` from `qiskit` and 20 referenced
