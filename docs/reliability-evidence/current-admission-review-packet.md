@@ -1779,13 +1779,22 @@ execution results remain tied to their own frozen checkpoints. The handoff
 is unsigned and records zero independent approvals and zero provider
 requests. [V3 handoff and extraction verification receipt](artifacts/protected-qpy-v3-review-handoff-2026-12-08.json)
 
-### Full Windows regression at the V3 engine checkpoint
+### Full regression at the V3 engine checkpoint
 
-Windows tested the complete `a1aa2f3` checkout with Python 3.12.14. The suite
-passed 4,165 tests and skipped 464, with zero failures. The receipt records
-the skip reasons. Windows verified the Ollama raw request and both QPY roster
-bindings. The container-based checks are part of the separate Linux run.
-[Exact Windows regression receipt](artifacts/windows-exact-regression-a1aa2f3-2026-12-08.json)
+Both hosts tested the same complete `a1aa2f3` checkout with Python 3.12.14.
+
+| Host | Passed | Skipped | Expected failures | Unexpected failures or errors |
+| --- | ---: | ---: | ---: | ---: |
+| Windows | 4,165 | 464 | 0 | 0 |
+| Linux | 4,604 | 19 | 6 | 0 |
+
+Linux used the pinned evaluator and parser. It passed the raw Ollama completion
+loopback test and the V2 and V3 QPY controls in both suites. The six expected
+failures belong to the historical Task 2 object recipe. Retained test IDs
+reproduced their prior outcomes on each platform. The paired verifier checked
+the source archive, JUnit reports, and log digests.
+[Cross-platform regression receipt](artifacts/cross-platform-exact-regression-a1aa2f3-2026-12-08.json) ·
+[Windows skip reasons](artifacts/windows-exact-regression-a1aa2f3-2026-12-08.json)
 
 ### What crosses the Protected judge boundary
 
