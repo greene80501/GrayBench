@@ -140,6 +140,15 @@ five-task pilot and requires all pilot controls to match. The registration
 contains zero new model requests and zero sandbox verdicts.
 [Frozen replay registration](artifacts/february-qwen-native-replay-registration-2026-12-08.json)
 
+The first pilot stopped before running any saved answers. Its ten positive
+controls passed. The ten deliberately unimplemented functions raised
+`NotImplementedError` during the checker call, which Native records as
+`candidate_error`. The pilot expected an assertion failure. The successor
+requires that exact error and phase for the negative control. It
+preserves the first pilot and all 1,656 registered case payloads,
+checker versions, and evaluator configuration.
+[Pilot correction and successor registration](artifacts/february-qwen-pilot-control-expectation-correction-2026-12-08.json)
+
 ## Protected Qwen pilot after the judge fixes
 
 The same pinned Q4_K_M model returned seven answers per suite using the local

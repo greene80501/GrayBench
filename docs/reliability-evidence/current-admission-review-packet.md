@@ -1491,13 +1491,13 @@ new judge identities.
 
 The legacy Task 62 sandbox reproduced the output-cap failure with an
 authored reference. It reached 1 MiB after 770 case receipts and returned
-zero case verdicts. The same reference passed all 1,364 Normal cases
-under the 3 MiB budget. Linux captured 2,088,842 bytes, including
-1,866,510 bytes of answer JSON. Windows checked every state against
-independently computed amplitudes and verified the full input domain,
-the captured bytes, and their recorded digests. The corresponding
-Hard sandbox run remains in progress.
-[Independent Normal sandbox verification](artifacts/task62-normal-independent-sandbox-verification-2026-12-08.json)
+zero case verdicts. The same reference passed all 1,364 cases in each
+suite under the 3 MiB budget. Linux captured 2,088,842 bytes per suite,
+including 1,866,510 bytes of answer JSON. Windows checked every state
+against independently computed amplitudes and verified both input domains,
+the captured bytes, and their recorded digests.
+[Independent Normal sandbox verification](artifacts/task62-normal-independent-sandbox-verification-2026-12-08.json) ·
+[Independent Hard sandbox verification](artifacts/task62-hard-independent-sandbox-verification-2026-12-08.json)
 
 The queued Qwen Normal replay matches the current Normal reference
 judge, preserves the previous replay plan's 143 request envelopes, and
