@@ -483,6 +483,41 @@ or reproduce its generation configuration.
 | 266 execution receipts | `78b9e411adcf00b780e261c95c6bf4b234f9de9ec9cfcc6a1eaa750586941d4e` |
 | Verified report | `ed9139ff2ffe24846a224efa626b72328cfb10d067bef23cc4461b2f0583932b` |
 
+### Full Hard replay with the released tests
+
+The plan covers every one of the 715 saved Gemini 3.6 Flash answers on
+the 143 offline task IDs. Both conditions use the released prompt
+metadata, exact released test bytes and the same answer extractor. Task
+104 uses the authors' published entry point, which differs from the one
+in GrayBench's pinned dataset. One condition keeps the pinned image.
+The other hides only `qiskit_ibm_runtime` and `qiskit_qasm3_import`.
+The two images have the same distribution versions and runtime
+configuration. The prior Native regrade and the published labels remain
+available for per-answer comparison.
+
+Windows and Linux rebuilt the same plan. It schedules 1,430 judgments,
+with four identical extraction rejections per condition and 1,422
+container judgments. In the pilot, both answers passed in the pinned
+image. Masking the dependencies reproduced the fake-backend import
+failure on Task 19 and the missing OpenQASM importer on Task 94. The
+verifier rejected altered worker labels and a partial receipt set. The
+full execution uses zero new model requests.
+[Frozen registration and pilot](artifacts/quantum-leap-hard-environment-registration-2026-12-08.json) ·
+[Replay runner](replay_quantum_leap_hard_environment.py) ·
+[Single-layer image change](artifacts/quantum-leap-hard-environment-mask.Dockerfile)
+
+Add the released Hard dataset as `published-dataset.json` to the
+three archived files described below. From the engine directory, use
+the pinned cache and the image receipt from the registration's
+`images` field. Run execution on Linux with the two verified images
+available locally.
+
+```sh
+uv run --locked --extra dataset python ../docs/reliability-evidence/replay_quantum_leap_hard_environment.py plan INPUTS CACHE IMAGES.json RUN
+uv run --locked --extra dataset python ../docs/reliability-evidence/replay_quantum_leap_hard_environment.py run INPUTS CACHE IMAGES.json RUN
+uv run --locked --extra dataset python ../docs/reliability-evidence/replay_quantum_leap_hard_environment.py verify INPUTS CACHE IMAGES.json RUN
+```
+
 For offline verification, put the released result flags and Hard answer
 archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.
 Add the retained Native replay as `comparison-judgments.jsonl`. The script
