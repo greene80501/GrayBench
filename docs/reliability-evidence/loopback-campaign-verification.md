@@ -79,3 +79,26 @@ The run used the pinned dataset cache and made zero external provider
 requests.
 
 [Current source, exact test-set hash, and both log hashes](artifacts/current-adapter-loopback-2026-12-07.json)
+
+## Live local Ollama routes
+
+On Ollama 0.40.21, GrayBench sent the same pinned Native Hard Task 0 to
+`qwen3:8b` once through each local adapter. Both requests used the same
+user message, temperature 0, seed 42, and 2,048-token output cap. Ollama
+reported the same version and model tag manifest before and after both
+requests. The digest identifies the local model tag manifest. The requested
+settings do not establish equivalent sampling across routes.
+
+| Route | HTTP | Finish | Reported output tokens | Native result |
+| --- | ---: | --- | ---: | --- |
+| `/api/chat` | 200 | `stop` | 1,285 | Code passed the original test |
+| `/v1/chat/completions` | 200 | `length` | 2,048 | Empty final answer, candidate error at extraction |
+
+The compatible response body had an empty final answer before extraction.
+A separate one-token probe returned one completion token with
+`length`. Linux graded the two saved replies with the pinned Qiskit 2.4.2
+evaluator. The canonical control passed before and after grading, and
+the incorrect control failed. Windows reconstructed both prepared
+requests, checked the captured responses, and verified the bindings from
+response to verdict. This was one task per endpoint and zero hosted requests.
+[Live local route receipt](artifacts/live-ollama-two-route-smoke-2026-12-08.json)

@@ -1609,6 +1609,14 @@ fixture checks. Verification matched the exact source archive and independently
 recounted the JUnit results. This run did not exercise Docker integration.
 [Windows `934c9aa` source and regression receipt](artifacts/windows-exact-source-regression-934c9aa-2026-12-08.json)
 
+The Windows run at `bc1122b` used Python 3.12.14 and the complete
+1,848-file Git archive. It recorded **4,109 passes, 451 skips, and zero
+failures or errors** across 4,560 cases, plus 22 passing fixture checks.
+A separate verification matched each archive file to its Git blob and
+recounted both JUnit files after checking the log and JUnit hashes. Docker
+integration was outside this run. The run made zero model requests.
+[Windows `bc1122b` source and regression receipt](artifacts/windows-exact-source-regression-bc1122b-2026-12-08.json)
+
 ### Protected packet for the five required-return updates
 
 The private packet at 2274dff binds all 286 offline Normal and Hard
