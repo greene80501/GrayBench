@@ -1463,3 +1463,20 @@ The admission inventory matches the tested engine source. It binds 286
 Protected public contracts and judges, and contains zero signed reviews.
 The publication gate remains closed.
 [Current-source prompt and admission receipt](artifacts/current-original-prompt-release-audit-dfa041f-2026-12-07.json)
+
+### Task 62 output limit review target
+
+Linux and Windows rebuilt the same 12 files from fresh Python 3.12
+installs of the Task 62 revision. The packet covers all 286 offline
+task records and records the 16 external-service exclusions. It binds
+262 recipe judges and 24 structured-value judges. Both Task 62 cards
+bind the unchanged 1,364-case domain to the judge manifest with a
+3 MiB output limit.
+
+The private archive contains the packet, both frozen plans, and the
+verification report. The public receipt records their digests.
+This packet has zero independent approvals and zero new sandbox
+controls. The archived controls and prior signed-review targets retain
+their original source identities. Task 62's sandbox qualification
+remains pending.
+[Current unsigned review receipt](artifacts/task62-current-unsigned-review-packet-2026-12-07.json)
