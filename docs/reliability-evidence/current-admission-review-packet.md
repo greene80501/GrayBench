@@ -1639,3 +1639,30 @@ control evidence. The current-run control results are recorded separately, and
 the packet has zero signed approvals. Building and checking it made zero model
 requests and executed zero candidates.
 [Packet verification and registered run bindings](artifacts/protected-review-packet-2496e16-2026-12-08.json)
+
+### What crosses the Protected judge boundary
+
+Linux and Windows matched every scheduled task in the `2496e16` packet
+to its exact judge manifest. Both suites have the same distribution.
+
+| Result channel | Normal | Hard |
+| --- | ---: | ---: |
+| Candidate-side graph transport | 116 | 116 |
+| Candidate-side proxy transport | 14 | 14 |
+| Candidate-side value transport | 12 | 12 |
+| Explicit QPY file artifact | 1 | 1 |
+
+Thirteen graph tasks per suite declare a trusted observation policy.
+Those observations still consume circuit data returned through the graph
+transport. Each of the 12 value tasks per suite uses a fresh container per
+case. Its worker still serializes the candidate's returned value inside
+that container. The three candidate-side routes cover 142 tasks per suite.
+The external oracle can evaluate the received data. Claims about the
+original Python object or how it was produced require separate evidence.
+
+Task 82 in each suite grades the submitted QPY file. A separate pinned
+parser interprets that file for the trusted judge. This provides a
+concrete reference for artifact-based contracts where the submitted
+artifact is itself the answer. All 286 task cards remain pending
+independent review.
+[Result-channel verification](artifacts/protected-result-boundary-inventory-2026-12-08.json)
