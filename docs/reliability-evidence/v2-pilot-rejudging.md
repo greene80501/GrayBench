@@ -149,6 +149,20 @@ checker manifest, and verdict chain. These are positive reference
 checks. The full Linux regression is tracked separately.
 [Full Native reference receipt](artifacts/native-namespace-full-references-934c9aa-2026-12-08.json)
 
+The Linux regression at `934c9aa` finished with 276 failures and 35
+errors. Its engine-only archive omitted repository fixtures. The JUnit
+diagnostics recorded 225 cases with missing-file errors, 85 assertions about
+missing fixtures, and one missing module under the reliability evidence tree. That run's
+independent receipt preserves the full outcome. The two full canonical
+reference scans have their own verified receipts.
+
+Linux then verified all 1,853 tracked files of the complete `4e6a252`
+checkout and passed four fixture checks representing those failure
+categories. The full regression on that checkpoint is queued behind the
+current replays. A separate Windows process waits for its completion and
+checks the result counts and hashes.
+[Fixture failure attribution and corrected checkout](artifacts/linux-regression-repository-fixture-recovery-2026-12-08.json)
+
 ### All September archive verdicts
 
 Linux executed the complete set of **1,001** eligible saved answers.
