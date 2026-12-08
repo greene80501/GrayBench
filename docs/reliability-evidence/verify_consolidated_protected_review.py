@@ -9,18 +9,22 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 MANIFEST = "MANIFEST.json"
+LEGACY_HANDOFF = "graybench_consolidated_private_review_v1"
+VALUE_HANDOFF = "graybench_consolidated_private_review_v2"
 PARTS = {
     "review": "packets/GrayBench-private-Protected-review-05ebc74.zip",
     "references": "packets/GrayBench-private-Protected-V3-reference-supplement.zip",
     "task63": "packets/GrayBench-private-BB84-Task63-review-supplement.zip",
     "recipes": "packets/GrayBench-private-Protected-clause-review-supplement.zip",
     "task9": "packets/GrayBench-private-Task9-cross-track-review.zip",
+    "values": "packets/GrayBench-private-current-value-review-16-cards.zip",
 }
 NOTE_FILES = {
     "review": ("task82-unsigned-notes.json", "targets/task-82-artifact.json"),
     "task63": ("notes.json", "target.json"),
     "recipes": ("notes.json", "target.json"),
     "task9": ("notes.json", "target.json"),
+    "values": ("initial-review/notes.json", "initial-review/target.json"),
 }
 RECEIPTS = {
     "review": "protected-qpy-v3-review-handoff-2026-12-08.json",
@@ -28,6 +32,7 @@ RECEIPTS = {
     "task63": "protected-task63-current-review-2026-12-08.json",
     "recipes": "protected-current-recipe-review-expansion-2026-12-08.json",
     "task9": "task9-native-protected-known-finding-2026-12-08.json",
+    "values": "current-value-review-16-cards-2026-12-08.json",
 }
 
 
@@ -152,33 +157,59 @@ def assemble_index(parts, receipts):
     finding_links = set()
     note_rows = 0
     for role, (notes_name, target_name) in NOTE_FILES.items():
+        if role == "values" and role not in parts:
+            continue
         archive = parts[role]
         raw = archive.read(notes_name)
         notes = json.loads(raw)
         target_raw = archive.read(target_name)
         target = json.loads(target_raw)
         evidence = notes["evidence"]
-        published_notes = {
-            "review": receipts["review"]["task82_requirement_notes_sha256"],
-            "task63": receipts["task63"]["unsigned_notes_sha256"],
-            "recipes": receipts["recipes"]["current_notes_sha256"],
-            "task9": receipts["task9"]["review"]["unsigned_notes_sha256"],
-        }[role]
+        if role == "values":
+            published_notes = receipts[role]["notes_sha256"]
+            prefix = "initial-review/packet/"
+            roster_raw = base.read("packet/private-cases.json")
+            require(
+                archive.read(prefix + "inventory.json") == inventory_raw
+                and archive.read(prefix + "coverage.json") == coverage_raw
+                and archive.read(prefix + "private-cases.json") == roster_raw
+                and evidence["oracle_case_roster_sha256"]
+                == target["oracle_case_roster_sha256"]
+                == digest(roster_raw),
+                "Value review packet differs from the base inventory, coverage or private cases",
+            )
+            packet_manifest = digest(archive.read(prefix + "manifest.json"))
+            packet_audit = digest(archive.read(prefix + "audit.json"))
+            oracle_cases = {
+                card["source_key"]: {case["case_id"]: case["digest"] for case in card["cases"]}
+                for card in json.loads(roster_raw)["tasks"]
+            }
+            links = evidence
+            selected = set(links["tasks"])
+        else:
+            published_notes = {
+                "review": receipts["review"]["task82_requirement_notes_sha256"],
+                "task63": receipts["task63"]["unsigned_notes_sha256"],
+                "recipes": receipts["recipes"]["current_notes_sha256"],
+                "task9": receipts["task9"]["review"]["unsigned_notes_sha256"],
+            }[role]
+            packet_manifest, packet_audit = bound_manifest, audit_sha
+            oracle_cases = None
+            links = evidence["requirements"]
+            selected = set(evidence["task_keys"])
         require(
             digest(raw) == published_notes and notes["assessment"] == "",
             f"Review notes differ or contain an assessment: {role}",
         )
         require(
             digest(target_raw) == evidence["target_digest"]
-            and target["bundle_manifest_sha256"] == bound_manifest
-            and target["audit_sha256"] == audit_sha
+            and target["bundle_manifest_sha256"] == packet_manifest
+            and target["audit_sha256"] == packet_audit
             and target["inventory_source_digest"] == source
             and evidence["source_digest"] == source
             and evidence["coverage_sha256"] == digest(coverage_raw),
             f"Notes or target link to a different packet: {role}",
         )
-        links = evidence["requirements"]
-        selected = set(evidence["task_keys"])
         require(
             set(target["card_digests"]) == selected == set(links["tasks"]),
             "Review note selection differs",
@@ -191,6 +222,14 @@ def assemble_index(parts, receipts):
             )
             ids = []
             for record in links["tasks"][key]:
+                if oracle_cases is not None:
+                    linked_cases = record["oracle_case_digests"]
+                    require(
+                        key in oracle_cases
+                        and bool(linked_cases)
+                        and linked_cases.items() <= oracle_cases[key].items(),
+                        f"Value clause uses a different private case roster: {key}",
+                    )
                 clause = record["public_clause"]
                 requirement = record["requirement_id"]
                 role_key = key, requirement
@@ -265,14 +304,19 @@ def verify(path, expected_sha256):
     with ExitStack() as stack:
         bundle = stack.enter_context(ZipFile(path))
         manifest = verify_files(bundle)
+        schema = manifest["schema"]
+        require(schema in {LEGACY_HANDOFF, VALUE_HANDOFF}, "Unexpected handoff format")
+        has_values = schema == VALUE_HANDOFF
         require(
-            manifest["schema"] == "graybench_consolidated_private_review_v1",
-            "Unexpected handoff format",
+            (PARTS["values"] in manifest["files"]) == has_values,
+            "Handoff version differs from its value-review component",
         )
         parts = {}
         receipts = {}
         base_sha = manifest["files"][PARTS["review"]]["sha256"]
         for role, name in PARTS.items():
+            if role == "values" and not has_values:
+                continue
             raw = bundle.read(name)
             child = stack.enter_context(ZipFile(io.BytesIO(raw)))
             child_manifest = verify_files(child)

@@ -1959,3 +1959,19 @@ These groups have larger private call rosters and their individual
 outcomes remain attached to the same preregistration. Independent
 assessments remain open.
 [Structured-value replay and review supplement receipt](artifacts/current-value-review-16-cards-2026-12-08.json)
+
+### Consolidated handoff with structured-value notes
+
+The expanded handoff adds 170 verified structured-value controls and
+their unsigned notes to the original recipe and QPY evidence. One
+worklist now covers all 286 offline cards, with drafts for 36 cards
+and 164 distinct requirements. Each draft binds to the frozen contract,
+judge, and applicable control evidence. Independent reviews remain
+open for the entire roster.
+
+Linux and Windows verified the expanded handoff. The updated verifier
+also reproduced the earlier archive's worklist. It rejected a value
+note whose linked private case was changed even after the affected
+manifests and note hashes were recomputed.
+[Expanded archive receipt](artifacts/consolidated-protected-review-handoff-v2-2026-12-08.json) ·
+[Portable verifier](verify_consolidated_protected_review.py)
