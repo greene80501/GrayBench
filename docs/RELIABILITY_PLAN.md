@@ -296,12 +296,13 @@ evidence. Release admission and independent verification remain open.
 | Publish a preregistered campaign | Development reports retain missing results, held scores, exact denominators, and distinct Native and Protected tracks. [Development comparison index](COMPARISONS.md) | Run and review a fresh campaign under the admitted protocol and holdout. |
 
 
-The current engine snapshot (`1d73640`) completed its Windows Python
-3.12.14 regression with 4,150 passes, 451 skips, and zero failures or
-errors. The separate fixture smoke test passed all 22 cases.
-The receipt binds the source archive, engine tree, test log and JUnit
-report. The Linux regression and the new full Protected control receipt
-are tracked independently. [Windows exact-source regression receipt](reliability-evidence/artifacts/windows-exact-regression-1d73640-2026-12-08.json)
+The `1d73640` engine snapshot collected 4,601 Python 3.12.14 regression
+cases on each platform. Linux recorded 4,576 passes, 19 skips, and six
+expected failures. Windows recorded 4,150 passes and 451 skips. Both
+runs had zero unexpected failures or errors. The receipts bind the same
+source archive and engine tree to each platform's log and JUnit report.
+[Linux receipt](reliability-evidence/artifacts/linux-exact-regression-1d73640-2026-12-08.json) ·
+[Windows receipt](reliability-evidence/artifacts/windows-exact-regression-1d73640-2026-12-08.json)
 
 ## Sources and evidence register
 

@@ -119,8 +119,9 @@ answer bytes, extractor and pinned Native tests fixed.
 
 The full saved-answer replay with the released Hard tests and both
 dependency omissions passed **313/715 (43.78%)**, compared with the
-paper's **308/715 (43.08%)** on those same task IDs. All five remaining
-verdict differences came from Task 125.
+paper's **308/715 (43.08%)** on those same task IDs. Shared globals and
+the supported separate-globals setting agreed on all 715 outcomes.
+All five differences from the paper came from Task 125.
 [Full-roster replay](reliability-evidence/published-baseline-audit.md#completed-full-roster-replay)
 
 The [published baseline registry](reliability-evidence/external-baseline-comparability.md)

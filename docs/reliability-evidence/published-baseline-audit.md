@@ -565,6 +565,20 @@ historical runner unresolved. The diagnostic stopped after the pilot.
 Both pilot conditions used zero model calls.
 [Cross-platform pilot receipt](artifacts/quantum-leap-hard-namespace-pilot-2026-12-08.json)
 
+The full supported-mode replay then judged all 715 saved answers with
+both dependencies masked. Every outcome agreed with the earlier
+shared-globals run. Both produced 313 passes, 147 test failures, 254
+candidate errors, and one timeout. Against the 308 published passes on
+these task IDs, 710 of 715 pass/nonpass labels agreed. The five remaining
+differences were the Task 125 answers from the pilot.
+
+Linux executed the replay and Windows rebuilt the plan and checked all
+715 receipts. The masked image, original answer bytes, test bytes,
+extractor and limits matched the earlier run. This confirms that the
+supported namespace setting leaves the remaining discrepancy in place.
+The historical scorer remains unresolved. The replay used zero model
+requests. [Full separate-globals replay](artifacts/quantum-leap-hard-separate-globals-verified-2026-12-08.json)
+
 For offline verification, put the released result flags and Hard answer
 archive in `INPUTS` as `published-run.json` and `published-problem-content.json`.
 Add the retained Native replay as `comparison-judgments.jsonl`. The script
