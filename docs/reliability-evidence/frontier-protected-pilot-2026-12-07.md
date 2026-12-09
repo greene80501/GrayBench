@@ -341,3 +341,21 @@ predate the matched comparison. The two configurations are recorded in
 [Frozen request settings](#frozen-request-settings).
 [Fable Normal receipt](artifacts/fable-protected-normal-verified-2026-12-08.json)
 · [Paired comparison receipt](artifacts/astra-fable-protected-normal-comparison-2026-12-08.json)
+
+### Normal compatibility with the corrected graph codec
+
+Both Normal answer sets were replayed under the engine containing the
+four-control X fix. The plans bind the same requests and 286 saved answers,
+the same evaluator and parser images, and the corrected judge. Fable
+reproduced all 143 verdicts on the first replay. Astra reproduced 142
+verdicts and recorded an infrastructure interruption on Task 62 before
+one of its workers became ready. The completed Astra replay retains its
+unscored report and original evidence.
+
+A separate retry bound the interrupted case to its original evidence,
+archived answer, and corrected judge. It passed all 1,364 Task 62 inputs
+under the same limits. Linux and Windows verified the original replays
+and the retry. With that one recovered verdict, all **286 task verdicts**
+match the earlier Normal comparison and both pass counts remain 138/143.
+The compatibility check made zero new model requests.
+[Cross-version compatibility receipt](artifacts/astra-fable-protected-normal-c4x-compatibility-2026-12-08.json)
