@@ -55,6 +55,7 @@ CASES = (
 )
 QHE_REQUIRED_RETURN_RECIPES = (
     (9, "qhe9-efficient-su2-layers-graph-v1"),
+    (16, "qhe16-cairo-physical-compilation-graph-v1"),
     (33, "qhe33-trusted-seeded-circuit-batch-graph-v1"),
     (48, "qhe48-trusted-random-bytes-graph-v1"),
     (77, "qhe77-distribution-state-graph-v1"),

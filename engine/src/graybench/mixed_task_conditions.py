@@ -32,6 +32,7 @@ EXPLICIT_RETURN_RECIPES = frozenset(
     {
         "qhe1-trusted-bell-counts-graph-v1",
         "qhe9-efficient-su2-layers-graph-v1",
+        "qhe16-cairo-physical-compilation-graph-v1",
         "qhe26-bell-wire-dag-graph-v1",
         "qhe27-hadamard-append-dag-graph-v1",
         "qhe31-trusted-seeded-bell-counts-graph-v1",
