@@ -229,3 +229,26 @@ The comparison applies to those recorded configurations. The two APIs
 receive the same numeric cap through their respective request fields.
 The audit did not call either provider.
 [Frozen request settings receipt](artifacts/astra-fable-frozen-request-settings-2026-12-08.json)
+
+### Opening controls and Fable Normal delivery
+
+The Astra Hard and Fable Normal ledgers each matched all 286 expected
+opening outcomes on December 8. Each suite's correct controls passed 143
+times and its incorrect controls failed 143 times. The verifier checked
+every outcome against its frozen case and reconstructed the registered
+48, 48, and 47 request shards. Astra Hard had no provider submission at
+this checkpoint.
+
+Anthropic returned all 143 scheduled Fable Normal responses with model ID
+`claude-fable-5-2`. Offline reconciliation rebuilt the committed result
+import `e71f76f06b9f4b86f6b29618cae04af42c8d27554b189cfe3024246ab854fc45`
+for roster `52e0cfc87827c527d852bcd3f579f87e12cb0bcac58bf27a4b8eac626627004d`.
+The provider reported `end_turn` for 140 responses and `max_tokens` for
+three. The frozen import retains all 143 responses for grading. The
+responses record 61,872 input and 497,719 output tokens, with zero cache
+creation or read tokens.
+
+A complete import establishes delivery. A reportable score also requires
+resolved judgments, closing controls, and verified evaluator and provider
+identities. The Astra Normal replay uses the same judge and the original
+saved Astra answers.
