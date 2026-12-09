@@ -196,3 +196,18 @@ independently rebuilt the 429 request digests from the pinned dataset.
 Each run requires 286 opening and 286 closing controls before a score
 can be recorded. Registration made zero provider requests.
 [Registration receipt](artifacts/openai-anthropic-protected-registration-2026-12-08.json)
+
+### Matched Normal replay preparation
+
+The saved Astra Normal answers are registered for grading against the
+same Protected evaluator as the current Fable Normal run. Both setups
+match on the judge and the content hashes of all 143 public tasks.
+Windows rebuilt the replay plan from the sealed Astra batch ledger and
+matched the Linux plan byte for byte. The replay waits for Fable Normal's
+opening controls to pass. It uses the original Astra answer text and
+requires zero new Astra calls.
+
+The archived Astra answers predate the comparison. Any resulting
+comparison is a development result based on the two fixed answer sets.
+The earlier Astra score remains tied to its original judge version.
+[Matched Normal replay registration](artifacts/astra-fable-normal-matched-replay-registration-2026-12-08.json)
