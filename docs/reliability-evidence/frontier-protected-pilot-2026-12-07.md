@@ -309,3 +309,27 @@ one failed the extractor's fence check. Among the 137 responses that ended
 normally, 134 passed, two failed their task checks, and one raised a
 candidate exception. All 143 answers remain in the denominator.
 [Verified Hard replay receipt](artifacts/fable-hard-c4x-full-replay-2026-12-08.json)
+
+A separate reference run on the corrected Hard judge matched all 286
+expected outcomes across the full suite. Linux and Windows verified the
+sealed evidence for 143 correct and 143 incorrect controls. The reference
+run made zero provider requests.
+[Corrected Hard reference receipt](artifacts/fable-hard-c4x-reference-controls-2026-12-08.json)
+
+### Verified Astra and Fable Protected Normal comparison
+
+GPT-6.2 Astra and Claude Fable 5.2 each passed **138/143 tasks (96.50%)**
+on the same Protected Normal judge. Both passed 134 tasks. Each passed
+four tasks that the other missed, and both missed one task. The paired
+task-family bootstrap placed the Astra-minus-Fable difference at 0.00
+percentage points, with a 95% interval from −3.50 to +4.20 points, conditional
+on the two fixed answer sets.
+
+The Fable batch matched all 572 expected opening and closing outcomes.
+Linux and Windows verified its sealed report. Four Fable answers had
+candidate errors, including the three that reached the output cap, and
+one failed a task check. The Astra side uses the 143 saved answers that
+predate the matched comparison. The two configurations are recorded in
+[Frozen request settings](#frozen-request-settings).
+[Fable Normal receipt](artifacts/fable-protected-normal-verified-2026-12-08.json)
+· [Paired comparison receipt](artifacts/astra-fable-protected-normal-comparison-2026-12-08.json)

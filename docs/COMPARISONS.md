@@ -96,6 +96,12 @@ Task 131 condition and Windows independently verified the verdict report.
 The original batch remains unscored under its frozen setup.
 [Complete Protected Normal replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#completed-astra-normal-replay)
 
+In the later matched Protected Normal development comparison, GPT-6.2
+Astra and Claude Fable 5.2 each passed **138/143 tasks (96.50%)** on the
+same judge. They both passed 134 tasks, each passed four unique tasks,
+and both missed one task. The paired comparison used saved Astra answers
+and a fresh Fable batch. [Matched Protected Normal results](reliability-evidence/frontier-protected-pilot-2026-12-07.md#verified-astra-and-fable-protected-normal-comparison)
+
 Claude Fable 5.2 passed **134/143 tasks (93.71%)** in the full Protected
 Hard saved-answer replay after the graph codec gained support for the
 four-control X gate. Linux and Windows verified the replay report, and
