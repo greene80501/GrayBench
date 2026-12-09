@@ -359,3 +359,16 @@ and the retry. With that one recovered verdict, all **286 task verdicts**
 match the earlier Normal comparison and both pass counts remain 138/143.
 The compatibility check made zero new model requests.
 [Cross-version compatibility receipt](artifacts/astra-fable-protected-normal-c4x-compatibility-2026-12-08.json)
+
+### Astra Hard registration on the corrected judge
+
+The new Astra Hard registration uses the same 143 public tasks, corrected
+judge, and runtime as the verified Fable Hard replay. All 143 OpenAI request
+bodies, paths, and declared headers match the earlier unsent Astra Hard
+registration. Linux and Windows independently rebuilt the same 48, 48,
+and 47 request shards and the 286 opening controls.
+
+The receipt binds the already completed Fable Hard replay before Astra
+dispatch. The comparison is retrospective with respect to Fable’s saved
+answers. Registration made zero provider requests.
+[Corrected Astra Hard registration](artifacts/astra-hard-c4x-matched-registration-2026-12-08.json)
