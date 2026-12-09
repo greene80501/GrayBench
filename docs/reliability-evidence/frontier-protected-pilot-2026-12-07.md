@@ -230,7 +230,7 @@ receive the same numeric cap through their respective request fields.
 The audit did not call either provider.
 [Frozen request settings receipt](artifacts/astra-fable-frozen-request-settings-2026-12-08.json)
 
-### Opening controls and Fable Normal delivery
+### Opening controls and Fable batch delivery
 
 The Astra Hard and Fable Normal ledgers each matched all 286 expected
 opening outcomes on December 8. Each suite's correct controls passed 143
@@ -246,6 +246,15 @@ for roster `52e0cfc87827c527d852bcd3f579f87e12cb0bcac58bf27a4b8eac626627004d`.
 The provider reported `end_turn` for 140 responses and `max_tokens` for
 three. The frozen import retains all 143 responses for grading. The
 responses record 61,872 input and 497,719 output tokens, with zero cache
+creation or read tokens.
+
+Fable Hard also matched all 286 expected opening controls. Anthropic
+accepted the frozen 48, 48, and 47 request shards and returned all 143
+responses as `claude-fable-5-2`. Offline reconciliation matched import
+`c95f8de58ea46f76dff18cc7d38e25ac9f8c643e70c4e8fa2141ec5166562ad1`
+for roster `a759b87321e9b27fa876217b5e9df85b903cece8801e811617d7a5a27a575a8e`.
+Six responses hit `max_tokens` and 137 ended with `end_turn`. The
+responses record 59,067 input and 691,980 output tokens, with zero cache
 creation or read tokens.
 
 A complete import establishes delivery. A reportable score also requires
