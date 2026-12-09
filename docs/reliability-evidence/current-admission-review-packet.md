@@ -1961,12 +1961,21 @@ contains 92 unsigned requirement links for 20 cards. Both platforms
 reconstructed the same notes. Independent assessments remain open.
 [Expanded value handoff receipt](artifacts/current-value-review-20-cards-2026-12-08.json)
 
-Task 20's retained group is still held. Fourteen of its 16 controls matched
-their expected outcomes. Two positive controls stopped at sandbox startup,
-before the host sent candidate input for the affected calls. The host
-recorded incomplete captures and unverified cleanup. The original log
-preserves both interruptions. This packet covers the five sealed groups
-and the Bell supplement.
+### Task 20 startup recovery
+
+Fourteen of the 16 Task 20 controls matched in the original retained
+replay. Two positive controls stopped before the sandbox signaled
+readiness for the affected call. The host recorded incomplete captures
+and unverified cleanup. Both interruptions remain in the original log.
+
+Linux replayed the same two programs with their original judge identities.
+Each passed all 210 layouts. Windows independently rebuilt the result
+from the sealed logs and verified the recovery archive from a fresh
+extraction. Together the five sealed groups and Task 20 recovery verify
+all 234 preregistered retained controls. The handoff includes the earlier
+18 Bell controls, unsigned notes for 20 cards, and the two Task 20
+evidence records. Independent assessment remains open.
+[Task 20 recovery receipt](artifacts/task20-protected-control-recovery-2026-12-08.json)
 
 
 ### Consolidated handoff with structured-value notes
