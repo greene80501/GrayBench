@@ -252,3 +252,14 @@ A complete import establishes delivery. A reportable score also requires
 resolved judgments, closing controls, and verified evaluator and provider
 identities. The Astra Normal replay uses the same judge and the original
 saved Astra answers.
+
+### Verified Astra replay on the matched Normal judge
+
+Astra passed **138 of 143 tasks (96.50%)** in the saved-answer replay
+under the judge shared with the current Fable Normal run. Four answers
+failed their checks and one ended in a candidate error. The replay judged
+every saved answer and made zero provider requests. Windows reconstructed
+the Linux score and verdict transitions from the same sealed evidence.
+This is a distinct development replay. The matched comparison requires
+the completed Fable report.
+[Verified replay receipt](artifacts/astra-fable-matched-normal-astra-replay-2026-12-08.json)
