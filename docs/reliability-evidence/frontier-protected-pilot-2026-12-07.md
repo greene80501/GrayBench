@@ -296,3 +296,16 @@ saved-answer replay freezes all 143 imports and the updated judge,
 with identical replay plans reconstructed on Linux and Windows. Neither
 the diagnostic nor the replay requests a new generation.
 [Four-task diagnostic receipt](artifacts/fable-hard-c4x-tail-diagnostic-2026-12-08.json)
+
+The full saved-answer replay graded all 143 Fable Hard answers and passed
+**134/143 (93.71%)**. Linux and Windows independently verified the replay
+report. All 139 previously resolved pass, fail, and candidate-error
+verdicts agreed with the original judge. Task 147 and the three tasks the
+original grader never reached all passed. The original batch retains its
+unscored status. This development replay used zero model requests.
+
+Six responses hit the frozen output cap. Five yielded empty answers and
+one failed the extractor's fence check. Among the 137 responses that ended
+normally, 134 passed, two failed their task checks, and one raised a
+candidate exception. All 143 answers remain in the denominator.
+[Verified Hard replay receipt](artifacts/fable-hard-c4x-full-replay-2026-12-08.json)

@@ -96,6 +96,12 @@ Task 131 condition and Windows independently verified the verdict report.
 The original batch remains unscored under its frozen setup.
 [Complete Protected Normal replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#completed-astra-normal-replay)
 
+Claude Fable 5.2 passed **134/143 tasks (93.71%)** in the full Protected
+Hard saved-answer replay after the graph codec gained support for the
+four-control X gate. Linux and Windows verified the replay report, and
+the original batch retains its scoring hold. The replay made zero model
+requests. [Complete Protected Hard replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#fable-hard-scoring-hold-and-four-control-x-compatibility)
+
 Replaying both fixed answer sets on the opposite judge confirmed that each
 passed more often on its original track. The Protected judge held four
 Native-origin responses as unsupported. [Cross-track diagnostic](reliability-evidence/frontier-protected-pilot-2026-12-07.md#verified-cross-track-results)
