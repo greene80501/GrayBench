@@ -211,3 +211,21 @@ The archived Astra answers predate the comparison. Any resulting
 comparison is a development result based on the two fixed answer sets.
 The earlier Astra score remains tied to its original judge version.
 [Matched Normal replay registration](artifacts/astra-fable-normal-matched-replay-registration-2026-12-08.json)
+
+### Frozen request settings
+
+Linux checked all 572 saved or registered requests against the pinned
+public tasks. Windows independently rebuilt the request bodies and matched
+their hashes. Each suite has the same 143 task text hashes across Astra
+and Fable. The request bodies supply the task text as the only user input.
+They leave system instructions, tools, and sampling overrides unset.
+
+| Model | API | Requested output cap | Reasoning option sent |
+| --- | --- | ---: | --- |
+| GPT-6.2 Astra | OpenAI Responses | 32,768 tokens | `effort: high` |
+| Claude Fable 5.2 | Anthropic Messages | 32,768 tokens | Provider default |
+
+The comparison applies to those recorded configurations. The two APIs
+receive the same numeric cap through their respective request fields.
+The audit did not call either provider.
+[Frozen request settings receipt](artifacts/astra-fable-frozen-request-settings-2026-12-08.json)
