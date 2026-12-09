@@ -108,6 +108,11 @@ four-control X gate. Linux and Windows verified the replay report, and
 the original batch retains its scoring hold. The replay made zero model
 requests. [Complete Protected Hard replay](reliability-evidence/frontier-protected-pilot-2026-12-07.md#fable-hard-scoring-hold-and-four-control-x-compatibility)
 
+The later matched Protected Hard replay put GPT-6.2 Astra and Claude
+Fable 5.2 at **134/143 (93.71%)** each. The corrected judge matched all
+286 reference outcomes. Linux and Windows verified both full replays and
+the original Astra batch retains its scoring hold. [Matched Protected Hard results](reliability-evidence/frontier-protected-pilot-2026-12-07.md#verified-astra-and-fable-protected-hard-comparison)
+
 Replaying both fixed answer sets on the opposite judge confirmed that each
 passed more often on its original track. The Protected judge held four
 Native-origin responses as unsupported. [Cross-track diagnostic](reliability-evidence/frontier-protected-pilot-2026-12-07.md#verified-cross-track-results)
