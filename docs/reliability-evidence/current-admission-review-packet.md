@@ -1954,11 +1954,20 @@ controls, for 170 controls and 68 unsigned requirement links on 16 cards.
 Windows reproduced the three sealed group receipts and every note byte.
 The replay and verification used zero model requests.
 
-The registered replay still has 82 controls across Tasks 20, 116 and 139.
-These groups have larger private call rosters and their individual
-outcomes remain attached to the same preregistration. Independent
-assessments remain open.
-[Structured-value replay and review supplement receipt](artifacts/current-value-review-16-cards-2026-12-08.json)
+The execution sealed five groups with 218 expected outcomes on 18 cards,
+adding both suites of Tasks 116 and 139. Windows verified all five logs.
+The updated handoff combines those groups with the 18 Bell controls and
+contains 92 unsigned requirement links for 20 cards. Both platforms
+reconstructed the same notes. Independent assessments remain open.
+[Expanded value handoff receipt](artifacts/current-value-review-20-cards-2026-12-08.json)
+
+Task 20's retained group is still held. Fourteen of its 16 controls matched
+their expected outcomes. Two positive controls stopped at sandbox startup,
+before the host sent candidate input for the affected calls. The host
+recorded incomplete captures and unverified cleanup. The original log
+preserves both interruptions. This packet covers the five sealed groups
+and the Bell supplement.
+
 
 ### Consolidated handoff with structured-value notes
 
