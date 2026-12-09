@@ -66,6 +66,28 @@ A local lock refuses recovery while the previous writer is active. The
 source file must have a single filesystem link so recovery can find that
 writer's lock. A truncated record requires adjudication before recovery.
 
+If a complete replay recorded an infrastructure error, use the
+[infrastructure recovery helper](recover_saved_answer_infrastructure.py)
+from `engine/`. Supply the frozen inputs and the original replay file.
+The helper verifies the entire parent chain and selects the recorded
+`infrastructure_error` cases. It binds the retry to the parent file hash,
+saved answer, and original judge. Use a fresh path for `RETRY.jsonl`.
+
+```sh
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/recover_saved_answer_infrastructure.py run ARCHIVE.sqlite PLAN.json TARGET.json CACHE VERDICTS.jsonl RETRY.jsonl
+uv run --locked --extra dataset --extra qiskit python ../docs/reliability-evidence/recover_saved_answer_infrastructure.py verify ARCHIVE.sqlite PLAN.json TARGET.json CACHE VERDICTS.jsonl RETRY.jsonl
+```
+
+The helper makes zero provider requests. Verification reads the archives
+offline. The retry receipt lists the recovered case verdicts, and the parent
+replay retains its original score status and evidence bytes.
+
+The documented helper replayed Astra Normal Task 62 on Linux. All 1,364
+inputs passed, and Windows independently verified the new retry receipt.
+The verification checks rejected a fully scored parent and a retry whose
+parent hash differed despite a valid event chain.
+[Recovery qualification](artifacts/saved-answer-infrastructure-recovery-2026-12-08.json)
+
 Verification executes no saved code and requires no Docker daemon. It
 checks the roster, result chain and captured verdicts. Missing returns,
 interruption, and unscorable verdicts leave the saved-answer pass
