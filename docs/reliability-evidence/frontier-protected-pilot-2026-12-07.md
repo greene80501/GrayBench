@@ -372,3 +372,9 @@ The receipt binds the already completed Fable Hard replay before Astra
 dispatch. The comparison is retrospective with respect to Fable’s saved
 answers. Registration made zero provider requests.
 [Corrected Astra Hard registration](artifacts/astra-hard-c4x-matched-registration-2026-12-08.json)
+
+The corrected Astra Hard registration matched all 286 expected opening
+outcomes, including 143 correct and 143 incorrect controls. Linux and
+Windows verified the sealed evidence against the registered roster and
+judge. The ledger records zero provider jobs.
+[Verified Astra Hard opening controls](artifacts/astra-hard-c4x-verified-opening-2026-12-08.json)
