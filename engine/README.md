@@ -215,6 +215,9 @@ gb batch control RUN.sqlite RUN_ID CACHE CONTROLS.json --phase before
 gb batch status RUN.sqlite RUN_ID
 ```
 
+Use the [batch control monitoring and recovery procedure](../docs/reliability-evidence/campaign-sentinels.md#monitor-batch-controls)
+to check a live preflight or identify an interrupted claim.
+
 Use the `run_id` returned by `batch create`. For each listed shard, run
 `batch prepare-input RUN.sqlite RUN_ID SHARD` for OpenAI to verify its uploaded
 file. Run `batch observe RUN.sqlite RUN_ID SHARD --phase before` and confirm
