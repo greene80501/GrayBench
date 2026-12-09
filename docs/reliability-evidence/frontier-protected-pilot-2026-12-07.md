@@ -289,6 +289,14 @@ cases failed on the original implementation. The corrected source passed
 103 graph regression cases on Linux and 103 on Windows.
 [Qiskit gate library](https://eu-de.quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/circuit_library)
 
+The full regression collected 4,631 cases on each platform using Python
+3.12.14 and Qiskit 2.4.2. Linux recorded 4,606 passes, 19 skips, and six
+expected failures with the pinned evaluator and parser images. Windows
+recorded 4,165 passes and 466 skips. Both runs completed with zero unexpected
+failures or errors. The receipt binds the same engine source revision to
+both JUnit reports and logs.
+[Cross-platform regression receipt](artifacts/protected-c4x-cross-platform-regression-2026-12-08.json)
+
 Using the corrected judge in separate candidate and judge containers,
 the four saved answers for Tasks 147–150 passed. Task 147 completed all
 eight input cases. This diagnostic covers four tasks. A separate
