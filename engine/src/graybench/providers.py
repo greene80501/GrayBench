@@ -5,6 +5,8 @@ Adapter support is extensible; it is not a claim that every endpoint/model has b
 
 import os
 from abc import ABC, abstractmethod
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 from importlib.metadata import entry_points
 from typing import Any
@@ -21,12 +23,14 @@ _CHAT_CAP_PATHS = {
     "max_completion_tokens": ("max_completion_tokens",),
     "max_tokens": ("max_tokens",),
 }
+_OLLAMA_CAP_PATHS = {"num_predict": ("options", "num_predict")}
 CAP_PATHS = {
     "openai-chat": _CHAT_CAP_PATHS,
     "openai-compatible-chat": _CHAT_CAP_PATHS,
     "openai-responses": {"max_output_tokens": ("max_output_tokens",)},
     "gemini": {"maxOutputTokens": ("generationConfig", "maxOutputTokens")},
-    "ollama": {"num_predict": ("options", "num_predict")},
+    "ollama": _OLLAMA_CAP_PATHS,
+    "ollama-completion": _OLLAMA_CAP_PATHS,
     "anthropic-messages": {"max_tokens": ("max_tokens",)},
 }
 
@@ -43,6 +47,7 @@ class Adapter(ABC):
     name: str
     supported_settings: frozenset[str] = frozenset()
     credential_header_names: frozenset[str] = frozenset({"authorization"})
+    supports_system_prompt = True
 
     def auth_headers(self, secret: str) -> dict[str, str]:
         """Trusted native plugins may implement their endpoint's authentication scheme."""
@@ -98,6 +103,12 @@ class Adapter(ABC):
         reject_credential_value(body, secret, "prepared request body")
         if secret and any(secret in value for value in public_headers.values()):
             raise ValueError("Credential may not enter public request headers")
+        observed = _cohort_request_code.get()
+        code_digest = (
+            observed[1]
+            if observed is not None and observed[0] is self
+            else adapter_code_digest(self)
+        )
         return PreparedRequest(
             adapter=self.name,
             model=spec.model,
@@ -108,12 +119,33 @@ class Adapter(ABC):
             credential_header_names=freeze_credential_header_names(
                 self.credential_header_names if spec.credential_env else frozenset()
             ),
-            adapter_code_digest=adapter_code_digest(self),
+            adapter_code_digest=code_digest,
             capability_profile_digest=profile.digest if profile is not None else None,
         )
 
     def discovery_requests(self, spec: ModelSpec) -> tuple[tuple[str, str, dict | None], ...]:
         return ()
+
+
+_cohort_request_code: ContextVar[tuple[Adapter, str] | None] = ContextVar(
+    "cohort_request_code", default=None
+)
+
+
+@contextmanager
+def cohort_request_code(provider: Adapter, task_count: int):
+    """Bind one source observation to local built-in cohort preparation."""
+    if task_count < 2 or type(provider) is not BUILTINS.get(provider.name):
+        yield
+        return
+    digest = adapter_code_digest(provider)
+    token = _cohort_request_code.set((provider, digest))
+    try:
+        yield
+    finally:
+        _cohort_request_code.reset(token)
+    if adapter_code_digest(provider) != digest:
+        raise CapabilityError("Adapter code changed during cohort request preparation")
 
 
 def prepared_discovery(
@@ -252,16 +284,27 @@ class OpenAIResponses(Adapter):
             raise ResponseError("Response did not reach a terminal generation state")
         if not isinstance(response.get("output"), list):
             raise ResponseError("Missing output array")
+        assistant_messages = [
+            item
+            for item in response["output"]
+            if item.get("type") == "message" and item.get("role") == "assistant"
+        ]
+        final_messages = [
+            item for item in assistant_messages if item.get("phase") == "final_answer"
+        ]
+        # The phase is optional on older responses. Commentary is an intermediate update.
+        selected = final_messages or [
+            item for item in assistant_messages if item.get("phase") is None
+        ]
         text, refusals = [], []
-        for item in response["output"]:
-            if item.get("type") == "message" and item.get("role") == "assistant":
-                for part in item.get("content", []):
-                    if part.get("type") == "output_text":
-                        if not isinstance(part.get("text"), str):
-                            raise ResponseError("Malformed output text")
-                        text.append(part["text"])
-                    elif part.get("type") == "refusal":
-                        refusals.append(part.get("refusal"))
+        for item in selected:
+            for part in item.get("content", []):
+                if part.get("type") == "output_text":
+                    if not isinstance(part.get("text"), str):
+                        raise ResponseError("Malformed output text")
+                    text.append(part["text"])
+                elif part.get("type") == "refusal":
+                    refusals.append(part.get("refusal"))
         return Generation(
             text="".join(text),
             returned_model=response.get("model"),
@@ -285,21 +328,32 @@ class Ollama(Adapter):
             "seed",
             "num_predict",
             "num_ctx",
+            "num_gpu",
+            "num_thread",
             "stop",
             "think",
             "keep_alive",
         }
     )
 
-    def prepare(self, spec, task, system):
+    def _generation_settings(self, spec):
         settings = self.settings(spec)
-        body = {"model": spec.model, "messages": messages(task, system), "stream": False}
-        for top_level in ("think", "keep_alive"):
-            if top_level in settings:
-                body[top_level] = settings.pop(top_level)
+        controls = {key: settings.pop(key) for key in ("think", "keep_alive") if key in settings}
         if settings:
-            body["options"] = settings
-        return self.request(spec, "/api/chat", body)
+            controls["options"] = settings
+        return controls
+
+    def prepare(self, spec, task, system):
+        return self.request(
+            spec,
+            "/api/chat",
+            {
+                "model": spec.model,
+                "messages": messages(task, system),
+                "stream": False,
+                **self._generation_settings(spec),
+            },
+        )
 
     def parse(self, response):
         if response.get("done") is not True:
@@ -307,6 +361,15 @@ class Ollama(Adapter):
         message = response.get("message", {})
         if message.get("role") != "assistant" or not isinstance(message.get("content"), str):
             raise ResponseError("Missing assistant message")
+        return self._generation(
+            response,
+            text=message["content"],
+            thinking=message.get("thinking"),
+            tool_calls=message.get("tool_calls"),
+        )
+
+    @staticmethod
+    def _generation(response, *, text, thinking, tool_calls=None):
         usage = {
             k: response.get(k)
             for k in ("prompt_eval_count", "prompt_eval_cached_count", "eval_count")
@@ -324,12 +387,12 @@ class Ollama(Adapter):
         metadata.update(
             {
                 "duration_unit": "nanoseconds",
-                "thinking": message.get("thinking"),
-                "tool_calls": message.get("tool_calls"),
+                "thinking": thinking,
+                "tool_calls": tool_calls,
             }
         )
         return Generation(
-            text=message["content"],
+            text=text,
             returned_model=response.get("model"),
             response_id=None,
             finish_reason=response.get("done_reason"),
@@ -344,6 +407,36 @@ class Ollama(Adapter):
             ("POST", "/api/show", {"model": spec.model}),
             ("GET", "/api/ps", None),
         )
+
+
+class OllamaCompletion(Ollama):
+    """Continue the exact public text without Ollama's prompt template."""
+
+    name = "ollama-completion"
+    supports_system_prompt = False
+
+    def prepare(self, spec, task, system):
+        if system is not None:
+            raise CapabilityError("Ollama raw completion does not accept a system prompt")
+        return self.request(
+            spec,
+            "/api/generate",
+            {
+                "model": spec.model,
+                "prompt": task.prompt,
+                "raw": True,
+                "stream": False,
+                **self._generation_settings(spec),
+            },
+        )
+
+    def parse(self, response):
+        if response.get("done") is not True:
+            raise ResponseError("Ollama response is incomplete")
+        text = response.get("response")
+        if not isinstance(text, str):
+            raise ResponseError("Missing Ollama completion text")
+        return self._generation(response, text=text, thinking=response.get("thinking"))
 
 
 class Gemini(Adapter):
@@ -541,6 +634,7 @@ BUILTINS = {
         OpenAICompatibleChat,
         OpenAIResponses,
         Ollama,
+        OllamaCompletion,
         Gemini,
         AnthropicMessages,
     )

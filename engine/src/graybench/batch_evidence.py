@@ -15,6 +15,8 @@ from graybench.contracts import (
     ANTHROPIC_BATCH_ROUTE,
     BATCH_MODEL_METADATA,
     MAX_BATCH_RECEIPT_BYTES,
+    OPENAI_BATCH_PATHS,
+    OPENAI_RESPONSES_BATCH_ROUTE,
     BatchProtocol,
     Contract,
     PreparedRequest,
@@ -130,7 +132,7 @@ def bind_creation(
     shard = registration.shard(index)
     protocol = registration.protocol
     route = protocol.generation.route
-    if route == "openai-chat-jsonl-v1":
+    if route in OPENAI_BATCH_PATHS:
         if (
             not isinstance(input_file_id, str)
             or not re.fullmatch(r"file-[A-Za-z0-9_-]{1,200}", input_file_id)
@@ -141,7 +143,7 @@ def bind_creation(
         body = canonical(
             {
                 "completion_window": "24h",
-                "endpoint": "/v1/chat/completions",
+                "endpoint": "/v1" + OPENAI_BATCH_PATHS[route],
                 "input_file_id": input_file_id,
                 "metadata": {"graybench_job": shard.name, "input_sha256": shard.input_sha256},
             }
@@ -173,7 +175,7 @@ def poll_path(registration: BatchRegistration, job_id: str) -> str:
     route = registration.protocol.generation.route
     if route == ANTHROPIC_BATCH_ROUTE:
         pattern, prefix = r"msgbatch_[A-Za-z0-9_-]{1,200}", "/messages/batches/"
-    elif route == "openai-chat-jsonl-v1":
+    elif route in OPENAI_BATCH_PATHS:
         pattern, prefix = r"batch_[A-Za-z0-9_-]{1,200}", "/batches/"
     else:
         pattern, prefix = r"batches/[A-Za-z0-9_-]{1,200}", "/"
@@ -190,6 +192,27 @@ def bound_batch_id(
 ) -> str:
     """Validate a direct POST acknowledgment or a recovered job GET."""
     return _bound_batch_document(registration, index, claim, acceptance)[0]
+
+
+def _gemini_job_id(registration, index, document):
+    job_id, metadata = document.get("name"), document.get("metadata")
+    model = registration.protocol.evaluation.model.model.removeprefix("models/")
+    if type(metadata) is not dict or (
+        metadata.get("name") != job_id
+        or metadata.get("displayName") != registration.shard(index).name
+        or metadata.get("model") != f"models/{model}"
+    ):
+        raise ValueError("Gemini receipt does not match the frozen batch")
+    return job_id
+
+
+def inspect_retained_gemini_document(registration, index, job_id, document):
+    """Check the accepted job and result shape without asserting a wire capture."""
+    if registration.protocol.generation.route != "gemini-inline-v1":
+        raise ValueError("Retained inline results require the Gemini inline batch route")
+    if type(document) is not dict or _gemini_job_id(registration, index, document) != job_id:
+        raise ValueError("Retained Gemini results differ from the accepted batch")
+    return _observe_batch_status(registration, index, document)
 
 
 def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, dict]:
@@ -219,26 +242,19 @@ def _bound_batch_document(registration, index, claim, acceptance) -> tuple[str, 
         _anthropic_batch_state(registration, value, counts)
     elif type(metadata) is not dict:
         raise ValueError("Invalid batch receipt")
-    elif route == "openai-chat-jsonl-v1":
+    elif route in OPENAI_BATCH_PATHS:
         job_id = value.get("id")
         if (
             value.get("object") != "batch"
             or value.get("input_file_id") != claim.input_file_id
-            or value.get("endpoint") != "/v1/chat/completions"
+            or value.get("endpoint") != "/v1" + OPENAI_BATCH_PATHS[route]
             or value.get("completion_window") != "24h"
             or metadata.get("graybench_job") != shard.name
             or metadata.get("input_sha256") != shard.input_sha256
         ):
             raise ValueError("OpenAI receipt does not match the frozen batch")
     else:
-        job_id = value.get("name")
-        model = protocol.evaluation.model.model.removeprefix("models/")
-        if (
-            metadata.get("name") != job_id
-            or metadata.get("displayName") != shard.name
-            or metadata.get("model") != f"models/{model}"
-        ):
-            raise ValueError("Gemini receipt does not match the frozen batch")
+        job_id = _gemini_job_id(registration, index, value)
     status_path = poll_path(registration, job_id)
     expected_path = claim.path if acceptance.method == "POST" else status_path
     if acceptance.path != expected_path:
@@ -266,6 +282,7 @@ class BatchPollObservation(Contract):
     output_file_id: str | None = None
     error_file_id: str | None = None
     result_path: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    counts_disagree: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 def terminal_poll_groups(polls):
@@ -290,9 +307,21 @@ def verify_batch_read(
     index: int,
     path: str,
     captured: BatchRead,
+    *,
+    response_limit: int | None = None,
+    read_adapter_digest: str | None = None,
 ) -> str | None:
     """Check the HTTP binding and return a complete decoded response if captured."""
-    return _verify_batch_exchange(registration, index, "GET", path, None, captured)
+    return _verify_batch_exchange(
+        registration,
+        index,
+        "GET",
+        path,
+        None,
+        captured,
+        response_limit=response_limit,
+        read_adapter_digest=read_adapter_digest,
+    )
 
 
 def inspect_batch_creation_capture(
@@ -383,7 +412,16 @@ def _bound_http_acceptance(registration, index, claim, method, path, captured, r
 
 
 def _verify_batch_exchange(
-    registration, index, method, path, body, captured, *, upload=None
+    registration,
+    index,
+    method,
+    path,
+    body,
+    captured,
+    *,
+    upload=None,
+    response_limit=None,
+    read_adapter_digest=None,
 ) -> str | None:
     evidence = captured.evidence
     shard = registration.shard(index)
@@ -404,7 +442,9 @@ def _verify_batch_exchange(
         "auth_header_names": list(request.credential_header_names or ()),
         "base_url": model.base_url,
         "credential_scope_id": model.credential_scope_id,
-        "adapter_code_digest": request.adapter_code_digest,
+        "adapter_code_digest": (
+            request.adapter_code_digest if read_adapter_digest is None else read_adapter_digest
+        ),
     }
     if (
         any(
@@ -426,9 +466,10 @@ def _verify_batch_exchange(
         complete=evidence.get("response_body") is not None or redacted,
         label="Batch HTTP capture",
     )
+    if response_limit is None:
+        response_limit = registration.protocol.generation.max_response_bytes
     if any(
-        evidence[key] is not None
-        and evidence[key] > registration.protocol.generation.max_response_bytes
+        evidence[key] is not None and evidence[key] > response_limit
         for key in ("response_bytes", "wire_bytes")
     ):
         raise ValueError("Captured batch response exceeded its frozen response limit")
@@ -463,7 +504,7 @@ def inspect_batch_poll(
         returned_id, document = _bound_batch_document(registration, index, claim, acceptance)
         if returned_id != job_id:
             raise ValueError("Batch poll returned a different job")
-        return _observe_batch_status(registration, document)
+        return _observe_batch_status(registration, index, document)
     except ValueError:
         return BatchPollObservation(kind="invalid_receipt", http_status=status)
 
@@ -478,6 +519,34 @@ def gemini_inline_rows(document: dict) -> list[dict]:
     if type(rows) is not list or not all(type(row) is dict for row in rows):
         raise ValueError("Gemini success lacks inline results")
     return rows
+
+
+def gemini_counts_disagree(document, rows, planned):
+    metadata = document["metadata"]
+    if "batchStats" not in metadata:
+        return False
+    stats = metadata["batchStats"]
+    if type(stats) is not dict:
+        raise ValueError("Gemini batch statistics must be an object")
+    expected = {
+        "requestCount": planned,
+        "successfulRequestCount": sum(
+            row.get("error") is None and type(row.get("response")) is dict for row in rows
+        ),
+        "failedRequestCount": sum(
+            type(row.get("error")) is dict and row.get("response") is None for row in rows
+        ),
+        "pendingRequestCount": 0,
+    }
+    observed = {}
+    for field in expected:
+        value = stats.get(field, 0)
+        if type(value) is str and re.fullmatch(r"[0-9]{1,19}", value):
+            value = int(value)
+        if type(value) is not int or not 0 <= value < 2**63:
+            raise ValueError("Invalid Gemini batch statistic: " + field)
+        observed[field] = value
+    return observed != expected
 
 
 def result_file_paths(observation: BatchPollObservation) -> dict[str, str]:
@@ -572,7 +641,9 @@ def _anthropic_batch_state(registration, document, counts):
     )
 
 
-def _observe_batch_status(registration: BatchRegistration, document: dict) -> BatchPollObservation:
+def _observe_batch_status(
+    registration: BatchRegistration, index: int, document: dict
+) -> BatchPollObservation:
     route = registration.protocol.generation.route
     if route == ANTHROPIC_BATCH_ROUTE:
         return _anthropic_batch_state(registration, document, _anthropic_batch_counts(document))
@@ -590,17 +661,22 @@ def _observe_batch_status(registration: BatchRegistration, document: dict) -> Ba
         terminal = state in terminal_states
         if document.get("done", False) is not terminal:
             raise ValueError("Gemini operation does not agree with its batch state")
-        result_digest = (
-            identity(sorted(identity(row) for row in gemini_inline_rows(document)))
-            if state == "BATCH_STATE_SUCCEEDED"
-            else None
-        )
+        result_digest = None
+        counts_disagree = False
+        if state == "BATCH_STATE_SUCCEEDED":
+            rows = gemini_inline_rows(document)
+            result_digest = identity(sorted(identity(row) for row in rows))
+            if registration.protocol.generation.gemini_terminal_count_policy is not None:
+                counts_disagree = gemini_counts_disagree(
+                    document, rows, len(registration.shard(index).items)
+                )
         return BatchPollObservation(
             kind="observed",
             http_status=200,
             provider_state=state,
             terminal=terminal,
             result_digest=result_digest,
+            counts_disagree=counts_disagree,
         )
 
     state = document.get("status")
@@ -903,7 +979,7 @@ class BatchReplay:
         if kind == "batch_input_step":
             from graybench.batch_input import OpenAIInputProgress
 
-            if registration.protocol.generation.route != "openai-chat-jsonl-v1":
+            if registration.protocol.generation.route not in OPENAI_BATCH_PATHS:
                 raise ValueError("OpenAI input evidence requires an OpenAI roster")
             progress = self.openai_inputs.get(key)
             if progress is None:
@@ -927,7 +1003,7 @@ class BatchReplay:
             if key not in self.claims or key in self.creation_captures:
                 raise ValueError("Batch creation capture lacks a unique prior claim")
             row = records["batch_creation_captures"][0]
-            if registration.protocol.generation.route == "openai-chat-jsonl-v1":
+            if registration.protocol.generation.route in OPENAI_BATCH_PATHS:
                 if key not in self.openai_inputs:
                     raise ValueError("OpenAI creation capture requires recorded input evidence")
             capture = BatchRead.model_validate_json(self._artifact(row["content"]))
@@ -945,7 +1021,7 @@ class BatchReplay:
             if key not in self.claims:
                 raise ValueError("Batch recovery requires a prior creation claim")
             if (
-                registration.protocol.generation.route == "openai-chat-jsonl-v1"
+                registration.protocol.generation.route in OPENAI_BATCH_PATHS
                 and key not in self.openai_inputs
             ):
                 raise ValueError("OpenAI recovery requires recorded input evidence")
@@ -1044,10 +1120,12 @@ class BatchReplay:
             )
             if claim != expected or row["provider_job_id"] is not None:
                 raise ValueError("Batch creation claim differs from the frozen request")
-            if key in self.openai_inputs:
-                self.openai_inputs[key].require_verified(
-                    claim.input_file_id, claim.file_read_sha256
-                )
+            progress = self.openai_inputs.get(key)
+            if progress is None:
+                if registration.protocol.generation.route == OPENAI_RESPONSES_BATCH_ROUTE:
+                    raise ValueError("OpenAI Batch submission requires a verified provider upload")
+            else:
+                progress.require_verified(claim.input_file_id, claim.file_read_sha256)
             self.claims[key] = claim
             return
 
@@ -1055,10 +1133,10 @@ class BatchReplay:
             raise ValueError("Batch acceptance lacks a unique prior creation claim")
         acceptance = BatchAcceptance.model_validate_json(payload)
         job_id = bound_batch_id(registration, index, self.claims[key], acceptance)
-        guarded = (
-            run_id in self.controls
-            or registration.protocol.generation.route == ANTHROPIC_BATCH_ROUTE
-        )
+        guarded = run_id in self.controls or registration.protocol.generation.route in {
+            ANTHROPIC_BATCH_ROUTE,
+            OPENAI_RESPONSES_BATCH_ROUTE,
+        }
         if self._observed_jobs(key) - {job_id}:
             raise ValueError("Batch acceptance follows conflicting job identities")
         if (

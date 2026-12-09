@@ -327,9 +327,9 @@ uv run --locked graybench ledger-bundle LEFT.sqlite LEFT_BUNDLE
 uv run --locked graybench ledger-bundle RIGHT.sqlite RIGHT_BUNDLE
 release_inputs=(COMPARISON.json RESULTS.json LEFT_BUNDLE RIGHT_BUNDLE COMMITMENT.json RECEIPT.tsr TSA_TRUST.pem RELEASE.json)
 uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py freeze \
-  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" --query COMMITMENT.tsq
 uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify \
-  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}"
+  "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" --query COMMITMENT.tsq
 ```
 
 The tool replays admission, both sealed ledgers, the exact comparison report
@@ -338,6 +338,15 @@ timing. It requires both runs to be complete and the timestamp's stated
 accuracy window to end before the first recorded attempt. Pass
 the same `--development` arguments used to screen the split. Use
 `--openssl PATH` if OpenSSL is outside the absolute PATH.
+
+With `--query`, supply the original RFC 3161 query and a TSA trust
+bundle containing the certificate revocation lists needed to verify the
+chain at the signed time. The manifest binds the query SHA-256 and the
+nonce and revocation verification result. Replay a query-bound manifest
+with the same query and trust bundle. For archived manifests, use their
+recorded verification tools and inputs.
+[RFC 3161 timestamp requests](https://www.rfc-editor.org/rfc/rfc3161#section-2.4.1) ·
+[OpenSSL timestamp verification](https://docs.openssl.org/3.5/man1/openssl-ts/#timestamp-response-verification)
 
 The compact manifest records aggregate results, requested model identifiers,
 and fingerprints for the evaluator, software and archived evidence. The
@@ -350,7 +359,7 @@ against a separately provisioned signer list.
 ssh-keygen -Y sign -f RELEASE_REVIEWER_KEY -n graybench-holdout-release-v1@github.com RELEASE.json
 uv run --locked --extra dataset python ../docs/reliability-evidence/build_holdout_release.py verify \
   "${inputs[@]}" "${release_inputs[@]}" "${reviews[@]}" \
-  --approval RELEASE.json.sig RELEASE_SIGNERS RELEASE_REVIEWER
+  --query COMMITMENT.tsq --approval RELEASE.json.sig RELEASE_SIGNERS RELEASE_REVIEWER
 ```
 
 The manifest records technical evidence for review. Independent task
@@ -362,3 +371,35 @@ pair. Both verified the disposable release signature and the retained
 timestamp query. The verifier rejected a changed report, swapped ledgers,
 a corrupted database, an altered publication claim and the wrong signer.
 [Archive verification receipt](artifacts/holdout-release-smoke-2026-12-01.json)
+
+On the integrated engine, Linux and Windows reproduced a query-bound
+manifest from a new synthetic Normal and Hard comparison. Both rejected
+an alternate nonce, a trust bundle without the revocation list, and
+replay of the query-bound manifest with the query omitted. The
+receipt-only workflow also replayed a separate synthetic manifest.
+The four answer requests went to a local fixture endpoint.
+[Query-bound fixture receipt](artifacts/holdout-query-release-fixture-2026-12-03.json)
+
+The current engine repeated the full workflow on the existing synthetic
+Normal and Hard pair. Linux ran six Protected controls in the pinned image
+and reproduced the expected four passes and two failures. One disposable
+approval left the fixture pending. Two advanced it to campaign creation.
+The resumed comparison received exactly four authored fixture answers.
+The recording loopback endpoint checked each request against the expected
+public prompt and settings. The paired differences were +100 percentage
+points for Normal, −100 for Hard, and zero with the pair kept together.
+
+Windows verified the controls and replayed both archived ledgers, the
+original timestamp query, and the disposable release signature offline.
+Both platforms reproduced the same manifest digest. Linux rejected a query
+with a different nonce and replay without the original query. The rehearsal
+used zero hosted model calls and left publication eligibility false. Its
+tasks, answers, reviewer keys and timestamp authority were synthetic.
+[Current engine rehearsal receipt](artifacts/holdout-query-release-1d73640-2026-12-08.json)
+
+When restricting a Windows verification subprocess's environment, preserve
+`PROGRAMDATA` for the Windows-supplied OpenSSH verifier. On the tested
+OpenSSH for Windows 9.5p2, its timed `ssh-keygen -Y verify -O verify-time=…`
+failed when that variable was omitted. Restoring the variable verified the
+same signed statement and release archive. Git for Windows OpenSSH 10.3p1
+also replayed the archive successfully.
