@@ -272,3 +272,27 @@ the Linux score and verdict transitions from the same sealed evidence.
 This is a distinct development replay. The matched comparison requires
 the completed Fable report.
 [Verified replay receipt](artifacts/astra-fable-matched-normal-astra-replay-2026-12-08.json)
+
+### Fable Hard scoring hold and four-control X compatibility
+
+The original Fable Hard batch remains unscored. The Protected judge
+recorded `unsupported` on Task 147 when it encountered Qiskit’s built-in
+`C4XGate`. The batch grader stopped there and left Tasks 148, 149, and 150
+unjudged. Linux and Windows verified the sealed original batch report.
+
+The graph codec now recognizes the Qiskit 2.4.2 four-control X singleton
+through its existing public anchor registry. It also recognizes the exact
+mutable `C4XGate` class through the existing controlled-instruction codec.
+In fresh processes, both the default gate and a labeled gate with open
+controls preserved their operator and circuit binding. Those two regression
+cases failed on the original implementation. The corrected source passed
+103 graph regression cases on Linux and 103 on Windows.
+[Qiskit gate library](https://eu-de.quantum.cloud.ibm.com/docs/en/api/qiskit/2.4/circuit_library)
+
+Using the corrected judge in separate candidate and judge containers,
+the four saved answers for Tasks 147–150 passed. Task 147 completed all
+eight input cases. This diagnostic covers four tasks. A separate
+saved-answer replay freezes all 143 imports and the updated judge,
+with identical replay plans reconstructed on Linux and Windows. Neither
+the diagnostic nor the replay requests a new generation.
+[Four-task diagnostic receipt](artifacts/fable-hard-c4x-tail-diagnostic-2026-12-08.json)
