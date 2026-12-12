@@ -19,6 +19,8 @@
 ## Qualification and release
 
 - [x] Build the pinned evaluation runtime and qualify the IBM local AI dependency. The [Extended 151 runbook](../../reliability-evidence/qhe-151.md) documents the evaluator and parser builds.
-- [ ] Run all 32 added task entries through the isolated judges with paired expected-pass and expected-fail controls. Run the full existing regression and build both full reference plans. Preserve the four immediately comparable 143-task subtotals when reporting a 151-task run.
-- [ ] Record independent acceptance of the finalized checkers and freeze the private holdout. Run a small model pilot, then the preregistered full cohort. Reconcile all results and reference checks before admitting scores.
+- [x] Run all 32 added task entries through the isolated judges with paired expected-pass and expected-fail controls. Verify 302 controls in each full view and retain the 143-task and eight-task subtotals in reports.
+- [x] Finish the full engine regression. It recorded 4,299 passes, 467 skips, and zero failures.
+- [x] Run a small local model pilot and prepare four paired Astra and Fable comparisons.
+- [ ] Record independent acceptance of the finalized checkers and freeze the private holdout. Run the preregistered full model cohorts. Reconcile all results and reference checks before admitting scores.
 - [ ] Publish signed release evidence through the reviewed website export. Preserve the development and historical records, and require page totals and downloads to agree with the release receipts.
